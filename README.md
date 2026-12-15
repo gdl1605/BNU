@@ -1,6 +1,6 @@
 # BNU 校园共建
 
-面向约 8 人的协作。成员先在看板认领具体部位，再用任务分支提 PR。普通建模 PR 在检查通过后可以自行合并。公共素材、交付工具、Skill 和预算由 Gary 维护。GitHub Actions 组装模型，腾讯云分发文件，浏览器显示校园。
+面向约 8 人的协作。每人默认复用一个工作分支，在看板认领具体部位。`main` 只接收 PR。交付时由本地 `ship.sh` 创建或复用 PR，等 `campus-check` 通过后自动合并。公共素材、交付工具、Skill 和预算由 Gary 维护。GitHub Actions 组装模型，腾讯云分发文件，浏览器显示校园。
 
 **当前样区为虚构演示**，由红砖图书馆、教学楼和林荫广场组成。实测原点、校区底图和视觉标准由项目负责人确定。
 
@@ -43,7 +43,8 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 
 | 任务 | 在项目根目录执行 |
 |---|---|
-| 从主线开始任务 | `git fetch origin` 后执行 `git switch -c model/library origin/main` |
+| 首次建个人分支，用户名换成自己的 GitHub 账号 | `git fetch origin` 后执行 `git switch --no-track -c work/用户名 origin/main` |
+| 上轮合入后，在原工作分支同步主线 | `git fetch origin` 后执行 `git merge --ff-only origin/main` |
 | 刷新看板，查看认领部位 | `python tools/board.py` |
 | 登记本机任务 | `python tools/board.py claim buildings/library '南立面二层' '校对窗框' --agent Codex` |
 | 分享给团队 | `python tools/board.py publish 本机编号` |
@@ -51,18 +52,16 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 更新整站 | `python tools/build.py` |
 | 输出审查图与可编辑总场景 | `python tools/build.py --preview --blend` |
 | 查看已提交的改动范围 | `bash tools/ship.sh --plan` |
-| 将当前任务分支提为 PR | `bash tools/ship.sh --pr` |
+| 交付当前分支，自动提 PR、等待检查、合并并回读 | `bash tools/ship.sh` |
 | 只读查询指定 PR | `bash tools/ship.sh --status 42` |
 | 合并已审版本 | `bash tools/ship.sh --merge 42 --head 审过的完整提交号` |
-| 明确授权当前分支连续提 PR、合并并跟踪 | `bash tools/ship.sh` |
 
 发布脚本推送当前分支已有提交。建模成员用明确路径提交本次修改，PR 正文可通过 `--body-file output/pr.md` 提供。完整解决认领任务时正文中加入 `Closes #实际编号`。涉及维护文件的修改按 [维护边界](docs/维护边界.md) 交给 Gary。
 
 ## 给 Agent 的常用委托
 
 - `$bnu-build 依据我的照片精修图书馆南立面，保留位置，给我正面图和相邻道路的俯视图。`
-- `$bnu-ship 把这次图书馆修改提交为 PR，正文标注实测与推算部分。`
+- `$bnu-ship 交付这次图书馆修改，PR 正文标注实测与推算部分。`
 - `$bnu-review 只读审查 PR 42，重点看入口台阶和道路接缝。`
-- `$bnu-ship 把本次普通建模修改提 PR 并合并，跟踪到网站可读。`
 - `$bnu-ship 合并刚审过的 PR 42，跟踪到能从站点读回模型。`
 - `$bnu-release 查 PR 42 的实际线上版本和每一步耗时。`

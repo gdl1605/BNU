@@ -1,4 +1,4 @@
 interface:
   display_name: "BNU 提交与合并 PR"
-  short_description: "提交或合并校园建模 PR，核对文件权限、主线接收和站点发布结果"
-  default_prompt: "使用 $bnu-ship 将我的建模任务提为 PR 并自行合并，跟踪到发布完成。"
+  short_description: "创建或复用校园建模 PR，检查通过后自动合并并核对发布结果"
+  default_prompt: "使用 $bnu-ship 交付我的建模任务。"
