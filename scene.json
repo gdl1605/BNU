@@ -1,0 +1,98 @@
+{
+  "title": "BNU 校园共建",
+  "origin": "示范广场中心",
+  "note": "虚构样区 · 用于试建与联调",
+  "modules": [
+    {
+      "name": "图书馆",
+      "owner": "样板组",
+      "position": [
+        -19,
+        8,
+        0
+      ],
+      "rotation_z": 0,
+      "bounds": [
+        [
+          -16.6,
+          -12.135,
+          0.0
+        ],
+        [
+          16.6,
+          8.6,
+          14.52
+        ]
+      ],
+      "triangles": 6108,
+      "textures": [],
+      "id": "buildings/library",
+      "url": "assets/a918b753fcaa5635a7d0c242.glb",
+      "bytes": 86672,
+      "triangleLimit": null,
+      "triangleOver": null
+    },
+    {
+      "name": "教学楼",
+      "owner": "样板组",
+      "position": [
+        21,
+        10,
+        0
+      ],
+      "rotation_z": -12,
+      "bounds": [
+        [
+          -13.85,
+          -11.025,
+          0.0
+        ],
+        [
+          13.85,
+          7.725,
+          17.99
+        ]
+      ],
+      "triangles": 6100,
+      "textures": [],
+      "id": "buildings/studio",
+      "url": "assets/b0761a8366e2822c98779d1c.glb",
+      "bytes": 88884,
+      "triangleLimit": null,
+      "triangleOver": null
+    },
+    {
+      "name": "林荫广场",
+      "owner": "样板组",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "bounds": [
+        [
+          -50.5,
+          -32.5,
+          -1.58
+        ],
+        [
+          50.5,
+          32.5,
+          9.8512
+        ]
+      ],
+      "triangles": 8236,
+      "textures": [],
+      "id": "landscape/court",
+      "url": "assets/3e38eb26837a51cea317157d.glb",
+      "bytes": 158168,
+      "triangleLimit": null,
+      "triangleOver": null
+    }
+  ],
+  "viewer": "assets/viewer-ERHP6SKD.js",
+  "commit": "6ff9800973c5cd0de4edc7af8e83587601554e55",
+  "run": 4,
+  "attempt": 1
+}
