@@ -1,0 +1,52 @@
+name: Build campus
+description: Prepare the Blender and JavaScript toolchains and reuse exported buildings
+inputs:
+  base:
+    description: First parent used to choose individual preview images
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version-file: .python-version
+        cache: pip
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        cache: npm
+    - name: Install modeling and viewer dependencies
+      shell: bash
+      run: |
+        python -m pip install -r requirements.txt
+        npm ci --ignore-scripts --no-audit --no-fund
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: models
+      with:
+        path: .cache/modules
+        key: models-${{ runner.os }}-${{ hashFiles('buildings/**', 'landscape/**', 'shared/**', 'tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json', 'package.json', '.python-version') }}
+        restore-keys: models-${{ runner.os }}-
+    - name: Assemble campus
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+      run: |
+        if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+          python -B tools/build.py --preview --base "$BASE"
+        else
+          python -B tools/build.py
+        fi
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.ref == 'refs/heads/main' && steps.models.outputs.cache-hit != 'true'
+      with:
+        path: .cache/modules
+        key: ${{ steps.models.outputs.cache-primary-key }}
+    - name: Model sizes
+      shell: bash
+      run: |
+        {
+          echo '| 模块 | 三角面 | 上限 | 超出 | GLB 字节 | 贴图尺寸 |'
+          echo '|---|---:|---:|---:|---:|---|'
+          jq -r '.modules[] | "| \(.id | @html) | \(.triangles) | \(.triangleLimit // "不限") | \(.triangleOver // "—") | \(.bytes) | \(.textures) |"' dist/scene.json
+        } >> "$GITHUB_STEP_SUMMARY"

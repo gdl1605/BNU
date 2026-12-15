@@ -1,0 +1,43 @@
+name: Campus PR
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: bnu-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    name: campus-check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Classify the merge result
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 tools/changes.py "$BASE" >> "$GITHUB_OUTPUT"
+          git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- '*.py' | xargs -0 -r python3 -m py_compile --
+          git diff --name-only --diff-filter=ACMR -z "$BASE" HEAD -- '*.sh' | xargs -0 -r -n 1 bash -n --
+      - uses: ./.github/actions/build
+        if: steps.scope.outputs.site == 'true'
+        with:
+          base: ${{ steps.scope.outputs.base }}
+      - name: Upload review images and scene data
+        id: preview
+        if: steps.scope.outputs.site == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: campus-preview-${{ github.event.pull_request.number }}-${{ github.run_attempt }}
+          path: output/review/
+          retention-days: 7
+      - name: Link review in Checks
+        if: steps.scope.outputs.site == 'true'
+        env:
+          ARTIFACT: ${{ steps.preview.outputs.artifact-url }}
+        run: echo "[下载审查图和场景清单]($ARTIFACT)" >> "$GITHUB_STEP_SUMMARY"

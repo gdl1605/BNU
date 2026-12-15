@@ -1,0 +1,26 @@
+# BNU 共建地图
+
+先定位任务，再读对应入口。日常建模从一张认领卡和该模块 README 开始。
+
+## 权限
+
+成员默认维护自己的建筑、景观、局部资源和清单中对应的位姿。成员可以自行提 PR、合并自己的普通 PR。共享素材可直接引用。
+
+**维护人是 Gary（GitHub @gdl1605）。** 发布工具、Skill、Agent 指令、公共素材库、CI、部署与三角面预算只由 Gary 维护。路径以 [.github/CODEOWNERS](.github/CODEOWNERS) 为准。成员 Agent 开工前可用 `python tools/access.py 路径…` 查看归属。
+
+涉及维护范围时，成员 Agent 对相关文件保持只读，向当前用户给出交给 Gary 的路径、需求和影响。其余独立的建模工作照常进行。维护操作由 Gary 本人在自己的登录会话明确委托，写前执行 `python tools/access.py --check 目标路径` 核对身份。详见 [维护边界](docs/维护边界.md)。
+
+## 按需进入
+
+| 当前工作 | 入口 |
+|---|---|
+| 安装、看样板 | [bnu-setup](.agents/skills/bnu-setup/SKILL.md) |
+| 开工登记、查看同一区域的任务 | [协作看板](docs/看板.md) · `python tools/board.py` |
+| 建筑、景观与局部精修 | [bnu-build](.agents/skills/bnu-build/SKILL.md) → [场景清单](campus/manifest.yaml) → 本模块 README |
+| 引用公共构件 | [素材目录](shared/README.md) |
+| 只读审查 | [bnu-review](.agents/skills/bnu-review/SKILL.md) |
+| 提 PR、合并指定 PR、连续发布 | [bnu-ship](.agents/skills/bnu-ship/SKILL.md) |
+| 查生效状态、维护人接入部署 | [bnu-release](.agents/skills/bnu-release/SKILL.md) |
+| 跨模块变更与项目知识 | [架构地图](ARCHITECTURE.md) · [文档索引](docs/README.md) |
+
+认领记录精确到部位，发布结果区分主线接收、流水线与线上回读。问题汇报写清阻碍条件、影响和实际耗时。

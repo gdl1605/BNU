@@ -1,0 +1,4 @@
+interface:
+  display_name: "BNU 审查 PR"
+  short_description: "只读核对校园建模 PR 的变更、固定视角、场地衔接和实际 CI 结果"
+  default_prompt: "使用 $bnu-review 审查这个 PR 并列出影响合并的具体问题。"

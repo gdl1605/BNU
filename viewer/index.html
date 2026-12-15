@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="campus" content="scene.json">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>BNU · 校园共建</title>
+  <link rel="icon" href="data:,">
+  <style>__CSS__</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="10" fill="#932E38"/>
+        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
+      </svg>
+      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
+    </div>
+    <nav aria-label="视角">
+      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>三维</button>
+      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
+    </nav>
+  </header>
+  <main>
+    <canvas aria-label="交互式校园模型"></canvas>
+    <div id="pins"></div>
+    <div id="notice" role="status">正在读取校园场景</div>
+    <div id="toolbar" aria-label="地图操作">
+      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    </div>
+    <aside id="details" hidden>
+      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <small id="category"></small>
+      <h2 id="label"></h2>
+      <p id="location"></p>
+      <p id="stats"></p>
+      <p id="budget"></p>
+    </aside>
+  </main>
+  <footer>
+    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
+    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
+  </footer>
+  <script type="module" src="__ENTRY__"></script>
+</body>
+</html>

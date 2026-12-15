@@ -1,0 +1,15 @@
+Port 2222
+PidFile /run/bnu-sshd.pid
+HostKey /etc/ssh/ssh_host_ed25519_key
+AllowUsers bnu-publish
+AuthorizedKeysFile /etc/bnu/authorized_keys
+AuthenticationMethods publickey
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+UsePAM yes
+DisableForwarding yes
+PermitTTY no
+PermitUserRC no
+ForceCommand /usr/bin/python3 -I /usr/local/lib/bnu/receive.py /srv/bnu

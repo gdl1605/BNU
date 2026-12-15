@@ -1,0 +1,4 @@
+interface:
+  display_name: "BNU 发布与排障"
+  short_description: "接入腾讯云和 GitHub Actions，查询网站实际版本并定位发布阻碍"
+  default_prompt: "使用 $bnu-release 只读检查合并后的工作流、线上清单和模型响应。"

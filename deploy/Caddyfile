@@ -1,0 +1,12 @@
+__SITE__ {
+	root * /srv/bnu/current
+	encode zstd gzip
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@pages path / /index.html /scene.json
+	header @pages Cache-Control "no-cache"
+	header X-Content-Type-Options nosniff
+	header Referrer-Policy strict-origin-when-cross-origin
+	file_server
+}

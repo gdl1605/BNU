@@ -1,0 +1,20 @@
+# 示例场地。坐标单位为米，X 向东、Y 向北、Z 向上。北向与实测原点由项目负责人选定。
+title: BNU 校园共建
+origin: 示范广场中心
+note: 虚构样区 · 用于试建与联调
+modules:
+  buildings/library:
+    name: 图书馆
+    owner: 样板组
+    position: [-19, 8, 0]
+    rotation_z: 0
+  buildings/studio:
+    name: 教学楼
+    owner: 样板组
+    position: [21, 10, 0]
+    rotation_z: -12
+  landscape/court:
+    name: 林荫广场
+    owner: 样板组
+    position: [0, 0, 0]
+    rotation_z: 0

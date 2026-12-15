@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BNU · 校园共建看板</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f3ef;color:#242a29;font:14px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header,main{max-width:1190px;margin:auto;padding:0 4%}header{display:flex;align-items:center;justify-content:space-between;padding-block:22px;border-bottom:1px solid #deddd5}
+header strong{font-size:17px;letter-spacing:.04em}header b{display:inline-block;background:#902f3b;color:white;padding:7px 11px;border-radius:9px;margin-right:11px;font:700 16px Georgia}
+small,.muted{font-size:13px;color:#69706b}main{padding-bottom:60px}h1,h2,h3,p{margin:0}h1{font-size:clamp(24px,3.2vw,37px);margin-bottom:3px;letter-spacing:.035em}h2{font-size:18px}h3{font-size:19px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.intro{margin:32px 0 24px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+article,.table,dialog{background:#fffefa;border:1px solid #deded6;border-radius:16px;overflow:hidden}article img{display:block;width:100%;height:clamp(140px,15vw,192px);object-fit:cover;background:#deded6}article>div{padding:17px 19px 19px}
+article p{margin-top:10px;font-size:13px}.over{color:#942f3c;font-weight:600}code{font-family:ui-monospace,monospace;font-size:12px;color:#656761}
+button,a,input,select,textarea{font:inherit}button,a{cursor:pointer;color:#8a2934;font-weight:550}button{background:#f6eae6;border:0;border-radius:8px;padding:8px 14px;font-size:13px}
+button:hover{background:#eedad4}button.primary{background:#902f3b;color:white;padding:11px 18px}button.primary:hover{background:#721e29}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #bb6670}
+.tabs{display:flex;gap:6px;align-items:center}.tabs button{background:transparent;color:#69706b}.tabs button[aria-pressed=true]{background:#292f2e;color:white}
+section>.row{margin:34px 0 13px}.record{display:grid;grid-template-columns:1.5fr 1.7fr 1fr 1fr;gap:8px;padding:14px 19px;align-items:center;border-bottom:1px solid #eeeee8;overflow-wrap:anywhere}.record:last-child{border-bottom:0}
+.record span,.record code{display:block}.record small{font-size:12px}.record strong{font-size:15px}.empty{padding:20px;text-align:center}.scope{display:inline-block;color:#8a2934}
+footer{margin-top:15px}footer code{white-space:nowrap}dialog{color:inherit;padding:26px;width:min(480px,94%);box-shadow:0 22px 80px #0002;overflow:auto}
+dialog::backdrop{background:#1e232259}label{display:block;margin:14px 0;font-weight:550}input,textarea{width:100%;border:1px solid #d7d7cf;border-radius:7px;padding:9px 11px;margin-top:4px;display:block;background:white;color:inherit;font-weight:400}
+textarea{font:12px/1.6 ui-monospace,monospace;resize:vertical;background:#f6f5f1}dialog p{margin-top:12px}dialog .actions{margin-top:17px;text-align:right}
+@media(max-width:780px){.grid{grid-template-columns:1fr}article img{height:185px}.record{grid-template-columns:1fr 1fr;gap:12px}header{padding-block:14px}.intro{align-items:flex-start;flex-wrap:wrap;margin:19px 0}.intro small{display:block}header strong{font-size:14px}header b{font-size:13px}section>.row{flex-wrap:wrap}.tabs button{padding:7px 9px}header small{font-size:11px}}
+</style>
+</head><body>
+<header><strong><b>BNU</b>校园共建</strong><small id="source"></small></header>
+<main>
+<div class="row intro"><div><h1>协作看板</h1><small id="summary"></small></div><button class="primary" id="new">＋ 登记任务</button></div>
+<div class="grid" id="modules"></div>
+<section><div class="row"><h2>任务记录</h2><div class="tabs"><button data-state="all" aria-pressed="true">全部</button><button data-state="open">进行中</button><button data-state="closed">已结束</button></div></div>
+<div class="table" id="records"></div></section>
+<footer class="muted">在项目根目录运行 <code>python tools/board.py</code> 更新快照。共享认领以 GitHub Issue 为准，本机卡片只在当前电脑显示。<span id="stamp"></span></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2>登记任务</h2><button id="close">关闭</button></div>
+<label>模块路径<input id="module" placeholder="buildings/library"></label>
+<label>工作部位<input id="place" placeholder="南立面二层"></label>
+<label>本次任务<input id="task" placeholder="按实拍重排窗框"></label>
+<label>执行 Agent<input id="agent" value="Codex"></label>
+<textarea id="command" rows="3" readonly aria-label="登记命令"></textarea>
+<p class="muted">这条命令在项目根目录写入本机卡片。获得共享授权后，使用 <code>python tools/board.py publish 本机编号</code> 发布到仓库。</p>
+<div class="actions"><button class="primary" id="copy">复制命令</button></div></dialog>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const {modules,cards,repo,time}=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
+const number=x=>x.toLocaleString('zh-CN');
+$('source').textContent=repo||'本机工作区';
+$('summary').textContent=Object.values(modules).filter(m=>m.position).length+' 个场景模块　/　'+cards.filter(c=>c.status==='open').length+' 项进行中　/　'+cards.filter(c=>c.status==='closed').length+' 项已结束';
+$('stamp').textContent='　更新于 '+new Date(time).toLocaleString('zh-CN',{hour12:false});
+for(const [key,mod] of Object.entries(modules)){
+  if(!mod.position)continue;
+  const a=add($('modules'),'article','');
+  if(mod.image){const img=add(a,'img','');img.src=mod.image;img.alt=mod.name+'预览'}
+  const box=add(a,'div',''),r=add(box,'div','','row'),title=add(r,'div','');
+  add(title,'h3',mod.name);add(title,'code',key);
+  add(r,'button','认领部位').onclick=()=>claim(key);
+  const live=cards.filter(c=>c.module===key&&c.status==='open');
+  add(box,'p',live.length ? live.map(c=>c.user+' · '+c.place).join('，') : '可认领　·　选择具体楼层或区域',live.length?'scope':'muted');
+  let line=mod.triangles==null?'待构建':number(mod.triangles)+' 三角面';
+  line+=mod.triangleLimit==null?'　预算不限':'　上限 '+number(mod.triangleLimit);
+  if(mod.triangleOver)line+='　超出 '+number(mod.triangleOver);
+  add(box,'p',line,mod.triangleOver?'over':'muted');
+}
+function records(filter){
+  const list=$('records');list.replaceChildren();
+  const visible=cards.filter(c=>filter==='all'||c.status===filter);
+  if(!visible.length)add(list,'p','该状态共 0 项任务','empty muted');
+  for(const c of visible){
+    const row=add(list,'div','','record');
+    let s=add(row,'div','');add(s,'strong',modules[c.module].name+' · '+(c.place||''));add(s,'code',c.module);
+    s=add(row,'div','');add(s,'span',c.task||'');add(s,'code',c.branch||'');
+    s=add(row,'div','');add(s,'span',c.user+' / '+(c.agent||'Agent'));add(s,'small',new Date(c.time).toLocaleDateString('zh-CN'));
+    s=add(row,'div','');add(s,'span',c.status==='open'?'进行中':'已结束',c.status==='open'?'scope':'muted');
+    if(c.url){const a=add(s,'a','Issue '+c.id);a.href=c.url}else{add(s,'small','本机 · '+c.id)}
+  }
+}
+records('all');
+for(const b of document.querySelectorAll('.tabs button'))b.onclick=()=>{
+  for(const t of document.querySelectorAll('.tabs button'))t.setAttribute('aria-pressed',String(b===t));
+  records(b.dataset.state);
+};
+function command(){
+  const quote=v=>"'"+v.replaceAll("'","'\\''")+"'";
+  const args=['module','place','task','agent'].map(k=>$(k).value.trim());
+  $('copy').disabled=args.some(x=>!x);
+  $('command').value=$('copy').disabled?'填写部位和任务后生成命令。':'python tools/board.py claim '+args.slice(0,3).map(quote).join(' ')+' --agent '+quote(args[3]);
+  $('copy').textContent='复制命令';
+}
+function claim(module){
+  $('module').value=module;$('place').value='';$('task').value='';command();$('dialog').showModal();
+  $(module?'place':'module').focus();
+}
+$('new').onclick=()=>claim('');
+$('close').onclick=()=>$('dialog').close();
+$('dialog').oninput=command;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('command').value);$('copy').textContent='已复制'}catch{$('command').select();$('copy').textContent='命令已选中'}};
+</script></body></html>

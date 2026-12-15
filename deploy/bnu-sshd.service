@@ -1,0 +1,13 @@
+[Unit]
+Description=BNU static site upload
+After=network.target ssh.service
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/install -d -m 0755 /run/sshd
+ExecStartPre=/usr/sbin/sshd -t -f /etc/bnu/sshd_config
+ExecStart=/usr/sbin/sshd -D -e -f /etc/bnu/sshd_config
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

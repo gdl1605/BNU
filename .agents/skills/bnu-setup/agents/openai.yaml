@@ -1,0 +1,4 @@
+interface:
+  display_name: "BNU 环境配置"
+  short_description: "为 Mac 和 Windows 准备建模依赖，启动本地样板校园并定位环境问题"
+  default_prompt: "使用 $bnu-setup 配好本机开发环境，跑通样板并给出打开方式。"

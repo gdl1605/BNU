@@ -1,0 +1,147 @@
+"""Build independently authored modules, then compose the static site and review files."""
+import argparse
+from base64 import b64encode
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+from time import monotonic
+
+import yaml
+from changes import COMMON, ROOT, between, review_modules, runtime_file
+
+CACHE = ROOT / '.cache/modules'
+
+
+def triangle_budget(count, limit):
+    if limit is None:
+        return dict(triangleLimit=None, triangleOver=None)
+    return dict(triangleLimit=limit, triangleOver=max(0, count - limit))
+
+
+def inputs(directory):
+    return sorted(p for p in directory.rglob('*') if p.is_file() and runtime_file(p.as_posix())
+                  and p.name != '.DS_Store' and p.suffix != '.pyc')
+
+
+def cache_key(files):
+    digest = hashlib.sha256()
+    for f in files:
+        digest.update(f.relative_to(ROOT).as_posix().encode() + b'\0')
+        with f.open('rb') as stream:
+            digest.update(hashlib.file_digest(stream, 'sha256').digest())
+    return digest.hexdigest()
+
+
+def make_module(key, common, assets):
+    start = monotonic()
+    source = ROOT / key
+    if not key.startswith(('buildings/', 'landscape/')) or '..' in Path(key).parts or '\\' in key:
+        raise ValueError(f'模块目录使用 buildings/ 或 landscape/ 下的相对路径，收到 {key}')
+    folder = CACHE / key
+    stamp = folder / 'inputs.txt'
+    digest = cache_key([*common, *inputs(source)])
+    required = ('module.blend', 'model.glb', 'metrics.json')
+    cached = (stamp.exists() and stamp.read_text() == digest
+              and all((folder / f).is_file() for f in required))
+    if not cached:
+        folder.mkdir(exist_ok=True, parents=True)
+        stamp.unlink(missing_ok=True)
+        # Processes isolate Python imports as well as Blender data between buildings.
+        subprocess.run([sys.executable, '-B', 'tools/model.py', key, folder], check=True)
+        subprocess.run(['node', 'tools/pack.mjs', folder/'raw.glb', folder/'model.glb'], check=True)
+        (folder/'raw.glb').unlink()
+        stamp.write_text(digest)
+    info = json.loads((folder/'metrics.json').read_text())
+    file = folder / 'model.glb'
+    with file.open('rb') as stream:
+        filename = hashlib.file_digest(stream, 'sha256').hexdigest()[:24] + '.glb'
+    shutil.copyfile(file, assets / filename)
+    info.update(id=key, url='assets/'+filename, bytes=file.stat().st_size)
+    print(f"{key} · {'复用' if cached else '导出'} · {info['triangles']:,} 三角面 · "
+          f"{info['bytes']:,} B · {monotonic()-start:.2f} s", flush=True)
+    return folder, info
+
+
+def write_site(scene, dist, offline):
+    entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
+    scene['viewer'] = 'assets/' + entry
+    scene['commit'] = os.getenv('GITHUB_SHA', 'local')
+    scene['run'] = int(os.getenv('GITHUB_RUN_NUMBER', '0'))
+    scene['attempt'] = int(os.getenv('GITHUB_RUN_ATTEMPT', '1'))
+    template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')
+    page = template.replace('__ENTRY__', scene['viewer']).replace(
+        '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
+    (dist/'index.html').write_text(page, encoding='utf-8')
+    (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
+    if offline:
+        # Same viewer and manifest, with the static files embedded for a double-click preview.
+        def uri(mime, blob):
+            return 'data:' + mime + ';base64,' + b64encode(blob).decode('ascii')
+        modules = [{**m, 'url': uri('model/gltf-binary', (dist / m['url']).read_bytes())}
+                   for m in scene['modules']]
+        data = json.dumps({**scene, 'modules': modules}, ensure_ascii=False).encode()
+        page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
+        page = page.replace(scene['viewer'], uri('text/javascript', (dist/scene['viewer']).read_bytes()))
+        offline.write_text(page, encoding='utf-8')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--only', help='单独预览模块，如 buildings/library')
+    parser.add_argument('--preview', action='store_true', help='生成审查图')
+    parser.add_argument('--blend', action='store_true', help='另存可编辑总场景')
+    parser.add_argument('--offline', action='store_true', help='生成双击打开的 output/campus.html')
+    parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
+    args = parser.parse_args()
+    os.chdir(ROOT)
+    start = monotonic()
+    scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
+    limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))
+    items = scene.pop('modules')
+    if args.only:
+        items = {args.only: items[args.only]}
+    output = ROOT/'output' if not args.only else ROOT/'output'/args.only.replace('/', '-')
+    dist = (output/'dist') if args.only else ROOT/'dist'
+    output.mkdir(exist_ok=True, parents=True)
+    assets = dist/'assets'
+    assets.mkdir(exist_ok=True, parents=True)
+    common = [*(ROOT/p for p in COMMON), *inputs(ROOT/'shared')]
+    modules, folders = [], {}
+    for key, placement in items.items():
+        folder, asset = make_module(key, common, assets)
+        folders[key] = folder
+        asset.update(triangle_budget(asset['triangles'], limits.get(key)))
+        if asset['triangleLimit'] is not None:
+            print(f"  上限 {asset['triangleLimit']:,} · 超出 {asset['triangleOver']:,} 三角面")
+        modules.append({**placement, **asset})
+    scene['modules'] = modules
+    write_site(scene, dist, output/'campus.html' if args.offline else None)
+    # Use the current manifest as the file list even when a module has been removed.
+    expected = {m['url'] for m in modules} | {scene['viewer']}
+    for path in assets.iterdir():
+        if path.is_file() and 'assets/'+path.name not in expected:
+            path.unlink()
+
+    if args.preview or args.blend:
+        from model import assemble, preview_one
+        if args.preview:
+            review = output/'review'
+            review.mkdir(exist_ok=True)
+            for old in review.glob('*.png'):
+                old.unlink()
+            changes = between(args.base) if args.base else None
+            for key in sorted(review_modules(items, changes)):
+                preview_one(folders[key], key, review)
+            shutil.copyfile(dist/'scene.json', review/'scene.json')
+        assemble(modules, folders, output, args.preview, args.blend)
+
+    print(f"{len(modules)} 个模块 · {sum(m['bytes'] for m in modules):,} B 模型 · "
+          f"{monotonic()-start:.2f} s · {dist.relative_to(ROOT)}")
+
+
+if __name__ == '__main__':
+    main()

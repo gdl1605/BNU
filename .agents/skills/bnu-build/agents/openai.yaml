@@ -1,0 +1,4 @@
+interface:
+  display_name: "BNU 建模与精修"
+  short_description: "先按楼栋和部位认领，再生成局部模型、核对素材与三角面预算"
+  default_prompt: "使用 $bnu-build 登记我要做的建筑部位，按资料建模并给出预览。"
