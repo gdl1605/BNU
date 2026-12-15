@@ -4,11 +4,13 @@
 
 **当前样区为虚构演示**，由红砖图书馆、教学楼和林荫广场组成。实测原点、校区底图和视觉标准由项目负责人确定。
 
-[协作看板](output/board.html) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [腾讯云与 GitHub 接入](docs/上线.md)
+[打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 
-## 在这台 Mac 上看样板
+## 在线访问与本地成果
 
-浏览器打开 [单文件预览](output/campus.html)。[Blender 工程](output/campus.blend) 含相机与日光。[审查图](output/review/campus.png) 和 [北向俯视图](output/review/campus-top.png) 由同一组模型生成。这些路径指向本机生成物，克隆仓库后由下面的构建命令生成。
+浏览器访问 [snapulse.cn/bnu/](https://snapulse.cn/bnu/)。当前 GitHub Actions 负责构建，维护人发布静态包。浏览器读取的版本见 [线上场景清单](https://snapulse.cn/bnu/scene.json)。
+
+下方命令在本机生成交互预览 `output/campus.html`、协作看板 `output/board.html`、带相机与日光的总工程 `output/campus.blend` 和审查图 `output/review/`。
 
 ## 新成员首次运行
 
