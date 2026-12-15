@@ -4,11 +4,11 @@
 
 **当前样区为虚构演示**，由红砖图书馆、教学楼和林荫广场组成。实测原点、校区底图和视觉标准由项目负责人确定。
 
-[打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
+[首次协作试跑](docs/试跑.md) · [打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 
 ## 在线访问与本地成果
 
-浏览器访问 [snapulse.cn/bnu/](https://snapulse.cn/bnu/)。当前 GitHub Actions 负责构建，维护人发布静态包。浏览器读取的版本见 [线上场景清单](https://snapulse.cn/bnu/scene.json)。
+浏览器访问 [snapulse.cn/bnu/](https://snapulse.cn/bnu/)。合入 main 的网站变更由 Actions 发布到 bnu-site，腾讯云每轮拉取完成后约 30 秒再同步。浏览器读取的版本见 [线上场景清单](https://snapulse.cn/bnu/scene.json)。[海淀校园 v2 布局](reference/v2/README.md) 已接入协作看板，可按楼翼、地标和道路认领。
 
 下方命令在本机生成交互预览 `output/campus.html`、协作看板 `output/board.html`、带相机与日光的总工程 `output/campus.blend` 和审查图 `output/review/`。
 
@@ -46,17 +46,17 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 首次建个人分支，用户名换成自己的 GitHub 账号 | `git fetch origin` 后执行 `git switch --no-track -c work/用户名 origin/main` |
 | 上轮合入后，在原工作分支同步主线 | `git fetch origin` 后执行 `git merge --ff-only origin/main` |
 | 刷新看板，查看认领部位 | `python tools/board.py` |
-| 登记本机任务 | `python tools/board.py claim buildings/library '南立面二层' '校对窗框' --agent Codex` |
-| 分享给团队 | `python tools/board.py publish 本机编号` |
+| 直接共享认领 | `python tools/board.py claim buildings/library '南立面二层' '校对窗框' --agent Codex --share` |
+| 只登记在本机 | 省略 `--share`，后续可用 `python tools/board.py publish 本机编号` |
 | 只看图书馆 | `python tools/build.py --only buildings/library --preview --offline` |
 | 更新整站 | `python tools/build.py` |
 | 输出审查图与可编辑总场景 | `python tools/build.py --preview --blend` |
 | 查看已提交的改动范围 | `bash tools/ship.sh --plan` |
-| 交付当前分支，自动提 PR、等待检查、合并并回读 | `bash tools/ship.sh` |
+| 交付并关闭对应 Issue，自动提 PR、等待检查、合并并回读 | `bash tools/ship.sh --issue 42`，42 换成实际认领编号 |
 | 只读查询指定 PR | `bash tools/ship.sh --status 42` |
 | 合并已审版本 | `bash tools/ship.sh --merge 42 --head 审过的完整提交号` |
 
-发布脚本推送当前分支已有提交。建模成员用明确路径提交本次修改，PR 正文可通过 `--body-file output/pr.md` 提供。完整解决认领任务时正文中加入 `Closes #实际编号`。涉及维护文件的修改按 [维护边界](docs/维护边界.md) 交给 Gary。
+发布脚本推送当前分支已有提交。建模成员用明确路径提交本次修改。只交付一部分时可用 `bash tools/ship.sh --body-file output/pr.md` 并在正文写入 `Refs #实际编号`。涉及维护文件的修改按 [维护边界](docs/维护边界.md) 交给 Gary。
 
 ## 给 Agent 的常用委托
 
