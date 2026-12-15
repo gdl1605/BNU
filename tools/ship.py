@@ -76,7 +76,7 @@ class GitHub:
     def open_pr(self, body):
         branch = git('branch', '--show-current')
         if not branch or branch == 'main':
-            raise SystemExit('提 PR 使用任务分支，例如 git switch -c model/library')
+            raise SystemExit('交付使用个人工作分支，例如 git switch --no-track -c work/用户名 origin/main')
         head = git('rev-parse', 'HEAD')
         git('fetch', '-q', 'origin', 'refs/heads/main:refs/remotes/origin/main')
         base = git('merge-base', 'origin/main', head)
@@ -139,7 +139,11 @@ class GitHub:
                                           '--json','status,conclusion,url'))
                 if runs and runs[0]['status'] in ('completed','action_required','waiting'):
                     print('Campus PR', runs[0])
-                    return self.pr(number)
+                    # The check may have registered since the first PR snapshot.
+                    pr = self.pr(number)
+                    if any(c.get('name') == 'campus-check' for c in pr['statusCheckRollup']):
+                        continue
+                    return pr
             print('等待 campus-check', pr['url'], (campus or {}).get('status','REGISTERING'))
             sleep(5)
             pr = self.pr(number)
@@ -218,10 +222,9 @@ class GitHub:
 
 def main():
     os.chdir(ROOT)
-    p = argparse.ArgumentParser(description='默认推送当前任务分支、提 PR、合并并跟踪发布')
+    p = argparse.ArgumentParser(description='推送工作分支，创建或复用 PR，等待 campus-check 通过后自动合并并跟踪发布')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--plan', action='store_true', help='只读本地 Git 差异和部署范围')
-    mode.add_argument('--pr', action='store_true', help='推送已提交的变更，创建或复用 PR 后结束')
     mode.add_argument('--merge', type=int, metavar='N', help='仅合并已有 PR 并跟踪结果')
     mode.add_argument('--status', type=int, metavar='N', help='只读查询 PR 和线上生效状态')
     p.add_argument('--head', help='指定本次审查过的完整 PR 提交号，与 --merge 同用')
@@ -237,8 +240,6 @@ def main():
         gh.receipt(gh.pr(args.status), False)
         return
     pr = gh.pr(args.merge) if args.merge is not None else gh.open_pr(args.body_file)
-    if args.pr:
-        return
     pr = gh.merge(pr, args.head or pr['headRefOid'])
     if not gh.receipt(pr, True):
         raise SystemExit(2)

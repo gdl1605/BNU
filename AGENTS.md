@@ -2,9 +2,15 @@
 
 先定位任务，再读对应入口。日常建模从一张认领卡和该模块 README 开始。
 
+## 分支与交付
+
+- 所有 Agent（含维护人）把 `main` 当作受保护主线。只从主线同步代码，所有改动只经 PR 合入。即使 GitHub 允许直推，也执行这条约定。
+- 每位成员默认复用自己的一个工作分支。已有个人分支就沿用，首次从最新 `origin/main` 创建，例如 `work/<GitHub账号>`。上轮合入后，在该分支执行 `git fetch origin` 和 `git merge --ff-only origin/main` 再开下一轮。需要并行独立交付时另开分支。
+- 用户要求 ship、提 PR 或发布当前改动时，统一走 [bnu-ship](.agents/skills/bnu-ship/SKILL.md)。先核对该分支相对主线的全部提交，交付范围只含本次委托。通过 `bash tools/ship.sh` 创建或复用 PR，等待 `campus-check` 通过，自动合入对应提交并回读结果。审查、查状态和本地预览保持各自的范围。
+
 ## 权限
 
-成员默认维护自己的建筑、景观、局部资源和清单中对应的位姿。成员可以自行提 PR、合并自己的普通 PR。共享素材可直接引用。
+成员默认维护自己的建筑、景观、局部资源和清单中对应的位姿。共享素材可直接引用。
 
 **维护人是 Gary（GitHub @gdl1605）。** 发布工具、Skill、Agent 指令、公共素材库、CI、部署与三角面预算只由 Gary 维护。路径以 [.github/CODEOWNERS](.github/CODEOWNERS) 为准。成员 Agent 开工前可用 `python tools/access.py 路径…` 查看归属。
 
@@ -19,7 +25,7 @@
 | 建筑、景观与局部精修 | [bnu-build](.agents/skills/bnu-build/SKILL.md) → [场景清单](campus/manifest.yaml) → 本模块 README |
 | 引用公共构件 | [素材目录](shared/README.md) |
 | 只读审查 | [bnu-review](.agents/skills/bnu-review/SKILL.md) |
-| 提 PR、合并指定 PR、连续发布 | [bnu-ship](.agents/skills/bnu-ship/SKILL.md) |
+| 交付当前分支、继续合并已有 PR | [bnu-ship](.agents/skills/bnu-ship/SKILL.md) |
 | 查生效状态、维护人接入部署 | [bnu-release](.agents/skills/bnu-release/SKILL.md) |
 | 跨模块变更与项目知识 | [架构地图](ARCHITECTURE.md) · [文档索引](docs/README.md) |
 
