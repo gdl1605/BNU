@@ -7,7 +7,7 @@
 | [位姿清单](campus/manifest.yaml) · [三角面预算](campus/triangle-limits.json) | [构建](tools/build.py) 合并位姿、实测值和预算 → `dist/scene.json` | 调整位置和上限时可以复用已有几何 |
 | [网页](viewer/main.js) | 清单 → 按视野加载各自的 GLB | 成员浏览器负责渲染。Blender 总景与单文件样板是本地产物 |
 | [交付入口](tools/ship.sh) | [文件权限](.github/CODEOWNERS) → [PR 检查](.github/workflows/pr.yml) → [发布](.github/workflows/deploy.yml) | 主线接收和线上生效分开核对 |
-| [服务器](deploy/receive.py) | 受限上传 → 共享静态资源 → 切换 current → [读回](tools/check_effect.py) | 腾讯云只接收网页和模型。看板、原始资料、工程留在各自工作区 |
+| [服务器](deploy/receive.py) | [只读拉取](deploy/pull.sh) bnu-site → 共享静态资源 → 切换 current → [读回](tools/check_effect.py) | 腾讯云只接收网页和模型。看板、原始资料、工程留在各自工作区 |
 
 ## 依赖方向
 

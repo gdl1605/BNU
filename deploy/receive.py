@@ -19,6 +19,8 @@ def unpack(stage):
     with tarfile.open(fileobj=sys.stdin.buffer, mode='r|gz') as tar:
         for member in tar:
             name = member.name
+            if name == 'assets' and member.isdir():
+                continue
             if not member.isfile() or (name not in ('index.html', 'scene.json') and not asset(name)):
                 raise ValueError(f'只接收网页和模型文件，收到 {name!r}')
             with tar.extractfile(member) as src, (stage / name).open('xb') as dst:

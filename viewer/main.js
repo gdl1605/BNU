@@ -13,7 +13,8 @@ async function show() {
   if (!res.ok) throw Error('场景清单 HTTP ' + res.status);
   const data = await res.json();
   document.title = $('title').textContent = data.title;
-  $('note').textContent = data.note;
+  $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
+  $('note').title = data.commit;
   const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -90,8 +91,12 @@ async function show() {
     frame = 0;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const pending = items.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
+    const priority = i => i === active ? -1 : i.box.distanceToPoint(controls.target);
+    pending.sort((a,b)=>priority(a)-priority(b));
+    const slots = 3 - items.filter(i=>i.loading).length;
+    for (const item of pending.slice(0,slots)) load(item);
     for (const i of items) {
-      if (!i.loading && !i.error && !i.ready && view.intersectsBox(i.box)) load(i);
       if (i.pin) {
         const a = i.anchor.clone().project(camera);
         const x = (.5+a.x*.5) * canvas.clientWidth, y = (.5-a.y*.5)*canvas.clientHeight;

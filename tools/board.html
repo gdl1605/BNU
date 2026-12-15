@@ -19,12 +19,33 @@ footer{margin-top:15px}footer code{white-space:nowrap}dialog{color:inherit;paddi
 dialog::backdrop{background:#1e232259}label{display:block;margin:14px 0;font-weight:550}input,textarea{width:100%;border:1px solid #d7d7cf;border-radius:7px;padding:9px 11px;margin-top:4px;display:block;background:white;color:inherit;font-weight:400}
 textarea{font:12px/1.6 ui-monospace,monospace;resize:vertical;background:#f6f5f1}dialog p{margin-top:12px}dialog .actions{margin-top:17px;text-align:right}
 @media(max-width:780px){.grid{grid-template-columns:1fr}article img{height:185px}.record{grid-template-columns:1fr 1fr;gap:12px}header{padding-block:14px}.intro{align-items:flex-start;flex-wrap:wrap;margin:19px 0}.intro small{display:block}header strong{font-size:14px}header b{font-size:13px}section>.row{flex-wrap:wrap}.tabs button{padding:7px 9px}header small{font-size:11px}}
+.plan{margin:20px 0;background:#fffefa;border:1px solid #deded6;border-radius:14px;padding:16px 19px}
+.plan summary{cursor:pointer;font-size:16px;font-weight:620}.plan summary small{margin-left:12px;font-weight:400}
+.atlas{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;margin:18px 0}.atlas svg{width:100%;height:430px;background:#efeee8;border-radius:12px}
+.atlas rect{cursor:pointer;stroke:#fffefa;stroke-width:1.3;fill:#839f97}.atlas .landmark{fill:#c29567}.atlas .road{fill:#cbc9bd;stroke:none}
+.atlas .working{fill:#8f303c}.atlas rect:hover,.atlas .chosen{fill:#8f303c;stroke:#50202a;stroke-width:3}
+.atlas select{width:100%;height:145px;background:white;border:1px solid #d7d7cf;border-radius:7px;padding:6px}
+.atlas option{padding:4px}.atlas p{margin:9px 0}.atlas button{margin-top:10px}.atlas #placeinfo{font-variant-numeric:tabular-nums}
+@media(max-width:780px){.atlas{grid-template-columns:1fr}.atlas svg{height:330px}.plan summary small{display:block;margin:6px 0}}
 </style>
 </head><body>
 <header><strong><b>BNU</b>校园共建</strong><small id="source"></small></header>
 <main>
 <div class="row intro"><div><h1>协作看板</h1><small id="summary"></small></div><button class="primary" id="new">＋ 登记任务</button></div>
 <div class="grid" id="modules"></div>
+<details class="plan"><summary>海淀校园 v2 · 按位置认领 <small>158 个楼翼　24 处地标　76 段道路</small></summary>
+<div class="atlas">
+<svg id="map" viewBox="-765 -850 1000 1140" aria-label="海淀校园布局示意图，北向上"></svg>
+<div>
+<h3>选择工作地点</h3>
+<p class="muted">青色为楼翼，棕色为地标，灰色为道路。酒红色显示进行中的地点和当前选区。</p>
+<input type="search" id="search" placeholder="搜索楼名或编号，如 京师学堂" aria-label="搜索地点">
+<select id="choices" size="5" aria-label="匹配地点"></select>
+<p id="placeinfo"></p><p id="workers" class="scope"></p><div><button id="take" class="primary">认领此处</button></div>
+</div></div>
+<small>北向上，坐标原点为京师广场。此图用于分工，三维站点当前展示试建样区。布局改编自
+<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0">Xiang-Sanshan《风过木铎》v2</a>，
+按 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 提取矩形范围并编号。</small></details>
 <section><div class="row"><h2>任务记录</h2><div class="tabs"><button data-state="all" aria-pressed="true">全部</button><button data-state="open">进行中</button><button data-state="closed">已结束</button></div></div>
 <div class="table" id="records"></div></section>
 <footer class="muted">在项目根目录运行 <code>python tools/board.py</code> 更新快照。共享认领以 GitHub Issue 为准，本机卡片只在当前电脑显示。<span id="stamp"></span></footer>
@@ -35,11 +56,11 @@ textarea{font:12px/1.6 ui-monospace,monospace;resize:vertical;background:#f6f5f1
 <label>本次任务<input id="task" placeholder="按实拍重排窗框"></label>
 <label>执行 Agent<input id="agent" value="Codex"></label>
 <textarea id="command" rows="3" readonly aria-label="登记命令"></textarea>
-<p class="muted">这条命令在项目根目录写入本机卡片。获得共享授权后，使用 <code>python tools/board.py publish 本机编号</code> 发布到仓库。</p>
+<p class="muted">命令中的 <code>--share</code> 会将认领直接发布到私有仓库的 Issues。移除该选项即可只登记在本机。</p>
 <div class="actions"><button class="primary" id="copy">复制命令</button></div></dialog>
 <script id="data" type="application/json">__DATA__</script>
 <script>
-const {modules,cards,repo,time}=JSON.parse(document.getElementById('data').textContent);
+const {modules,cards,repo,time,places}=JSON.parse(document.getElementById('data').textContent);
 const $=id=>document.getElementById(id);
 function add(parent,tag,text,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=text;parent.append(el);return el}
 const number=x=>x.toLocaleString('zh-CN');
@@ -82,7 +103,7 @@ function command(){
   const quote=v=>"'"+v.replaceAll("'","'\\''")+"'";
   const args=['module','place','task','agent'].map(k=>$(k).value.trim());
   $('copy').disabled=args.some(x=>!x);
-  $('command').value=$('copy').disabled?'填写部位和任务后生成命令。':'python tools/board.py claim '+args.slice(0,3).map(quote).join(' ')+' --agent '+quote(args[3]);
+  $('command').value=$('copy').disabled?'填写部位和任务后生成命令。':'python tools/board.py claim '+args.slice(0,3).map(quote).join(' ')+' --agent '+quote(args[3])+(repo?' --share':'');
   $('copy').textContent='复制命令';
 }
 function claim(module){
@@ -90,6 +111,36 @@ function claim(module){
   $(module?'place':'module').focus();
 }
 $('new').onclick=()=>claim('');
+const shapes=new Map(), locations=new Map(places.map(p=>[p[0],p]));
+const workers=key=>cards.filter(c=>c.module==='v2/'+key&&c.status==='open');
+function focusPlace(key){
+  for(const [id,rect] of shapes)rect.classList.toggle('chosen',key===id);
+  $('take').disabled=!key;
+  if(!key){$('placeinfo').textContent='匹配到 0 个地点';$('workers').textContent='';return}
+  const [,name,x,y,w,h]=locations.get(key);
+  $('choices').value=key;
+  $('placeinfo').textContent=name+' · '+key+'　坐标 ('+x+', '+y+') m　范围 '+w+' × '+h+' m';
+  const active=workers(key);
+  $('workers').textContent=active.map(c=>c.user+' · '+c.place).join(' / ') || '可认领';
+}
+function options(query,selected){
+  $('choices').replaceChildren();
+  for(const [id,name] of places)if((name+' '+id).toLowerCase().includes(query))
+    $('choices').add(new Option(name+'　'+id,id));
+  focusPlace(selected||$('choices').options[0]?.value);
+}
+for(const kind of ['road','landmark','wing'])for(const [id,name,x,y,w,h] of places){
+  if(!id.startsWith(kind))continue;
+  const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  for(const [k,v] of Object.entries({x:x-w/2,y:-y-h/2,width:w,height:h,class:kind+(workers(id).length?' working':'')}))rect.setAttribute(k,v);
+  const title=document.createElementNS(rect.namespaceURI,'title');title.textContent=name+' · '+id;rect.append(title);
+  rect.onclick=()=>{$('search').value='';options('',id)};
+  shapes.set(id,rect);$('map').append(rect);
+}
+$('search').oninput=()=>options($('search').value.trim().toLowerCase());
+$('choices').onchange=()=>focusPlace($('choices').value);
+$('take').onclick=()=>claim('v2/'+$('choices').value);
+options('', 'landmark-020');
 $('close').onclick=()=>$('dialog').close();
 $('dialog').oninput=command;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('command').value);$('copy').textContent='已复制'}catch{$('command').select();$('copy').textContent='命令已选中'}};

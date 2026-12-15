@@ -73,7 +73,7 @@ class GitHub:
         return {f[key] for page in pages for f in page
                 for key in ('filename', 'previous_filename') if key in f}
 
-    def open_pr(self, body):
+    def open_pr(self, body, issue):
         branch = git('branch', '--show-current')
         if not branch or branch == 'main':
             raise SystemExit('交付使用个人工作分支，例如 git switch --no-track -c work/用户名 origin/main')
@@ -94,9 +94,21 @@ class GitHub:
                           '-f', f'head={owner}:{branch}')
         if opened:
             number = opened[0]['number']
+            if issue:
+                original = opened[0].get('body') or ''
+                if not re.search(rf'(?im)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)\s+#{issue}\b', original):
+                    self.api(f'pulls/{number}', '-X', 'PATCH', '-f',
+                             'body=' + original.rstrip() + f'\n\nCloses #{issue}')
         else:
             opts = ['--fill']
-            if body:
+            if issue:
+                if body:
+                    with open(body, encoding='utf-8') as f:
+                        description = f.read().rstrip()
+                else:
+                    description = git('log', '-1', '--format=%s%n%b')
+                opts += ['--body', description + f'\n\nCloses #{issue}']
+            elif body:
                 opts += ['--body-file', body]
             msg = self.gh('pr', 'create', '--base', 'main', '--head', branch, *opts)
             number = int(msg.rstrip('/').rsplit('/', 1)[-1])
@@ -208,16 +220,23 @@ class GitHub:
             except subprocess.CalledProcessError:
                 print('站点地址需要由仓库变量或当前终端的 BNU_SITE_URL 提供。')
                 return False
-        actual = inspect_site(url, sha)
-        if actual != sha:
-            print('本次合并', sha, '· 当前线上', actual)
-            if re.fullmatch('[a-f0-9]{40}', actual):
+        published = any(j['name'] == 'deploy' and j['conclusion'] == 'success' for j in jobs)
+        previous = None
+        while True:
+            actual = inspect_site(url, sha)
+            if actual == sha:
+                return True
+            if actual != previous and re.fullmatch('[a-f0-9]{40}', actual):
                 relation = self.api(f'compare/{sha}...{actual}?per_page=1')['status']
                 if relation == 'ahead':
                     print('SUPERSEDED · 线上已有后续提交，本次合并位于其历史中')
                     return True
-            return False
-        return any(j['name'] == 'deploy' and j['conclusion'] == 'success' for j in jobs)
+            if not (wait and published):
+                print('本次合并', sha, '· 当前线上', actual)
+                return False
+            previous = actual
+            print('静态包已推送，等待生产机同步。Ctrl+C 后可用 --status', number, '查询。')
+            sleep(8)
 
 
 def main():
@@ -229,9 +248,12 @@ def main():
     mode.add_argument('--status', type=int, metavar='N', help='只读查询 PR 和线上生效状态')
     p.add_argument('--head', help='指定本次审查过的完整 PR 提交号，与 --merge 同用')
     p.add_argument('--body-file', help='新 PR 的正文文件')
+    p.add_argument('--issue', type=int, metavar='N', help='将本分支的 PR 关联到认领 Issue，合并后关闭')
     args = p.parse_args()
     if args.head and args.merge is None:
         p.error('--head 与 --merge 同用')
+    if args.issue is not None and (args.plan or args.status is not None or args.merge is not None or args.issue < 1):
+        p.error('--issue 使用正整数，搭配当前分支的一键交付')
     if args.plan:
         plan()
         return
@@ -239,8 +261,11 @@ def main():
     if args.status is not None:
         gh.receipt(gh.pr(args.status), False)
         return
-    pr = gh.pr(args.merge) if args.merge is not None else gh.open_pr(args.body_file)
+    pr = gh.pr(args.merge) if args.merge is not None else gh.open_pr(args.body_file, args.issue)
     pr = gh.merge(pr, args.head or pr['headRefOid'])
+    if args.issue and pr['state'] == 'MERGED':
+        # GitHub owns issue state. The local HTML is only a readback of that state.
+        subprocess.run([sys.executable, '-B', 'tools/board.py'])
     if not gh.receipt(pr, True):
         raise SystemExit(2)
 

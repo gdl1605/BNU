@@ -78,31 +78,36 @@ def module_data():
 
 def render(cards, repo):
     modules = module_data()
+    places = json.loads((ROOT/'reference/v2/places.json').read_bytes())
+    for ref, title, *_ in places:
+        modules['v2/'+ref] = dict(name=title+' · '+ref)
     for card in cards:
         modules.setdefault(card['module'], dict(name=card['module']))
-    data = dict(modules=modules, cards=cards, repo=repo, time=timestamp())
+    data = dict(modules=modules, cards=cards, repo=repo, places=places, time=timestamp())
     template = (ROOT / 'tools/board.html').read_text(encoding='utf-8')
     payload = json.dumps(data, ensure_ascii=False).replace('<', r'\u003c')
     OUT.mkdir(exist_ok=True)
     (OUT/'board.html').write_text(template.replace('__DATA__', payload), encoding='utf-8')
     for card in cards:
-        print(card['id'], card['status'], card['module'], card.get('place',''), card['user'],
+        print(card['id'], card['status'], modules[card['module']]['name'], card['module'], card.get('place',''), card['user'],
               card.get('agent',''), card.get('task',''), card.get('url',''))
     print('已生成', OUT/'board.html', '·', repo or '本机记录')
 
 
 def main():
     os.chdir(ROOT)
-    p = argparse.ArgumentParser(description='查看协作看板。认领先写本地，publish 才会新建共享 Issue。')
+    p = argparse.ArgumentParser(description='刷新看板。claim --share 直接共享，claim 单独使用时登记本机。')
     sub = p.add_subparsers(dest='command')
     create = sub.add_parser('claim', help='登记本机认领')
     create.add_argument('module', help='模块路径，如 buildings/library')
     create.add_argument('place', help='空间范围，如南立面二层')
     create.add_argument('task', help='具体任务')
     create.add_argument('--agent', required=True, help='执行 Agent，如 Codex 或 Claude')
+    create.add_argument('--share', action='store_true', help='立即发布到私有仓库 Issues')
     for op, help_text in [('publish','将本机认领发布为 GitHub Issue'), ('done','结束本机记录')]:
         sub.add_parser(op, help=help_text).add_argument('id')
     args = p.parse_args()
+    published = None
     local = local_cards()
     if args.command == 'claim':
         name = subprocess.run(['git','config','user.name'], text=True, capture_output=True).stdout.strip()
@@ -113,6 +118,8 @@ def main():
         save(card)
         local[cid] = card
         print('本机认领', cid)
+        if args.share:
+            args.command, args.id = 'publish', cid
     if args.command in ('publish', 'done'):
         if args.id not in local:
             raise SystemExit('此操作使用看板中本机卡片的编号。')
@@ -125,12 +132,28 @@ def main():
         elif card['status'] == 'open':
             hub = GitHub()
             title = PREFIX + card['module'] + ' · ' + card['place'] + ' · ' + card['task']
-            card['url'] = hub.gh('issue', 'create', '--assignee', '@me', '--title', title,
-                                 '--body', issue_body(card))
+            login = subprocess.check_output(['gh','api','user','--jq','.login'], text=True).strip()
+            current = team_cards(hub)
+            key = (card['module'], card['place'])
+            for other in current:
+                if other['status'] != 'open' or (other['module'], other.get('place')) != key:
+                    continue
+                if other['user'] == login and other.get('branch') == card['branch'] and other.get('task') == card['task']:
+                    card['url'] = other['url']
+                    break
+                print('同一部位已有任务', other['user'], other['url'], other.get('task',''))
+            if not card.get('url'):
+                card['url'] = hub.gh('issue', 'create', '--assignee', '@me', '--title', title,
+                                     '--body', issue_body(card))
             save(card)
             print('共享认领', card['url'])
+            published = int(card['url'].rsplit('/',1)[-1])
+            print('提交并合并时使用 bash tools/ship.sh --issue', published)
     hub = GitHub() if 'origin' in git('remote').splitlines() else None
     cards = team_cards(hub) if hub else []
+    # The issue listing can lag the create response. Read that issue directly when needed.
+    if published and not any(c['id'] == f'#{published}' for c in cards):
+        cards.append(read_issue(hub.api(f'issues/{published}')))
     cards.extend(c for c in local.values() if not c.get('url'))
     cards.sort(key=lambda c: c['time'], reverse=True)
     render(cards, hub.repo if hub else None)

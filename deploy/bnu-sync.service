@@ -1,0 +1,17 @@
+[Unit]
+Description=Fetch published BNU campus assets from GitHub
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bnu-sync
+Group=bnu-sync
+Environment=HOME=/var/lib/bnu-sync
+Environment=GIT_TERMINAL_PROMPT=0
+ExecStart=/usr/local/lib/bnu-sync/pull.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/bnu-sync /srv/bnu

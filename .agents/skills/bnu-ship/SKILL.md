@@ -12,7 +12,7 @@ description: 交付 BNU 工作分支。创建或复用 PR，等待 campus-check 
 按 [分支约定](../../../AGENTS.md#分支与交付) 复用个人工作分支。`main` 只接收 PR。用户委托 ship、提 PR 或发布当前改动时，创建 PR 和自动合并属于同一次交付。
 
 1. 查看工作区和暂存区，用明确路径提交本次修改。`git fetch origin` 后用 `git log --oneline origin/main..HEAD` 和 `bash tools/ship.sh --plan` 核对整条分支。脚本会推送分支上的全部提交。其他任务的提交单独留在原分支。
-2. 按 [PR 模板](../../../.github/pull_request_template.md) 写明部位、依据和实际预览。完整解决认领任务时正文用 `Closes #编号`。部分完成时正文用 `Refs #编号`。复用 PR 时核对已有正文和关联。
+2. 按 [PR 模板](../../../.github/pull_request_template.md) 写明部位、依据和实际预览。完整解决认领任务时给交付命令加 `--issue 编号`，由脚本关联并在合并后关闭 Issue。部分完成时正文用 `Refs #编号`。复用 PR 时核对已有正文和关联。
 3. 运行 `bash tools/ship.sh --body-file output/pr.md`。本地进程等待 `campus-check`，通过后按提交号合并并回读结果。遇到冲突、检查失败或审查阻塞，报告具体原因和 PR 地址。
 
 ## 处理范围

@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the BNU static campus
+
+[Timer]
+OnBootSec=10s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
