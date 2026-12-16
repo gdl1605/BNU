@@ -1,6 +1,6 @@
 # BNU 校园共建
 
-面向约 8 人的协作。每人默认复用一个工作分支，在看板认领具体部位。`main` 只接收 PR。交付时由本地 `ship.sh` 创建或复用 PR，等 `campus-check` 通过后自动合并。公共素材、交付工具、Skill 和预算由 Gary 维护。GitHub Actions 组装模型，腾讯云分发文件，浏览器显示校园。
+真实校园、独立玩法和[平行宇宙](docs/exec-plans/active/玩法项目.md)各有长期分支、维护人和站点。开工用 `bash tools/ship.sh --start 项目编号 任务名`。交付用 `bash tools/ship.sh` 创建或复用 PR，等待 `campus-check`，合入该项目的归属分支并回读站点。
 
 **首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，首页先按建筑、广场与地标、园林与运动选景。点选地点后加载轻量漫游，右上角可以切换完整环境或[渲染单张](docs/单张渲染.md)。拖动转向，WASD 移动，Q/E 降低或升高，Shift 加速。底栏切换 12 个机位，成片对照展示所选机位的 Cycles 渲染。原教学模型保留为本地预览。
 
@@ -8,7 +8,7 @@
 
 ## 海淀校园分区协作
 
-每位成员在 [分区目录](campus/v2/regions/) 用 Blender 5.3.1 编辑自己的精模。成员提交分区的 `detail.blend` 和 `region.json` 后，PR 检查自动生成轻量模型，合入主线后自动发布。学 8 楼的[西端](https://snapulse.cn/bnu/?region=wing-016)和[东端](https://snapulse.cn/bnu/?region=wing-017)已拆成两份独立工程。[分区精修手册](docs/分区精修.md)包含起始文件、漫游直达链接和渲染电脑操作。
+每位成员在 [分区目录](campus/v2/regions/) 用 Blender 5.3.1 编辑自己的精模。成员提交分区的 `detail.blend` 和 `region.json` 后，PR 检查自动生成轻量模型，合入对应归属分支后自动发布。学 8 楼的[西端](https://snapulse.cn/bnu/?region=wing-016)和[东端](https://snapulse.cn/bnu/?region=wing-017)已拆成两份独立工程。[分区精修手册](docs/分区精修.md)包含起始文件、漫游直达链接和渲染电脑操作。
 
 | 目标 | 项目根目录命令 |
 |---|---|
@@ -53,8 +53,9 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 
 | 任务 | 在项目根目录执行 |
 |---|---|
-| 首次建个人分支，用户名换成自己的 GitHub 账号 | `git fetch origin` 后执行 `git switch --no-track -c work/用户名 origin/main` |
-| 上轮合入后，在原工作分支同步主线 | `git fetch origin` 后执行 `git merge --ff-only origin/main` |
+| 查看注册表 | `bash tools/ship.sh --list` |
+| 真实校园新任务 | `bash tools/ship.sh --start main library-stairs` |
+| 独立项目新任务 | `bash tools/ship.sh --start 项目编号 任务名` |
 | 刷新看板，查看认领部位 | `python tools/board.py` |
 | 直接共享认领 | `python tools/board.py claim buildings/library '南立面二层' '校对窗框' --agent Codex --share` |
 | 只登记在本机 | 省略 `--share`，后续可用 `python tools/board.py publish 本机编号` |
@@ -66,7 +67,7 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 只读查询指定 PR | `bash tools/ship.sh --status 42` |
 | 合并已审版本 | `bash tools/ship.sh --merge 42 --head 审过的完整提交号` |
 
-发布脚本推送当前分支已有提交。建模成员用明确路径提交本次修改。只交付一部分时可用 `bash tools/ship.sh --body-file output/pr.md` 并在正文写入 `Refs #实际编号`。涉及维护文件的修改按 [维护边界](docs/维护边界.md) 交给 Gary。
+发布脚本推送当前分支已有提交。建模成员用明确路径提交本次修改。只交付一部分时可用 `bash tools/ship.sh --body-file output/pr.md` 并在正文写入 `Refs #实际编号`。涉及维护文件的修改按 [维护边界](docs/维护边界.md) 交给目标项目维护人。
 
 ## 给 Agent 的常用委托
 

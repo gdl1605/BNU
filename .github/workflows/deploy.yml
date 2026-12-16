@@ -1,26 +1,32 @@
 name: Campus release
 on:
   push:
-    branches: [main]
+    branches: [main, 'project/*']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     outputs:
       site: ${{ steps.scope.outputs.site }}
+      project: ${{ steps.route.outputs.project }}
+      publish_branch: ${{ steps.route.outputs.publish_branch }}
+      url_path: ${{ steps.route.outputs.url_path }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - id: route
+        run: python3 tools/projects.py "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
       - id: scope
         env:
           BASE: ${{ github.event.before }}
         run: python3 tools/changes.py "$BASE" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build
+        env:
+          BNU_PROJECT: ${{ steps.route.outputs.project }}
         if: steps.scope.outputs.site == 'true'
       - name: Upload only the public files
         if: steps.scope.outputs.site == 'true'
@@ -34,29 +40,32 @@ jobs:
   deploy:
     name: deploy
     needs: build
-    if: github.ref == 'refs/heads/main' && needs.build.outputs.site == 'true'
+    if: needs.build.outputs.site == 'true'
     permissions:
       contents: write
     runs-on: ubuntu-24.04
     concurrency:
-      group: bnu-production
+      group: bnu-production-${{ needs.build.outputs.project }}
       cancel-in-progress: false
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: campus-site-${{ github.sha }}
           path: dist
-      - name: Publish static files to bnu-site
+      - name: Publish this project only
         env:
           GH_TOKEN: ${{ github.token }}
+          SITE_BRANCH: ${{ needs.build.outputs.publish_branch }}
+          SITE_PATH: ${{ needs.build.outputs.url_path }}
+          BNU_SITE_URL: ${{ vars.BNU_SITE_URL }}
         working-directory: dist
         run: |
-          git init -q -b bnu-site
+          git init -q -b "$SITE_BRANCH"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git config credential.helper '!gh auth git-credential'
           git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
-          ref=refs/heads/bnu-site
+          ref="refs/heads/$SITE_BRANCH"
           previous=$(git ls-remote origin "$ref")
           if [[ -n "$previous" ]]; then
             git fetch -q --depth=1 origin "$ref"
@@ -70,4 +79,4 @@ jobs:
           git add -f -- index.html scene.json assets/*.js assets/*.glb assets/*.jpg assets/*.hdr
           git commit -q --allow-empty -m "BNU $GITHUB_SHA"
           git push origin HEAD:"$ref"
-          echo "已发布静态包 $GITHUB_SHA 到 bnu-site，等待服务器拉取。" >> "$GITHUB_STEP_SUMMARY"
+          echo "已发布 $GITHUB_REF_NAME 的静态包 $GITHUB_SHA 到 $SITE_BRANCH，等待服务器拉取到 ${BNU_SITE_URL%/}/$SITE_PATH" >> "$GITHUB_STEP_SUMMARY"

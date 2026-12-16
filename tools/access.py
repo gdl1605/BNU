@@ -40,6 +40,8 @@ def check_login(owner, protected, login):
 
 def require_authority(paths, ref):
     owner, patterns = policy(ref)
+    if ref and ref != 'origin/main' and 'projects.json' in paths:
+        raise SystemExit('请从 main 提交注册表变更')
     protected = maintenance(paths, patterns)
     if not protected:
         return False
@@ -48,7 +50,7 @@ def require_authority(paths, ref):
     return True
 
 
-def ruleset(kind, owner, patterns):
+def ruleset(kind, owner, patterns, branch):
     # The GitHub login in CODEOWNERS is resolved to the numeric actor required by the rules API.
     uid = int(subprocess.check_output(['gh', 'api', f'users/{owner}', '--jq', '.id'], text=True))
     actor = dict(actor_type='User', actor_id=uid)
@@ -61,8 +63,8 @@ def ruleset(kind, owner, patterns):
                     bypass_actors=[dict(**actor, bypass_mode='always')],
                     rules=[dict(type='file_path_restriction',
                                 parameters=dict(restricted_file_paths=paths))])
-    return dict(name='BNU main', enforcement='active', target='branch',
-                conditions=dict(ref_name=dict(include=['refs/heads/main'], exclude=[])),
+    return dict(name='BNU ' + branch, enforcement='active', target='branch',
+                conditions=dict(ref_name=dict(include=['refs/heads/' + branch], exclude=[])),
                 bypass_actors=[dict(**actor, bypass_mode='pull_request')],
                 rules=[
                     dict(type='deletion'), dict(type='non_fast_forward'),
@@ -87,13 +89,19 @@ def main():
         parser.error('--check 后填写计划写入的相对路径')
     if args.check:
         remotes = subprocess.check_output(['git','remote'], cwd=ROOT, text=True).splitlines()
-        ref = 'origin/main' if 'origin' in remotes else None
+        ref = None
+        if 'origin' in remotes:
+            from projects import binding, registry, git
+            ref = binding(registry(), git('branch','--show-current')).ref
         guarded = require_authority(args.paths, ref)
         print('已核对维护人账号' if guarded else '成员协作范围')
         return
     owner, patterns = policy()
     if args.ruleset:
-        print(json.dumps(ruleset(args.ruleset, owner, patterns), indent=2))
+        from projects import binding, registry, git
+        project = binding(registry(), git('branch','--show-current'))
+        owner, patterns = policy(project.ref)
+        print(json.dumps(ruleset(args.ruleset, owner, patterns, project.branch), indent=2))
     else:
         for p in args.paths or patterns:
             role = f'维护人 @{owner}' if not args.paths or maintenance([p], patterns) else '成员协作'
