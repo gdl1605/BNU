@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="campus" content="scene.json">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
+  <title>星夜京师 · 平行校园</title>
   <link rel="icon" href="data:,">
   <style>:root { color-scheme: light; --ink: #27302c; --red:#902f3b; --paper:#fffefa; --rule:#dbdcd4; }
 * { box-sizing:border-box; }
@@ -219,6 +219,38 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
   .tour #notice {top:53px}
 }
 @media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
+
+/* Starry campus. Keep the original camera controls and their familiar contrast. */
+body.listing {--ink:#eff3ff;--red:#ffdb9a;--rule:#26324d;--paper:#101b31;color-scheme:dark;
+  background:radial-gradient(ellipse at 70% 10%,#192a4a 0%,transparent 56%),#0a1121;color:var(--ink)}
+.listing header {background:#0a1121e6}
+.listing #note,.listing #source,.listing #filters button,.place small,.byline {color:#b5c4de}
+.listing .brand svg rect {fill:#405681}
+.listing #filters [aria-pressed=true],.listing #tour-entry b {background:#ffe1a2;color:#18223a}
+.listing button:hover {background:#26354e}
+.listing #tour-entry {background:#152850;border:1px solid #405479;min-height:clamp(205px,23vw,320px)}
+.listing #tour-entry img {object-position:50% 12%;filter:grayscale(.55) brightness(.7);mix-blend-mode:luminosity;opacity:.72}
+.listing #tour-entry:after {background:radial-gradient(circle at 70% 29%,#fff4d4 0 2.4%,#ffc46f42 2.55%,transparent 10%),linear-gradient(96deg,#0b152a 4%,#13244fa8 43%,#3a55af33 85%)}
+.listing #tour-entry:before {position:absolute;inset:0;z-index:-1;content:"";opacity:.7;
+  background:radial-gradient(1px 1px at 8px 16px,#ebe6c6 50%,transparent),radial-gradient(1.5px 1.5px at 35px 40px,#f7f9ff 40%,transparent);
+  background-size:59px 77px,137px 99px;mask-image:linear-gradient(black,transparent 75%)}
+.listing #tour-entry strong {font:600 clamp(34px,4vw,58px)/1.55 "Songti SC","STSong",serif;letter-spacing:.12em}
+.listing #tour-entry small,.listing .byline a {color:#ffdda4;text-decoration:none}
+.listing #tour-entry span {color:#e0e9ff}
+.listing .place figure {background:#243d69}
+.listing .place img {mix-blend-mode:luminosity;opacity:.85}
+.listing .place:hover img,.listing .place:focus-visible img {mix-blend-mode:normal;opacity:1}
+.listing .place h3 span {color:#ffd58d}
+.listing #credits {--red:#902f3b;--ink:#27302c;--paper:#fffefa;color-scheme:light;background:var(--paper);color:var(--ink)}
+@media(max-width:650px){.listing #tour-entry:after {background:radial-gradient(circle at 76% 23%,#fff3d6 0 4%,#ffc46f42 4.1%,transparent 16%),linear-gradient(96deg,#0b152ae8,#13244f48)}.listing #tour-entry b{align-self:flex-end}}
+
+body:not(.listing) :is(header,footer) {background:#101b31;color:#f5f5ff;border-color:#304263;--red:#425989}
+body:not(.listing) header :is(#note,#source,#home) {color:#f4d896}
+body:not(.listing) header :is(nav,#quality) {color:#27324b}
+body:not(.listing) header #quality {background:#e9effe;border-color:#e9effe}
+body:not(.listing) header #quality[aria-pressed=true] {background:#ffdda4;border-color:#ffdda4}
+body:not(.listing) header .brand svg rect {fill:#425989}
+body:not(.listing) :is(header>div>button,footer button):hover {color:#142039;background:#ffdda4}
 </style>
 </head>
 <body>
@@ -249,14 +281,14 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
     <h2>风过木铎</h2>
     <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
+    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，叠加星夜天空与京师广场灯阵。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
   </dialog>
   <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
+    <div class="listing-head"><h2>夜游地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
     <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
+    <p class="byline"><a href="../../">返回真实校园 ↗</a>　·　原作《风过木铎》 · Xiang-Sanshan</p>
   </section>
   <dialog id="exporter">
     <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
@@ -264,7 +296,7 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
     <h2>渲染单张</h2>
     <p id="camera-info"></p>
     <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
+    <p>长边按所选分辨率输出，比例跟随取景框。Blender 输出原景光照的 16 位 PNG，星空与灯阵仅用于网页漫游。</p>
     <p id="job-note" role="status"></p>
     <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
     <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
@@ -307,6 +339,6 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
     <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
-  <script type="module" src="assets/viewer-EODGHIXX.js"></script>
+  <script type="module" src="assets/viewer-EZ3UH7YA.js"></script>
 </body>
 </html>

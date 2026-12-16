@@ -1,7 +1,7 @@
 {
   "campus": {
-    "title": "北京师范大学 · 海淀校园",
-    "note": "风过木铎 · v2.0.0 · 独立复原",
+    "title": "星夜京师 · 平行校园",
+    "note": "北京师范大学 · 海淀校区",
     "origin": "京师广场铺装中心",
     "bounds": [
       [
@@ -5351,9 +5351,9 @@
       }
     ]
   },
-  "title": "北京师范大学 · 海淀校园",
+  "title": "星夜京师 · 平行校园",
   "origin": "京师广场铺装中心",
-  "note": "风过木铎 · v2.0.0 · 独立复原",
+  "note": "北京师范大学 · 海淀校区",
   "modules": [
     {
       "id": "v2/bell",
@@ -6193,9 +6193,9 @@
       "rotation_z": 0
     }
   ],
-  "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "0538db37cd2b2b12c7cac6fb647036070295772b",
+  "viewer": "assets/viewer-EZ3UH7YA.js",
+  "commit": "d879b2b504157ceef19e1712ca881f8c3a38f35e",
   "project": "starry",
-  "run": 15,
+  "run": 16,
   "attempt": 1
 }
