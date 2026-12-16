@@ -5604,12 +5604,54 @@
           64.52071380615234
         ]
       ],
-      "triangles": 327030,
-      "sourceTriangles": 327030,
-      "materials": 30,
+      "triangles": 325826,
+      "sourceTriangles": 325826,
+      "materials": 66,
       "textures": [],
-      "url": "assets/3eab45b2b103ccc253ac6021.glb",
-      "bytes": 5690196,
+      "regions": [
+        {
+          "name": "学8楼西端",
+          "layer": "homes",
+          "replaces": [
+            "学8楼 • 端部"
+          ],
+          "id": "wing-016",
+          "bounds": [
+            [
+              -463.8869934082031,
+              28.149999618530273,
+              -0.15000000596046448
+            ],
+            [
+              -444.1130065917969,
+              63.85000228881836,
+              23.518802642822266
+            ]
+          ]
+        },
+        {
+          "name": "学8楼东端",
+          "layer": "homes",
+          "replaces": [
+            "学8楼 • 端部.001"
+          ],
+          "id": "wing-017",
+          "bounds": [
+            [
+              -387.8869934082031,
+              28.149999618530273,
+              -0.15000000596046448
+            ],
+            [
+              -368.1130065917969,
+              63.85000228881836,
+              23.678377151489258
+            ]
+          ]
+        }
+      ],
+      "url": "assets/e18d55047ba28ebe6b087edc.glb",
+      "bytes": 5705632,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6151,8 +6193,8 @@
       "rotation_z": 0
     }
   ],
-  "viewer": "assets/viewer-LUSJPU7L.js",
-  "commit": "7a53eda5451d067bdcd49caf030ee6525d2db6ed",
-  "run": 10,
-  "attempt": 1
+  "viewer": "assets/viewer-EODGHIXX.js",
+  "commit": "ecc5c2f73edccbfdde3c65bbe595a180eae74872",
+  "run": 11,
+  "attempt": 2
 }
