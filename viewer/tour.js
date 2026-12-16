@@ -55,7 +55,7 @@ export function tour(data,live) {
     current=label;
     document.body.classList.toggle('walking',!plan);
     document.body.classList.toggle('tour-plan',plan);
-    $('title').textContent='全校漫游';
+    $('title').textContent='星夜京师';
     $('pilot').hidden=plan;
     list.hidden=false;
     for (const b of buttons) b.setAttribute('aria-pressed',String(b.textContent===label));
@@ -121,5 +121,5 @@ export function tour(data,live) {
   };
   $('reset').onclick=overview;
   $('pilot').innerHTML='<span>拖动转向　WASD 移动　Q / E 降升　Shift 加速　点击地图定位</span><small>单指转向　双指移动</small>';
-  overview();
+  buttons[1].click();
 }

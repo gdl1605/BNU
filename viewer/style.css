@@ -211,3 +211,35 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
   .tour #notice {top:53px}
 }
 @media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
+
+/* Starry campus. Keep the original camera controls and their familiar contrast. */
+body.listing {--ink:#eff3ff;--red:#ffdb9a;--rule:#26324d;--paper:#101b31;color-scheme:dark;
+  background:radial-gradient(ellipse at 70% 10%,#192a4a 0%,transparent 56%),#0a1121;color:var(--ink)}
+.listing header {background:#0a1121e6}
+.listing #note,.listing #source,.listing #filters button,.place small,.byline {color:#b5c4de}
+.listing .brand svg rect {fill:#405681}
+.listing #filters [aria-pressed=true],.listing #tour-entry b {background:#ffe1a2;color:#18223a}
+.listing button:hover {background:#26354e}
+.listing #tour-entry {background:#152850;border:1px solid #405479;min-height:clamp(205px,23vw,320px)}
+.listing #tour-entry img {object-position:50% 12%;filter:grayscale(.55) brightness(.7);mix-blend-mode:luminosity;opacity:.72}
+.listing #tour-entry:after {background:radial-gradient(circle at 70% 29%,#fff4d4 0 2.4%,#ffc46f42 2.55%,transparent 10%),linear-gradient(96deg,#0b152a 4%,#13244fa8 43%,#3a55af33 85%)}
+.listing #tour-entry:before {position:absolute;inset:0;z-index:-1;content:"";opacity:.7;
+  background:radial-gradient(1px 1px at 8px 16px,#ebe6c6 50%,transparent),radial-gradient(1.5px 1.5px at 35px 40px,#f7f9ff 40%,transparent);
+  background-size:59px 77px,137px 99px;mask-image:linear-gradient(black,transparent 75%)}
+.listing #tour-entry strong {font:600 clamp(34px,4vw,58px)/1.55 "Songti SC","STSong",serif;letter-spacing:.12em}
+.listing #tour-entry small,.listing .byline a {color:#ffdda4;text-decoration:none}
+.listing #tour-entry span {color:#e0e9ff}
+.listing .place figure {background:#243d69}
+.listing .place img {mix-blend-mode:luminosity;opacity:.85}
+.listing .place:hover img,.listing .place:focus-visible img {mix-blend-mode:normal;opacity:1}
+.listing .place h3 span {color:#ffd58d}
+.listing #credits {--red:#902f3b;--ink:#27302c;--paper:#fffefa;color-scheme:light;background:var(--paper);color:var(--ink)}
+@media(max-width:650px){.listing #tour-entry:after {background:radial-gradient(circle at 76% 23%,#fff3d6 0 4%,#ffc46f42 4.1%,transparent 16%),linear-gradient(96deg,#0b152ae8,#13244f48)}.listing #tour-entry b{align-self:flex-end}}
+
+body:not(.listing) :is(header,footer) {background:#101b31;color:#f5f5ff;border-color:#304263;--red:#425989}
+body:not(.listing) header :is(#note,#source,#home) {color:#f4d896}
+body:not(.listing) header :is(nav,#quality) {color:#27324b}
+body:not(.listing) header #quality {background:#e9effe;border-color:#e9effe}
+body:not(.listing) header #quality[aria-pressed=true] {background:#ffdda4;border-color:#ffdda4}
+body:not(.listing) header .brand svg rect {fill:#425989}
+body:not(.listing) :is(header>div>button,footer button):hover {color:#142039;background:#ffdda4}

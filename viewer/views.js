@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
-import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
+import {eveningSky, constellation} from './stars.js';
 
 const $ = id => document.getElementById(id);
 const press = (element, value) => element.setAttribute('aria-pressed',String(value));
@@ -133,17 +133,19 @@ export function matchCamera(camera,controls,shot,aspect) {
   camera.updateMatrixWorld();
 }
 
-export function lighting(world,renderer,sun,hemi,schedule) {
-  const skies = new Map(), loader = new HDRLoader();
+export function lighting(world,renderer,sun,hemi) {
+  world.background = eveningSky();
+  world.add(constellation());
   const fills = new T.Group();
   world.add(fills);
   RectAreaLightUniformsLib.init();
-  let current;
+
   renderer.toneMapping = T.AgXToneMapping;
-  world.fog = new T.FogExp2(0xbecbd0,.00065);
-  hemi.intensity = .19;
+  world.fog = new T.FogExp2(0x344978,.00065);
+  hemi.color.set(0x9fbfff);
+  hemi.groundColor.set(0x504668);
+  hemi.intensity = .9;
   return (shot,target,close,light=false)=>{
-    current = shot;
     fills.clear();
     // Reproduce local softboxes for the camera's subject. Distant campus blocks use sky and sun.
     if (close && !light) {
@@ -153,7 +155,7 @@ export function lighting(world,renderer,sun,hemi,schedule) {
       }).sort((a,b)=>b.energy-a.energy);
       for (const {l,position} of relevant.slice(0,3)) {
         const fill = new T.RectAreaLight(new T.Color().fromArray(l.color),1,l.width,l.height);
-        fill.power = l.energy;
+        fill.power = l.energy*.2;
         fill.name = l.name;
         fill.position.copy(position);
         fill.up.fromArray(l.up);
@@ -162,8 +164,8 @@ export function lighting(world,renderer,sun,hemi,schedule) {
       }
     }
     const daylight = shot.lights.find(l=>l.type==='SUN');
-    sun.color.fromArray(daylight.color);
-    sun.intensity = daylight.energy;
+    sun.color.set(0x94baff);
+    sun.intensity = 1.28;
     sun.target.position.copy(target);
     sun.position.copy(target).addScaledVector(new T.Vector3().fromArray(daylight.direction), -1600);
     const d = close ? Math.max(55,Math.min(660,shot.focus*3.8)) : 850;
@@ -172,18 +174,8 @@ export function lighting(world,renderer,sun,hemi,schedule) {
     sun.shadow.normalBias = close ? .012 : .08;
     sun.shadow.bias = close ? -.000018 : -.0001;
     renderer.shadowMap.needsUpdate = true;
-    renderer.toneMappingExposure = .83*2**shot.exposure;
-    world.environmentRotation.y = world.backgroundRotation.y = T.MathUtils.degToRad(-shot.rotation);
-    // Cycles sees an occluded sky, while Three.js samples the full hemisphere at every point.
-    world.environmentIntensity = shot.strength*.18;
-    world.backgroundIntensity = shot.strength*.9;
-    if (!skies.has(shot.sky)) skies.set(shot.sky,loader.loadAsync(shot.sky));
-    skies.get(shot.sky).then(texture=>{
-      if (shot !== current) return;
-      texture.mapping = T.EquirectangularReflectionMapping;
-      world.environment = world.background = texture;
-      schedule();
-    }).catch(console.error);
+    renderer.toneMappingExposure = .89;
+    world.backgroundIntensity = 1.75;
   };
 }
 
