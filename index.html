@@ -62,8 +62,8 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
 }
 body { grid-template-columns:minmax(0,1fr) }
 .actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
-.actions > a, #source {font-size:13px; color:#605c55; text-decoration:none}
-.actions > a:hover, #source:hover, dialog a {color:var(--red)}
+#source {font-size:13px; color:#605c55; text-decoration:none}
+#source:hover, dialog a {color:var(--red)}
 dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
 dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
 dialog button {float:right;font-size:22px}
@@ -74,7 +74,7 @@ dialog p {margin:12px 0 0;line-height:1.7}
   header {flex-wrap:wrap}
   .actions {gap:12px;width:100%}
   .actions nav {margin-left:auto}
-  .actions > a, #source {font-size:12px}
+  #source {font-size:12px}
   #notice {top:10px}
 }
 aside small {display:block; padding-right:24px}
@@ -98,6 +98,7 @@ aside small {display:block; padding-right:24px}
 #shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
 #shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
 #shotlist [aria-pressed=true] {color:white;background:var(--red)}
+body.walking #switcher,body.walking .hint,body.cinematic #pilot,
 body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
 body.cinematic #switcher {display:none}
 body.cinematic canvas {visibility:hidden}
@@ -120,6 +121,13 @@ body.cinematic #notice {z-index:1}
   #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
   #gallery:after {background:linear-gradient(transparent,#0d141991)}
 }
+
+#pilot {position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:7px 15px;border-radius:20px;white-space:nowrap;background:#182521cc;color:white;pointer-events:none;font-size:12px}
+#pilot small {display:none}
+@media(pointer:coarse), (max-width:670px) {
+  #pilot span {display:none}
+  #pilot small {display:inline;font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -133,12 +141,11 @@ body.cinematic #notice {z-index:1}
       <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
     </div>
     <div class="actions">
-      <a id="sample" href="?demo">协作样区</a>
       <button id="source" aria-label="模型来源与许可">模型来源</button>
     <nav aria-label="视角">
-      <button id="stills" hidden>原景</button>
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>三维</button>
+      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
       <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
+      <button id="stills" aria-pressed="false" hidden>成片对照</button>
     </nav>
     </div>
   </header>
@@ -148,7 +155,7 @@ body.cinematic #notice {z-index:1}
     <h2>风过木铎</h2>
     <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>原景由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以原景为准。建筑尺寸为估算。</p>
+    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载完整 Blender 工程 · 869 MB</a></p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
   </dialog>
@@ -160,12 +167,13 @@ body.cinematic #notice {z-index:1}
       <button id="next" aria-label="下一镜">›</button>
       <div id="caption">
         <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">从此处进入三维 →</button>
+        <button id="enter">返回漫游</button>
       </div>
     </section>
     <canvas aria-label="交互式校园模型"></canvas>
     <div id="pins"></div>
     <div id="notice" role="status">正在读取校园场景</div>
+    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
     <div id="toolbar" aria-label="地图操作">
       <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
@@ -185,6 +193,6 @@ body.cinematic #notice {z-index:1}
     <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
-  <script type="module" src="assets/viewer-QUZZPQY7.js"></script>
+  <script type="module" src="assets/viewer-WZDGPXLI.js"></script>
 </body>
 </html>
