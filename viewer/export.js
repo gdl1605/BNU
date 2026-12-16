@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
-const endpoint='http://127.0.0.1:8767/stills';
-const saved='bnu-still';
-export function setupExport(snapshot) {
+export function setupExport(snapshot, port=8767) {
+  const endpoint='http://127.0.0.1:'+port+'/stills';
+  const saved='bnu-still-'+port;
   const dialog=$('exporter'), note=$('job-note'), button=$('submit-render'), file=$('save-image');
   let data, busy=false, download;
   function update() {

@@ -7,8 +7,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json',
           'package.json', '.python-version')
-SITE = (*COMMON, 'tools/build.py', 'tools/bundle.mjs', 'campus/manifest.yaml',
-        'campus/triangle-limits.json')
+SITE = (*COMMON, 'tools/build.py', 'tools/bundle.mjs', 'tools/regions.py', 'tools/region_glb.mjs',
+        'campus/manifest.yaml', 'campus/triangle-limits.json')
 
 
 def runtime_file(path):

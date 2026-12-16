@@ -6,9 +6,13 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix
 
-source, dest = sys.argv[sys.argv.index('--')+1:]
+source, dest, *region_tools = sys.argv[sys.argv.index('--')+1:]
 job = json.loads(Path(source).read_text())
 scene = bpy.context.scene
+if region_tools:
+    sys.path.insert(0, region_tools[0])
+    from region_blender import apply_regions
+    apply_regions(scene)
 scene.frame_set(job['frame'])
 # Blender looks down -Z with camera-local Y up, as does the existing glTF viewer.
 web_to_world = Matrix(((1,0,0,0), (0,0,-1,0), (0,1,0,0), (0,0,0,1)))

@@ -6,6 +6,17 @@
 
 [首次协作试跑](docs/试跑.md) · [打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 
+## 海淀校园分区协作
+
+每位成员在 [分区目录](campus/v2/regions/) 用 Blender 5.3.1 编辑自己的精模。学 8 楼西端和东端已拆成两份独立工程。[分区精修手册](docs/分区精修.md)包含起始文件、漫游直达链接和渲染电脑操作。
+
+| 目标 | 项目根目录命令 |
+|---|---|
+| 从学 8 楼西端精模生成轻量副本 | `python tools/regions.py preview wing-016` |
+| 组合各区漫游预览 | `python tools/build.py` |
+| 导出可编辑全校工程 | `python tools/regions.py assemble` |
+| 导出全校工程并渲染京师广场 4K 单张 | `python tools/regions.py assemble --shot 11` |
+
 ## 在线访问与本地成果
 
 浏览器访问 [snapulse.cn/bnu/](https://snapulse.cn/bnu/)。合入 main 的网站变更由 Actions 发布到 bnu-site，腾讯云每轮拉取完成后约 30 秒再同步。浏览器读取的版本见 [线上场景清单](https://snapulse.cn/bnu/scene.json)。[海淀校园 v2 布局](reference/v2/README.md) 已接入协作看板，可按楼翼、地标和道路认领。
@@ -14,7 +25,7 @@
 
 ## 新成员首次运行
 
-使用 Python 3.11、Node.js 24 和 Git。Python 环境中的 bpy 4.5.9 执行建模，安装桌面版 Blender 4.5 LTS 可以打开总场景。参与 GitHub 提交时另用 GitHub CLI 和 `gh auth login`。
+使用 Python 3.11、Node.js 24 和 Git。本地样区使用 bpy 4.5.9 和 Blender 4.5 LTS，海淀校园分区和总工程使用 Blender 5.3.1。参与 GitHub 提交时另用 GitHub CLI 和 `gh auth login`。
 
 **macOS 或 Linux**
 
@@ -50,7 +61,7 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 只登记在本机 | 省略 `--share`，后续可用 `python tools/board.py publish 本机编号` |
 | 只看图书馆 | `python tools/build.py --only buildings/library --preview --offline` |
 | 更新整站 | `python tools/build.py` |
-| 输出审查图与可编辑总场景 | `python tools/build.py --preview --blend` |
+| 输出样区审查图与可编辑样区工程 | `python tools/build.py --preview --blend` |
 | 查看已提交的改动范围 | `bash tools/ship.sh --plan` |
 | 交付并关闭对应 Issue，自动提 PR、等待检查、合并并回读 | `bash tools/ship.sh --issue 42`，42 换成实际认领编号 |
 | 只读查询指定 PR | `bash tools/ship.sh --status 42` |

@@ -12,6 +12,7 @@ from time import monotonic
 
 import yaml
 from changes import COMMON, ROOT, between, review_modules, runtime_file
+from regions import web_layers
 
 CACHE = ROOT / '.cache/modules'
 
@@ -152,8 +153,9 @@ def main():
             shot.update(image=url, thumbnail=thumb, sky=skies[sky], rotation=rotation, strength=strength)
             media.add(url)
         scene['campus']['shots'] = shots
-        for layer in json.loads((ROOT/'campus/v2/layers.json').read_bytes()):
-            file = ROOT / 'campus' / (layer['id'] + '.glb')
+        if 'BNU_RENDER_PORT' in os.environ:
+            scene['campus']['renderPort'] = int(os.environ['BNU_RENDER_PORT'])
+        for layer, file in web_layers():
             layer.update(url=stage_asset(file,assets), bytes=file.stat().st_size, owner='Xiang-Sanshan',
                          position=[0, 0, 0], rotation_z=0)
             scene['modules'].append(layer)

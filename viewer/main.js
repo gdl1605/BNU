@@ -29,11 +29,11 @@ async function show() {
   $('note').title = data.commit;
   if (campus) {
     const params = new URLSearchParams(location.search);
-    if (!params.has('shot') && !params.has('mode')) return showPlaces(data.shots);
+    if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
     gallery(data,live);
-    setupExport(live.snapshot);
+    setupExport(live.snapshot,data.renderPort);
     return;
   }
   start(data,false);

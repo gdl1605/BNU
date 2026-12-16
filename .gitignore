@@ -1,6 +1,6 @@
-.venv/
+.venv
 .cache/
-node_modules/
+node_modules
 dist/
 output/
 .playwright-cli/
@@ -17,3 +17,7 @@ Thumbs.db
 *.pem
 *.key
 private/
+
+# Each campus region shares its editable source and browser proxy.
+!campus/v2/regions/*/detail.blend
+!campus/v2/regions/*/preview.glb

@@ -22,7 +22,8 @@
 |---|---|
 | 安装、看样板 | [bnu-setup](.agents/skills/bnu-setup/SKILL.md) |
 | 开工登记、查看同一区域的任务 | [协作看板](docs/看板.md) · `python tools/board.py` |
-| 建筑、景观与局部精修 | [bnu-build](.agents/skills/bnu-build/SKILL.md) → [场景清单](campus/manifest.yaml) → 本模块 README |
+| 海淀校园分区精修、合并漫游、导出总工程 | [bnu-build](.agents/skills/bnu-build/SKILL.md) → [分区精修](docs/分区精修.md) → `campus/v2/regions/<地点编号>/` |
+| 本地样区建筑与景观 | [bnu-build](.agents/skills/bnu-build/SKILL.md) → [场景清单](campus/manifest.yaml) → 本模块 README |
 | 引用公共构件 | [素材目录](shared/README.md) |
 | 只读审查 | [bnu-review](.agents/skills/bnu-review/SKILL.md) |
 | 交付当前分支、继续合并已有 PR | [bnu-ship](.agents/skills/bnu-ship/SKILL.md) |
