@@ -1,4 +1,21 @@
 {
+  "campus": {
+    "title": "北京师范大学 · 海淀校园",
+    "note": "风过木铎 · v2.0.0 · 独立复原",
+    "origin": "京师广场铺装中心",
+    "bounds": [
+      [
+        -710,
+        -265,
+        0
+      ],
+      [
+        180,
+        825,
+        100
+      ]
+    ]
+  },
   "title": "BNU 校园共建",
   "origin": "示范广场中心",
   "note": "虚构样区 · 用于试建与联调",
@@ -89,10 +106,766 @@
       "bytes": 158168,
       "triangleLimit": null,
       "triangleOver": null
+    },
+    {
+      "id": "v2/bell",
+      "name": "木铎",
+      "bounds": [
+        [
+          -49.848398725657745,
+          4.751603192020522,
+          -0.0025000000605359674
+        ],
+        [
+          -38.95160432610007,
+          18.44839757091893,
+          12.001000000047497
+        ]
+      ],
+      "triangles": 1210866,
+      "sourceTriangles": 1210866,
+      "url": "assets/ea0d9f6699157624c8c6829c.glb",
+      "bytes": 6525960,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/hall",
+      "name": "前主楼",
+      "bounds": [
+        [
+          -51.56999969482422,
+          88.43000030517578,
+          -0.14600000577047467
+        ],
+        [
+          51.56999969482422,
+          153.56999969482422,
+          39.2889998476021
+        ]
+      ],
+      "triangles": 228738,
+      "sourceTriangles": 228738,
+      "url": "assets/cc0a58d15567e1947ed6a9cd.glb",
+      "bytes": 1791172,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/library",
+      "name": "图书馆与后主楼",
+      "bounds": [
+        [
+          -52.5,
+          150.6300048828125,
+          -0.24500000476837158
+        ],
+        [
+          52.5,
+          350.98999786376953,
+          99.12999725341797
+        ]
+      ],
+      "triangles": 657624,
+      "sourceTriangles": 657624,
+      "url": "assets/e6afc0568be35706f3076bbd.glb",
+      "bytes": 5231652,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/academy",
+      "name": "京师学堂",
+      "bounds": [
+        [
+          -260.79999923706055,
+          218.56000137329102,
+          -0.10999999940395355
+        ],
+        [
+          -221.29999923706055,
+          304.95999908447266,
+          23.093935012817383
+        ]
+      ],
+      "triangles": 350238,
+      "sourceTriangles": 350238,
+      "url": "assets/550e41158501046011dafc4d.glb",
+      "bytes": 2682940,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/court",
+      "name": "四合院",
+      "bounds": [
+        [
+          -337.5,
+          81,
+          -0.13750000298023224
+        ],
+        [
+          -218.5,
+          189,
+          17.93000030517578
+        ]
+      ],
+      "triangles": 2915948,
+      "sourceTriangles": 2915948,
+      "url": "assets/b8cbbdf1bc35f09f7b81b6ec.glb",
+      "bytes": 19056760,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/science",
+      "name": "科技楼",
+      "bounds": [
+        [
+          -342.5950012207031,
+          325.93100357055664,
+          -2.6540000438690186
+        ],
+        [
+          -241.55500030517578,
+          424.0689926147461,
+          45.970001220703125
+        ]
+      ],
+      "triangles": 219644,
+      "sourceTriangles": 219644,
+      "url": "assets/fa1eb836e3d7907585dbfacb.glb",
+      "bytes": 1950684,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/district",
+      "name": "教学区",
+      "bounds": [
+        [
+          -177.44200134277344,
+          -42.07500076293945,
+          -0.23000000417232513
+        ],
+        [
+          161.0749969482422,
+          339.0200023651123,
+          64.8125228881836
+        ]
+      ],
+      "triangles": 799318,
+      "sourceTriangles": 799318,
+      "url": "assets/dd4fb4f1ecc1ee093fd6d64a.glb",
+      "bytes": 6155712,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/stadium",
+      "name": "体育场馆",
+      "bounds": [
+        [
+          -614.0999984741211,
+          89.0999984741211,
+          -0.612500011920929
+        ],
+        [
+          87.2249984741211,
+          604.135009765625,
+          24.268999099731445
+        ]
+      ],
+      "triangles": 407722,
+      "sourceTriangles": 407722,
+      "url": "assets/186888e38fcd8bad8eddb3d2.glb",
+      "bytes": 3642456,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/homes",
+      "name": "生活区",
+      "bounds": [
+        [
+          -702.3499755859375,
+          -45.5,
+          -0.15000000596046448
+        ],
+        [
+          163.13699340820312,
+          811.5399780273438,
+          64.52071380615234
+        ]
+      ],
+      "triangles": 327030,
+      "sourceTriangles": 327030,
+      "url": "assets/d39172b8644a9865f805edec.glb",
+      "bytes": 4117800,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/north",
+      "name": "北区",
+      "bounds": [
+        [
+          -694.8499755859375,
+          -45.5,
+          -0.15000000596046448
+        ],
+        [
+          154.63699340820312,
+          722.1370239257812,
+          50.33406448364258
+        ]
+      ],
+      "triangles": 100188,
+      "sourceTriangles": 100188,
+      "url": "assets/2da7916e4c9d1b230c9f3dcc.glb",
+      "bytes": 1312212,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/south",
+      "name": "南院",
+      "bounds": [
+        [
+          -660.8499755859375,
+          -261.1369934082031,
+          -0.6625000238418579
+        ],
+        [
+          -306.8630065917969,
+          -55.284996032714844,
+          63.71580505371094
+        ]
+      ],
+      "triangles": 100458,
+      "sourceTriangles": 100458,
+      "url": "assets/520cd74c51daf79b36ea30b7.glb",
+      "bytes": 1095872,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/life",
+      "name": "人车与设施",
+      "bounds": [
+        [
+          -1242.469077666327,
+          -469.9632163785791,
+          -0.01600000075995922
+        ],
+        [
+          679.164959231593,
+          1228.8935838691448,
+          3.377000093460083
+        ]
+      ],
+      "triangles": 14283710,
+      "sourceTriangles": 499702,
+      "url": "assets/271838ac11755b8780796ee4.glb",
+      "bytes": 3942408,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/details",
+      "name": "校园小品",
+      "bounds": [
+        [
+          -99.57458829879761,
+          -37.9900007545948,
+          0
+        ],
+        [
+          39.29000004244798,
+          112.57458877563477,
+          4.429999828338623
+        ]
+      ],
+      "triangles": 196156,
+      "sourceTriangles": 175824,
+      "url": "assets/1691088f273f196b1cc6205d.glb",
+      "bytes": 1603284,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/street",
+      "name": "街景",
+      "bounds": [
+        [
+          -707.2969970703125,
+          -55.363037109375,
+          -0.11699999868869781
+        ],
+        [
+          175.29702758789062,
+          822.2969970703125,
+          2.4614999294281006
+        ]
+      ],
+      "triangles": 153856,
+      "sourceTriangles": 153856,
+      "url": "assets/12eb8d0ca24f0f63b59eaa72.glb",
+      "bytes": 1118044,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/gate",
+      "name": "校门",
+      "bounds": [
+        [
+          -707.8154907226562,
+          -55.40599822998047,
+          -0.14499999582767487
+        ],
+        [
+          176.56192016601562,
+          822.406005859375,
+          35.28450012207031
+        ]
+      ],
+      "triangles": 122012,
+      "sourceTriangles": 122012,
+      "url": "assets/3098c2fe3c0be39e6b3bdd02.glb",
+      "bytes": 951336,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/grove",
+      "name": "远景林木",
+      "bounds": [
+        [
+          -1236.9312066101156,
+          -552.4769729147863,
+          -0.4981284275130129
+        ],
+        [
+          762.2955610765692,
+          1325.0498921312178,
+          22.3038616894891
+        ]
+      ],
+      "triangles": 137533943,
+      "sourceTriangles": 80548,
+      "url": "assets/e35111e99c20158277a3c7d5.glb",
+      "bytes": 1894020,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/city",
+      "name": "周边街区",
+      "bounds": [
+        [
+          -1791.971435546875,
+          -1278.2389123707962,
+          -0.596400324935658
+        ],
+        [
+          1454.16357421875,
+          2014.40087890625,
+          78.65180391216018
+        ]
+      ],
+      "triangles": 12639452,
+      "sourceTriangles": 214892,
+      "url": "assets/9bfb95f48f483cfb2d7ecb9f.glb",
+      "bytes": 2361224,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/ground",
+      "name": "校园路网",
+      "bounds": [
+        [
+          -2975,
+          -2450,
+          -3.0950000286102295
+        ],
+        [
+          2475,
+          2970,
+          38.628055572509766
+        ]
+      ],
+      "triangles": 317544,
+      "sourceTriangles": 317544,
+      "url": "assets/926ffa0e6c4adb461cdd48d7.glb",
+      "bytes": 2227784,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/square",
+      "name": "京师广场",
+      "bounds": [
+        [
+          -177,
+          -47.5,
+          -0.1599999964237213
+        ],
+        [
+          176,
+          184,
+          17.979999542236328
+        ]
+      ],
+      "triangles": 211035,
+      "sourceTriangles": 211035,
+      "url": "assets/09f7626fda0e08a77663ba9f.glb",
+      "bytes": 1905992,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/peony",
+      "name": "牡丹园",
+      "bounds": [
+        [
+          -136,
+          95.0009994506836,
+          -0.0215000007301569
+        ],
+        [
+          -68,
+          173.01850128173828,
+          3.8491029739379883
+        ]
+      ],
+      "triangles": 722305,
+      "sourceTriangles": 722305,
+      "url": "assets/577875b09dd3e70db349b203.glb",
+      "bytes": 8976832,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/hedge",
+      "name": "灌木",
+      "bounds": [
+        [
+          -704.5606957898756,
+          -42.053996497203876,
+          -0.06158695823992444
+        ],
+        [
+          163.29251769828056,
+          810.9792059436429,
+          2.0204546560486847
+        ]
+      ],
+      "triangles": 122201880,
+      "sourceTriangles": 168726,
+      "url": "assets/39803b253fb174ac4ad94e32.glb",
+      "bytes": 2195300,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/canopy",
+      "name": "近景林木",
+      "bounds": [
+        [
+          -289.1176037774442,
+          -20.48293747505929,
+          -0.34892755782541585
+        ],
+        [
+          57.92431752649354,
+          309.8419504016522,
+          15.010734956417288
+        ]
+      ],
+      "triangles": 11358850,
+      "sourceTriangles": 1880325,
+      "url": "assets/f667827f283af77b20bb0ac9.glb",
+      "bytes": 26782172,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/trees",
+      "name": "校园林木",
+      "bounds": [
+        [
+          -709.2626692759354,
+          -91.99941344840313,
+          -0.3912539160235582
+        ],
+        [
+          151.698970941323,
+          417.9084065605942,
+          15.87811893922407
+        ]
+      ],
+      "triangles": 52928713,
+      "sourceTriangles": 969919,
+      "url": "assets/40798e4ceef6ed208fccfc3f.glb",
+      "bytes": 16406272,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/plants",
+      "name": "花木与草坪",
+      "bounds": [
+        [
+          -307.98767628909286,
+          -34.99852752685547,
+          -0.019541616964816377
+        ],
+        [
+          53.04937205681998,
+          390.898077522091,
+          4.250515075041221
+        ]
+      ],
+      "triangles": 4631702,
+      "sourceTriangles": 451009,
+      "url": "assets/67517f84456070c5e632dca8.glb",
+      "bytes": 6887444,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/garden",
+      "name": "生物园",
+      "bounds": [
+        [
+          -662.995002746582,
+          675.002498626709,
+          -0.011500000022351742
+        ],
+        [
+          -471.00499725341797,
+          744.997501373291,
+          4.9098896980285645
+        ]
+      ],
+      "triangles": 92612,
+      "sourceTriangles": 92612,
+      "url": "assets/211fa6c4ab4eede2365362c5.glb",
+      "bytes": 1259224,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/botany",
+      "name": "生物园微景",
+      "bounds": [
+        [
+          -522.5427836995462,
+          700.2532298713116,
+          0.19676543899908405
+        ],
+        [
+          -522.049256398131,
+          700.7467569685065,
+          0.2573425960358904
+        ]
+      ],
+      "triangles": 1011880,
+      "sourceTriangles": 1011880,
+      "url": "assets/4c89b28ac8240146b9913a10.glb",
+      "bytes": 7233032,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
+    },
+    {
+      "id": "v2/roads",
+      "name": "街道细部",
+      "bounds": [
+        [
+          -1224.050048828125,
+          -465.760009765625,
+          -0.052000001072883606
+        ],
+        [
+          767.0499877929688,
+          1190.760009765625,
+          7.671011447906494
+        ]
+      ],
+      "triangles": 1334121,
+      "sourceTriangles": 1334121,
+      "url": "assets/7383ad721d87dba5c7b23662.glb",
+      "bytes": 9187120,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0,
+      "textures": []
     }
   ],
-  "viewer": "assets/viewer-ERHP6SKD.js",
-  "commit": "6ff9800973c5cd0de4edc7af8e83587601554e55",
-  "run": 4,
+  "viewer": "assets/viewer-QHTWHSKB.js",
+  "commit": "49476beecb10e1422984f5cf4d48580040ae2ef9",
+  "run": 5,
   "attempt": 1
 }

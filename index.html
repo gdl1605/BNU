@@ -60,6 +60,28 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
   h2 { font-size:20px; }
   #stats, #location { font-size:12px; }
 }
+body { grid-template-columns:minmax(0,1fr) }
+.actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
+.actions > a, #source {font-size:13px; color:#605c55; text-decoration:none}
+.actions > a:hover, #source:hover, dialog a {color:var(--red)}
+dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
+dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
+dialog button {float:right;font-size:22px}
+dialog p {margin:12px 0 0;line-height:1.7}
+#switcher {scrollbar-width:thin;min-width:0}
+#notice {pointer-events:none;white-space:nowrap;font-size:12px}
+@media(max-width:760px) {
+  header {flex-wrap:wrap}
+  .actions {gap:12px;width:100%}
+  .actions nav {margin-left:auto}
+  .actions > a, #source {font-size:12px}
+  #notice {top:10px}
+}
+aside small {display:block; padding-right:24px}
+@media(min-width:761px) and (max-width:1410px) {
+  #switcher button {padding-inline:12px}
+  .hint {display:none}
+}
 </style>
 </head>
 <body>
@@ -72,11 +94,24 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
       </svg>
       <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
     </div>
+    <div class="actions">
+      <a id="sample" href="?demo">协作样区</a>
+      <button id="source" aria-label="模型来源与许可">模型来源</button>
     <nav aria-label="视角">
       <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>三维</button>
       <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
     </nav>
+    </div>
   </header>
+  <dialog id="credits">
+    <form method="dialog"><button aria-label="关闭来源">×</button></form>
+    <small>模型来源与许可</small>
+    <h2>风过木铎</h2>
+    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
+    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
+    <p>本页将原作的静态外景按区域和物件分组，转换为 GLB，保留实例布局，以顶点色和实时光照呈现。建筑尺寸为估算，作品由创作者独立复原。</p>
+    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
+  </dialog>
   <main>
     <canvas aria-label="交互式校园模型"></canvas>
     <div id="pins"></div>
@@ -99,6 +134,6 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
     <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
-  <script type="module" src="assets/viewer-ERHP6SKD.js"></script>
+  <script type="module" src="assets/viewer-QHTWHSKB.js"></script>
 </body>
 </html>
