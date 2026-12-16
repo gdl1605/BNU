@@ -7,7 +7,10 @@ import re
 import subprocess
 import sys
 from time import sleep
+from urllib.error import HTTPError
+from urllib.parse import quote
 
+import projects as routes
 from access import maintenance, policy, require_authority
 from changes import ROOT, affects_site, between
 from check_effect import inspect_site
@@ -31,7 +34,10 @@ def plan():
     if not present('HEAD'):
         print('首次初始化 · 先创建 main 的第一笔提交，接入步骤见 docs/上线.md')
         return
-    base = 'origin/main' if present('origin/main') else 'main'
+    registry = routes.registry('origin/main' if present('origin/main') else None)
+    project = routes.binding(registry, git('branch', '--show-current'))
+    base = project.ref if present(project.ref) else project.branch
+    print(f'{project.title} · {project.branch} → {project.site} · /{project.path}')
     if present(base):
         paths = between(git('merge-base', base, 'HEAD'))
         owner, patterns = policy(base)
@@ -61,11 +67,10 @@ class GitHub:
         return json.loads(run('gh', 'api', f'repos/{self.repo}/{path}', *args))
 
     def pr(self, number):
-        fields = ('number,url,baseRefName,headRefOid,state,isDraft,reviewDecision,mergeCommit,'
+        fields = ('number,url,baseRefName,headRefName,headRefOid,state,isDraft,reviewDecision,mergeCommit,'
                   'mergeable,mergeStateStatus,statusCheckRollup')
         pr = json.loads(self.gh('pr', 'view', str(number), '--json', fields))
-        if pr['baseRefName'] != 'main':
-            raise SystemExit(f"PR #{number} 的目标分支为 {pr['baseRefName']}，校园发布目标为 main")
+        routes.work(routes.registry(), pr['headRefName'], pr['baseRefName'])
         return pr
 
     def pr_paths(self, number):
@@ -75,22 +80,23 @@ class GitHub:
 
     def open_pr(self, body, issue):
         branch = git('branch', '--show-current')
-        if not branch or branch == 'main':
-            raise SystemExit('交付使用个人工作分支，例如 git switch --no-track -c work/用户名 origin/main')
+        project = routes.work(routes.registry(), branch)
+        if project.key != 'main':
+            routes.fetch(project.branch)
         head = git('rev-parse', 'HEAD')
-        git('fetch', '-q', 'origin', 'refs/heads/main:refs/remotes/origin/main')
-        base = git('merge-base', 'origin/main', head)
+        base = git('merge-base', project.ref, head)
         paths = between(base, head)
+        print(f'{branch} → {project.branch} · {project.site}')
         if not paths:
-            raise SystemExit('当前提交与主线的共同起点相同，先提交这次改动。')
-        require_authority(paths, 'origin/main')
+            raise SystemExit('当前提交与归属分支的共同起点相同，先提交这次改动。')
+        require_authority(paths, project.ref)
         if git('status', '--porcelain'):
             print('工作区另有改动。本地预览包含工作区，推送和 CI 只取提交', head)
         if any(map(affects_site, paths)):
             subprocess.run([sys.executable, '-B', 'tools/build.py', '--preview', '--base', base], check=True)
         subprocess.run(['git', 'push', 'origin', f'{head}:refs/heads/{branch}'], check=True)
         owner = self.repo.split('/')[0]
-        opened = self.api('pulls', '-X', 'GET', '-f', 'state=open', '-f', 'base=main',
+        opened = self.api('pulls', '-X', 'GET', '-f', 'state=open', '-f', f'base={project.branch}',
                           '-f', f'head={owner}:{branch}')
         if opened:
             number = opened[0]['number']
@@ -110,7 +116,7 @@ class GitHub:
                 opts += ['--body', description + f'\n\nCloses #{issue}']
             elif body:
                 opts += ['--body-file', body]
-            msg = self.gh('pr', 'create', '--base', 'main', '--head', branch, *opts)
+            msg = self.gh('pr', 'create', '--base', project.branch, '--head', branch, *opts)
             number = int(msg.rstrip('/').rsplit('/', 1)[-1])
         pr = self.pr(number)
         print('PR', pr['url'], '· HEAD', pr['headRefOid'])
@@ -122,12 +128,17 @@ class GitHub:
         number = pr['number']
         if pr['state'] != 'OPEN':
             return pr
-        # The main branch owns the policy. A PR can change both its files and its local copy of it.
-        git('fetch', '-q', 'origin', 'refs/heads/main:refs/remotes/origin/main')
-        owner_change = require_authority(self.pr_paths(number), 'origin/main')
+        project = routes.target(routes.registry(), pr['baseRefName'])
+        local = routes.binding(routes.registry(), git('branch','--show-current'))
+        if local.key != project.key:
+            raise SystemExit(f'请从 {project.branch} 或其任务分支使用该项目的 ship 续合')
+        routes.fetch(project.branch)
+        owner_change = require_authority(self.pr_paths(number), project.ref)
         # A newly created PR can precede registration of its check. Follow the actual
         # PR while GitHub computes its mergeability; keep all writes outside this loop.
         while pr['state'] == 'OPEN':
+            if pr['baseRefName'] != project.branch:
+                raise SystemExit('PR 已切换归属分支')
             if pr['headRefOid'] != expected:
                 raise SystemExit(f"审查版本 {expected}，当前版本 {pr['headRefOid']}。")
             if pr['isDraft'] or pr['reviewDecision'] == 'CHANGES_REQUESTED' \
@@ -185,15 +196,16 @@ class GitHub:
                       check.get('conclusion') or check.get('status') or check.get('state'))
             return False
         sha = pr['mergeCommit']['oid']
-        status = self.api(f'compare/{sha}...main?per_page=1')['status']
-        print('主线合并提交', sha, '· main', status)
+        project = routes.target(routes.registry(), pr['baseRefName'])
+        status = self.api(f'compare/{sha}...{quote(project.branch, safe="")}?per_page=1')['status']
+        print('归属分支', project.branch, '· 合并提交', sha, status)
         if status not in ('identical', 'ahead'):
             return False
         if not any(map(affects_site, self.pr_paths(number))):
             print('MERGED · 仅 Git 合并')
             return True
         while True:
-            runs = json.loads(self.gh('run','list','--workflow','deploy.yml','--branch','main',
+            runs = json.loads(self.gh('run','list','--workflow','deploy.yml','--branch',project.branch,
                                       '--commit',sha,'--json','databaseId,status,conclusion,url'))
             if runs:
                 break
@@ -220,10 +232,21 @@ class GitHub:
             except subprocess.CalledProcessError:
                 print('站点地址需要由仓库变量或当前终端的 BNU_SITE_URL 提供。')
                 return False
+        url = url.rstrip('/') + '/' + project.path
+        print('成品分支', project.site, '· 站点', url)
         published = any(j['name'] == 'deploy' and j['conclusion'] == 'success' for j in jobs)
         previous = None
         while True:
-            actual = inspect_site(url, sha)
+            try:
+                actual = inspect_site(url, sha, project.key)
+            except HTTPError as exc:
+                if exc.code != 404 or project.key == 'main':
+                    raise
+                print('项目入口等待服务器首次同步', url)
+                if not (wait and published):
+                    return False
+                sleep(8)
+                continue
             if actual == sha:
                 return True
             if actual != previous and re.fullmatch('[a-f0-9]{40}', actual):
@@ -243,6 +266,11 @@ def main():
     os.chdir(ROOT)
     p = argparse.ArgumentParser(description='推送工作分支，创建或复用 PR，等待 campus-check 通过后自动合并并跟踪发布')
     mode = p.add_mutually_exclusive_group()
+    mode.add_argument('--list', action='store_true', help='列出已登记项目和发布地址')
+    mode.add_argument('--start', nargs=2, metavar=('ID','TASK'), help='从指定归属分支创建全新任务分支')
+    mode.add_argument('--register', nargs=3, metavar=('ID','TITLE','OWNER'),
+                      help='从 main 创建注册任务，写入项目编号、标题与负责人')
+    mode.add_argument('--init', metavar='ID', help='在注册合入后首次建立并推送项目归属分支')
     mode.add_argument('--plan', action='store_true', help='只读本地 Git 差异和部署范围')
     mode.add_argument('--merge', type=int, metavar='N', help='仅合并已有 PR 并跟踪结果')
     mode.add_argument('--status', type=int, metavar='N', help='只读查询 PR 和线上生效状态')
@@ -250,6 +278,8 @@ def main():
     p.add_argument('--body-file', help='新 PR 的正文文件')
     p.add_argument('--issue', type=int, metavar='N', help='将本分支的 PR 关联到认领 Issue，合并后关闭')
     args = p.parse_args()
+    if args.issue is not None and (args.start or args.register or args.init or args.list):
+        p.error('--issue 用于交付已完成的任务')
     if args.head and args.merge is None:
         p.error('--head 与 --merge 同用')
     if args.issue is not None and (args.plan or args.status is not None or args.merge is not None or args.issue < 1):
@@ -257,6 +287,17 @@ def main():
     if args.plan:
         plan()
         return
+    routes.fetch('main')
+    if args.list:
+        for item in routes.registry().values():
+            print(item.key, item.title, '@'+item.owner, item.branch, '→', item.site, item.path or './')
+        return
+    if args.register:
+        return routes.register(*args.register)
+    if args.init:
+        return routes.initialize(routes.lookup(routes.registry(), args.init))
+    if args.start:
+        return routes.start(routes.lookup(routes.registry(), args.start[0]), args.start[1])
     gh = GitHub()
     if args.status is not None:
         gh.receipt(gh.pr(args.status), False)
@@ -264,7 +305,9 @@ def main():
     pr = gh.pr(args.merge) if args.merge is not None else gh.open_pr(args.body_file, args.issue)
     pr = gh.merge(pr, args.head or pr['headRefOid'])
     if args.issue and pr['state'] == 'MERGED':
-        # GitHub owns issue state. The local HTML is only a readback of that state.
+        # GitHub automatically closes linked tasks only on its default branch.
+        if pr['baseRefName'] != 'main':
+            gh.gh('issue', 'close', str(args.issue))
         subprocess.run([sys.executable, '-B', 'tools/board.py'])
     if not gh.receipt(pr, True):
         raise SystemExit(2)

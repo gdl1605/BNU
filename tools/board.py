@@ -8,13 +8,14 @@ import os
 import subprocess
 
 import yaml
+from projects import local_project
 from build import triangle_budget
 from ship import GitHub, ROOT, git
 
 OUT = ROOT / 'output'
 LOCAL = OUT / 'claims'
 PREFIX = '[BNU] '
-FIELDS = dict(module='模块', place='部位', task='任务', agent='Agent', branch='分支')
+FIELDS = dict(project='项目', module='模块', place='部位', task='任务', agent='Agent', branch='分支')
 
 
 def timestamp():
@@ -32,7 +33,7 @@ def save(card):
 
 
 def issue_body(card):
-    return '\n'.join(f'- {label} · {card[key]}' for key, label in FIELDS.items())
+    return '\n'.join(f'- {label} · {card.get(key, "main")}' for key, label in FIELDS.items())
 
 
 def read_issue(issue):
@@ -51,9 +52,10 @@ def read_issue(issue):
                 status=issue['state'], url=issue['html_url'], time=issue['updated_at'])
 
 
-def team_cards(hub):
+def team_cards(hub, project):
     pages = hub.api('issues?state=all&per_page=100&sort=updated', '--paginate', '--slurp')
-    return [card for page in pages for issue in page if (card := read_issue(issue))]
+    return [card for page in pages for issue in page if (card := read_issue(issue))
+            and card.get('project', 'main') == project]
 
 
 def module_data():
@@ -108,11 +110,13 @@ def main():
         sub.add_parser(op, help=help_text).add_argument('id')
     args = p.parse_args()
     published = None
-    local = local_cards()
+    project = local_project()
+    local = {k: c for k, c in local_cards().items() if c.get('project', 'main') == project}
+    print('看板项目', project)
     if args.command == 'claim':
         name = subprocess.run(['git','config','user.name'], text=True, capture_output=True).stdout.strip()
         cid = datetime.now().strftime('%y%m%d-%H%M%S-%f')
-        card = dict(id=cid, module=args.module, place=args.place, task=args.task, agent=args.agent,
+        card = dict(id=cid, project=project, module=args.module, place=args.place, task=args.task, agent=args.agent,
                     user=name or getpass.getuser(), branch=git('branch','--show-current'),
                     status='open', time=timestamp())
         save(card)
@@ -131,9 +135,9 @@ def main():
             save(card)
         elif card['status'] == 'open':
             hub = GitHub()
-            title = PREFIX + card['module'] + ' · ' + card['place'] + ' · ' + card['task']
+            title = PREFIX + (f'[{project}] ' if project != 'main' else '') + card['module'] + ' · ' + card['place'] + ' · ' + card['task']
             login = subprocess.check_output(['gh','api','user','--jq','.login'], text=True).strip()
-            current = team_cards(hub)
+            current = team_cards(hub, project)
             key = (card['module'], card['place'])
             for other in current:
                 if other['status'] != 'open' or (other['module'], other.get('place')) != key:
@@ -150,7 +154,7 @@ def main():
             published = int(card['url'].rsplit('/',1)[-1])
             print('提交并合并时使用 bash tools/ship.sh --issue', published)
     hub = GitHub() if 'origin' in git('remote').splitlines() else None
-    cards = team_cards(hub) if hub else []
+    cards = team_cards(hub, project) if hub else []
     # The issue listing can lag the create response. Read that issue directly when needed.
     if published and not any(c['id'] == f'#{published}' for c in cards):
         cards.append(read_issue(hub.api(f'issues/{published}')))

@@ -69,6 +69,11 @@ def write_site(scene, dist, offline, local_modules):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
     scene['viewer'] = 'assets/' + entry
     scene['commit'] = os.getenv('GITHUB_SHA', 'local')
+    from projects import local_project, registry
+    scene['project'] = os.getenv('BNU_PROJECT') or local_project()
+    if scene['project'] == 'main' and 'campus' in scene:
+        scene['projects'] = {p.key: {'title': p.title, 'path': p.path}
+                             for p in registry(None).values() if p.key != 'main'}
     scene['run'] = int(os.getenv('GITHUB_RUN_NUMBER', '0'))
     scene['attempt'] = int(os.getenv('GITHUB_RUN_ATTEMPT', '1'))
     template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')

@@ -1,5 +1,6 @@
 """The only server command reachable with the BNU Actions key. No shell or code execution."""
 import fcntl
+import filecmp
 import json
 import os
 from pathlib import Path
@@ -36,8 +37,17 @@ def version(scene):
     return int(scene['run']), int(scene['attempt'])
 
 
-def publish(root, stage):
+def project_keys(site):
+    for key in site.get('projects', {}):
+        if key == 'main' or not re.fullmatch('[a-z0-9][a-z0-9-]*', key):
+            raise ValueError(f'项目路径错误 {key!r}')
+        yield key
+
+
+def publish(root, stage, project='main'):
     site = unpack(stage)
+    if site.get('project', 'main') != project:
+        raise ValueError(f'成品与目标项目 {project} 不一致')
     current = root / 'current'
     with (root / '.publish.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -56,12 +66,23 @@ def publish(root, stage):
         # Immutable asset names let the previous page keep loading while the link changes.
         for path in (stage/'assets').iterdir():
             target = root/'assets'/path.name
-            if not target.exists():
-                path.rename(target)
-            else:
+            original = root.parent.parent / 'assets' / path.name
+            if target.exists():
                 path.unlink()
+            elif project != 'main' and original.is_file() and filecmp.cmp(original, path, shallow=False):
+                # Common campus assets are immutable and on the same /srv/bnu filesystem.
+                os.link(original, target)
+                path.unlink()
+            else:
+                path.rename(target)
         (stage/'assets').rmdir()
         (stage/'assets').symlink_to('../../assets', target_is_directory=True)
+        if project == 'main':
+            # Each main release exposes only its registered projects. The links
+            # resolve through each project's own atomically switched current.
+            (stage/'p').mkdir()
+            for key in project_keys(site):
+                (stage/'p'/key).symlink_to(f'../../../projects/{key}/current', target_is_directory=True)
         stage.chmod(0o755)
         run, attempt = version(site)
         release = root / 'releases' / f'{run}-{attempt}'
@@ -77,6 +98,16 @@ def publish(root, stage):
 def main():
     os.umask(0o022)
     root = Path(sys.argv[1]).resolve()
+    if sys.argv[2:] == ['--list']:
+        for key in project_keys(json.loads((root/'current/scene.json').read_bytes())):
+            print(key)
+        return
+    project = sys.argv[2] if len(sys.argv) > 2 else 'main'
+    if project != 'main':
+        if project not in project_keys(json.loads((root/'current/scene.json').read_bytes())):
+            raise SystemExit('项目由主站注册表指定')
+        root = root/'projects'/project
+        root.mkdir(parents=True, exist_ok=True)
     (root / 'assets').mkdir(exist_ok=True)
     (root / 'releases').mkdir(exist_ok=True)
     command = os.getenv('SSH_ORIGINAL_COMMAND')
@@ -85,7 +116,7 @@ def main():
             print('assets/' + path.name)
     elif command == 'publish':
         with tempfile.TemporaryDirectory(dir=root, prefix='.upload-') as tmp:
-            publish(root, Path(tmp))
+            publish(root, Path(tmp), project)
     else:
         raise SystemExit('BNU 发布服务接受 inventory 和 publish')
 

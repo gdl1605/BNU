@@ -1,11 +1,37 @@
 #!/usr/bin/env bash
-# The server reads only a static tree. Repository scripts never run here.
+# Only the installed receiver runs on the server. Git contains static site snapshots.
 set -euo pipefail
-cd /var/lib/bnu-sync/site.git
-git fetch --quiet --no-tags --depth=1 origin refs/heads/bnu-site
-snapshot=$(git rev-parse FETCH_HEAD)
-if [[ -e /srv/bnu/current/scene.json ]] && git show "$snapshot:scene.json" | cmp -s - /srv/bnu/current/scene.json; then
-  exit 0
-fi
-git archive --format=tar.gz "$snapshot" |
-  SSH_ORIGINAL_COMMAND=publish /usr/bin/python3 -I /usr/local/lib/bnu-sync/receive.py /srv/bnu
+receiver="$(cd "$(dirname "$0")" && pwd)/receive.py"
+root=${1:-/srv/bnu}
+export GIT_DIR="${2:-/var/lib/bnu-sync/site.git}"
+refs=$(git ls-remote --heads origin 'refs/heads/bnu-site' 'refs/heads/bnu-site-*')
+
+sync_project() {
+  local key="$1" branch="$2" current="$3" snapshot remote deployed
+  remote=$(awk -v ref="refs/heads/$branch" '$2==ref {print $1}' <<< "$refs")
+  if [[ -z $remote ]]; then
+    echo "等待首次发布 $key · $branch" >&2
+    [[ $key != main ]] || return 1
+    return 0
+  fi
+  deployed="refs/bnu-live/$key"
+  if [[ -e "$current/scene.json" && $(git rev-parse --verify -q "$deployed") == "$remote" ]]; then
+    return 0
+  fi
+  git fetch --quiet --no-tags --depth=1 origin "refs/heads/$branch" || return 1
+  snapshot=$(git rev-parse FETCH_HEAD) || return 1
+  if [[ ! -e "$current/scene.json" ]] || ! git show "$snapshot:scene.json" | cmp -s - "$current/scene.json"; then
+    git archive --format=tar.gz "$snapshot" |
+      SSH_ORIGINAL_COMMAND=publish /usr/bin/python3 -I "$receiver" "$root" "$key" || return 1
+  fi
+  git update-ref "$deployed" "$snapshot"
+}
+
+sync_project main bnu-site "$root/current"
+projects=$(/usr/bin/python3 -I "$receiver" "$root" --list)
+result=0
+while read -r key; do
+  [[ -n "$key" ]] || continue
+  sync_project "$key" "bnu-site-$key" "$root/projects/$key/current" || result=1
+done <<< "$projects"
+exit "$result"

@@ -6,6 +6,9 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import configure_cycles
+
 source, dest, *region_tools = sys.argv[sys.argv.index('--')+1:]
 job = json.loads(Path(source).read_text())
 scene = bpy.context.scene
@@ -43,8 +46,7 @@ else:
     cam.ortho_scale = 2 / job['projection'][0]
 cam.shift_x = job['projection'][1]/2
 cam.shift_y = job['projection'][2]/(2*ratio)
-scene.render.engine = 'CYCLES'
-scene.cycles.device = 'CPU'
+configure_cycles(scene)
 scene.cycles.use_denoising = True
 scene.cycles.samples = 32 if job['edge']==1920 else 64
 scene.render.use_sequencer = False

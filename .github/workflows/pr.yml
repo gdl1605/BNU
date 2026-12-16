@@ -1,7 +1,7 @@
 name: Campus PR
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'project/*']
 permissions:
   contents: read
 concurrency:
@@ -16,6 +16,15 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Match task, project and target maintenance policy
+        env:
+          TARGET: ${{ github.base_ref }}
+          TASK: ${{ github.head_ref }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 tools/projects.py "$TARGET" --head "$TASK" --base "$BASE" --author "$AUTHOR" >> "$GITHUB_OUTPUT"
+          echo "BNU_PROJECT=${TARGET#project/}" >> "$GITHUB_ENV"
       - name: Classify the merge result
         id: scope
         env:

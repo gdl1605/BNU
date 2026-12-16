@@ -5,7 +5,7 @@ import struct
 from urllib.request import Request, urlopen
 
 
-def inspect_site(url, expected=None):
+def inspect_site(url, expected=None, project=None):
     def fetch(path, length=None):
         headers = {'Cache-Control': 'no-cache'}
         if length:
@@ -14,6 +14,8 @@ def inspect_site(url, expected=None):
             return response.read(length)
 
     scene = json.loads(fetch('scene.json'))
+    if project and scene.get('project', 'main') != project:
+        raise ValueError(f'站点返回的项目与 {project} 有差异')
     sha = scene['commit']
     print(f"线上版本 {sha} · Actions #{scene['run']}.{scene['attempt']}")
     if expected and sha != expected:
@@ -42,7 +44,8 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('url')
     p.add_argument('--commit')
+    p.add_argument('--project')
     args = p.parse_args()
-    actual = inspect_site(args.url, args.commit)
+    actual = inspect_site(args.url, args.commit, args.project)
     if args.commit and actual != args.commit:
         raise SystemExit(f'线上为 {actual}，本次期望 {args.commit}')
