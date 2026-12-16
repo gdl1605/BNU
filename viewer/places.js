@@ -9,10 +9,10 @@ export function showPlaces(shots) {
   $('places').hidden=false;
   const tour=document.createElement('a');
   tour.id='tour-entry';
-  tour.setAttribute('aria-label','进入全校三维漫游');
+  tour.setAttribute('aria-label','从京师广场进入星夜漫游');
   tour.href='?mode=campus';
-  tour.innerHTML='<img alt=""><div><small>3D　/　自由探索</small><strong>全校漫游</strong><span>从校园上空出发，沿路探索建筑与景观</span></div><b aria-hidden="true">进入漫游　→</b>';
-  tour.querySelector('img').src=shots[11].image;
+  tour.innerHTML='<img alt=""><div><small>平行宇宙　/　01</small><strong>星夜京师</strong><span>沿着京师广场的星光，走进月色里的校园。</span></div><b aria-hidden="true">开始夜游　→</b>';
+  tour.querySelector('img').src=shots[10].image;
   $('places').prepend(tour);
   const tabs=['全部',...groups.map(([name])=>name)];
   for (const name of tabs) {
