@@ -460,6 +460,7 @@
           }
         ],
         "image": "assets/4537fb8c97d4faeea500999b.jpg",
+        "thumbnail": "assets/000b67723c8e453170858638.jpg",
         "sky": "assets/85666d09beef30193ec6205a.hdr",
         "rotation": -3.877,
         "strength": 1.49
@@ -903,6 +904,7 @@
           }
         ],
         "image": "assets/4aceb0749d2f2c38d862ee88.jpg",
+        "thumbnail": "assets/337b15020e70feb227c5a908.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": -11.035,
         "strength": 1.24
@@ -1346,6 +1348,7 @@
           }
         ],
         "image": "assets/73b5dc999ead064c02fb0df1.jpg",
+        "thumbnail": "assets/14db041711ea6814d4b8ab6d.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": 15.925,
         "strength": 1.454
@@ -1789,6 +1792,7 @@
           }
         ],
         "image": "assets/2c00924bc62e6aa5aee41587.jpg",
+        "thumbnail": "assets/7df2dcb8025f43e0194923f2.jpg",
         "sky": "assets/85666d09beef30193ec6205a.hdr",
         "rotation": 22.723,
         "strength": 1.55
@@ -2232,6 +2236,7 @@
           }
         ],
         "image": "assets/77c8a089f0feee6e1027e3c9.jpg",
+        "thumbnail": "assets/553cf2c9b87431431cb92690.jpg",
         "sky": "assets/85666d09beef30193ec6205a.hdr",
         "rotation": 31.723,
         "strength": 1.54
@@ -2675,6 +2680,7 @@
           }
         ],
         "image": "assets/d8aab51ad4b23128de709be9.jpg",
+        "thumbnail": "assets/abdc8295a79ede256e2081af.jpg",
         "sky": "assets/85666d09beef30193ec6205a.hdr",
         "rotation": 49.723,
         "strength": 1.48
@@ -3118,6 +3124,7 @@
           }
         ],
         "image": "assets/ec54fd9bd590c84d6e5f3e26.jpg",
+        "thumbnail": "assets/0204ac6659f8b3d27120b268.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": 68.865,
         "strength": 1.58
@@ -3561,6 +3568,7 @@
           }
         ],
         "image": "assets/ca00e6d8c343c154b84337f1.jpg",
+        "thumbnail": "assets/dd4b9f73d91c0946301a2d5d.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": 81.665,
         "strength": 1.38
@@ -4004,6 +4012,7 @@
           }
         ],
         "image": "assets/bc2e1fbee0e895b8c6fcd570.jpg",
+        "thumbnail": "assets/a9942e9807b9034ec219d3ab.jpg",
         "sky": "assets/85666d09beef30193ec6205a.hdr",
         "rotation": 99.723,
         "strength": 1.6
@@ -4447,6 +4456,7 @@
           }
         ],
         "image": "assets/5a027ef125d8b47a22b75bf3.jpg",
+        "thumbnail": "assets/07b45d781cefada0b4e6045f.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": 99.165,
         "strength": 1.186
@@ -4890,6 +4900,7 @@
           }
         ],
         "image": "assets/7b78d45b0c49178c977a672c.jpg",
+        "thumbnail": "assets/d8a039062ad953322effd7d7.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": 107.665,
         "strength": 1.38
@@ -5333,6 +5344,7 @@
           }
         ],
         "image": "assets/fade49b897ffe51d15c873bc.jpg",
+        "thumbnail": "assets/0621abfa18293a89ebdb0956.jpg",
         "sky": "assets/6a8df1aaae98346ec65868b2.hdr",
         "rotation": -201.435,
         "strength": 1.21
@@ -6139,8 +6151,8 @@
       "rotation_z": 0
     }
   ],
-  "viewer": "assets/viewer-WZDGPXLI.js",
-  "commit": "10eac20f1730fbc2264db204a4d12e080b549ddc",
-  "run": 8,
+  "viewer": "assets/viewer-5M377MCW.js",
+  "commit": "bcd0e7286a84d15b5d93ccb0dfc5f58a4d66fcad",
+  "run": 9,
   "attempt": 1
 }
