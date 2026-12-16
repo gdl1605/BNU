@@ -30,10 +30,10 @@ def inspect_site(url, expected=None):
     shots = scene.get('campus', {}).get('shots', [])
     media = {s[k] for s in shots for k in ('image','sky')}
     media.update(scene.get('campus', {}).get('maps', {}).values())
-    for url in sorted(media):
-        magic = b'\xff\xd8' if url.endswith('.jpg') else b'#?'
-        if fetch(url,2) != magic:
-            raise ValueError(f'镜头资源格式异常 {url}')
+    for path in sorted(media):
+        magic = b'\xff\xd8' if path.endswith('.jpg') else b'#?'
+        if fetch(path,2) != magic:
+            raise ValueError(f'镜头资源格式异常 {path}')
     print(f"EFFECTIVE · 首页、查看器和 {len(scene['modules'])} 个 GLB 文件头可读 · {len(shots)} 个原景机位")
     return sha
 
