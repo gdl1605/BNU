@@ -6,67 +6,80 @@ const $ = id => document.getElementById(id);
 const press = (element, value) => element.setAttribute('aria-pressed',String(value));
 const tags = ['bell','academy','court','library','peony','garden','stadium','stadium','square','hall','square',null];
 
-// The stills are fresh Cycles renders. Only create the WebGL context on entering a live view.
-export function gallery(data, start) {
+// Both the live view and the comparison image use the same selected Blender camera.
+export function gallery(data,live) {
   const shots = data.shots, params = new URLSearchParams(location.search);
-  let idx = Number(params.get('shot')) - 1, live;
-  if (!shots[idx]) idx = 10;
-  const buttons = shots.map((shot, n)=>{
-    const b = document.createElement('button');
-    b.textContent = shot.name;
-    b.onclick = () => show(n);
+  let idx = Number(params.get('shot'))-1, comparing=false, plan=false;
+  if (!shots[idx]) idx=10;
+  const buttons = shots.map((shot,n)=>{
+    const b=document.createElement('button');
+    b.textContent=shot.name;
+    b.onclick=()=>select(n);
     $('shotlist').append(b);
     return b;
   });
-  function change(still) {
-    document.body.classList.toggle('cinematic',still);
-    $('shotlist').hidden = $('gallery').hidden = !still;
-    press($('stills'),still);
-  }
-  function show(n) {
-    idx = (n+shots.length)%shots.length;
-    change(true);
-    live?.pause();
-    press($('orbit'),false);
-    press($('plan'),false);
-    const shot = shots[idx];
-    $('notice').hidden = true;
-    $('render').alt = shot.name+' · Cycles 原场景渲染';
-    $('render').src = shot.image;
-    $('render').style.setProperty('--focus',idx===10 ? '34%' : '50%');
-    $('place').textContent = shot.name;
-    $('sequence').textContent = String(idx+1).padStart(2,'0')+' / 12　·　Cycles　·　'+Number(shot.lens.toFixed(2))+' mm';
+  function markShot() {
     buttons.forEach((b,i)=>press(b,i===idx));
     buttons[idx].scrollIntoView({block:'nearest',inline:'center'});
   }
-  function enter(plan) {
-    change(false);
-    live ||= start();
-    live.open(shots[idx],tags[idx],plan);
+  function select(n) {
+    idx=(n+shots.length)%shots.length;
+    if (comparing) compare();
+    else open(false,true);
   }
-  $('render').onerror = () => {
-    $('notice').textContent = '原景加载失败，请切换三维查看';
-    $('notice').hidden = false;
-  };
-  $('stills').hidden = false;
-  $('stills').onclick = ()=>show($('gallery').hidden ? live.index() : idx);
-  $('format').onclick = ()=>{
-    const full = $('gallery').classList.toggle('full');
-    $('format').textContent = full ? '铺满' : '全幅';
+  function compare() {
+    comparing=true;
+    live.pause();
+    document.body.classList.add('cinematic');
+    $('shotlist').hidden=$('gallery').hidden=false;
+    press($('stills'),true);
+    press($('orbit'),false);
+    press($('plan'),false);
+    const shot=shots[idx];
+    $('notice').hidden=true;
+    $('render').alt=shot.name+' · Cycles 原场景渲染';
+    $('render').src=shot.image;
+    $('render').style.setProperty('--focus',idx===10 ? '34%' : '50%');
+    $('place').textContent=shot.name;
+    $('sequence').textContent=String(idx+1).padStart(2,'0')+' / 12　·　Cycles　·　'+Number(shot.lens.toFixed(2))+' mm';
+    markShot();
+  }
+  function open(overhead,reset=false) {
+    comparing=false;
+    plan=overhead;
+    document.body.classList.remove('cinematic');
+    document.body.classList.toggle('walking',!plan);
+    $('gallery').hidden=true;
+    $('shotlist').hidden=$('pilot').hidden=plan;
+    press($('stills'),false);
+    live.open(shots[idx],tags[idx],plan,reset);
+    if (!plan) markShot();
+  }
+  $('stills').hidden=false;
+  $('stills').onclick=()=>comparing ? open(false) : compare();
+  $('enter').onclick=()=>open(false);
+  $('orbit').onclick=()=>open(false);
+  $('plan').onclick=()=>open(true);
+  $('format').onclick=()=>{
+    const full=$('gallery').classList.toggle('full');
+    $('format').textContent=full ? '铺满' : '全幅';
     press($('format'),full);
   };
-  $('next').onclick = ()=>show(idx+1);
-  $('previous').onclick = ()=>show(idx-1);
-  $('orbit').onclick = $('enter').onclick = ()=>enter(false);
-  $('plan').onclick = ()=>enter(true);
+  $('next').onclick=()=>select(idx+1);
+  $('previous').onclick=()=>select(idx-1);
+  $('reset').onclick=()=>open(plan,true);
+  $('render').onerror=()=>{
+    $('notice').textContent='成片加载失败';
+    $('notice').hidden=false;
+  };
   document.addEventListener('keydown',e=>{
-    if ($('gallery').hidden || $('credits').open) return;
-    if (e.key==='ArrowRight') show(idx+1);
-    if (e.key==='ArrowLeft') show(idx-1);
+    if ($('credits').open) return;
+    if (e.key==='Escape' && comparing) open(false);
+    if (e.key==='ArrowRight') select(idx+1);
+    if (e.key==='ArrowLeft') select(idx-1);
   });
-  const mode = params.get('mode');
-  if (mode==='3d' || mode==='plan') enter(mode==='plan');
-  else show(idx);
+  if (params.get('mode')==='still') compare();
+  else open(params.get('mode')==='plan',true);
 }
 
 export function matchCamera(camera,controls,shot,aspect) {

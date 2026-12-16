@@ -2,7 +2,7 @@
 
 面向约 8 人的协作。每人默认复用一个工作分支，在看板认领具体部位。`main` 只接收 PR。交付时由本地 `ship.sh` 创建或复用 PR，等 `campus-check` 通过后自动合并。公共素材、交付工具、Skill 和预算由 Gary 维护。GitHub Actions 组装模型，腾讯云分发文件，浏览器显示校园。
 
-**首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，由京师广场进入。原来的图书馆、教学楼和林荫广场保留在[协作样区](https://snapulse.cn/bnu/?demo)。
+**首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，由京师广场进入。拖动转向，WASD 移动，Q/E 降低或升高，Shift 加速。底栏切换 12 个机位，成片对照展示所选机位的 Cycles 渲染。原教学模型保留为本地预览。
 
 [首次协作试跑](docs/试跑.md) · [打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 

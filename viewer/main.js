@@ -1,3 +1,4 @@
+import {walk} from './walk.js';
 import {gallery, matchCamera, lighting, surfaceMaps} from './views.js';
 import {progressive,baseLayers,landmarks,focus} from './campus.js';
 import * as THREE from 'three';
@@ -14,22 +15,17 @@ async function show() {
   const res = await fetch(document.querySelector('meta[name="campus"]').content, {cache:'no-cache'});
   if (!res.ok) throw Error('场景清单 HTTP ' + res.status);
   const data = await res.json();
-  const demo = new URLSearchParams(location.search).has('demo');
-  const campus = data.campus && !demo;
-  data.modules = data.modules.filter(m => m.id.startsWith('v2/') === !!campus);
+  const campus = !!data.campus;
   if (campus) {
     Object.assign(data,data.campus);
     $('source').onclick = () => $('credits').showModal();
   } else {
     $('source').hidden = true;
-    $('sample').hidden = !data.campus;
-    $('sample').href = '?';
-    $('sample').textContent = '海淀校园';
   }
   document.title = $('title').textContent = data.title;
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
-  if (campus) return gallery(data,()=>start(data,true));
+  if (campus) return gallery(data,start(data,true));
   start(data,false);
 }
 
@@ -50,6 +46,9 @@ function start(data,campus) {
   controls.zoomToCursor = true;
   controls.minZoom = campus ? .08 : .4;
   controls.maxZoom = campus ? 150 : 36;
+  const stopWalk = campus && walk(canvas,perspective,
+    ()=>!paused && !top && usingShot && !$('credits').open, schedule);
+  if (campus) $('credits').addEventListener('beforetoggle',stopWalk);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const extent = new THREE.Box3();
   const items = data.modules.map(m => {
@@ -175,8 +174,9 @@ function start(data,campus) {
   function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
   function fit() {
     const aspect = canvas.clientWidth / canvas.clientHeight;
-    if (paused) return;
+    if (paused || (campus && !shot)) return;
     const close = usingShot && !top;
+    controls.enabled = !close;
     camera = controls.object = close ? perspective : ortho;
     controls.maxPolarAngle = close ? Math.PI : Math.PI*.485;
     controls.enableRotate = !top;
@@ -206,13 +206,6 @@ function start(data,campus) {
     schedule();
   }
   function select(item, match=false) {
-    if (campus && !top && item && !match) {
-      const byLayer = {square:10,hall:9,bell:0,library:3,academy:1,court:2,stadium:6,peony:4,garden:5};
-      if (byLayer[item.key] !== undefined) {
-        shot = data.shots[byLayer[item.key]];
-        match = true;
-      }
-    }
     usingShot = match;
     active = item;
     mark($('all'), !item);
@@ -255,6 +248,7 @@ function start(data,campus) {
   }
   for (const key of ['reset','all','close']) $(key).onclick = () => select(null);
   if (!campus) {
+    $('orbit').lastChild.textContent = '三维';
     $('orbit').onclick = () => { top=false; fit(); };
     $('plan').onclick = () => { top=true; fit(); };
   }
@@ -272,19 +266,22 @@ function start(data,campus) {
   }).observe(canvas);
   if (!campus) return select(null);
   return {
-    open(view, key, plan) {
-      const fromGallery = paused || !shot;
+    open(view, key, plan, resetView) {
+      stopWalk();
+      const same = shot === view && top === plan;
       paused = false;
       top = plan;
-      if (fromGallery) {
-        shot = view;
-        select(plan ? null : items.find(i=>i.key===key), !plan);
-      } else {
-        select(active, !plan && usingShot);
-      }
+      shot = view;
+      $('reset').title = plan ? '回到全景' : '回到原机位';
+      $('reset').setAttribute('aria-label',$('reset').title);
+      if (same && !resetView) {
+        mark($('orbit'),!top);
+        mark($('plan'),top);
+        schedule();
+      } else select(plan ? null : items.find(i=>i.key===key), !plan);
     },
-    index() { return data.shots.indexOf(shot); },
     pause() {
+      stopWalk();
       paused = true;
       renderLayers.cancel();
     }

@@ -73,7 +73,7 @@ def stage_asset(file, assets):
     return 'assets/' + filename
 
 
-def write_site(scene, dist, offline):
+def write_site(scene, dist, offline, local_modules):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
     scene['viewer'] = 'assets/' + entry
     scene['commit'] = os.getenv('GITHUB_SHA', 'local')
@@ -89,8 +89,8 @@ def write_site(scene, dist, offline):
         def uri(mime, blob):
             return 'data:' + mime + ';base64,' + b64encode(blob).decode('ascii')
         modules = [{**m, 'url': uri('model/gltf-binary', (dist / m['url']).read_bytes())}
-                   for m in scene['modules'] if not m['id'].startswith('v2/')]
-        demo = {**scene, 'modules': modules}
+                   for m in local_modules]
+        demo = {**scene, 'modules': modules, 'title': '本地建模预览', 'note': '单体与场地'}
         demo.pop('campus', None)
         data = json.dumps(demo, ensure_ascii=False).encode()
         page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
@@ -113,6 +113,8 @@ def main():
     items = scene.pop('modules')
     if args.only:
         items = {args.only: items[args.only]}
+    elif 'campus' in scene and not (args.preview or args.blend or args.offline):
+        items = {}
     output = ROOT/'output' if not args.only else ROOT/'output'/args.only.replace('/', '-')
     dist = (output/'dist') if args.only else ROOT/'dist'
     output.mkdir(exist_ok=True, parents=True)
@@ -128,11 +130,13 @@ def main():
             print(f"  上限 {asset['triangleLimit']:,} · 超出 {asset['triangleOver']:,} 三角面")
         modules.append({**placement, **asset})
     media = set()
-    # The demo remains independently editable and has its own Blender review outputs.
+    # Local modeling samples are used by the offline preview and Blender review only.
     scene['modules'] = list(modules)
     if args.only:
         scene.pop('campus', None)
     elif 'campus' in scene:
+        scene['modules'] = []
+        scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'
         shots = json.loads((views/'shots.json').read_bytes())
         skies = {f.stem: stage_asset(f, assets) for f in views.glob('*.hdr')}
@@ -151,9 +155,9 @@ def main():
             layer.update(url=stage_asset(file,assets), bytes=file.stat().st_size, owner='Xiang-Sanshan',
                          position=[0, 0, 0], rotation_z=0)
             scene['modules'].append(layer)
-        print(f"海淀校园 · {len(scene['modules'])-len(modules)} 个分组 · "
-              f"{sum(m['triangles'] for m in scene['modules'][len(modules):]):,} 实例三角面")
-    write_site(scene, dist, output/'campus.html' if args.offline else None)
+        print(f"海淀校园 · {len(scene['modules'])} 个分组 · "
+              f"{sum(m['triangles'] for m in scene['modules']):,} 实例三角面")
+    write_site(scene, dist, output/'campus.html' if args.offline else None, modules)
     # Use the current manifest as the file list even when a module has been removed.
     expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media
     for path in assets.iterdir():
@@ -173,7 +177,7 @@ def main():
             shutil.copyfile(dist/'scene.json', review/'scene.json')
         assemble(modules, folders, output, args.preview, args.blend)
 
-    print(f"样区 {len(modules)} 个模块 · {sum(m['bytes'] for m in modules):,} B 模型 · "
+    print(f"{len(scene['modules'])} 个模块 · {sum(m['bytes'] for m in scene['modules']):,} B 模型 · "
           f"{monotonic()-start:.2f} s · {dist.relative_to(ROOT)}")
 
 
