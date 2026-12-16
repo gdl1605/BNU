@@ -78,12 +78,14 @@ def write_site(scene, dist, offline):
     (dist/'index.html').write_text(page, encoding='utf-8')
     (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     if offline:
-        # Same viewer and manifest, with the static files embedded for a double-click preview.
+        # The double-click preview embeds the editable demo only. Full campus assets stream over HTTP.
         def uri(mime, blob):
             return 'data:' + mime + ';base64,' + b64encode(blob).decode('ascii')
         modules = [{**m, 'url': uri('model/gltf-binary', (dist / m['url']).read_bytes())}
-                   for m in scene['modules']]
-        data = json.dumps({**scene, 'modules': modules}, ensure_ascii=False).encode()
+                   for m in scene['modules'] if not m['id'].startswith('v2/')]
+        demo = {**scene, 'modules': modules}
+        demo.pop('campus', None)
+        data = json.dumps(demo, ensure_ascii=False).encode()
         page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
         page = page.replace(scene['viewer'], uri('text/javascript', (dist/scene['viewer']).read_bytes()))
         offline.write_text(page, encoding='utf-8')
@@ -118,10 +120,24 @@ def main():
         if asset['triangleLimit'] is not None:
             print(f"  上限 {asset['triangleLimit']:,} · 超出 {asset['triangleOver']:,} 三角面")
         modules.append({**placement, **asset})
-    scene['modules'] = modules
+    # The demo remains independently editable and has its own Blender review outputs.
+    scene['modules'] = list(modules)
+    if args.only:
+        scene.pop('campus', None)
+    elif 'campus' in scene:
+        for layer in json.loads((ROOT/'campus/v2/layers.json').read_bytes()):
+            file = ROOT / 'campus' / (layer['id'] + '.glb')
+            with file.open('rb') as stream:
+                filename = hashlib.file_digest(stream, 'sha256').hexdigest()[:24] + '.glb'
+            shutil.copyfile(file, assets / filename)
+            layer.update(url='assets/'+filename, bytes=file.stat().st_size, owner='Xiang-Sanshan',
+                         position=[0, 0, 0], rotation_z=0, textures=[])
+            scene['modules'].append(layer)
+        print(f"海淀校园 · {len(scene['modules'])-len(modules)} 个分组 · "
+              f"{sum(m['triangles'] for m in scene['modules'][len(modules):]):,} 实例三角面")
     write_site(scene, dist, output/'campus.html' if args.offline else None)
     # Use the current manifest as the file list even when a module has been removed.
-    expected = {m['url'] for m in modules} | {scene['viewer']}
+    expected = {m['url'] for m in scene['modules']} | {scene['viewer']}
     for path in assets.iterdir():
         if path.is_file() and 'assets/'+path.name not in expected:
             path.unlink()
@@ -139,7 +155,7 @@ def main():
             shutil.copyfile(dist/'scene.json', review/'scene.json')
         assemble(modules, folders, output, args.preview, args.blend)
 
-    print(f"{len(modules)} 个模块 · {sum(m['bytes'] for m in modules):,} B 模型 · "
+    print(f"样区 {len(modules)} 个模块 · {sum(m['bytes'] for m in modules):,} B 模型 · "
           f"{monotonic()-start:.2f} s · {dist.relative_to(ROOT)}")
 
 

@@ -17,7 +17,7 @@ def runtime_file(path):
 
 def affects_site(path):
     return path in SITE or (runtime_file(path) and path.startswith(
-        ('viewer/', 'shared/', 'buildings/', 'landscape/')))
+        ('viewer/', 'campus/v2/', 'shared/', 'buildings/', 'landscape/')))
 
 
 def between(base, head='HEAD'):

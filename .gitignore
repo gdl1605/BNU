@@ -9,6 +9,7 @@ __pycache__/
 *.blend[0-9]*
 *.blend
 *.glb
+!campus/v2/*.glb
 .DS_Store
 Thumbs.db
 .env
