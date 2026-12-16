@@ -54,8 +54,8 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
 }
 body { grid-template-columns:minmax(0,1fr) }
 .actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
-.actions > a, #source {font-size:13px; color:#605c55; text-decoration:none}
-.actions > a:hover, #source:hover, dialog a {color:var(--red)}
+#source {font-size:13px; color:#605c55; text-decoration:none}
+#source:hover, dialog a {color:var(--red)}
 dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
 dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
 dialog button {float:right;font-size:22px}
@@ -66,7 +66,7 @@ dialog p {margin:12px 0 0;line-height:1.7}
   header {flex-wrap:wrap}
   .actions {gap:12px;width:100%}
   .actions nav {margin-left:auto}
-  .actions > a, #source {font-size:12px}
+  #source {font-size:12px}
   #notice {top:10px}
 }
 aside small {display:block; padding-right:24px}
@@ -90,6 +90,7 @@ aside small {display:block; padding-right:24px}
 #shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
 #shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
 #shotlist [aria-pressed=true] {color:white;background:var(--red)}
+body.walking #switcher,body.walking .hint,body.cinematic #pilot,
 body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
 body.cinematic #switcher {display:none}
 body.cinematic canvas {visibility:hidden}
@@ -111,4 +112,11 @@ body.cinematic #notice {z-index:1}
   #gallery:not(.full) #render {object-fit:cover;object-position:var(--focus,50%) center}
   #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
   #gallery:after {background:linear-gradient(transparent,#0d141991)}
+}
+
+#pilot {position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:7px 15px;border-radius:20px;white-space:nowrap;background:#182521cc;color:white;pointer-events:none;font-size:12px}
+#pilot small {display:none}
+@media(pointer:coarse), (max-width:670px) {
+  #pilot span {display:none}
+  #pilot small {display:inline;font-size:12px}
 }
