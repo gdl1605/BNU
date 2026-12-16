@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // Opaque layers share the depth buffer. Camera movement starts a new frame,
 // then the stationary view accumulates the original instance geometry in batches.
-export function progressive(renderer, world, camera, items) {
+export function progressive(renderer, world, camera, items, light) {
   const sphere = new T.Sphere(), matrix = new T.Matrix4();
   let work = [], frame;
   renderer.autoClear = false;
@@ -17,6 +17,7 @@ export function progressive(renderer, world, camera, items) {
     for (let offset=0;offset<poses.length;offset+=16) {
       matrix.fromArray(poses,offset).premultiply(mesh.matrixWorld);
       sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(matrix);
+      if (light() && sphere.center.distanceTo(camera().position)>Math.max(125,camera().position.y*2)+sphere.radius) continue;
       if (frustum.intersectsSphere(sphere)) visible.push(offset);
     }
     const batch = Math.max(1,Math.floor(800000/cost));
@@ -71,7 +72,7 @@ export function progressive(renderer, world, camera, items) {
       for (const item of items) for (const m of item.meshes) m.visible = false;
     }
     for (const item of items) {
-      if (item.base || item.queued || !item.ready || !frustum.intersectsBox(item.box)) continue;
+      if (!item.group.visible || item.base || item.queued || !item.ready || !frustum.intersectsBox(item.box)) continue;
       item.queued = true;
       for (const mesh of item.meshes) enqueue(mesh,frustum);
     }

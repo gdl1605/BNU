@@ -147,7 +147,9 @@ def main():
         lighting = json.loads((views/'lighting.json').read_bytes())
         for number, (shot, (sky, rotation, strength)) in enumerate(zip(shots, lighting, strict=True), 1):
             url = stage_asset(views/f'{number:02}.jpg', assets)
-            shot.update(image=url, sky=skies[sky], rotation=rotation, strength=strength)
+            thumb = stage_asset(views.parent/'thumbs'/f'{number:02}.jpg',assets)
+            media.add(thumb)
+            shot.update(image=url, thumbnail=thumb, sky=skies[sky], rotation=rotation, strength=strength)
             media.add(url)
         scene['campus']['shots'] = shots
         for layer in json.loads((ROOT/'campus/v2/layers.json').read_bytes()):
