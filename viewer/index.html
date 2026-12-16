@@ -67,10 +67,14 @@
         <button id="enter">返回漫游</button>
       </div>
     </section>
-    <canvas aria-label="交互式校园模型"></canvas>
+    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
     <div id="pins"></div>
     <div id="notice" role="status">正在读取校园场景</div>
     <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
+    <div id="flight" hidden>
+      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
+      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
+    </div>
     <div id="toolbar" aria-label="地图操作">
       <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>

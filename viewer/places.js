@@ -7,6 +7,13 @@ const groups=[
 export function showPlaces(shots) {
   document.body.classList.add('listing');
   $('places').hidden=false;
+  const tour=document.createElement('a');
+  tour.id='tour-entry';
+  tour.setAttribute('aria-label','进入全校三维漫游');
+  tour.href='?mode=campus';
+  tour.innerHTML='<img alt=""><div><small>3D　/　自由探索</small><strong>全校漫游</strong><span>从校园上空出发，沿路探索建筑与景观</span></div><b aria-hidden="true">进入漫游　→</b>';
+  tour.querySelector('img').src=shots[11].image;
+  $('places').prepend(tour);
   const tabs=['全部',...groups.map(([name])=>name)];
   for (const name of tabs) {
     const b=document.createElement('button');
