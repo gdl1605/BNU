@@ -9,7 +9,7 @@ description: 认领和精修 BNU 单栋建筑或景观，按部位登记任务�
 
 1. 按 [分支约定](../../../AGENTS.md#分支与交付) 同步个人分支，在[看板](../../../docs/看板.md)核对地点、部位和原对象名。授权共享时沿用 Issue 认领。
 2. 按[分区精修](../../../docs/分区精修.md)在 `campus/v2/regions/<编号>/` 工作。已有分区直接编辑 `detail.blend` 里的 `Detail`，保留京师广场世界坐标。新增细节单独建区，修改同一个原对象时由一人汇总。
-3. 保存精模后运行 `python tools/regions.py preview 编号` 和 `python tools/build.py`，按构建输出的链接检查接缝。提交本区的 `detail.blend`、`region.json`、`preview.glb` 和依据。用户委托交付时沿用 bnu-ship。
+3. 提交本区的 `detail.blend`、`region.json` 和依据。交付构建自动生成轻量版。需要检查接缝时可运行 `python tools/build.py`，按输出链接预览。用户委托交付时沿用 bnu-ship。
 4. 全校精模由渲染电脑运行 `python tools/regions.py assemble`，需要单张时可加 `--shot 11`。
 
 ## 本地协作样区

@@ -11,7 +11,7 @@ import sys
 from time import monotonic
 
 import yaml
-from changes import COMMON, ROOT, between, review_modules, runtime_file
+from changes import COMMON, ROOT, between, cache_key, review_modules, runtime_file
 from regions import web_layers
 
 CACHE = ROOT / '.cache/modules'
@@ -26,15 +26,6 @@ def triangle_budget(count, limit):
 def inputs(directory):
     return sorted(p for p in directory.rglob('*') if p.is_file() and runtime_file(p.as_posix())
                   and p.name != '.DS_Store' and p.suffix != '.pyc')
-
-
-def cache_key(files):
-    digest = hashlib.sha256()
-    for f in files:
-        digest.update(f.relative_to(ROOT).as_posix().encode() + b'\0')
-        with f.open('rb') as stream:
-            digest.update(hashlib.file_digest(stream, 'sha256').digest())
-    return digest.hexdigest()
 
 
 def make_module(key, common, assets):

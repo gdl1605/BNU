@@ -8,7 +8,7 @@ A Lesson Remembered and Muduo · Jingshi Square projects
 
 ## 分区共建
 
-[分区精修](../../docs/分区精修.md)保留原版工程和这一层的 27 个基础 GLB。成员编辑 `regions/<编号>/detail.blend`，导出同目录的 `preview.glb`。两端通过 `region.json` 使用同一组原对象名。下文面数为初始底模数据，合并后数据见 `dist/scene.json`。
+[分区精修](../../docs/分区精修.md)保留原版工程和这一层的 27 个基础 GLB。成员提交 `regions/<编号>/detail.blend` 和分区清单。PR 和发布构建自动生成轻量模型，渲染电脑直接读取精模。两端通过 `region.json` 使用同一组原对象名。下文面数为初始底模数据，合并后数据见 `dist/scene.json`。
 
 ## 线上内容
 

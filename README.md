@@ -8,12 +8,11 @@
 
 ## 海淀校园分区协作
 
-每位成员在 [分区目录](campus/v2/regions/) 用 Blender 5.3.1 编辑自己的精模。学 8 楼西端和东端已拆成两份独立工程。[分区精修手册](docs/分区精修.md)包含起始文件、漫游直达链接和渲染电脑操作。
+每位成员在 [分区目录](campus/v2/regions/) 用 Blender 5.3.1 编辑自己的精模。成员提交分区的 `detail.blend` 和 `region.json` 后，PR 检查自动生成轻量模型，合入主线后自动发布。学 8 楼的[西端](https://snapulse.cn/bnu/?region=wing-016)和[东端](https://snapulse.cn/bnu/?region=wing-017)已拆成两份独立工程。[分区精修手册](docs/分区精修.md)包含起始文件、漫游直达链接和渲染电脑操作。
 
 | 目标 | 项目根目录命令 |
 |---|---|
-| 从学 8 楼西端精模生成轻量副本 | `python tools/regions.py preview wing-016` |
-| 组合各区漫游预览 | `python tools/build.py` |
+| 本地自动轻量化并组合各区漫游预览 | `python tools/build.py` |
 | 导出可编辑全校工程 | `python tools/regions.py assemble` |
 | 导出全校工程并渲染京师广场 4K 单张 | `python tools/regions.py assemble --shot 11` |
 
@@ -25,7 +24,7 @@
 
 ## 新成员首次运行
 
-使用 Python 3.11、Node.js 24 和 Git。本地样区使用 bpy 4.5.9 和 Blender 4.5 LTS，海淀校园分区和总工程使用 Blender 5.3.1。参与 GitHub 提交时另用 GitHub CLI 和 `gh auth login`。
+使用 Python 3.11、Node.js 24 和 Git。本地样区使用 bpy 4.5.9 和 Blender 4.5 LTS，海淀校园分区和总工程使用 Blender 5.3.1。本机构建整站时，将 Blender 5.3.1 加入 PATH 或放在 macOS 应用程序目录。参与 GitHub 提交时另用 GitHub CLI 和 `gh auth login`。
 
 **macOS 或 Linux**
 

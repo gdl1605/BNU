@@ -42,7 +42,7 @@ if (action === 'preview') {
       if (!node) throw Error(id + ' 在 ' + input + ' 找不到原对象 ' + name);
       scene.removeChild(node);
     }
-    const part = await io.read(join(dirname(input), 'regions', id, 'preview.glb'));
+    const part = await io.read(join(dirname(output), id, 'preview.glb'));
     const imported = mergeDocuments(doc, part).get(part.getRoot().listScenes()[0]);
     const group = doc.createNode('BNU / ' + id);
     for (const child of imported.listChildren()) group.addChild(child);

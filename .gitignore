@@ -18,6 +18,5 @@ Thumbs.db
 *.key
 private/
 
-# Each campus region shares its editable source and browser proxy.
+# Share native region sources. Browser previews are build outputs.
 !campus/v2/regions/*/detail.blend
-!campus/v2/regions/*/preview.glb

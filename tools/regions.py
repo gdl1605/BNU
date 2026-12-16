@@ -7,9 +7,12 @@ import struct
 import subprocess
 from time import monotonic
 
+from changes import REGION_INPUTS, cache_key
+
 ROOT = Path(__file__).resolve().parents[1]
 CAMPUS = ROOT / 'campus/v2'
 REGIONS = CAMPUS / 'regions'
+PREVIEWS = ROOT / '.cache/modules/regions'
 BASE = ROOT / 'private/upstream/bnu-jingshi-blender-v2.0.0/BNU_Campus.blend'
 FULL = ROOT / 'output/BNU_Campus.full.blend'
 
@@ -27,17 +30,41 @@ def regions():
         yield dict(entry, id=key)
 
 
+def make_preview(key, executable=None, ratio=None):
+    source = REGIONS / key
+    metadata = source / 'region.json'
+    if ratio is None:
+        ratio = json.loads(metadata.read_bytes()).get('ratio', .25)
+    folder = PREVIEWS / key
+    folder.mkdir(parents=True, exist_ok=True)
+    dest = folder / 'preview.glb'
+    stamp = folder / 'inputs.txt'
+    detail = source / 'detail.blend'
+    digest = cache_key([detail, metadata, *(ROOT / name for name in REGION_INPUTS)]) + f'/{ratio}'
+    if dest.is_file() and stamp.is_file() and stamp.read_text() == digest:
+        print(f'{key} · 复用轻量模型')
+        return
+    # Only complete proxy files enter the model cache, even if the exporter is interrupted.
+    raw = ROOT / '.cache/v2/geometry' / f'{key}.raw.glb'
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    print(f'{key} · 从分区工程生成轻量模型', flush=True)
+    blender(executable, 'preview', detail, raw)
+    stamp.unlink(missing_ok=True)
+    subprocess.run(['node', ROOT/'tools/region_glb.mjs', 'preview', raw, dest, str(ratio)], check=True)
+    stamp.write_text(digest)
+
+
 def web_layers():
     layers = json.loads((CAMPUS / 'layers.json').read_bytes())
     by_key = {layer['id'][3:]: layer for layer in layers}
     for area in regions():
+        make_preview(area['id'])
         by_key[area['layer']].setdefault('regions', []).append(area)
     for key, layer in by_key.items():
         model = CAMPUS / f'{key}.glb'
         if 'regions' in layer:
-            # Only the affected groups are rebuilt. Neither CI nor the browser opens a .blend.
-            dest = ROOT / '.cache/v2/regions' / model.name
-            dest.parent.mkdir(parents=True, exist_ok=True)
+            # The merged group is derived from the original layer and each member's proxy.
+            dest = PREVIEWS / model.name
             subprocess.run(['node', ROOT/'tools/region_glb.mjs', 'combine', model, dest],
                            input=json.dumps(layer).encode(), check=True)
             layer.update(json.loads(dest.with_suffix('.json').read_bytes()))
@@ -55,14 +82,14 @@ def object_names(layer):
     return [doc['nodes'][i]['name'] for i in doc['scenes'][0]['nodes']]
 
 
-def blender(args, *params):
+def blender(executable, action, *params):
     mac = 'Blender.app/Contents/MacOS/Blender'
-    engine = (args.blender or next((p for p in (ROOT/'private/render'/mac, Path('/Applications')/mac)
+    engine = (executable or next((p for p in (ROOT/'private/render'/mac, Path('/Applications')/mac)
                                    if p.is_file()), None) or shutil.which('blender'))
     if not engine:
         raise SystemExit('用 --blender 指定 Blender 5.3.1 可执行文件')
     subprocess.run([engine, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1',
-                    '--python', ROOT/'tools/region_blender.py', '--', args.action, *params], check=True)
+                    '--python', ROOT/'tools/region_blender.py', '--', action, *params], check=True)
 
 
 def main():
@@ -79,7 +106,7 @@ def main():
     start.add_argument('objects', nargs='*')
     preview = commands.add_parser('preview', help='从一个分区生成轻量漫游模型')
     preview.add_argument('region')
-    preview.add_argument('--ratio', type=float, default=.25, help='简化目标比例，默认 0.25')
+    preview.add_argument('--ratio', type=float, help='本次试算比例，发布比例取自 region.json 的 ratio，默认 0.25')
     assemble = commands.add_parser('assemble', help='将各区 Detail 集合装入完整校园，另存可编辑工程')
     assemble.add_argument('--shot', type=int, choices=range(1, 13), help='同时用 Cycles 输出指定机位的 4K PNG')
     args = parser.parse_args()
@@ -93,7 +120,7 @@ def main():
         return
     if args.action == 'assemble':
         FULL.parent.mkdir(exist_ok=True)
-        blender(args, args.base.resolve(), FULL, *([str(args.shot)] if args.shot else []))
+        blender(args.blender, args.action, args.base.resolve(), FULL, *([str(args.shot)] if args.shot else []))
         print(FULL)
     else:
         if Path(args.region).name != args.region or args.region in ('', '..', '.'):
@@ -106,16 +133,12 @@ def main():
             if (folder/'detail.blend').exists() or (folder/'region.json').exists():
                 parser.error(f'分区已存在，请直接编辑 {folder}/detail.blend')
             folder.mkdir(parents=True, exist_ok=True)
-            blender(args, args.base.resolve(), folder, *args.objects)
+            blender(args.blender, args.action, args.base.resolve(), folder, *args.objects)
             meta = dict(layer=args.layer, replaces=args.objects)
             (folder/'region.json').write_text(json.dumps(meta, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
             print(folder/'detail.blend')
         else:
-            raw = ROOT / '.cache/v2/regions' / (args.region+'.raw.glb')
-            raw.parent.mkdir(parents=True, exist_ok=True)
-            blender(args, folder/'detail.blend', raw)
-            subprocess.run(['node', ROOT/'tools/region_glb.mjs', 'preview', raw,
-                            folder/'preview.glb', str(args.ratio)], check=True)
+            make_preview(args.region, args.blender, args.ratio)
     print(f'{monotonic()-t:.2f} s')
 
 
