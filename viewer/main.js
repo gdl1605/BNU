@@ -1,3 +1,4 @@
+import {progressive,baseLayers,landmarks,focus} from './campus.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,11 +13,23 @@ async function show() {
   const res = await fetch(document.querySelector('meta[name="campus"]').content, {cache:'no-cache'});
   if (!res.ok) throw Error('场景清单 HTTP ' + res.status);
   const data = await res.json();
+  const demo = new URLSearchParams(location.search).has('demo');
+  const campus = data.campus && !demo;
+  data.modules = data.modules.filter(m => m.id.startsWith('v2/') === !!campus);
+  if (campus) {
+    Object.assign(data,data.campus);
+    $('source').onclick = () => $('credits').showModal();
+  } else {
+    $('source').hidden = true;
+    $('sample').hidden = !data.campus;
+    $('sample').href = '?';
+    $('sample').textContent = '海淀校园';
+  }
   document.title = $('title').textContent = data.title;
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:!!campus});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, campus ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -26,8 +39,8 @@ async function show() {
   controls.maxPolarAngle = Math.PI * .485;
   controls.screenSpacePanning = false;
   controls.zoomToCursor = true;
-  controls.minZoom = .4;
-  controls.maxZoom = 36;
+  controls.minZoom = campus ? .08 : .4;
+  controls.maxZoom = campus ? 150 : 36;
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const extent = new THREE.Box3();
   const items = data.modules.map(m => {
@@ -40,10 +53,14 @@ async function show() {
     extent.union(box);
     const anchor = box.getCenter(new V());
     anchor.y = box.max.y;
-    return {m, group, box, anchor};
+    const key = m.id.slice(3);
+    const target = campus && focus[key] ? new THREE.Box3().setFromPoints(focus[key].map(toWeb)) : box;
+    return {m,group,box,anchor,target,key,meshes:[],base:baseLayers.includes(key)};
   });
+  const renderLayers = campus && progressive(renderer,world,camera,items);
+  if (campus) extent.setFromPoints(data.campus.bounds.map(toWeb));
   const center = extent.getCenter(new V()), size = extent.getSize(new V()).length();
-  camera.near = .01;
+  camera.near = campus ? 1 : .01;
   camera.far = size * 8;
   world.add(new THREE.HemisphereLight(0xfff8ee, 0xe2e0db, 1.87));
   const sun = new THREE.DirectionalLight(0xfff3d9, 2.27);
@@ -64,27 +81,42 @@ async function show() {
   plane.position.copy(center);
   plane.position.y = extent.min.y-.01;
   plane.receiveShadow = true;
-  world.add(plane);
+  if (!campus) world.add(plane);
 
-  let active, top = false, frame = 0;
+  let active, top = false, frame = 0, reset = true;
   const view = new THREE.Frustum();
-  function schedule() {
+  function schedule(redraw=true) {
+    reset ||= redraw !== false;
     if (!frame) frame = requestAnimationFrame(draw);
   }
   async function load(item) {
     item.loading = true;
     try {
       const {scene} = await loader.loadAsync(item.m.url);
-      scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+      scene.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = !campus || (item.base && item.key !== 'ground');
+        o.receiveShadow = true;
+        if (campus) {
+          o.visible = false;
+          o.geometry.computeBoundingSphere();
+          if (o.isInstancedMesh) {
+            o.frustumCulled = false;
+            o.userData.poses = o.instanceMatrix.array.slice();
+          }
+          item.meshes.push(o);
+        }
+      });
       item.group.add(scene);
-      renderer.shadowMap.needsUpdate = true;
+      item.group.updateMatrixWorld(true);
+      if (!campus || item.base) renderer.shadowMap.needsUpdate = true;
       item.ready = true;
     } catch (e) {
       item.error = e;
       console.error(item.m.id, e);
     } finally {
       item.loading = false;
-      schedule();
+      schedule(!campus || item.base);
     }
   }
   function draw() {
@@ -92,7 +124,12 @@ async function show() {
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const pending = items.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
-    const priority = i => i === active ? -1 : i.box.distanceToPoint(controls.target);
+    const priority = i => {
+      if (!campus) return i === active ? -1 : i.box.distanceToPoint(controls.target);
+      if (i.key === 'ground') return -2;
+      if (i === active) return -1;
+      return i.base ? baseLayers.indexOf(i.key) : 20 + i.box.distanceToPoint(controls.target);
+    };
     pending.sort((a,b)=>priority(a)-priority(b));
     const slots = 3 - items.filter(i=>i.loading).length;
     for (const item of pending.slice(0,slots)) load(item);
@@ -106,16 +143,26 @@ async function show() {
     }
     const missing = items.filter(i=>i.error);
     $('notice').hidden = !missing.length && !items.some(i=>i.loading);
-    $('notice').textContent = missing.length ? '加载失败 · '+missing.map(i=>i.m.name).join('、') : '正在加载模型';
-    renderer.render(world, camera);
+    const total = items.filter(i=>view.intersectsBox(i.box)).length;
+    const loaded = items.filter(i=>i.ready && view.intersectsBox(i.box)).length;
+    $('notice').textContent = missing.length ? '加载失败 · '+missing.map(i=>i.m.name).join('、') :
+      campus ? '加载校园 · '+loaded+' / '+total : '正在加载模型';
+    if (campus) {
+      const more = renderLayers(view,reset);
+      reset = false;
+      if (more && $('notice').hidden) {
+        $('notice').hidden = false;
+        $('notice').textContent = '绘制街景与植被';
+      }
+    } else renderer.render(world, camera);
   }
   function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
   function fit() {
     const aspect = canvas.clientWidth / canvas.clientHeight;
-    const box = active?.box || extent;
+    const box = active?.target || extent;
     controls.target.copy(box.getCenter(new V()));
-    const dir = top ? new V(0,1,.00001) : new V(.46,.85,1);
-    camera.position.copy(controls.target).addScaledVector(dir.normalize(), size*2);
+    const dir = top ? new V(0,1,.00001) : new V(.32,.85,1);
+    camera.position.copy(controls.target).addScaledVector(dir.normalize(), size*(campus ? 3 : 2));
     controls.enableRotate = !top;
     camera.zoom = 1;
     controls.update();
@@ -135,16 +182,19 @@ async function show() {
     active = item;
     mark($('all'), !item);
     for (const i of items) {
-      mark(i.btn, item === i);
+      if (i.btn) mark(i.btn, item === i);
       if (i.pin) mark(i.pin, item === i);
     }
     $('details').hidden = !item;
     if (item) {
       const m = item.m;
-      $('category').textContent = (m.id.startsWith('buildings/') ? '建筑' : '景观') + '　/　' + m.owner;
+      $('category').textContent = campus ? '海淀校园　/　'+m.owner : (m.id.startsWith('buildings/') ? '建筑' : '景观') + '　/　' + m.owner;
       $('label').textContent = m.name;
-      $('location').textContent = '坐标 ('+m.position.join(', ')+') m　旋转 '+m.rotation_z+'°';
-      $('stats').textContent = m.triangles.toLocaleString('zh-CN')+' 三角面　'+(m.bytes/1024).toFixed(1)+' KiB';
+      const at = item.target.getCenter(new V());
+      $('location').textContent = campus ? '中心 ('+Math.round(at.x)+', '+Math.round(-at.z)+') m · 京师广场为原点' : '坐标 ('+m.position.join(', ')+') m　旋转 '+m.rotation_z+'°';
+      const volume = m.bytes>1048576 ? (m.bytes/1048576).toFixed(1)+' MiB' : (m.bytes/1024).toFixed(1)+' KiB';
+      $('stats').textContent = m.triangles.toLocaleString('zh-CN')+' 三角面　'+volume;
+      $('budget').hidden = !!campus;
       $('budget').textContent = m.triangleLimit == null ? '三角面预算不限' :
         '上限 '+m.triangleLimit.toLocaleString('zh-CN')+'　'+
         (m.triangleOver ? '超出 '+m.triangleOver.toLocaleString('zh-CN') : '预算内');
@@ -159,7 +209,8 @@ async function show() {
     $(parent).append(b);
     return b;
   }
-  for (const i of items) {
+  const choices = campus ? landmarks.map(key => items.find(i=>i.key===key)) : items;
+  for (const i of choices) {
     i.btn = button('switcher',i);
     if (i.m.id.startsWith('buildings/')) {
       i.pin = button('pins',i);
@@ -182,7 +233,7 @@ async function show() {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     fit();
   }).observe(canvas);
-  select(null);
+  select(campus ? choices[0] : null);
 }
 show().catch(e => {
   console.error(e);

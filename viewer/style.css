@@ -52,3 +52,25 @@ footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-
   h2 { font-size:20px; }
   #stats, #location { font-size:12px; }
 }
+body { grid-template-columns:minmax(0,1fr) }
+.actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
+.actions > a, #source {font-size:13px; color:#605c55; text-decoration:none}
+.actions > a:hover, #source:hover, dialog a {color:var(--red)}
+dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
+dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
+dialog button {float:right;font-size:22px}
+dialog p {margin:12px 0 0;line-height:1.7}
+#switcher {scrollbar-width:thin;min-width:0}
+#notice {pointer-events:none;white-space:nowrap;font-size:12px}
+@media(max-width:760px) {
+  header {flex-wrap:wrap}
+  .actions {gap:12px;width:100%}
+  .actions nav {margin-left:auto}
+  .actions > a, #source {font-size:12px}
+  #notice {top:10px}
+}
+aside small {display:block; padding-right:24px}
+@media(min-width:761px) and (max-width:1410px) {
+  #switcher button {padding-inline:12px}
+  .hint {display:none}
+}

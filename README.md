@@ -2,7 +2,7 @@
 
 面向约 8 人的协作。每人默认复用一个工作分支，在看板认领具体部位。`main` 只接收 PR。交付时由本地 `ship.sh` 创建或复用 PR，等 `campus-check` 通过后自动合并。公共素材、交付工具、Skill 和预算由 Gary 维护。GitHub Actions 组装模型，腾讯云分发文件，浏览器显示校园。
 
-**当前样区为虚构演示**，由红砖图书馆、教学楼和林荫广场组成。实测原点、校区底图和视觉标准由项目负责人确定。
+**首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，由京师广场进入。原来的图书馆、教学楼和林荫广场保留在[协作样区](https://snapulse.cn/bnu/?demo)。
 
 [首次协作试跑](docs/试跑.md) · [打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 
@@ -10,7 +10,7 @@
 
 浏览器访问 [snapulse.cn/bnu/](https://snapulse.cn/bnu/)。合入 main 的网站变更由 Actions 发布到 bnu-site，腾讯云每轮拉取完成后约 30 秒再同步。浏览器读取的版本见 [线上场景清单](https://snapulse.cn/bnu/scene.json)。[海淀校园 v2 布局](reference/v2/README.md) 已接入协作看板，可按楼翼、地标和道路认领。
 
-下方命令在本机生成交互预览 `output/campus.html`、协作看板 `output/board.html`、带相机与日光的总工程 `output/campus.blend` 和审查图 `output/review/`。
+下方命令在本机生成协作样区的交互预览 `output/campus.html`、协作看板 `output/board.html`、带相机与日光的样区工程 `output/campus.blend` 和审查图 `output/review/`。
 
 ## 新成员首次运行
 
