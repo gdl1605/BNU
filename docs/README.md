@@ -4,6 +4,7 @@
 
 | 任务 | 首先看 | 继续看 |
 |---|---|---|
+| 创建玩法项目、协作做游戏 | [玩法项目与平行校园](exec-plans/active/玩法项目.md) | [分支与交付](../AGENTS.md#分支与交付) |
 | 在新电脑运行 | [快速开始](../README.md) | [环境技能](../.agents/skills/bnu-setup/SKILL.md) |
 | 查正在做的部位、认领与交接 | [看板](看板.md) | [执行计划索引](exec-plans/README.md) |
 | 了解一项改动牵连哪些模块 | [架构地图](../ARCHITECTURE.md) | [设计决策和样板测量](设计.md) |

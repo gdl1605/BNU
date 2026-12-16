@@ -6,6 +6,7 @@
 
 - 所有 Agent（含维护人）把 `main` 当作受保护主线。只从主线同步代码，所有改动只经 PR 合入。即使 GitHub 允许直推，也执行这条约定。
 - 每位成员默认复用自己的一个工作分支。已有个人分支就沿用，首次从最新 `origin/main` 创建，例如 `work/<GitHub账号>`。上轮合入后，在该分支执行 `git fetch origin` 和 `git merge --ff-only origin/main` 再开下一轮。需要并行独立交付时另开分支。
+- Gary 或其明确委托的授权人批准玩法项目后，负责人可从最新 `origin/main` 创建并复用 `play/<项目编号>`。成员按分工用个人分支协作，项目和个人分支均用现有 ship 向 `main` 交付。项目作品放在 `worlds/<项目编号>/`，公共维护范围沿用下方权限。分支规则与待建设的网站能力见[玩法项目](docs/exec-plans/active/玩法项目.md)。
 - 用户要求 ship、提 PR 或发布当前改动时，统一走 [bnu-ship](.agents/skills/bnu-ship/SKILL.md)。先核对该分支相对主线的全部提交，交付范围只含本次委托。通过 `bash tools/ship.sh` 创建或复用 PR，等待 `campus-check` 通过，自动合入对应提交并回读结果。审查、查状态和本地预览保持各自的范围。
 
 ## 权限
