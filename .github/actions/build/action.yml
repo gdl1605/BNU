@@ -32,7 +32,15 @@ runs:
       shell: bash
       run: |
         archive=blender-5.3.1-linux-x64
-        curl -fsSL "https://download.blender.org/release/Blender5.3/$archive.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+        # download.blender.org returned 403 on GitHub-hosted runners.
+        file="$RUNNER_TEMP/$archive.tar.xz"
+        for release in https://download.blender.org/release https://mirrors.dotsrc.org/blender/release https://mirror.clarkson.edu/blender/release; do
+          if curl -fsSL "$release/Blender5.3/$archive.tar.xz" -o "$file"; then
+            tar -xJf "$file" -C "$RUNNER_TEMP"
+            break
+          fi
+        done
+        test -x "$RUNNER_TEMP/$archive/blender"
         echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
     - name: Assemble campus
       shell: bash
