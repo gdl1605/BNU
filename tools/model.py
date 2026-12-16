@@ -10,6 +10,7 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools.render_device import configure_cycles
 
 
 def empty():
@@ -95,8 +96,7 @@ def render(path, direction, plan=False, blend_path=None):
     light.rotation_euler = Vector((.55, .48, -1)).to_track_quat('-Z', 'Y').to_euler()
     scene.world = bpy.data.worlds.new('Day')
     scene.world.color = (.79, .83, .87)
-    scene.render.engine = 'CYCLES'
-    scene.cycles.device = 'CPU'
+    configure_cycles(scene)
     scene.cycles.samples = 6
     scene.cycles.max_bounces = 2
     scene.cycles.use_denoising = True

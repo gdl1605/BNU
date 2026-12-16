@@ -28,9 +28,9 @@ A Lesson Remembered and Muduo · Jingshi Square projects
 scene=.cache/v2/BNU_Campus/BNU_Campus.blend
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 "$scene" --python tools/import_campus.py --
 node tools/pack_campus.mjs
-blender -b --factory-startup --disable-autoexec --python-exit-code 1 "$scene" --python tools/render_campus.py -- --cpu
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 "$scene" --python tools/render_campus.py --
 python tools/build.py
 python -m http.server 8836 --bind 127.0.0.1 --directory dist
 ```
 
-单镜更新时，末尾使用 `-- --cpu 11` 指定第 11 镜。macOS 选用 Metal 时改为 `-- 11`。在 [本地首页](http://127.0.0.1:8836/) 选中地点进入三维漫游，底栏切换机位，拖动转向，WASD 移动，Q/E 降低和升高，Shift 加速。「成片对照」供核对原始机位，返回时保留当前视角。协作样区继续使用自己的坐标系和单体脚本，双击预览与审查 PNG 只对应样区。
+单镜更新时，末尾使用 `-- 11` 指定第 11 镜。默认优先使用 GPU，macOS 使用 Metal。手动选 CPU 时使用 `-- --cpu 11`。在 [本地首页](http://127.0.0.1:8836/) 选中地点进入三维漫游，底栏切换机位，拖动转向，WASD 移动，Q/E 降低和升高，Shift 加速。「成片对照」供核对原始机位，返回时保留当前视角。协作样区继续使用自己的坐标系和单体脚本，双击预览与审查 PNG 只对应样区。

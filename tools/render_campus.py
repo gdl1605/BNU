@@ -6,6 +6,9 @@ import sys
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from render_device import configure_cycles
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'campus/v2/views'
 # Representative frames and sample counts from the author's v2 shot list and Rebuild.txt.
@@ -18,17 +21,7 @@ WEB = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))
 
 
 def setup(scene):
-    prefs = bpy.context.preferences.addons['cycles'].preferences
-    if '--cpu' in sys.argv:
-        scene.cycles.device = 'CPU'
-    elif sys.platform == 'darwin':
-        prefs.compute_device_type = 'METAL'
-        prefs.refresh_devices()
-        for device in prefs.devices:
-            device.use = device.type == 'METAL'
-            print('Device', device.name, device.use, flush=True)
-        scene.cycles.device = 'GPU'
-    scene.render.engine = 'CYCLES'
+    configure_cycles(scene, cpu='--cpu' in sys.argv)
     scene.render.use_sequencer = False
     scene.render.resolution_percentage = 50
     scene.render.resolution_x = 3840

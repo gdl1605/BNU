@@ -8,6 +8,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from regions import REGIONS, regions
 from render_campus import SHOTS
+from render_device import configure_cycles
 
 
 def start(base, folder, *names):
@@ -72,7 +73,7 @@ def assemble(base, output, shot=None):
     apply_regions(scene)
     name, frame, samples = SHOTS[int(shot or 11)-1]
     scene.frame_set(frame)
-    scene.render.engine = 'CYCLES'
+    configure_cycles(scene)
     scene.render.use_sequencer = False
     scene.render.resolution_x, scene.render.resolution_y = 3840, 2160
     scene.render.resolution_percentage = 100
