@@ -6,7 +6,7 @@ if [[ -f tools/render_service.py ]]; then
 else
   service=private/render/render_service.py
 fi
-if curl --silent --fail --noproxy '*' http://127.0.0.1:8767/status | grep -q 'Blender Cycles'; then
+if curl --silent --fail --noproxy '*' "http://127.0.0.1:${BNU_RENDER_PORT:-8767}/status" | grep -q 'Blender Cycles'; then
   echo '本机渲染已就绪'
   exit 0
 fi

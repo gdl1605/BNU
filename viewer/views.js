@@ -12,12 +12,30 @@ const nearby = [
 ];
 const tags = ['bell','academy','court','library','peony','garden','stadium','stadium','square','hall','square',null];
 
+// Frame the selected proxy in campus coordinates, using the square's original daylight.
+function regionShot(region, daylight) {
+  const box = new T.Box3().setFromPoints(region.bounds.map(([x,y,z])=>new T.Vector3(x,z,-y)));
+  const center = box.getCenter(new T.Vector3());
+  const focus = box.getSize(new T.Vector3()).length() * 1.25;
+  const eye = new T.Vector3(.48,.60,1).setLength(focus).add(center);
+  const matrix = new T.Matrix4().lookAt(eye,center,new T.Vector3(0,1,0)).setPosition(eye);
+  return {...daylight, name:region.name || region.id, matrix:matrix.toArray(), shift:[0,0],
+    lens:28, sensor:36, focus, image:null, region, layers:['ground',region.layer]};
+}
+
 // Both the live view and the comparison image use the same selected Blender camera.
 export function gallery(data,live) {
   const shots = data.shots, params = new URLSearchParams(location.search);
   shots.forEach((s,i)=>{ s.layers = ['ground','grove',...nearby[i].split(' ')]; });
   let idx = Number(params.get('shot'))-1, comparing=false, plan=false;
   if (!shots[idx]) idx=10;
+  const regionId = params.get('region');
+  if (regionId) {
+    const region = data.modules.flatMap(m=>m.regions || []).find(r=>r.id===regionId);
+    if (!region) throw Error('找不到分区 ' + regionId);
+    idx = shots.length;
+    shots.push(regionShot(region,shots[10]));
+  }
   const buttons = shots.map((shot,n)=>{
     const b=document.createElement('button');
     b.textContent=shot.name;
@@ -32,9 +50,11 @@ export function gallery(data,live) {
   function select(n) {
     idx=(n+shots.length)%shots.length;
     const url=new URL(location.href);
-    url.searchParams.set('shot',idx+1);
+    const region = shots[idx].region;
+    url.searchParams.delete(region ? 'shot' : 'region');
+    url.searchParams.set(region ? 'region' : 'shot',region ? region.id : idx+1);
     history.replaceState(null,'',url);
-    if (comparing) compare();
+    if (comparing && shots[idx].image) compare();
     else open(false,true);
   }
   function compare() {
@@ -63,7 +83,8 @@ export function gallery(data,live) {
     $('shotlist').hidden=$('pilot').hidden=plan;
     press($('stills'),false);
     $('title').textContent=plan ? '海淀校园' : shots[idx].name;
-    live.open(shots[idx],tags[idx],plan,reset);
+    $('stills').hidden = !shots[idx].image;
+    live.open(shots[idx],shots[idx].region?.layer || tags[idx],plan,reset);
     if (!plan) markShot();
   }
   $('stills').hidden=false;
@@ -89,7 +110,7 @@ export function gallery(data,live) {
     if (e.key==='ArrowRight') select(idx+1);
     if (e.key==='ArrowLeft') select(idx-1);
   });
-  if (params.get('mode')==='still') compare();
+  if (params.get('mode')==='still' && shots[idx].image) compare();
   else open(params.get('mode')==='plan',true);
 }
 

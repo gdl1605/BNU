@@ -1,6 +1,6 @@
-.venv/
+.venv
 .cache/
-node_modules/
+node_modules
 dist/
 output/
 .playwright-cli/
@@ -17,3 +17,6 @@ Thumbs.db
 *.pem
 *.key
 private/
+
+# Share native region sources. Browser previews are build outputs.
+!campus/v2/regions/*/detail.blend

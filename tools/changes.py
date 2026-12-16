@@ -1,5 +1,6 @@
 """Only inputs consumed by the static build require a site deployment."""
 from pathlib import Path
+import hashlib
 import os
 import subprocess
 import sys
@@ -7,8 +8,18 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json',
           'package.json', '.python-version')
-SITE = (*COMMON, 'tools/build.py', 'tools/bundle.mjs', 'campus/manifest.yaml',
-        'campus/triangle-limits.json')
+REGION_INPUTS = ('tools/regions.py', 'tools/region_blender.py', 'tools/region_glb.mjs', 'package-lock.json')
+SITE = (*COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
+        'campus/manifest.yaml', 'campus/triangle-limits.json')
+
+
+def cache_key(files):
+    digest = hashlib.sha256()
+    for f in files:
+        digest.update(f.relative_to(ROOT).as_posix().encode() + b'\0')
+        with f.open('rb') as stream:
+            digest.update(hashlib.file_digest(stream, 'sha256').digest())
+    return digest.hexdigest()
 
 
 def runtime_file(path):

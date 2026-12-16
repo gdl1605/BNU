@@ -25,8 +25,15 @@ runs:
       id: models
       with:
         path: .cache/modules
-        key: models-${{ runner.os }}-${{ hashFiles('buildings/**', 'landscape/**', 'shared/**', 'tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json', 'package.json', '.python-version') }}
+        key: models-${{ runner.os }}-${{ hashFiles('campus/v2/regions/*/detail.blend', 'campus/v2/regions/*/region.json', 'tools/regions.py', 'tools/region_blender.py', 'tools/region_glb.mjs', 'buildings/**', 'landscape/**', 'shared/**', 'tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json', 'package.json', '.python-version') }}
         restore-keys: models-${{ runner.os }}-
+    - name: Prepare Blender 5.3.1 for region previews
+      if: steps.models.outputs.cache-hit != 'true' && hashFiles('campus/v2/regions/*/region.json') != ''
+      shell: bash
+      run: |
+        archive=blender-5.3.1-linux-x64
+        curl -fsSL "https://download.blender.org/release/Blender5.3/$archive.tar.xz" | tar -xJ -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/$archive" >> "$GITHUB_PATH"
     - name: Assemble campus
       shell: bash
       env:

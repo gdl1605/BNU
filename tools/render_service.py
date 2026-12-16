@@ -3,6 +3,7 @@ import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -13,7 +14,7 @@ from time import time
 from uuid import uuid4
 
 HERE = Path(__file__).resolve().parent
-PORT = 8767
+PORT = int(os.getenv('BNU_RENDER_PORT', '8767'))
 allowed = {'https://snapulse.cn','http://127.0.0.1:8836','http://localhost:8836',f'http://127.0.0.1:{PORT}'}
 lock = Lock()
 jobs = {}
@@ -47,7 +48,7 @@ def render(key, data):
         with log.open('w') as f:
             p = subprocess.run([engine,'-b','--factory-startup','--disable-autoexec',
                 '--python-exit-code','1',scene,'--python',HERE/'render_still.py','--',
-                payload,image],stdout=f,stderr=subprocess.STDOUT)
+                payload,image,*region_args],stdout=f,stderr=subprocess.STDOUT)
         if p.returncode or not image.is_file():
             raise RuntimeError('Blender 渲染中断，详见 '+log.name)
         jobs[key].update(state='done',elapsed=round(time()-jobs[key]['start'],1))
@@ -126,6 +127,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     root = args.root.resolve()
     scene = (args.scene or root/'private/upstream/bnu-jingshi-blender-v2.0.0/BNU_Campus.blend').resolve()
+    # Explicit --scene is a ready-to-render master. Otherwise append the local checkout's edits.
+    region_args = [root/'tools'] if args.scene is None and (root/'campus/v2/regions').is_dir() else []
     exe = 'Blender.app/Contents/MacOS/Blender'
     engine = args.blender or next((p for p in (root/'private/render'/exe,Path('/Applications')/exe)
                                   if p.is_file()),None) or shutil.which('blender')

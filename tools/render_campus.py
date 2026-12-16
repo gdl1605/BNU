@@ -8,7 +8,6 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'campus/v2/views'
-OUT.mkdir(exist_ok=True, parents=True)
 # Representative frames and sample counts from the author's v2 shot list and Rebuild.txt.
 SHOTS = [
     ('木铎', 66, 16), ('京师学堂', 198, 14), ('四合院', 336, 14), ('图书馆', 443, 18),
@@ -63,15 +62,17 @@ def pose(s, name, frame):
                 exposure=s.view_settings.exposure, lights=lights)
 
 
-s = bpy.context.scene
-setup(s)
-shots = [pose(s, name, frame) for name,frame,_ in SHOTS]
-(OUT/'shots.json').write_text(json.dumps(shots, ensure_ascii=False, indent=2)+'\n')
-args = [arg for arg in sys.argv[sys.argv.index('--')+1:] if arg != '--cpu'] if '--' in sys.argv else []
-for i in (map(int, args) if args else range(1,13)):
-    name, frame, samples = SHOTS[i-1]
-    s.frame_set(frame)
-    s.cycles.samples = samples
-    s.render.filepath = str(OUT / f'{i:02}.jpg')
-    print('Rendering', i, frame, s.camera.name, s.view_settings.view_transform, s.view_settings.look, flush=True)
-    bpy.ops.render.render(write_still=True)
+if __name__ == '__main__':
+    OUT.mkdir(exist_ok=True, parents=True)
+    s = bpy.context.scene
+    setup(s)
+    shots = [pose(s, name, frame) for name,frame,_ in SHOTS]
+    (OUT/'shots.json').write_text(json.dumps(shots, ensure_ascii=False, indent=2)+'\n')
+    args = [arg for arg in sys.argv[sys.argv.index('--')+1:] if arg != '--cpu'] if '--' in sys.argv else []
+    for i in (map(int, args) if args else range(1,13)):
+        name, frame, samples = SHOTS[i-1]
+        s.frame_set(frame)
+        s.cycles.samples = samples
+        s.render.filepath = str(OUT / f'{i:02}.jpg')
+        print('Rendering', i, frame, s.camera.name, s.view_settings.view_transform, s.view_settings.look, flush=True)
+        bpy.ops.render.render(write_still=True)

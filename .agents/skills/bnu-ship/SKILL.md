@@ -9,6 +9,8 @@ description: 交付 BNU 工作分支。创建或复用 PR，等待 campus-check 
 
 ## 默认交付
 
+海淀校园分区由 `detail.blend` 和 `region.json` 交付。构建自动生成分区轻量版，PR 的 `campus-check` 使用本次合并结果组装预览。主线发布同样按分区源文件生成网页模型。
+
 按 [分支约定](../../../AGENTS.md#分支与交付) 复用个人工作分支。`main` 只接收 PR。用户委托 ship、提 PR 或发布当前改动时，创建 PR 和自动合并属于同一次交付。
 
 1. 查看工作区和暂存区，用明确路径提交本次修改。`git fetch origin` 后用 `git log --oneline origin/main..HEAD` 和 `bash tools/ship.sh --plan` 核对整条分支。脚本会推送分支上的全部提交。其他任务的提交单独留在原分支。
