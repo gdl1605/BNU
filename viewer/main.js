@@ -1,3 +1,4 @@
+import {gallery, matchCamera, lighting, surfaceMaps} from './views.js';
 import {progressive,baseLayers,landmarks,focus} from './campus.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -28,13 +29,21 @@ async function show() {
   document.title = $('title').textContent = data.title;
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
+  if (campus) return gallery(data,()=>start(data,true));
+  start(data,false);
+}
+
+function start(data,campus) {
+  let paused = false, shot, usingShot = false;
   const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:!!campus});
   renderer.setPixelRatio(Math.min(devicePixelRatio, campus ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const world = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera();
+  const ortho = new THREE.OrthographicCamera();
+  const perspective = new THREE.PerspectiveCamera(55,1,.08,5000);
+  let camera = ortho;
   const controls = new OrbitControls(camera, canvas);
   controls.maxPolarAngle = Math.PI * .485;
   controls.screenSpacePanning = false;
@@ -57,12 +66,13 @@ async function show() {
     const target = campus && focus[key] ? new THREE.Box3().setFromPoints(focus[key].map(toWeb)) : box;
     return {m,group,box,anchor,target,key,meshes:[],base:baseLayers.includes(key)};
   });
-  const renderLayers = campus && progressive(renderer,world,camera,items);
+  const renderLayers = campus && progressive(renderer,world,()=>camera,items);
   if (campus) extent.setFromPoints(data.campus.bounds.map(toWeb));
   const center = extent.getCenter(new V()), size = extent.getSize(new V()).length();
   camera.near = campus ? 1 : .01;
   camera.far = size * 8;
-  world.add(new THREE.HemisphereLight(0xfff8ee, 0xe2e0db, 1.87));
+  const hemi = new THREE.HemisphereLight(0xfff8ee, 0xe2e0db, 1.87);
+  world.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff3d9, 2.27);
   sun.position.copy(center).addScaledVector(new V(-.56, 1, .64), size);
   sun.target.position.copy(center);
@@ -75,6 +85,8 @@ async function show() {
   sun.shadow.bias = -.00024;
   sun.shadow.radius = 2;
   world.add(sun, sun.target);
+  const illuminate = campus && lighting(world,renderer,sun,hemi,schedule);
+  const bindMaps = campus && surfaceMaps(data.maps,schedule);
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(size*5,size*5),
     new THREE.ShadowMaterial({opacity:.13}));
   plane.rotation.x = -Math.PI/2;
@@ -86,6 +98,7 @@ async function show() {
   let active, top = false, frame = 0, reset = true;
   const view = new THREE.Frustum();
   function schedule(redraw=true) {
+    if (paused) return;
     reset ||= redraw !== false;
     if (!frame) frame = requestAnimationFrame(draw);
   }
@@ -98,6 +111,7 @@ async function show() {
         o.castShadow = !campus || (item.base && item.key !== 'ground');
         o.receiveShadow = true;
         if (campus) {
+          bindMaps(o.material);
           o.visible = false;
           o.geometry.computeBoundingSphere();
           if (o.isInstancedMesh) {
@@ -121,13 +135,15 @@ async function show() {
   }
   function draw() {
     frame = 0;
+    if (paused) return;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const pending = items.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
     const priority = i => {
       if (!campus) return i === active ? -1 : i.box.distanceToPoint(controls.target);
-      if (i.key === 'ground') return -2;
-      if (i === active) return -1;
+      if (i.key === 'ground') return -3;
+      if (i === active) return -2;
+      if (i.key==='bell' && usingShot && shot.frame===1272) return -1;
       return i.base ? baseLayers.indexOf(i.key) : 20 + i.box.distanceToPoint(controls.target);
     };
     pending.sort((a,b)=>priority(a)-priority(b));
@@ -159,11 +175,23 @@ async function show() {
   function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
   function fit() {
     const aspect = canvas.clientWidth / canvas.clientHeight;
+    if (paused) return;
+    const close = usingShot && !top;
+    camera = controls.object = close ? perspective : ortho;
+    controls.maxPolarAngle = close ? Math.PI : Math.PI*.485;
+    controls.enableRotate = !top;
+    mark($('orbit'),!top);
+    mark($('plan'),top);
+    if (close) {
+      matchCamera(camera,controls,shot,aspect);
+      illuminate(shot,controls.target,true);
+      schedule();
+      return;
+    }
     const box = active?.target || extent;
     controls.target.copy(box.getCenter(new V()));
     const dir = top ? new V(0,1,.00001) : new V(.32,.85,1);
     camera.position.copy(controls.target).addScaledVector(dir.normalize(), size*(campus ? 3 : 2));
-    controls.enableRotate = !top;
     camera.zoom = 1;
     controls.update();
     camera.updateMatrixWorld();
@@ -174,18 +202,25 @@ async function show() {
     camera.top = height/2;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
-    mark($('orbit'), !top);
-    mark($('plan'), top);
+    if (campus) illuminate(shot,controls.target,false);
     schedule();
   }
-  function select(item) {
+  function select(item, match=false) {
+    if (campus && !top && item && !match) {
+      const byLayer = {square:10,hall:9,bell:0,library:3,academy:1,court:2,stadium:6,peony:4,garden:5};
+      if (byLayer[item.key] !== undefined) {
+        shot = data.shots[byLayer[item.key]];
+        match = true;
+      }
+    }
+    usingShot = match;
     active = item;
     mark($('all'), !item);
     for (const i of items) {
       if (i.btn) mark(i.btn, item === i);
       if (i.pin) mark(i.pin, item === i);
     }
-    $('details').hidden = !item;
+    $('details').hidden = !item || usingShot;
     if (item) {
       const m = item.m;
       $('category').textContent = campus ? '海淀校园　/　'+m.owner : (m.id.startsWith('buildings/') ? '建筑' : '景观') + '　/　' + m.owner;
@@ -219,8 +254,10 @@ async function show() {
     }
   }
   for (const key of ['reset','all','close']) $(key).onclick = () => select(null);
-  $('orbit').onclick = () => { top=false; fit(); };
-  $('plan').onclick = () => { top=true; fit(); };
+  if (!campus) {
+    $('orbit').onclick = () => { top=false; fit(); };
+    $('plan').onclick = () => { top=true; fit(); };
+  }
   for (const [id, scale] of [['in',1.35],['out',1/1.35]]) {
     $(id).onclick = () => {
       camera.zoom = THREE.MathUtils.clamp(camera.zoom*scale,controls.minZoom,controls.maxZoom);
@@ -233,7 +270,25 @@ async function show() {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     fit();
   }).observe(canvas);
-  select(campus ? choices[0] : null);
+  if (!campus) return select(null);
+  return {
+    open(view, key, plan) {
+      const fromGallery = paused || !shot;
+      paused = false;
+      top = plan;
+      if (fromGallery) {
+        shot = view;
+        select(plan ? null : items.find(i=>i.key===key), !plan);
+      } else {
+        select(active, !plan && usingShot);
+      }
+    },
+    index() { return data.shots.indexOf(shot); },
+    pause() {
+      paused = true;
+      renderLayers.cancel();
+    }
+  };
 }
 show().catch(e => {
   console.error(e);

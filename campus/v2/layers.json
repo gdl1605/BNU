@@ -15,7 +15,9 @@
       ]
     ],
     "triangles": 1210866,
-    "sourceTriangles": 1210866
+    "sourceTriangles": 1210866,
+    "materials": 12,
+    "textures": []
   },
   {
     "id": "v2/hall",
@@ -33,7 +35,9 @@
       ]
     ],
     "triangles": 228738,
-    "sourceTriangles": 228738
+    "sourceTriangles": 228738,
+    "materials": 58,
+    "textures": []
   },
   {
     "id": "v2/library",
@@ -51,7 +55,9 @@
       ]
     ],
     "triangles": 657624,
-    "sourceTriangles": 657624
+    "sourceTriangles": 657624,
+    "materials": 70,
+    "textures": []
   },
   {
     "id": "v2/academy",
@@ -69,7 +75,9 @@
       ]
     ],
     "triangles": 350238,
-    "sourceTriangles": 350238
+    "sourceTriangles": 350238,
+    "materials": 64,
+    "textures": []
   },
   {
     "id": "v2/court",
@@ -87,7 +95,9 @@
       ]
     ],
     "triangles": 2915948,
-    "sourceTriangles": 2915948
+    "sourceTriangles": 2915948,
+    "materials": 204,
+    "textures": []
   },
   {
     "id": "v2/science",
@@ -105,7 +115,9 @@
       ]
     ],
     "triangles": 219644,
-    "sourceTriangles": 219644
+    "sourceTriangles": 219644,
+    "materials": 43,
+    "textures": []
   },
   {
     "id": "v2/district",
@@ -123,7 +135,9 @@
       ]
     ],
     "triangles": 799318,
-    "sourceTriangles": 799318
+    "sourceTriangles": 799318,
+    "materials": 96,
+    "textures": []
   },
   {
     "id": "v2/stadium",
@@ -141,7 +155,11 @@
       ]
     ],
     "triangles": 407722,
-    "sourceTriangles": 407722
+    "sourceTriangles": 407722,
+    "materials": 116,
+    "textures": [
+      "五星旗 • 织标与边缝"
+    ]
   },
   {
     "id": "v2/homes",
@@ -159,7 +177,9 @@
       ]
     ],
     "triangles": 327030,
-    "sourceTriangles": 327030
+    "sourceTriangles": 327030,
+    "materials": 30,
+    "textures": []
   },
   {
     "id": "v2/north",
@@ -177,7 +197,9 @@
       ]
     ],
     "triangles": 100188,
-    "sourceTriangles": 100188
+    "sourceTriangles": 100188,
+    "materials": 30,
+    "textures": []
   },
   {
     "id": "v2/south",
@@ -195,25 +217,29 @@
       ]
     ],
     "triangles": 100458,
-    "sourceTriangles": 100458
+    "sourceTriangles": 100458,
+    "materials": 41,
+    "textures": []
   },
   {
     "id": "v2/life",
     "name": "人车与设施",
     "bounds": [
       [
-        -1242.469077666327,
-        -469.9632163785791,
+        -1155.4921295071254,
+        -385.8121217818899,
         -0.01600000075995922
       ],
       [
-        679.164959231593,
-        1228.8935838691448,
-        3.377000093460083
+        605.4867368166724,
+        1162.3024233593765,
+        7.542647838592529
       ]
     ],
-    "triangles": 14283710,
-    "sourceTriangles": 499702
+    "triangles": 14306460,
+    "sourceTriangles": 499702,
+    "materials": 64,
+    "textures": []
   },
   {
     "id": "v2/details",
@@ -231,7 +257,9 @@
       ]
     ],
     "triangles": 196156,
-    "sourceTriangles": 175824
+    "sourceTriangles": 175824,
+    "materials": 13,
+    "textures": []
   },
   {
     "id": "v2/street",
@@ -249,7 +277,9 @@
       ]
     ],
     "triangles": 153856,
-    "sourceTriangles": 153856
+    "sourceTriangles": 153856,
+    "materials": 11,
+    "textures": []
   },
   {
     "id": "v2/gate",
@@ -267,25 +297,31 @@
       ]
     ],
     "triangles": 122012,
-    "sourceTriangles": 122012
+    "sourceTriangles": 122012,
+    "materials": 37,
+    "textures": []
   },
   {
     "id": "v2/grove",
     "name": "远景林木",
     "bounds": [
       [
-        -1236.9312066101156,
-        -552.4769729147863,
-        -0.4981284275130129
+        -1236.825591629189,
+        -552.4803921336952,
+        -0.4820399530001733
       ],
       [
-        762.2955610765692,
-        1325.0498921312178,
-        22.3038616894891
+        762.3164187359315,
+        1324.9430939190324,
+        22.164436123697563
       ]
     ],
     "triangles": 137533943,
-    "sourceTriangles": 80548
+    "sourceTriangles": 80548,
+    "materials": 27,
+    "textures": [
+      "Botany • Venation"
+    ]
   },
   {
     "id": "v2/city",
@@ -303,7 +339,9 @@
       ]
     ],
     "triangles": 12639452,
-    "sourceTriangles": 214892
+    "sourceTriangles": 214892,
+    "materials": 79,
+    "textures": []
   },
   {
     "id": "v2/ground",
@@ -321,7 +359,9 @@
       ]
     ],
     "triangles": 317544,
-    "sourceTriangles": 317544
+    "sourceTriangles": 317544,
+    "materials": 22,
+    "textures": []
   },
   {
     "id": "v2/square",
@@ -339,7 +379,11 @@
       ]
     ],
     "triangles": 211035,
-    "sourceTriangles": 211035
+    "sourceTriangles": 211035,
+    "materials": 54,
+    "textures": [
+      "五星旗 • 织标与边缝"
+    ]
   },
   {
     "id": "v2/peony",
@@ -353,83 +397,99 @@
       [
         -68,
         173.01850128173828,
-        3.8491029739379883
+        3.8504576683044434
       ]
     ],
     "triangles": 722305,
-    "sourceTriangles": 722305
+    "sourceTriangles": 722305,
+    "materials": 76,
+    "textures": []
   },
   {
     "id": "v2/hedge",
     "name": "灌木",
     "bounds": [
       [
-        -704.5606957898756,
-        -42.053996497203876,
-        -0.06158695823992444
+        -704.644580770182,
+        -42.08244550282078,
+        -0.06656642357221676
       ],
       [
-        163.29251769828056,
-        810.9792059436429,
-        2.0204546560486847
+        163.36889504543956,
+        810.9298927005688,
+        2.0285830505957847
       ]
     ],
     "triangles": 122201880,
-    "sourceTriangles": 168726
+    "sourceTriangles": 168726,
+    "materials": 7,
+    "textures": [
+      "Botany • Venation"
+    ]
   },
   {
     "id": "v2/canopy",
     "name": "近景林木",
     "bounds": [
       [
-        -289.1176037774442,
-        -20.48293747505929,
-        -0.34892755782541585
+        -289.02519326213337,
+        -20.434464040006382,
+        -0.26014715395575827
       ],
       [
-        57.92431752649354,
-        309.8419504016522,
-        15.010734956417288
+        57.89715430356806,
+        309.84646461941014,
+        15.033135968804771
       ]
     ],
     "triangles": 11358850,
-    "sourceTriangles": 1880325
+    "sourceTriangles": 1880325,
+    "materials": 27,
+    "textures": [
+      "Botany • Venation"
+    ]
   },
   {
     "id": "v2/trees",
     "name": "校园林木",
     "bounds": [
       [
-        -709.2626692759354,
-        -91.99941344840313,
-        -0.3912539160235582
+        -709.2856248173028,
+        -92.07186585123017,
+        -0.4289017018898704
       ],
       [
-        151.698970941323,
-        417.9084065605942,
-        15.87811893922407
+        151.62219954830377,
+        417.8545851988549,
+        15.866926585335152
       ]
     ],
     "triangles": 52928713,
-    "sourceTriangles": 969919
+    "sourceTriangles": 969919,
+    "materials": 47,
+    "textures": [
+      "Botany • Venation"
+    ]
   },
   {
     "id": "v2/plants",
     "name": "花木与草坪",
     "bounds": [
       [
-        -307.98767628909286,
+        -307.99457006649857,
         -34.99852752685547,
         -0.019541616964816377
       ],
       [
         53.04937205681998,
         390.898077522091,
-        4.250515075041221
+        4.259507775901511
       ]
     ],
     "triangles": 4631702,
-    "sourceTriangles": 451009
+    "sourceTriangles": 451009,
+    "materials": 68,
+    "textures": []
   },
   {
     "id": "v2/garden",
@@ -447,7 +507,9 @@
       ]
     ],
     "triangles": 92612,
-    "sourceTriangles": 92612
+    "sourceTriangles": 92612,
+    "materials": 26,
+    "textures": []
   },
   {
     "id": "v2/botany",
@@ -461,11 +523,13 @@
       [
         -522.049256398131,
         700.7467569685065,
-        0.2573425960358904
+        0.2574607066982386
       ]
     ],
     "triangles": 1011880,
-    "sourceTriangles": 1011880
+    "sourceTriangles": 1011880,
+    "materials": 34,
+    "textures": []
   },
   {
     "id": "v2/roads",
@@ -483,6 +547,8 @@
       ]
     ],
     "triangles": 1334121,
-    "sourceTriangles": 1334121
+    "sourceTriangles": 1334121,
+    "materials": 25,
+    "textures": []
   }
 ]

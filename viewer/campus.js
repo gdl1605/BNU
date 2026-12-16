@@ -43,7 +43,13 @@ export function progressive(renderer, world, camera, items) {
       batch.push(mesh);
       cost += amount;
     }
-    if (batch.length) renderer.render(world,camera);
+    // The Three.js sky pass has depthTest=false. Paint it only with the base frame.
+    if (batch.length) {
+      const sky = world.background;
+      world.background = null;
+      renderer.render(world,camera());
+      world.background = sky;
+    }
     for (const mesh of batch) mesh.visible = false;
     frame = work.length ? requestAnimationFrame(next) : 0;
     if (!frame && items.every(i=>!i.loading && !i.error)) {
@@ -51,7 +57,7 @@ export function progressive(renderer, world, camera, items) {
     }
   }
 
-  return (frustum,reset)=>{
+  const render = (frustum,reset)=>{
     if (reset) {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -61,7 +67,7 @@ export function progressive(renderer, world, camera, items) {
         for (const m of item.meshes) m.visible = item.base;
       }
       renderer.clear();
-      renderer.render(world,camera);
+      renderer.render(world,camera());
       for (const item of items) for (const m of item.meshes) m.visible = false;
     }
     for (const item of items) {
@@ -72,9 +78,11 @@ export function progressive(renderer, world, camera, items) {
     if (work.length && !frame) frame = requestAnimationFrame(next);
     return work.length;
   };
+  render.cancel = () => { cancelAnimationFrame(frame); frame = 0; work = []; };
+  return render;
 }
 
-export const baseLayers = ['ground','hall','square','district','library','homes','north','stadium','academy','science','south','gate','garden','street'];
+export const baseLayers = ['ground','hall','square','bell','district','library','homes','north','stadium','academy','science','south','gate','garden','street'];
 export const landmarks = ['square','hall','bell','library','academy','court','science','stadium','peony','garden','gate'];
 export const focus = {
   square:[[-61,-19,0],[61,153,32]],

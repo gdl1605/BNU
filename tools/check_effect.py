@@ -27,7 +27,14 @@ def inspect_site(url, expected=None):
         header = fetch(item['url'], 12)
         if header != struct.pack('<4sII', b'glTF', 2, item['bytes']):
             raise ValueError(f"{item['id']} 返回内容与清单中的 GLB 格式或长度有差异")
-    print(f"EFFECTIVE · 首页、查看器和 {len(scene['modules'])} 个 GLB 文件头可读")
+    shots = scene.get('campus', {}).get('shots', [])
+    media = {s[k] for s in shots for k in ('image','sky')}
+    media.update(scene.get('campus', {}).get('maps', {}).values())
+    for url in sorted(media):
+        magic = b'\xff\xd8' if url.endswith('.jpg') else b'#?'
+        if fetch(url,2) != magic:
+            raise ValueError(f'镜头资源格式异常 {url}')
+    print(f"EFFECTIVE · 首页、查看器和 {len(scene['modules'])} 个 GLB 文件头可读 · {len(shots)} 个原景机位")
     return sha
 
 

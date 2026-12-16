@@ -66,6 +66,13 @@ def make_module(key, common, assets):
     return folder, info
 
 
+def stage_asset(file, assets):
+    with file.open('rb') as stream:
+        filename = hashlib.file_digest(stream, 'sha256').hexdigest()[:24] + file.suffix
+    shutil.copyfile(file, assets / filename)
+    return 'assets/' + filename
+
+
 def write_site(scene, dist, offline):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
     scene['viewer'] = 'assets/' + entry
@@ -120,24 +127,35 @@ def main():
         if asset['triangleLimit'] is not None:
             print(f"  上限 {asset['triangleLimit']:,} · 超出 {asset['triangleOver']:,} 三角面")
         modules.append({**placement, **asset})
+    media = set()
     # The demo remains independently editable and has its own Blender review outputs.
     scene['modules'] = list(modules)
     if args.only:
         scene.pop('campus', None)
     elif 'campus' in scene:
+        views = ROOT/'campus/v2/views'
+        shots = json.loads((views/'shots.json').read_bytes())
+        skies = {f.stem: stage_asset(f, assets) for f in views.glob('*.hdr')}
+        media.update(skies.values())
+        maps = {name: stage_asset(views/name,assets) for name in ('stone.jpg','turf.jpg','gravel.jpg')}
+        scene['campus']['maps'] = maps
+        media.update(maps.values())
+        lighting = json.loads((views/'lighting.json').read_bytes())
+        for number, (shot, (sky, rotation, strength)) in enumerate(zip(shots, lighting, strict=True), 1):
+            url = stage_asset(views/f'{number:02}.jpg', assets)
+            shot.update(image=url, sky=skies[sky], rotation=rotation, strength=strength)
+            media.add(url)
+        scene['campus']['shots'] = shots
         for layer in json.loads((ROOT/'campus/v2/layers.json').read_bytes()):
             file = ROOT / 'campus' / (layer['id'] + '.glb')
-            with file.open('rb') as stream:
-                filename = hashlib.file_digest(stream, 'sha256').hexdigest()[:24] + '.glb'
-            shutil.copyfile(file, assets / filename)
-            layer.update(url='assets/'+filename, bytes=file.stat().st_size, owner='Xiang-Sanshan',
-                         position=[0, 0, 0], rotation_z=0, textures=[])
+            layer.update(url=stage_asset(file,assets), bytes=file.stat().st_size, owner='Xiang-Sanshan',
+                         position=[0, 0, 0], rotation_z=0)
             scene['modules'].append(layer)
         print(f"海淀校园 · {len(scene['modules'])-len(modules)} 个分组 · "
               f"{sum(m['triangles'] for m in scene['modules'][len(modules):]):,} 实例三角面")
     write_site(scene, dist, output/'campus.html' if args.offline else None)
     # Use the current manifest as the file list even when a module has been removed.
-    expected = {m['url'] for m in scene['modules']} | {scene['viewer']}
+    expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media
     for path in assets.iterdir():
         if path.is_file() and 'assets/'+path.name not in expected:
             path.unlink()
