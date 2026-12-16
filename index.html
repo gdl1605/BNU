@@ -82,6 +82,44 @@ aside small {display:block; padding-right:24px}
   #switcher button {padding-inline:12px}
   .hint {display:none}
 }
+
+[hidden] {display:none!important}
+#gallery {position:absolute;inset:0;background:#172021;color:white;isolation:isolate;display:grid;place-items:center}
+#render {position:absolute;width:100%;height:100%;object-fit:contain}
+#gallery:after {content:"";position:absolute;inset:62% 0 0;pointer-events:none;background:linear-gradient(transparent,#0d14195e)}
+#previous,#next {position:absolute;top:50%;transform:translateY(-50%);width:42px;height:50px;background:#17202170;color:#fff;border:1px solid #ffffff3a;border-radius:12px;font:32px/1 system-ui;padding-bottom:6px}
+#previous {left:2%} #next {right:2%}
+#previous:hover,#next:hover {background:#172021c2}
+#caption {z-index:1;position:absolute;bottom:5%;left:3.3%;right:3.3%;display:flex;align-items:flex-end;justify-content:space-between;text-shadow:0 1px 6px #0008}
+#caption small {font:500 12px/1.4 system-ui;letter-spacing:1.5px}
+#place {font-weight:570;font-size:clamp(22px,2vw,36px);margin:5px 0 0;letter-spacing:.08em}
+#enter {color:#302b25;background:var(--paper);border-radius:22px;padding:11px 19px;font-weight:550;box-shadow:0 1px 8px #0002}
+#enter:hover {color:var(--red);background:white}
+#shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
+#shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
+#shotlist [aria-pressed=true] {color:white;background:var(--red)}
+body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
+body.cinematic #switcher {display:none}
+body.cinematic canvas {visibility:hidden}
+body.cinematic #notice {z-index:1}
+@media(max-width:760px) {
+ .actions {gap:10px}
+ .actions nav button {padding:7px 9px}
+ #gallery {background:#171f1f}
+ #caption {align-items:center;bottom:6%;left:5%;right:5%;gap:5px}
+ #caption small {font-size:10px;letter-spacing:.6px}
+ #enter {font-size:12px;padding:9px 13px;flex-shrink:0}
+ #previous,#next {height:37px;width:30px;font-size:24px}
+ #shotlist button {font-size:13px;padding:9px 12px}
+}
+@media(max-width:365px){.actions{gap:7px}.actions nav button {padding:7px 6px}}
+
+#format {display:none}
+@media(max-aspect-ratio:1/1) {
+  #gallery:not(.full) #render {object-fit:cover;object-position:var(--focus,50%) center}
+  #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
+  #gallery:after {background:linear-gradient(transparent,#0d141991)}
+}
 </style>
 </head>
 <body>
@@ -98,6 +136,7 @@ aside small {display:block; padding-right:24px}
       <a id="sample" href="?demo">协作样区</a>
       <button id="source" aria-label="模型来源与许可">模型来源</button>
     <nav aria-label="视角">
+      <button id="stills" hidden>原景</button>
       <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>三维</button>
       <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
     </nav>
@@ -109,10 +148,21 @@ aside small {display:block; padding-right:24px}
     <h2>风过木铎</h2>
     <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>本页将原作的静态外景按区域和物件分组，转换为 GLB，保留实例布局，以顶点色和实时光照呈现。建筑尺寸为估算，作品由创作者独立复原。</p>
+    <p>原景由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以原景为准。建筑尺寸为估算。</p>
+    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载完整 Blender 工程 · 869 MB</a></p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
   </dialog>
   <main>
+    <section id="gallery" aria-label="原作机位" hidden>
+      <img id="render" alt="" fetchpriority="high">
+      <button id="format" aria-pressed="false">全幅</button>
+      <button id="previous" aria-label="上一镜">‹</button>
+      <button id="next" aria-label="下一镜">›</button>
+      <div id="caption">
+        <div><small id="sequence"></small><h2 id="place"></h2></div>
+        <button id="enter">从此处进入三维 →</button>
+      </div>
+    </section>
     <canvas aria-label="交互式校园模型"></canvas>
     <div id="pins"></div>
     <div id="notice" role="status">正在读取校园场景</div>
@@ -132,8 +182,9 @@ aside small {display:block; padding-right:24px}
   </main>
   <footer>
     <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
+    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
-  <script type="module" src="assets/viewer-QHTWHSKB.js"></script>
+  <script type="module" src="assets/viewer-QUZZPQY7.js"></script>
 </body>
 </html>
