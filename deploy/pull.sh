@@ -6,6 +6,12 @@ root=${1:-/srv/bnu}
 export GIT_DIR="${2:-/var/lib/bnu-sync/site.git}"
 refs=$(git ls-remote --heads origin 'refs/heads/bnu-site' 'refs/heads/bnu-site-*')
 
+# Site branches can have unrelated histories but reuse the same large GLBs.
+# Fetch commit and tree first, then let Git request only blobs missing locally.
+site_git() {
+  git -c remote.origin.promisor=true -c remote.origin.partialclonefilter=blob:none "$@"
+}
+
 sync_project() {
   local key="$1" branch="$2" current="$3" snapshot remote deployed
   remote=$(awk -v ref="refs/heads/$branch" '$2==ref {print $1}' <<< "$refs")
@@ -18,10 +24,10 @@ sync_project() {
   if [[ -e "$current/scene.json" && $(git rev-parse --verify -q "$deployed") == "$remote" ]]; then
     return 0
   fi
-  git fetch --quiet --no-tags --depth=1 origin "refs/heads/$branch" || return 1
+  site_git fetch --quiet --no-tags --depth=1 --filter=blob:none origin "refs/heads/$branch" || return 1
   snapshot=$(git rev-parse FETCH_HEAD) || return 1
-  if [[ ! -e "$current/scene.json" ]] || ! git show "$snapshot:scene.json" | cmp -s - "$current/scene.json"; then
-    git archive --format=tar.gz "$snapshot" |
+  if [[ ! -e "$current/scene.json" ]] || ! site_git show "$snapshot:scene.json" | cmp -s - "$current/scene.json"; then
+    site_git archive --format=tar.gz "$snapshot" |
       SSH_ORIGINAL_COMMAND=publish /usr/bin/python3 -I "$receiver" "$root" "$key" || return 1
   fi
   git update-ref "$deployed" "$snapshot"
