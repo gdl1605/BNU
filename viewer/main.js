@@ -1,3 +1,4 @@
+import {tour} from './tour.js';
 import {showPlaces} from './places.js';
 import {setupExport} from './export.js';
 import {walk} from './walk.js';
@@ -32,7 +33,8 @@ async function show() {
     if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
-    gallery(data,live);
+    if (params.get('mode')==='campus') tour(data,live);
+    else gallery(data,live);
     setupExport(live.snapshot,data.renderPort);
     return;
   }
@@ -40,8 +42,11 @@ async function show() {
 }
 
 function start(data,campus) {
+  const globalView=campus && new URLSearchParams(location.search).get('mode')==='campus';
+  let track;
+  if (globalView) document.body.classList.add('tour');
   let paused = false, shot, usingShot = false, full = false;
-  const light = ()=>campus && !full && !top;
+  const light = ()=>campus && !full && (globalView || !top);
   const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:!!campus});
   renderer.setPixelRatio(Math.min(devicePixelRatio,campus ? 1 : 2));
   renderer.shadowMap.enabled = true;
@@ -59,7 +64,7 @@ function start(data,campus) {
   controls.maxZoom = campus ? 150 : 36;
   let active, top = false, frame = 0, reset = true;
   const stopWalk = campus && walk(canvas,perspective,
-    ()=>!paused && !top && usingShot && !$('credits').open && !$('exporter').open, schedule);
+    ()=>!paused && !top && usingShot && !$('credits').open && !$('exporter').open, schedule,globalView);
   if (campus) for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('beforetoggle',stopWalk);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const extent = new THREE.Box3();
@@ -146,13 +151,35 @@ function start(data,campus) {
   function draw() {
     frame = 0;
     if (paused) return;
+    if (globalView) world.fog.density=top ? 0 : .00028;
+    if (globalView && !top) {
+      // Above the tallest roof, use the empty air to improve depth precision on paths.
+      const near=Math.max(.08,(camera.position.y-extent.max.y)*.5);
+      if (camera.near!==near) {
+        camera.near=near;
+        camera.updateProjectionMatrix();
+      }
+    }
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    if (globalView) {
+      if (!top) track(camera);
+      if (light()) for (const item of items) {
+        // Keep the built environment continuous. Stream fine detail by distance to the eye.
+        const distance=item.box.distanceToPoint(camera.position);
+        item.group.visible=item.base || ['court','grove','peony','roads','city'].includes(item.key)
+          || (!top && distance<120 && ['details','plants','life','botany','trees'].includes(item.key));
+      }
+    }
     const shown = items.filter(i=>i.group.visible);
     const pending = shown.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
     const priority = i => {
       if (!campus) return i === active ? -1 : i.box.distanceToPoint(controls.target);
       if (i.key === 'ground') return -3;
+      if (globalView) {
+        if (i.key==='bell' && i.box.distanceToPoint(camera.position)>220) return 900;
+        return i.base ? i.box.distanceToPoint(camera.position) : 2000+i.box.distanceToPoint(camera.position);
+      }
       if (i === active) return -2;
       if (i.key==='bell' && usingShot && shot.frame===1272) return -1;
       return i.base ? baseLayers.indexOf(i.key) : 20 + i.box.distanceToPoint(controls.target);
@@ -186,11 +213,11 @@ function start(data,campus) {
   function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
   function setLayers() {
     for (const item of items) {
-      item.group.visible=!light() || shot.layers.includes(item.key);
-      item.base=baseLayers.includes(item.key) || (light() && (item===active || item.key==='botany'));
+      item.group.visible=globalView || !light() || shot.layers.includes(item.key);
+      item.base=baseLayers.includes(item.key) || (globalView && item.key==='court') || (light() && (item===active || item.key==='botany'));
     }
   }
-  function fit() {
+  function fit(resizing=false) {
     const aspect = canvas.clientWidth / canvas.clientHeight;
     if (paused || (campus && !shot)) return;
     const close = usingShot && !top;
@@ -205,8 +232,19 @@ function start(data,campus) {
     mark($('orbit'),!top);
     mark($('plan'),top);
     if (close) {
-      matchCamera(camera,controls,shot,aspect);
-      illuminate(shot,controls.target,true,light());
+      if (globalView && resizing) {
+        camera.aspect=aspect;
+        camera.updateProjectionMatrix();
+      } else {
+        matchCamera(camera,controls,shot,aspect);
+        if (globalView) {
+          camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(shot.sensor/shot.lens/2));
+          camera.far=10000;
+          camera.zoom=shot.zoom || 1;
+          camera.updateProjectionMatrix();
+        }
+      }
+      illuminate(shot,globalView ? center : controls.target,!globalView,light());
       schedule();
       return;
     }
@@ -284,7 +322,7 @@ function start(data,campus) {
   controls.addEventListener('change', schedule);
   new ResizeObserver(() => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    fit();
+    fit(true);
   }).observe(canvas);
   if (!campus) return select(null);
   $('quality').onclick=()=>{
@@ -294,15 +332,16 @@ function start(data,campus) {
     $('quality').title=full ? '切换到轻量预览' : '切换到完整周边环境';
     setLayers();
     renderer.setPixelRatio(Math.min(devicePixelRatio,full ? 1.5 : 1));
-    illuminate(shot,controls.target,true,light());
+    illuminate(shot,globalView ? center : controls.target,!globalView,light());
     schedule();
   };
   return {
+    track(fn) { track=fn; },
     snapshot() {
       stopWalk();
       camera.updateMatrixWorld(true);
       const p=camera.projectionMatrix.elements;
-      return {name:shot.name, frame:shot.frame, matrix:camera.matrixWorld.toArray(),
+      return {name:shot.name, frame:shot.frame, zoom:camera.zoom, matrix:camera.matrixWorld.toArray(),
         viewport:[canvas.clientWidth,canvas.clientHeight],
         type:camera.isPerspectiveCamera ? 'perspective' : 'ortho',
         projection:camera.isPerspectiveCamera ? [p[0],p[8],p[9]] : [p[0],-p[12],-p[13]]};
@@ -312,6 +351,7 @@ function start(data,campus) {
       const same = shot === view && top === plan;
       paused = false;
       top = plan;
+      if (globalView) $('flight').hidden=plan;
       shot = view;
       $('reset').title = plan ? '回到全景' : '回到原机位';
       $('reset').setAttribute('aria-label',$('reset').title);
