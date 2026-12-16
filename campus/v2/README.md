@@ -8,6 +8,8 @@ A Lesson Remembered and Muduo · Jingshi Square projects
 
 ## 线上内容
 
+[地点页](https://snapulse.cn/bnu/) 读取 12 个镜头的缩略图，选择后进入相应机位的轻量漫游。轻量模式按地点加载建筑与环境分组，限制远景树木的绘制范围。界面可切换完整环境。[渲染单张](../../docs/单张渲染.md) 使用取景时的相机与本机完整 Blender 工程。
+
 [京师广场原景](https://snapulse.cn/bnu/?mode=still&shot=11)是 Blender 5.3.1 在原始工程第 1272 帧的 Cycles 重渲染。「成片对照」共 12 镜，每台相机重新渲染一张 1920 × 1080 静帧，保留对应帧的材质图、天空、太阳、面光源、景深与合成。使用原作 [Rebuild.txt](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Rebuild.txt) 的电影采样数和反弹次数，输出为网页 JPEG。网页省去影片编码阶段的字幕、声音和后期调色。
 
 [实时三维](https://snapulse.cn/bnu/?mode=3d&shot=11)根据所选镜头读取相机矩阵、焦距、偏移与对焦距离。外景取第 1272 帧的静态几何，分 27 组，视野内分批绘制。原型求值后合计 15,724,084 个三角面，算上实例共 367,080,295 个。每个网格按实际面材质分组，保留 1,183 种用到的材质、分裂法线、金属度、粗糙度、发光和纹理。前主楼有 58 种，木铎有 12 种。原工程中其他帧的运动、着色节点与合成可通过 [完整 Blender 工程](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip) 查看。
@@ -27,4 +29,4 @@ python tools/build.py
 python -m http.server 8836 --bind 127.0.0.1 --directory dist
 ```
 
-单镜更新时，末尾使用 `-- --cpu 11` 指定第 11 镜。macOS 选用 Metal 时改为 `-- 11`。在 [本地首页](http://127.0.0.1:8836/) 直接进入三维漫游，底栏切换机位，拖动转向，WASD 移动，Q/E 降低和升高，Shift 加速。「成片对照」供核对原始机位，返回时保留当前视角。协作样区继续使用自己的坐标系和单体脚本，双击预览与审查 PNG 只对应样区。
+单镜更新时，末尾使用 `-- --cpu 11` 指定第 11 镜。macOS 选用 Metal 时改为 `-- 11`。在 [本地首页](http://127.0.0.1:8836/) 选中地点进入三维漫游，底栏切换机位，拖动转向，WASD 移动，Q/E 降低和升高，Shift 加速。「成片对照」供核对原始机位，返回时保留当前视角。协作样区继续使用自己的坐标系和单体脚本，双击预览与审查 PNG 只对应样区。

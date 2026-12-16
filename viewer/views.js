@@ -4,11 +4,18 @@ import {HDRLoader} from 'three/addons/loaders/HDRLoader.js';
 
 const $ = id => document.getElementById(id);
 const press = (element, value) => element.setAttribute('aria-pressed',String(value));
+const nearby = [
+  'bell square hall', 'academy court', 'court academy', 'library hall',
+  'peony district', 'garden botany', 'stadium', 'stadium science',
+  'square hall district bell', 'hall square district bell library',
+  'square hall bell district details', 'hall square library academy district stadium science homes north south'
+];
 const tags = ['bell','academy','court','library','peony','garden','stadium','stadium','square','hall','square',null];
 
 // Both the live view and the comparison image use the same selected Blender camera.
 export function gallery(data,live) {
   const shots = data.shots, params = new URLSearchParams(location.search);
+  shots.forEach((s,i)=>{ s.layers = ['ground','grove',...nearby[i].split(' ')]; });
   let idx = Number(params.get('shot'))-1, comparing=false, plan=false;
   if (!shots[idx]) idx=10;
   const buttons = shots.map((shot,n)=>{
@@ -24,6 +31,9 @@ export function gallery(data,live) {
   }
   function select(n) {
     idx=(n+shots.length)%shots.length;
+    const url=new URL(location.href);
+    url.searchParams.set('shot',idx+1);
+    history.replaceState(null,'',url);
     if (comparing) compare();
     else open(false,true);
   }
@@ -52,6 +62,7 @@ export function gallery(data,live) {
     $('gallery').hidden=true;
     $('shotlist').hidden=$('pilot').hidden=plan;
     press($('stills'),false);
+    $('title').textContent=plan ? '海淀校园' : shots[idx].name;
     live.open(shots[idx],tags[idx],plan,reset);
     if (!plan) markShot();
   }
@@ -73,7 +84,7 @@ export function gallery(data,live) {
     $('notice').hidden=false;
   };
   document.addEventListener('keydown',e=>{
-    if ($('credits').open) return;
+    if (document.querySelector('dialog[open]')) return;
     if (e.key==='Escape' && comparing) open(false);
     if (e.key==='ArrowRight') select(idx+1);
     if (e.key==='ArrowLeft') select(idx-1);
@@ -110,11 +121,11 @@ export function lighting(world,renderer,sun,hemi,schedule) {
   renderer.toneMapping = T.AgXToneMapping;
   world.fog = new T.FogExp2(0xbecbd0,.00065);
   hemi.intensity = .19;
-  return (shot,target,close)=>{
+  return (shot,target,close,light=false)=>{
     current = shot;
     fills.clear();
     // Reproduce local softboxes for the camera's subject. Distant campus blocks use sky and sun.
-    if (close) {
+    if (close && !light) {
       const relevant = shot.lights.filter(l=>l.type==='AREA').map(l=>{
         const position = new T.Vector3().fromArray(l.location);
         return {l,position,energy:l.energy/(1+position.distanceToSquared(target))};

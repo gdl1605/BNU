@@ -1,3 +1,5 @@
+import {showPlaces} from './places.js';
+import {setupExport} from './export.js';
 import {walk} from './walk.js';
 import {gallery, matchCamera, lighting, surfaceMaps} from './views.js';
 import {progressive,baseLayers,landmarks,focus} from './campus.js';
@@ -25,14 +27,23 @@ async function show() {
   document.title = $('title').textContent = data.title;
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
-  if (campus) return gallery(data,start(data,true));
+  if (campus) {
+    const params = new URLSearchParams(location.search);
+    if (!params.has('shot') && !params.has('mode')) return showPlaces(data.shots);
+    $('home').hidden=false;
+    const live=start(data,true);
+    gallery(data,live);
+    setupExport(live.snapshot);
+    return;
+  }
   start(data,false);
 }
 
 function start(data,campus) {
-  let paused = false, shot, usingShot = false;
+  let paused = false, shot, usingShot = false, full = false;
+  const light = ()=>campus && !full && !top;
   const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:!!campus});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, campus ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,campus ? 1 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -46,9 +57,10 @@ function start(data,campus) {
   controls.zoomToCursor = true;
   controls.minZoom = campus ? .08 : .4;
   controls.maxZoom = campus ? 150 : 36;
+  let active, top = false, frame = 0, reset = true;
   const stopWalk = campus && walk(canvas,perspective,
-    ()=>!paused && !top && usingShot && !$('credits').open, schedule);
-  if (campus) $('credits').addEventListener('beforetoggle',stopWalk);
+    ()=>!paused && !top && usingShot && !$('credits').open && !$('exporter').open, schedule);
+  if (campus) for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('beforetoggle',stopWalk);
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const extent = new THREE.Box3();
   const items = data.modules.map(m => {
@@ -65,7 +77,7 @@ function start(data,campus) {
     const target = campus && focus[key] ? new THREE.Box3().setFromPoints(focus[key].map(toWeb)) : box;
     return {m,group,box,anchor,target,key,meshes:[],base:baseLayers.includes(key)};
   });
-  const renderLayers = campus && progressive(renderer,world,()=>camera,items);
+  const renderLayers = campus && progressive(renderer,world,()=>camera,items,light);
   if (campus) extent.setFromPoints(data.campus.bounds.map(toWeb));
   const center = extent.getCenter(new V()), size = extent.getSize(new V()).length();
   camera.near = campus ? 1 : .01;
@@ -94,7 +106,6 @@ function start(data,campus) {
   plane.receiveShadow = true;
   if (!campus) world.add(plane);
 
-  let active, top = false, frame = 0, reset = true;
   const view = new THREE.Frustum();
   function schedule(redraw=true) {
     if (paused) return;
@@ -137,7 +148,8 @@ function start(data,campus) {
     if (paused) return;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const pending = items.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
+    const shown = items.filter(i=>i.group.visible);
+    const pending = shown.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
     const priority = i => {
       if (!campus) return i === active ? -1 : i.box.distanceToPoint(controls.target);
       if (i.key === 'ground') return -3;
@@ -156,10 +168,10 @@ function start(data,campus) {
         i.pin.style.transform = 'translate(calc('+x+'px - 50%),calc('+y+'px - 100% - 20px))';
       }
     }
-    const missing = items.filter(i=>i.error);
-    $('notice').hidden = !missing.length && !items.some(i=>i.loading);
-    const total = items.filter(i=>view.intersectsBox(i.box)).length;
-    const loaded = items.filter(i=>i.ready && view.intersectsBox(i.box)).length;
+    const missing = shown.filter(i=>i.error);
+    $('notice').hidden = !missing.length && !shown.some(i=>i.loading);
+    const total = shown.filter(i=>view.intersectsBox(i.box)).length;
+    const loaded = shown.filter(i=>i.ready && view.intersectsBox(i.box)).length;
     $('notice').textContent = missing.length ? '加载失败 · '+missing.map(i=>i.m.name).join('、') :
       campus ? '加载校园 · '+loaded+' / '+total : '正在加载模型';
     if (campus) {
@@ -172,10 +184,20 @@ function start(data,campus) {
     } else renderer.render(world, camera);
   }
   function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
+  function setLayers() {
+    for (const item of items) {
+      item.group.visible=!light() || shot.layers.includes(item.key);
+      item.base=baseLayers.includes(item.key) || (light() && (item===active || item.key==='botany'));
+    }
+  }
   function fit() {
     const aspect = canvas.clientWidth / canvas.clientHeight;
     if (paused || (campus && !shot)) return;
     const close = usingShot && !top;
+    if (campus) {
+      $('quality').hidden=top;
+      setLayers();
+    }
     controls.enabled = !close;
     camera = controls.object = close ? perspective : ortho;
     controls.maxPolarAngle = close ? Math.PI : Math.PI*.485;
@@ -184,7 +206,7 @@ function start(data,campus) {
     mark($('plan'),top);
     if (close) {
       matchCamera(camera,controls,shot,aspect);
-      illuminate(shot,controls.target,true);
+      illuminate(shot,controls.target,true,light());
       schedule();
       return;
     }
@@ -265,7 +287,26 @@ function start(data,campus) {
     fit();
   }).observe(canvas);
   if (!campus) return select(null);
+  $('quality').onclick=()=>{
+    full=!full;
+    $('quality').setAttribute('aria-pressed',String(full));
+    $('quality').textContent=full ? '完整环境' : '轻量预览';
+    $('quality').title=full ? '切换到轻量预览' : '切换到完整周边环境';
+    setLayers();
+    renderer.setPixelRatio(Math.min(devicePixelRatio,full ? 1.5 : 1));
+    illuminate(shot,controls.target,true,light());
+    schedule();
+  };
   return {
+    snapshot() {
+      stopWalk();
+      camera.updateMatrixWorld(true);
+      const p=camera.projectionMatrix.elements;
+      return {name:shot.name, frame:shot.frame, matrix:camera.matrixWorld.toArray(),
+        viewport:[canvas.clientWidth,canvas.clientHeight],
+        type:camera.isPerspectiveCamera ? 'perspective' : 'ortho',
+        projection:camera.isPerspectiveCamera ? [p[0],p[8],p[9]] : [p[0],-p[12],-p[13]]};
+    },
     open(view, key, plan, resetView) {
       stopWalk();
       const same = shot === view && top === plan;
