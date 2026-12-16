@@ -1,4 +1,4 @@
-"""Extract the static meshes of BNU_Campus.blend v2 at frame one, once per prototype."""
+"""Extract the static meshes of BNU_Campus.blend v2 at the Jingshi Square hero frame, once per prototype."""
 from collections import defaultdict
 import json
 from pathlib import Path
@@ -62,27 +62,96 @@ def field(seq, name, width, dtype=np.int32):
     return values.reshape(-1, width)
 
 
-def geometry(mesh, stem):
-    # Split only material seams. Flat normals are reconstructed by the viewer from each face.
-    tri = field(mesh.loop_triangles, 'vertices', 3)
-    material = field(mesh.loop_triangles, 'material_index', 1)
-    stride = max(1, len(mesh.materials))
-    keys, indices = np.unique((tri.astype(np.int64)*stride + material).ravel(), return_inverse=True)
-    vertices = field(mesh.vertices, 'co', 3, np.float32)[keys // stride]
-    palette = np.array([list(m.diffuse_color[:3]) if m else [.5]*3 for m in mesh.materials] or [[.5]*3])
-    colors = np.full((len(vertices), 4), 255, dtype=np.uint8)
-    colors[:, :3] = np.rint(np.clip(palette[keys % stride], 0, 1)*255)
+def shader(m):
+    # Keep the material slots and the actual Principled inputs, including simple image maps.
+    if not m:
+        return dict(name='Default', color=[.5,.5,.5,1], metal=0, rough=.5, emission=[0,0,0])
+    nodes = list(m.node_tree.nodes) if m.node_tree else []
+    bsdf = next((n for n in nodes if n.type=='BSDF_PRINCIPLED'), None)
+    def value(name, fallback):
+        if not bsdf or name not in bsdf.inputs:
+            return fallback
+        p = bsdf.inputs[name]
+        if p.is_linked:
+            node = p.links[0].from_node
+            if node.type == 'VALUE':
+                return node.outputs[0].default_value
+            if node.type == 'RGB':
+                return list(node.outputs[0].default_value)
+            return fallback
+        return list(p.default_value) if p.type == 'RGBA' else p.default_value
+    rgba = value('Base Color', list(m.diffuse_color))
+    rgba[3] = value('Alpha', rgba[3])
+    emissive = value('Emission Color',[0,0,0,1])
+    strength = value('Emission Strength',0)
+    props = dict(name=m.name, color=rgba, metal=value('Metallic',m.metallic),
+                 rough=value('Roughness',m.roughness), emission=[min(1,x*strength) for x in emissive[:3]],
+                 transmission=value('Transmission Weight',0), ior=value('IOR',1.5),
+                 images=[n.image.name for n in nodes if n.type=='TEX_IMAGE' and n.image],
+                 nodes=[n.type for n in nodes])
+    return props
+
+
+def geometry(mesh, stem, materials):
+    # A single indexed vertex stream supports many material primitives. The key contains
+    # the split normal and UV corner as well as the source vertex, preserving sharp edges.
+    tri = field(mesh.loop_triangles, 'loops', 3)
+    slot = field(mesh.loop_triangles, 'material_index', 1).ravel()
+    order = np.argsort(slot, kind='stable')
+    vi = field(mesh.loops, 'vertex_index', 1).ravel()
+    normals = np.rint(field(mesh.corner_normals, 'vector', 3, np.float32)*127).astype(np.int8)
+    key = vi.astype(np.int64) << 24
+    for axis in range(3):
+        key |= normals[:,axis].view(np.uint8).astype(np.int64) << (axis*8)
+    uv = None
+    if mesh.uv_layers.active and any(m and materials[m.name].get('images') for m in mesh.materials):
+        uv = field(mesh.uv_layers.active.uv, 'vector', 2, np.float32)
+        uv[:,1] = 1-uv[:,1]
+        key = np.column_stack((key,uv.view(np.int64))).view('V16').ravel()
+    _, first, indices = np.unique(key, return_index=True, return_inverse=True)
+    vertices = field(mesh.vertices, 'co', 3, np.float32)[vi[first]]
     with (CACHE / stem).open('wb') as f:
         vertices.tofile(f)
-        colors.tofile(f)
-        indices.astype(np.uint32).tofile(f)
-    return len(vertices), len(tri)
+        np.pad(normals[first], ((0,0),(0,1))).tofile(f)
+        if uv is not None:
+            uv[first].tofile(f)
+        indices[tri[order]].astype(np.uint32).tofile(f)
+    groups = []
+    for i, size in enumerate(np.bincount(slot)):
+        if size:
+            mat = mesh.materials[i] if mesh.materials else None
+            groups.append([mat.name if mat else 'Default', int(size)])
+    return len(vertices), len(tri), groups, uv is not None
+
+
+def extract_textures():
+    views = ROOT/'campus/v2/views'
+    views.mkdir(exist_ok=True, parents=True)
+    settings = bpy.context.scene.render.image_settings
+    # Export only the images used by the model and the two skies in the shot sequence.
+    for image in list(bpy.data.images):
+        if not image.packed_file:
+            continue
+        print('IMAGE',image.name, list(image.size), flush=True)
+        if image.name in ('amber.hdr','sky48.hdr'):
+            image.scale(2048,1024)
+            settings.file_format = 'HDR'
+            image.save_render(str(views/image.name))
+        elif image.name.endswith('.jpg'):
+            (views/image.name).write_bytes(image.packed_file.data)
+        elif image.name in ('五星旗 • 织标与边缝','Botany • Venation'):
+            (CACHE/(image.name+'.png')).write_bytes(image.packed_file.data)
 
 
 def main():
     CACHE.mkdir(exist_ok=True, parents=True)
-    bpy.ops.wm.open_mainfile(filepath=str(Path(sys.argv[1]).resolve()), load_ui=False, use_scripts=False)
-    bpy.context.scene.frame_set(1)
+    if '--' not in sys.argv:
+        bpy.ops.wm.open_mainfile(filepath=str(Path(sys.argv[1]).resolve()), load_ui=False, use_scripts=False)
+    materials = {m.name: shader(m) for m in bpy.data.materials}
+    materials['Default'] = shader(None)
+    (CACHE/'materials.json').write_text(json.dumps(materials, ensure_ascii=False))
+    extract_textures()
+    bpy.context.scene.frame_set(1272)
     graph = bpy.context.evaluated_depsgraph_get()
     placements = defaultdict(list)
     for inst in graph.object_instances:
@@ -98,7 +167,7 @@ def main():
         group = source.users_collection[0].name
         layer = section(group)
         stem = str(index) + '.bin'
-        count, faces = geometry(mesh, stem)
+        count, faces, groups, uv = geometry(mesh, stem, materials)
         corners = np.array(obj.bound_box)
         center = (corners.min(axis=0) + corners.max(axis=0))/2
         half = (corners.max(axis=0) - corners.min(axis=0))/2
@@ -111,7 +180,7 @@ def main():
             loc, rot, scale = (WEB @ transform).decompose()
             poses.append([*loc, rot.x, rot.y, rot.z, rot.w, *scale])
         layers[layer].append(dict(name=source.name, group=group, file=stem, count=count,
-                                  faces=faces, poses=poses, bounds=bounds))
+                                  faces=faces, poses=poses, bounds=bounds, groups=groups, uv=uv))
     catalog = {}
     for key, entries in layers.items():
         bounds = np.array([e['bounds'] for e in entries])
@@ -121,7 +190,8 @@ def main():
         catalog[key] = dict(name=NAMES[key], bounds=[lo.tolist(), hi.tolist()], triangles=faces,
                             sourceTriangles=sum(e['faces'] for e in entries), entries=entries)
     (CACHE/'layers.json').write_text(json.dumps(catalog, ensure_ascii=False))
-    subprocess.run(['node', 'tools/pack_campus.mjs'], cwd=ROOT, check=True)
+    if '--' not in sys.argv:
+        subprocess.run(['node', 'tools/pack_campus.mjs'], cwd=ROOT, check=True)
 
 
 if __name__ == '__main__':

@@ -11,7 +11,7 @@ import tempfile
 
 
 def asset(name):
-    return bool(re.fullmatch(r'assets/[a-zA-Z0-9_-]+\.(glb|js)', name))
+    return bool(re.fullmatch(r'assets/[a-zA-Z0-9_-]+\.(glb|js|jpg|hdr)', name))
 
 
 def unpack(stage):
@@ -47,6 +47,9 @@ def publish(root, stage):
                 print('SUPERSEDED', live['commit'])
                 return
         files = {site['viewer'], *(m['url'] for m in site['modules'])}
+        files.update(site.get('campus', {}).get('maps', {}).values())
+        for shot in site.get('campus', {}).get('shots', []):
+            files.update((shot['image'], shot['sky']))
         for name in files:
             if not asset(name) or not ((stage/name).is_file() or (root/name).is_file()):
                 raise ValueError(f'清单引用了待补齐的资源 {name!r}')

@@ -74,3 +74,41 @@ aside small {display:block; padding-right:24px}
   #switcher button {padding-inline:12px}
   .hint {display:none}
 }
+
+[hidden] {display:none!important}
+#gallery {position:absolute;inset:0;background:#172021;color:white;isolation:isolate;display:grid;place-items:center}
+#render {position:absolute;width:100%;height:100%;object-fit:contain}
+#gallery:after {content:"";position:absolute;inset:62% 0 0;pointer-events:none;background:linear-gradient(transparent,#0d14195e)}
+#previous,#next {position:absolute;top:50%;transform:translateY(-50%);width:42px;height:50px;background:#17202170;color:#fff;border:1px solid #ffffff3a;border-radius:12px;font:32px/1 system-ui;padding-bottom:6px}
+#previous {left:2%} #next {right:2%}
+#previous:hover,#next:hover {background:#172021c2}
+#caption {z-index:1;position:absolute;bottom:5%;left:3.3%;right:3.3%;display:flex;align-items:flex-end;justify-content:space-between;text-shadow:0 1px 6px #0008}
+#caption small {font:500 12px/1.4 system-ui;letter-spacing:1.5px}
+#place {font-weight:570;font-size:clamp(22px,2vw,36px);margin:5px 0 0;letter-spacing:.08em}
+#enter {color:#302b25;background:var(--paper);border-radius:22px;padding:11px 19px;font-weight:550;box-shadow:0 1px 8px #0002}
+#enter:hover {color:var(--red);background:white}
+#shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
+#shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
+#shotlist [aria-pressed=true] {color:white;background:var(--red)}
+body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
+body.cinematic #switcher {display:none}
+body.cinematic canvas {visibility:hidden}
+body.cinematic #notice {z-index:1}
+@media(max-width:760px) {
+ .actions {gap:10px}
+ .actions nav button {padding:7px 9px}
+ #gallery {background:#171f1f}
+ #caption {align-items:center;bottom:6%;left:5%;right:5%;gap:5px}
+ #caption small {font-size:10px;letter-spacing:.6px}
+ #enter {font-size:12px;padding:9px 13px;flex-shrink:0}
+ #previous,#next {height:37px;width:30px;font-size:24px}
+ #shotlist button {font-size:13px;padding:9px 12px}
+}
+@media(max-width:365px){.actions{gap:7px}.actions nav button {padding:7px 6px}}
+
+#format {display:none}
+@media(max-aspect-ratio:1/1) {
+  #gallery:not(.full) #render {object-fit:cover;object-position:var(--focus,50%) center}
+  #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
+  #gallery:after {background:linear-gradient(transparent,#0d141991)}
+}

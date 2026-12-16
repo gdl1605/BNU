@@ -22,6 +22,7 @@
       <a id="sample" href="?demo">协作样区</a>
       <button id="source" aria-label="模型来源与许可">模型来源</button>
     <nav aria-label="视角">
+      <button id="stills" hidden>原景</button>
       <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>三维</button>
       <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
     </nav>
@@ -33,10 +34,21 @@
     <h2>风过木铎</h2>
     <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>本页将原作的静态外景按区域和物件分组，转换为 GLB，保留实例布局，以顶点色和实时光照呈现。建筑尺寸为估算，作品由创作者独立复原。</p>
+    <p>原景由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以原景为准。建筑尺寸为估算。</p>
+    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载完整 Blender 工程 · 869 MB</a></p>
     <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
   </dialog>
   <main>
+    <section id="gallery" aria-label="原作机位" hidden>
+      <img id="render" alt="" fetchpriority="high">
+      <button id="format" aria-pressed="false">全幅</button>
+      <button id="previous" aria-label="上一镜">‹</button>
+      <button id="next" aria-label="下一镜">›</button>
+      <div id="caption">
+        <div><small id="sequence"></small><h2 id="place"></h2></div>
+        <button id="enter">从此处进入三维 →</button>
+      </div>
+    </section>
     <canvas aria-label="交互式校园模型"></canvas>
     <div id="pins"></div>
     <div id="notice" role="status">正在读取校园场景</div>
@@ -56,6 +68,7 @@
   </main>
   <footer>
     <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
+    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
   <script type="module" src="__ENTRY__"></script>
