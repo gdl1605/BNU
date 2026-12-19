@@ -21,7 +21,7 @@ static void frame(int code=0,int x=-1,int y=-1,U dt=67,int heldcode=0){
  B k[256]={},e[256]={};if(code)k[code]=e[code]=1;
  if(heldcode)k[heldcode]=1;
  game_frame(rgb,t+=dt,x,y,k,e);
- assert(locked==(mode==Explore));assert(R::GetError()==0);
+ assert(locked==(mode==Explore?(Field::roam?2:1):0));assert(R::GetError()==0);
  dx=dy=0;
 }
 static bool dump=false;
