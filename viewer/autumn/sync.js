@@ -95,8 +95,14 @@
       }
       const {id, used} = members.get(uid);
       const nick = clean(data.nick, 16) || '同学' + id.slice(0, 4);
-      const player = {
-        id, nick, style:Math.trunc(num(data.style, 0, 5, 0)),
+      const at=data.indoor;
+      const indoor=['class','food','garden','dorm','bath','lift'].includes(at?.name) ? {
+        name:at.name,zone:clean(at.zone,24),x:num(at.x,0,368,184),y:num(at.y,0,240,120),
+        dir:['up','down','left','right'].includes(at.dir)?at.dir:'down',
+        frame:Math.trunc(num(at.frame,0,4,0))
+      } : null;
+      const player = {indoor,
+        id, nick, style:Math.trunc(num(data.style, 0, 143, 0)),
         x:num(data.x, 0, 1920, 584), y:num(data.y, 0, 1992, 1717),
         dir:['left','right','up','down'].includes(data.dir) ? data.dir : 'down',
         ride:['walk','run','bike'].includes(data.ride) ? data.ride : 'walk',

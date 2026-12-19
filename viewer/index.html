@@ -11,7 +11,7 @@
 </head>
 <body>
 <main id="app">
-<canvas id="world" hidden aria-label="北师大校园，可点击地面或建筑寻路"></canvas>
+<div id="mapLayer"><canvas id="world" hidden aria-label="北师大校园，可点击地面或建筑寻路"></canvas></div>
 <section id="titleScene" aria-label="京师秋日">
  <div class="start">
    <div class="logo"><h1>京师秋日</h1><canvas id="logotype" width="264" height="80" aria-hidden="true"></canvas>
@@ -25,11 +25,24 @@
  <div id="profile" class="card tap"></div>
  <button id="mission" class="card tap"></button>
  <div id="corner" class="tap"></div>
- <div id="moveHelp"></div>
+ <div id="moveHelp"></div><div id="navtip"></div><button class="tap" data-do="dash" id="dash">冲刺</button>
  <nav id="dock" class="tap card" aria-label="快捷菜单"></nav>
  <div id="steer" class="tap"><div></div></div>
  <button id="nearby" class="tap" hidden></button>
 </div>
+<section id="inside" hidden aria-label="室内场景">
+ <div id="spaceWrap">
+ <div class="inHead"><div><strong id="roomTitle"></strong><div id="roomInfo"></div></div>
+ <button id="roomLeave">出门</button></div>
+ <div id="sceneBox"><canvas id="interiorCanvas" width="368" height="240"></canvas><span id="roomTag" hidden></span></div>
+ <div class="inFoot">
+ <div id="sceneHelp"></div>
+ <div id="roomTools"></div>
+ <div id="roomJoy"><i></i></div>
+ <button id="roomAct" class="gold"><kbd>E</kbd><span id="roomTarget">互动</span></button>
+ </div></div>
+</section>
+<div id="cameraUI" hidden><b id="subject"></b><i id="photoDot" hidden></i><div id="viewfinder"></div><div id="cameraTips">移动取景 · 对准目标按快门</div><div id="shutterBar"><button data-do="camoff">收起</button><button data-do="shutter" class="gold">快门 · 空格</button></div></div>
 <div id="veil" hidden><section aria-modal="true" role="dialog" aria-labelledby="heading" id="panel" class="card"></section></div>
 <div id="toast" role="status" hidden></div>
 </main>

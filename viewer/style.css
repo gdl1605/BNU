@@ -94,3 +94,94 @@ select{cursor:pointer}textarea{height:69px;font:14px monospace}
  #titleButtons{min-width:min(210px,78vw)}#titleButtons button{font-size:18px}
  #panel .times{font-size:15px}#panel .times button{padding-inline:10px}
 }
+/* Full room views */
+#inside{position:absolute;inset:0;z-index:2;display:grid;place-items:center;background:radial-gradient(ellipse at 55% 25%,#7a5543 0,#443037 58%,#211e2a 100%);isolation:isolate;overflow:hidden}
+#inside::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(45deg,#0000 0 20px,#ffdd8420 20px 22px,#0000 22px 43px),repeating-linear-gradient(-45deg,#0000 0 20px,#ffdd8420 20px 22px,#0000 22px 43px);opacity:.35}
+#spaceWrap{display:grid;width:min(97vw,calc((100dvh - 195px)*1.53333),1250px);grid-template-rows:auto auto auto;gap:8px;position:relative}
+.inHead,.inHead>div,#roomInfo,.inFoot,#roomTools{display:flex;align-items:center;gap:10px}
+.inHead{justify-content:space-between;color:var(--cream);font-size:15px;min-height:48px}
+.inHead>div{flex:1;justify-content:space-between}
+.inHead strong{color:#fff3cc;text-shadow:0 3px #522f2c;font-size:clamp(17px,2vw,25px);font-weight:900}
+#roomInfo{flex-wrap:wrap;gap:6px 10px}#roomInfo b{display:inline-flex;gap:.24em;align-items:center}
+#roomInfo .ic{width:22px;height:22px}
+#roomLeave{font-size:15px;min-height:36px;padding:6px 16px}
+#sceneBox{position:relative;outline:3px solid #341f27;box-shadow:0 0 0 5px #c99961,0 5px 0 5px #271c24,0 14px 24px #221d2550;overflow:hidden;border-radius:3px}
+#interiorCanvas{width:100%;height:auto;touch-action:none;cursor:crosshair}
+#roomTag{position:absolute;transform:translate(-50%,-65%);font-size:clamp(12px,1.12vw,16px);line-height:1.3;color:#fff0bd;background:#422a2bf2;border:2px solid #ffe098;border-radius:7px;box-shadow:0 2px #4c2827;padding:4px 10px;max-width:45%;text-align:center;pointer-events:none}
+#roomTag::after{content:"";position:absolute;left:calc(50% - 5px);top:100%;border:6px solid transparent;border-top-color:#ffe098}
+.inFoot{padding-top:6px;min-height:94px;flex-wrap:wrap;justify-content:center;gap:9px 18px;color:var(--cream)}
+#roomTools{gap:9px;justify-content:center;flex-wrap:wrap}
+#roomTools:empty{display:none}
+#roomTools button,#roomAct{font-size:15px;padding:7px 11px;gap:6px;color:var(--ink)}
+#roomTools button.gold{outline:2px solid #ffeda0;outline-offset:2px}
+#roomAct{min-width:124px;max-width:320px}
+#roomAct:disabled{opacity:.48}
+kbd{font:700 14px/1.3 monospace;padding:2px 5px;background:#603731;color:var(--cream);box-shadow:inset 0 -2px #432b28;border-radius:4px}
+#sceneHelp{width:100%;text-align:center;text-shadow:0 2px #201b20;font-size:clamp(14px,1.4vw,18px);text-wrap:balance}
+#roomJoy{width:92px;height:92px;border:3px solid #f8cb8d7a;border-radius:50%;touch-action:none;background:#231c2866;position:relative;display:none;justify-content:center;align-items:center}
+#roomJoy i{display:block;background:#ffdf8e;height:42px;width:42px;border:3px solid #74443b;box-shadow:0 3px #331e24,inset 0 3px #fff3c6;border-radius:100%}
+#dash{right:20px;bottom:96px;border:2px solid var(--ink);padding:9px 15px;background:#ffd369;overflow:hidden;min-width:100px}
+#navtip{position:absolute;left:50%;top:22px;transform:translateX(-50%);padding:7px 15px;background:#473035ed;color:#fff5c3;border:2px solid #fed883;border-radius:8px;font-size:15px;text-align:center;white-space:nowrap}
+#navtip:empty{display:none}
+#cameraUI{position:absolute;inset:0;z-index:2;pointer-events:none;color:#fffbe0;display:grid;place-items:center;overflow:hidden}
+#viewfinder{width:min(82vw,87vh);aspect-ratio:1.45;outline:3px solid #fffbde;box-shadow:0 0 0 120vw #211e2a9c;position:relative}
+#viewfinder::after{content:"";position:absolute;inset:33%;border:2px dashed #fff9da95;border-radius:6px}
+#photoDot{position:absolute;width:12px;height:12px;border-radius:50%;background:#fffbe0;border:2px solid #663d1f;transform:translate(-50%,-50%);z-index:1}
+#viewfinder.lock{outline-color:#ffca47}#viewfinder.lock::after{border-style:solid;border-color:#ffdf66}
+#cameraUI b,#cameraTips,#shutterBar{position:absolute;text-shadow:0 2px 4px #402419;text-align:center}
+#cameraUI b{top:9%;z-index:2;font-size:21px}#cameraTips{bottom:16%;font-size:16px}#shutterBar{display:flex;gap:14px;bottom:6%;pointer-events:auto}
+body.shooting #hud>*:not(#steer){display:none!important}body.shooting #fall{display:none}
+.flash{animation:expose .35s}
+@keyframes expose{0%{filter:brightness(5)}100%{filter:none}}
+.wardrobe{display:flex;align-items:center;gap:13px;margin-top:9px}.wardrobe .model{width:100px;display:grid;place-items:center;border:2px solid #8c5b40;background:linear-gradient(#9fdbdd 60%,#e4cd76 60%);border-radius:6px}
+.wardrobe canvas{width:80px}.wardrobe label{margin:3px 0}.wardrobe select{padding:5px;min-width:140px}.wardrobe>div+div{flex:1}
+.albumGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+.photo{background:#fff9e8;padding:6px 6px 8px;text-align:center;font-size:14px;box-shadow:0 2px 5px #74311833;min-width:0}
+.photo img{width:100%;display:block;image-rendering:pixelated;aspect-ratio:1.45}.photo .empty{aspect-ratio:1.45;display:grid;place-items:center;background:#efdeba;color:#926034;font-weight:500}
+.bubble{background:#fffbdf;padding:14px 12px;border:2px solid #d49959;border-radius:7px}
+.dressTitle{font-size:19px;font-weight:bold}.goal{color:#33705c}.faint{font-size:14px;font-weight:500;color:#815537}
+@media(min-width:1000px){#dock button{min-width:66px}#dock{gap:5px}#toast{top:12%}}
+@media(pointer:coarse){#roomJoy{display:flex}#roomAct kbd,#roomTools kbd{display:none}#dash{bottom:175px}}
+@media(max-width:900px){
+ #dock button{min-width:0;width:min(10.6vw,58px);font-size:13px;padding:4px 1px}
+ #dock{gap:3px;padding:7px}#dock .ic{width:24px;height:24px}
+ #corner .zoom{display:none}#roomTools button,#roomAct{padding:7px 9px;font-size:14px}
+ #navtip{top:auto;bottom:104px;font-size:13px;padding:5px 8px}
+ #dash{right:10px;bottom:158px;font-size:14px;min-width:86px}
+ #moveHelp{display:none}
+}
+@media(max-aspect-ratio:1/1) and (max-width:830px){
+ #spaceWrap{width:96vw;gap:17px}#roomInfo{font-size:13px;gap:6px 9px}#roomInfo .ic{width:18px;height:18px}
+ .inHead>div{display:grid;gap:5px;justify-content:start}.inHead{padding:0 6px}
+ #roomJoy{display:flex}#roomTools{width:100%;gap:7px}#roomTools button{padding:6px 5px;font-size:13px;flex-direction:column;min-width:16%;gap:3px}
+ #roomTools kbd,#roomAct kbd{display:none}#roomTools button .ic{width:25px;height:25px}
+ #roomAct{flex:1;min-width:120px;max-width:50%;min-height:60px;font-size:17px}
+ #roomAct:disabled{display:flex}
+ .inFoot{padding:2px 5px;gap:16px 24px}#roomTag{padding:3px 6px}#toast{top:3%}
+ #navtip{bottom:89px}#dash{bottom:155px}
+}
+@media(max-height:570px) and (min-aspect-ratio:11/10){
+ #inside{display:flex;justify-content:center;align-items:center}
+ #spaceWrap{display:grid;grid-template-columns:auto minmax(155px,1fr);grid-template-rows:auto 1fr;width:100%;height:100%;gap:8px 13px;padding:9px 10px}
+ #sceneBox{grid-area:1/1/3/2;align-self:center;width:min(calc((100dvh - 20px)*1.53333),calc(100vw - 220px))}
+ .inHead{grid-area:1/2;display:flex;gap:4px;margin:0}.inHead>div{display:block}.inHead strong{font-size:14px}
+ #roomInfo{font-size:12px;gap:3px}#roomInfo .ic{width:15px;height:15px}#roomInfo b:first-child{display:none}
+ #roomLeave{font-size:13px;padding:3px 9px;min-height:32px}
+ .inFoot{grid-area:2/2;overflow:auto;gap:7px;align-content:center;min-height:0;padding:2px 0 6px}
+ #roomTools{display:flex;gap:6px}#roomTools button{padding:5px 6px;min-height:32px;font-size:13px}
+ #roomAct{padding:6px;font-size:14px}#roomAct kbd,#roomTools kbd{display:none}
+ #roomJoy{display:none}#sceneHelp{font-size:13px}#roomTag{font-size:12px}
+ #cameraTips{display:none}#navtip{top:9px;bottom:auto;max-width:30%;font-size:12px;text-overflow:ellipsis;overflow:hidden}
+ #dash{bottom:144px}
+}
+#roomTools button{max-width:196px}
+.wardrobe>div+div{min-width:0}.wardrobe select{min-width:0}
+#roomInfo b{white-space:nowrap}
+#roomTools{max-width:100%}
+#veil{z-index:4}
+#roomTools button:disabled{opacity:.55}
+@media(max-width:490px){.wardrobe .model{width:65px}.wardrobe .model canvas{width:60px}.wardrobe select{font-size:14px;padding:6px 1px}.wardrobe{gap:6px}.row button{font-size:14px;padding-inline:6px;gap:3px}.row{flex-wrap:wrap}.row>*{min-width:0}}
+#roomLeave,#shutterBar button{color:var(--ink);text-shadow:none}
+#roomTag{white-space:normal}
+#viewfinder.lock{outline-color:#96ffbe}
+#viewfinder.lock::after{border-color:#8bffb8}

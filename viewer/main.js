@@ -1,3 +1,11 @@
+import {interiorEngine} from './autumn/interior.js'
+import {dormScene} from './autumn/dorm.js'
+import {diningScene} from './autumn/dining.js'
+import {gardenScene} from './autumn/garden.js'
+import {liftScene} from './autumn/lift.js'
+import {classScene} from './autumn/classroom.js'
+import {bathScene} from './autumn/bath.js'
+import {migrate,weather,climate,whereabouts,colors,subjects,rewards,updateRewards,exchange,sunrise} from './autumn/life.js'
 import './autumn/vendor/peerjs.min.js'
 import './autumn/sprites.js'
 import './autumn/rooms.js'
@@ -22,9 +30,11 @@ const note=s=>'<div class="note">'+s+'</div>'
 const opt=(v,t,on)=>'<option value="'+v+'" '+(on?'selected':'')+'>'+t+'</option>'
 const titleKey='jingshi-autumn.single.v1',audio=soundtrack()
 let s=null,mode='',style=0,dialog='',blocking=false,toastTimer,hub='',link=null,snap=null,room='',host=false,who='',linkStatus='',pulsing=false,pending=false,seq=0,applied=0,connected=false,lastEvent=0,lobbyToast='',manual='',lastHud=''
-let saved=null
+let saved=null,photoDest=null,storageWarning=false
 try{saved=JSON.parse(localStorage.getItem(titleKey));if(saved&&(!B[saved.home]||!majors[saved.major]))saved=null}catch{}
-const map=makeWorld({state:()=>s,paused:()=>!$('veil').hidden,peers:()=>snap?.players.filter(p=>p.id!==snap.you)||[],plots:()=>link?snap?.plots||[]:s?.plot?[s.plot]:[],arrive,close,say,refresh,changed,chime:audio.win})
+const indoor=interiorEngine({paused:()=>!!dialog,exit:leaveRoom,info:roomInfo,tap:audio.tap,fill,esc,icon,say,
+ peers:()=>snap?.players.filter(p=>p.id!==snap.you&&p.indoor?.name===indoor.name&&p.indoor.zone===hub)||[]})
+const map=makeWorld({state:()=>s,paused:()=>!!dialog||indoor.active,indoor:()=>indoor.active,beforeGo,talk,peers:()=>snap?.players.filter(p=>p.id!==snap.you&&!p.indoor)||[],plots:()=>link?snap?.plots||[]:s?.beds||[],arrive,close,say,refresh,changed,chime:audio.win})
 function paint(root){
  for(let el of root.querySelectorAll('[data-icon]'))paintIcon(el.getContext('2d'),el.dataset.icon,0,0)
  for(let el of root.querySelectorAll('[data-style]'))paintHero(el.getContext('2d'),12,35,+el.dataset.style)
@@ -32,29 +42,162 @@ function paint(root){
 function fill(id,txt){$(id).innerHTML=txt;paint($(id))}
 function say(t){clearTimeout(toastTimer);$('toast').textContent=t;$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,2650)}
 function show(id,name,k,content,scene='',props={},lock=false,wide=false){
- dialog=id;blocking=lock;map.stop()
+ dialog=id;blocking=lock;map.stop();indoor.stop()
  $('panel').className='card'+(wide?' wide':'');$('veil').hidden=false
  fill('panel','<h2 id="heading">'+icon(k)+name+'</h2>'+(!lock?btn('close','×','','close','aria-label="关闭"'):'')+(scene?'<canvas class="room" id="roomArt" width="256" height="88"></canvas>':'')+content)
  if(scene)paintRoom($('roomArt').getContext('2d'),scene,props)
  $('panel').scrollTop=0
 }
 function close(){if(blocking)return;if(dialog==='mini')clearInterval(mini);dialog='';$('veil').hidden=true;$('panel').innerHTML='';if(s)refresh(true)}
-function save(){if(!s||link||mode==='multi')return;saved=JSON.parse(JSON.stringify(s));try{localStorage.setItem(titleKey,JSON.stringify(s))}catch{}}
-function changed(){save();if(s)refresh(true)}
+function save(){if(!s||link||mode==='multi')return;saved=JSON.parse(JSON.stringify(s));try{localStorage.setItem(titleKey,JSON.stringify(s))}catch{if(!storageWarning){storageWarning=true;say('浏览器存储空间不足，暂时只保留本次进度。')}}}
+function changed(){
+ if(!s)return
+ const unlocked=updateRewards(s)
+ if(unlocked.length){audio.win();setTimeout(()=>say('新布置 · '+unlocked.join(' / ')+'，快去看看！'),600)}
+ save();refresh(true)
+}
 function advance(n,e=0){s.time=Math.min(1439,s.time+n);s.energy=Math.max(0,Math.min(100,s.energy+e));changed()}
 function title(){
- link?.close();link=null;snap=null;room='';s=null;connected=false;hub='';mode='';blocking=false;close();map.stop()
+ indoor.leave();map.trail.toggle(false);photoDest=null;link?.close();link=null;snap=null;room='';s=null;connected=false;hub='';mode='';blocking=false;close();map.stop()
  $('titleScene').hidden=false;$('world').hidden=$('hud').hidden=true
  $('titleScene').style.backgroundImage='url('+cover+')'
  fill('titleButtons',btn(saved?'continue':'new',saved?'继续生活':'开始游戏',saved?'book':'leaf','gold')+btn('multi','多人联机','group')+btn('atlas','校园地图','map'))
  fill('tools',btn('sound','',audio.live?'music':'mute','','aria-label="音乐开关" title="音乐开关"')+btn('info','?','','','aria-label="玩法说明" title="玩法说明"'))
 }
+function leaveRoom(){
+ if(!indoor.active)return
+ const where=indoor.name
+ indoor.leave();map.stop();s.inside=false
+ if(where==='dorm'&&s.time<550&&lesson(s)){
+   map.guideTo(lesson(s).id);say('跟着虚线去'+B[lesson(s).id].name+' · 空格换车，Shift 冲刺')
+ }
+ changed()
+}
+function beforeGo(){if(indoor.active)leaveRoom();if(map.trail.camera)map.trail.toggle(false)}
+const builders={dorm:dormScene,garden:gardenScene,lift:liftScene,food:diningScene,class:classScene,bath:bathScene}
+function enter(key){
+ const l=lesson(s)
+ if((key==='class'||key==='lift')&&(!l||l.id!==hub)){leaveRoom();say('这节课已经结束了。');return}
+ blocking=false;close();map.stop();map.trail.toggle(false)
+ const unit=builders[key]
+ const api={s,lesson:l,name:B[hub]?.name,weather:weather(s.day),tomorrow:weather(s.day+1),
+    peak:lunchRush(s),online:!!link,say,sound:audio.win,advance,changed,exit:leaveRoom,open:place=>{
+      if(place==='returnHome')map.go(s.home)
+      else if(place==='class')enter('class')
+      else doIt(place)
+    },
+    me:()=>snap?.you,plots:()=>snap?.plots||[],act:action,orders:()=>snap?.orders.filter(o=>o.owner!==snap.you&&o.status==='open')||[],fulfill:id=>action('fulfill',{target:id})}
+ s.inside=key;indoor.enter(key,unit(api));changed()
+}
+function roomInfo(){
+ if(!s)return ''
+ return '<b>'+icon(climate(s.day))+'秋 '+s.day+' · 周'+weekday(s.day)+'</b><b>'+icon('clock')+fmt(s.time)+'</b><b>'+icon('heart')+Math.floor(s.energy)+'</b><b>'+icon('coin')+s.coins+'</b>'
+}
+function roomResume(){
+ if(!s.inside)return
+ hub=near(s)?.id
+ if(s.inside==='dorm'&&hub===s.home||s.inside==='garden'&&hub==='garden'||s.inside==='food'&&B[hub]?.type==='canteen'||s.inside==='bath'&&hub==='bath'||['lift','class'].includes(s.inside)&&lesson(s)&&lesson(s).id===hub)enter(s.inside)
+ else s.inside=false
+}
+function tailor(initial){
+ const c=Math.floor(initial/6)%6,k=Math.floor(initial/36)
+ return '<div class="wardrobe"><div class="model" id="look">'+portrait(initial)+'</div><div><label for="coat">外套</label><select id="coat">'+['原色','樱桃红','海盐蓝','薄荷绿','杏仁白','银杏黄'].map((n,i)=>opt(i,n,c===i)).join('')+'</select></div><div><label for="extra">配饰</label><select id="extra">'+['轻装','圆框眼镜','银杏发夹','暖红围巾'].map((n,i)=>opt(i,n,k===i)).join('')+'</select></div></div>'
+}
+function previewLook(){style=style%6+6*Number($('coat').value)+36*Number($('extra').value);fill('look',portrait(style))}
+function wireLook(){$('coat').onchange=$('extra').onchange=previewLook}
+function dress(){
+ style=s.style
+ show('dress','寝室衣柜','bag',tailor(style)+stack(btn('wear','穿这一套','leaf','gold')))
+ wireLook()
+}
+function rollCall(){
+ const l=lesson(s)
+ if(l&&l.id===hub){
+  if(hub==='t9'&&s.upstairs!==l.i){
+   if(!s.queue||s.queue.i!==l.i||s.queue.at!==s.time)s.queue={n:liftQueue(s,l),at:s.time,i:l.i}
+   return enter('lift')
+  }
+  return enter('class')
+ }
+}
+function goOutside(){blocking=false;close();beforeGo()}
+function talk(i){
+ const a=whereabouts(s)[i];if(!a)return
+ const n=s.bonds[i],given=s.gifts[i]===s.day
+ let first=s.talk[i]!==s.day
+ if(first){s.talk[i]=s.day;s.leaves++;changed()}
+ show('talk',a.name+' · '+B[a.id].name,'heart','<div class="wardrobe"><div class="model">'+portrait(a.style)+'</div><p class="bubble" style="flex:1">'+a.story[Math.min(n,2)]+'</p></div>'+
+ note((first?'碰面礼 · 银杏叶 +1。':'')+'累计赠花 '+n+' 次 · '+(n>=2?'已解锁':'两次后解锁')+'「'+a.skill+'」。')+
+ stack(given?note('今天已经收到你的花啦，明天见。'):btn('give:'+i,'送'+colors[i]+' · 剩余 '+s.bouquet[i]+' 朵','flower','gold',!s.bouquet[i]?'disabled':''),btn('go:garden','去花圃','seed'),btn('close','一会儿见')))
+}
+function journal(tab='goal'){
+ const friend=whereabouts(s)
+ const pages=row(btn('journal:goal','秋日展','star',tab==='goal'?'gold':''),btn('journal:friend','同学','heart',tab==='friend'?'gold':''),btn('journal:photos','相册','camera',tab==='photos'?'gold':''))
+ let body
+ if(tab==='goal'){
+  body=note('今天'+weather(s.day)+'，明天'+weather(s.day+1)+'。'+({晴:'日照很好，适合在主楼前取景。',风:'风把银杏叶吹成了箭头，路过时冲刺能借力。',雨:'花田已经浇透，赶路要当心水洼。'}[weather(s.day)]))+
+  '<h3>把秋天留在寝室</h3>'+rewards(s).map(([id,name,rule,n,needed])=>'<div class="times"><span>'+name+'<br><small>'+rule+'</small></span><b class="goal">'+(s.decor.includes(id)?'已布置':n+' / '+needed)+'</b></div>').join('')+
+  (s.decor.includes('fair')?stack(btn('go:plaza','去京师广场看秋日展','lantern','gold')):note('集齐三个摆件、给同学送过花，京师广场就会挂起你的作品，另得 30 枚校园币。'))+
+  row(btn('schedule','今天的课','book'),btn('go:garden','照顾花田','flower'))
+ }else if(tab==='friend'){
+  body=note('同学们会按作息换地点，靠近后按 E 聊天。送一枝对方喜欢的花，收到 9 枚校园币。')+
+  friend.map(a=>'<div class="times"><span>'+a.name+' · '+colors[a.i]+' × '+s.bouquet[a.i]+'<br><small>'+a.skill+' · '+Math.min(s.bonds[a.i],2)+'/2</small></span>'+btn('find:'+a.i,B[a.id].name,'map')+'</div>').join('')
+ }else{
+  body=note('到取景地附近打开相机，拖动画面或按方向键对准光点，再按空格。新主题奖励 6 枚校园币。')+
+  '<div class="albumGrid">'+subjects.map(([id,n,where,t,condition])=>{
+   const pic=s.photos.find(a=>a.id===id)
+   let req=condition===1?'采花或花开后':condition===2?'雨天':t?'18:00 后':'全天'
+   return '<div class="photo">'+(pic&&/^data:image\/(webp|png);base64,/.test(pic.img)?'<img src="'+esc(pic.img)+'" alt="'+n+'">':'<div class="empty">'+req+'</div>')+n+'<br><small>'+(pic?'秋 '+pic.day+' · '+esc(pic.time):B[where].name)+'</small>'+stack(btn('frame:'+id,pic?'重新取景':'去拍照','camera'))+'</div>'
+  }).join('')+'</div>'
+ }
+ show('journal','秋日手账','album',pages+body)
+}
+function store(){
+ show('market','学子超市 · '+s.coins+' 枚校园币','coin','<p>签到后的课堂挑战、校园摄影和给同学送花都可以赚到校园币。</p>'+
+ stack(...colors.map((c,i)=>btn('buy:'+i,c+'种球 · 3 枚','seed'+i,'',s.coins<3?'disabled':'')),btn('buy:snack','红豆面包 · 4 枚','food','',s.coins<4?'disabled':''),s.canMax<8?btn('buy:water','水壶扩容 1 格 · 12 枚','water','',s.coins<12?'disabled':''):'',btn('close','离开超市','walk')))
+}
+function purchase(v){
+ const price=v==='water'?12:v==='snack'?4:3
+ if(s.coins<price)return
+ if(v==='water'){if(s.canMax>=8)return;s.canMax++;s.can++}
+ else if(v==='snack')s.snacks++
+ else s.seeds[+v]++
+ s.coins-=price;changed();audio.win();store();say('放进背包了。')
+}
+function canteen(){
+ if(s.time<630)return show('early','窗口还在备菜','food','<p>10:30 开饭。午高峰可以帮朋友带饭，也可以端盘找座。</p>'+stack(btn('lunch','等到 11:45 午高峰','clock','gold'),btn('early','等到 10:30 错峰吃饭','food'),btn('close','等会再来')),'canteen')
+ if(s.time>=1260)return show('canteen','窗口打烊了','food','<p>已经过了 21:00，明天早点来吧。</p>'+stack(btn('go:'+s.home,'回宿舍','bed')),'canteen')
+ return enter('food')
+}
+function bath(){
+ if(s.time<900)return show('bath','浴室 · 15:00 开放','bath','<p>挂钟指向 '+fmt(s.time)+'。要不要先去做点别的？</p>'+stack(btn('openbath','等到 15:00','clock','gold'),btn('latebath','等到 22:00 晚高峰','clock'),btn('close','等会儿再来')),'bath')
+ return enter('bath')
+}
+function dorm(){if(indoor.name==='dorm')close();else{hub=s.home;enter('dorm')}}
+function garden(){return enter('garden')}
+function plot(){return link?snap?.plots.find(v=>v.owner===snap.you):s.beds.find(v=>v?.watered)||s.beds.find(Boolean)}
+async function sleep(){
+ if(link&&plot()?.watered&&!await action('next'))return
+ leaveRoom()
+ s.stars+=scoreDay(s);s.packedPower=null;sunrise(s)
+ if(link&&weather(s.day)==='雨'&&plot()&&plot().stage<3){
+  if(await action('water',{target:snap.you}))s.watered=true
+ }
+ changed();alarm()
+}
+function bag(){
+ show('bag',esc(s.nick)+'的背包','bag','<p class="small">'+majors[s.major][0]+' · '+B[s.home].name+'</p>'+
+ [['coin','校园币',s.coins],['leaf','银杏叶',s.leaves+' 片'],['charm','隐身符',s.charm+' 张'],['flower','鲜花 · 红 / 黄 / 紫',s.bouquet.join(' / ')],['book','累计签到',s.classes+' 节课'],['star','校园星',s.stars+' 颗']].map(([i,t,n])=>'<div class="times"><span style="display:flex;gap:8px">'+icon(i)+t+'</span><strong>'+n+'</strong></div>').join('')+
+ stack(btn('trade','3 片银杏叶换隐身符','charm','gold',s.leaves<3?'disabled':''),btn('snack','红豆面包 × '+s.snacks+' · 恢复 20 体力','food','',!s.snacks?'disabled':''),s.packed?btn('go:'+s.home,'回寝吃打包饭','food'):'',btn('go:shop','去学子超市','coin'),btn('journal','打开手账','album'))+
+ note('到访纪念 · '+(s.album.map(k=>B[k]?.name).filter(Boolean).join('、')||'去图书馆或四合院收集第一片叶子吧。')))
+}
+
 function info(){
  show('info','校园生活指南','book',
  '<p>秋天的第一阵风把你的课表吹到了银杏树下。每天赶课、照顾花圃，或者干脆给自己放半天假。</p>'+
- note('点建筑或地图自动寻路。方向键或 WASD 自由行走，E 互动，M 打开地图，空格切换出行方式。时间随行动推进。')+
+ note('点地面移动，点物件走近操作。WASD 移动，E 互动，数字键选工具。户外空格换车、Shift 冲刺、C 相机、J 手账，M 打开地图。户外时间持续推进，打开面板暂停。')+
  '<p>迟到要消耗隐身符。路边拾取 3 片银杏叶，就能在背包换一张。教九电梯每趟限 6 人，也可以走楼梯。</p>'+
- '<p>工作日中午食堂最挤。15:00 开浴，22:00 后人多。每天给郁金香浇水，睡两晚就能看到花开。</p>'+
+ '<p>工作日中午食堂最挤。15:00 开浴，22:00 后人多。花圃里先松土、选种球、再浇水。收花送给同学，或用相机为校园拍一组秋日照片。</p>'+
  '<p class="small">校园布局参照北师大平面地图。时间、课程、种植和排队规则为游戏设定。单人进度保存在本浏览器，联机为独立的新一局。</p>'+
  (saved&&!s?stack(btn('new','重新入学','seed')):'')+stack(btn('close','知道了','','gold')))
 }
@@ -64,33 +207,38 @@ function signup(multi=false){
  const code=new URLSearchParams(location.search).get('room')||''
  show('signup',multi?'和同学一起入学':'新生报到',multi?'group':'book',
  '<div class="avatars">'+Array.from({length:6},(_,i)=>btn('style:'+i,portrait(i),'',i===style?'selected':'','aria-label="形象 '+(i+1)+'"')).join('')+'</div>'+
- '<label for="nick">姓名</label><input id="nick" maxlength="8" value="'+(multi?['林秋','周野','小橘','阿枫','小葵','南风'][style]+rnd(90):'林秋')+'">'+
+ tailor(style)+'<label for="nick">姓名</label><input id="nick" maxlength="8" value="'+(multi?['林秋','周野','小橘','阿枫','小葵','南风'][style]+rnd(90):'林秋')+'">'+
  '<div class="row"><div style="flex:1.6;min-width:175px"><label for="major">学院</label><select id="major">'+majors.map(([n],i)=>opt(i,n)).join('')+'</select></div><div style="min-width:105px"><label for="home">宿舍楼</label><select id="home">'+bs.filter(b=>/^d\d+$/.test(b.id)).map(b=>opt(b.id,b.name,b.id==='d8')).join('')+'</select></div></div>'+
  '<div class="note" id="firstClass"></div>'+
  (multi?'<label for="code">加入同学的房间时填写六位房间号</label><input autocomplete="off" maxlength="6" id="code" placeholder="例如 GINK88" value="'+esc(code.slice(0,6))+'">'+row(btn('host','创建房间','group','gold'),btn('join','加入房间','book'))+'<p class="small">2–8 人，房主在线期间有效。短码经 PeerJS 建立连接，仅与信任的同学分享房号。请保留房主页面。</p>':
  (saved?note('点击确认后，新的单人进度将替换上次记录。'):'')+stack(btn('start',saved?'确认重新入学':'领取校园卡','leaf','gold'))))
+ wireLook()
  function updateClass(){let t=newStudent('',0,+$('major').value,$('home').value),l=lesson(t);$('firstClass').textContent='周一 '+fmt(l.start)+'　'+l.name+' · '+B[l.id].name+'　步行约 '+Math.ceil(lengthTo(t,l.id)/rate.walk)+' 分钟'}
  $('major').onchange=$('home').onchange=updateClass;updateClass()
 }
 function begin(a){
- if(a==='continue'){s=JSON.parse(JSON.stringify(saved));mode='solo'}
+ if(a==='continue'){
+  s=JSON.parse(JSON.stringify(saved));mode='solo'
+  if(!s.version)try{localStorage.setItem(titleKey+'.backup',JSON.stringify(saved))}catch{}
+ }
  else{
  if(a==='join'&&!/^[a-z0-9]{6}$/i.test($('code').value.trim()))return say('请填写同学的六位房间号')
  let name=$('nick').value.trim().replace(/[<>&"']/g,'')
  if(!name)return say('给自己取个名字吧')
  s=newStudent(name,style,+$('major').value,$('home').value)
  if(mode==='multi'){
+ migrate(s)
  host=a==='host';who=uid();room=host?Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[rnd(32)]).join(''):$('code').value.toUpperCase()
  lastEvent=0;linkStatus='正在连线…';connected=false;manual='';lobbyToast='';pulsing=false;pending=false
  link=window.AutumnNet({host,room,serve:host?window.createRoom():null,onStatus:t=>{linkStatus=t;if($('status'))$('status').textContent=t}})
  pulse()
  }
  }
- $('titleScene').hidden=true;$('world').hidden=$('hud').hidden=false
+ migrate(s);$('titleScene').hidden=true;$('world').hidden=$('hud').hidden=false
  map.start();blocking=false;close();changed()
  if(link)group()
  else if(s.alarm)alarm()
- else say('欢迎回来，'+s.nick+'！')
+ else {roomResume();say('欢迎回来，'+s.nick+'！')}
 }
 function alarm(){
  let late=s.alarm==='late',l=lesson(s)
@@ -98,42 +246,39 @@ function alarm(){
  '<h3>'+(late?'猛地坐起来，闹钟已经响了三轮。':'叮铃铃！上铺传来翻身的声音。')+'</h3><p>'+
  (l?fmt(l.start)+' '+l.name+'，在'+B[l.id].name+'。'+B[s.home].name+'出发，步行约 '+Math.ceil(lengthTo(s,l.id)/32)+' 分钟。':'今天是周末。被子很软，银杏叶正落满操场。')+'</p>'+
  (late?stack(btn('wake','抓起书包出发','bike','gold')):row(btn('rise','努力起床','sun','gold'),btn('snooze','睡到 7:50','bed')))+
- (late?'':'<p class="small">昨晚'+(s.tired?'睡得有点晚，有 55%':'睡得不错，有 15%')+' 的概率按掉闹钟。</p>'),'dorm',{},true)
+ note('今天'+weather(s.day)+' · 明天'+weather(s.day+1)+'　'+(s.bonds[0]>=2?'小满今天负责叫你起床。':late?'踩准教九的楼梯节奏，最快 2 分钟登楼。':s.tired?'昨晚睡太晚，容易赖床。':'出门前可先在宿舍摸猫、换装。')),'dorm',{},true)
 }
-function wake(){s.alarm=false;blocking=false;close();changed();if(lesson(s))commute();else schedule()}
-function commute(){
- let l=lesson(s);if(!l)return schedule()
- let dist=lengthTo(s,l.id)
- show('commute',fmt(l.start)+' · '+l.name,'book',
- '<p>'+B[l.id].name+'　'+l.n+' 人上课。'+(l.id==='t9'?'六楼，临上课电梯可能排长队。':'从正门进教室签到。')+'</p>'+
- note('现在 '+fmt(s.time)+'，以下是到达楼下的预计时间。')+
- stack(...rides.map(r=>btn('travel:'+r,rideName[r]+'　'+fmt(s.time+dist/rate[r])+' 到楼下',r,r==='bike'?'gold':'',!s.energy&&r!=='walk'?'disabled':'')),btn('close','先在校园里逛逛')))
+function wake(){
+ s.alarm=false;blocking=false;close();changed()
+ if(s.x!==B[s.home].X||s.y!==B[s.home].Y){s.x=B[s.home].X;s.y=B[s.home].Y}
+ dorm()
 }
+function commute(){let l=lesson(s);if(!l)return schedule();map.go(l.id)}
 function focus(){
  let l=lesson(s)
  if(s.alarm)return ['clock','闹钟响了','回到宿舍','alarm']
  if(l&&l.start-s.time<=92)return ['book',l.name,fmt(l.start)+' · '+B[l.id].name,'commute']
  if(!s.meal&&s.time>=570&&s.time<840)return ['food',s.packed?'回寝吃饭':'午饭时间',s.packed?B[s.home].name:'学五食堂 · 带饭','go:'+(s.packed?s.home:'canteen')]
  if(l)return ['book','下一节 · '+l.name,fmt(l.start)+' · '+B[l.id].name,'commute']
- if(!s.watered&&s.time<1220)return ['flower','照看郁金香','教九东侧 · 花圃','go:garden']
+ if((!s.watered||s.beds.some(b=>b?.stage===3))&&s.time<1220)return ['flower','照看郁金香','教九东侧 · 花圃','go:garden']
  if(!s.clean&&s.time>=900)return ['bath','去洗澡','22:00 后排长队','go:bath']
  return ['bed','回宿舍休息',B[s.home].name+' · 结束一天','go:'+s.home]
 }
 function refresh(force=false){
  if(!s)return
- let b=near(s),n=snap?.players.length||0,key=[Math.floor(s.time),s.ride,Math.floor(s.energy),b?.id,n,s.alarm].join()
+ let pal=map.buddy(),b=near(s),n=snap?.players.length||0,key=[Math.floor(s.time),s.ride,Math.floor(s.energy),b?.id,pal?.i,n,s.alarm].join()
  if(!force&&key===lastHud)return;lastHud=key
  let [k,h,t,a]=focus()
- fill('profile','<div class="face">'+portrait(s.style)+'</div><div><div class="small">'+icon(s.time>=1110?'moon':'sun')+'秋 '+s.day+' 日 · 周'+weekday(s.day)+'</div><div class="time">'+fmt(s.time)+'</div><div class="meter"><b><i style="width:'+s.energy+'%"></i></b>'+Math.floor(s.energy)+'</div></div>')
+ fill('profile','<div class="face">'+portrait(s.style)+'</div><div><div class="small">'+icon(s.time>=1110?'moon':climate(s.day))+'秋 '+s.day+' 日 · 周'+weekday(s.day)+'</div><div class="time">'+fmt(s.time)+'</div><div class="meter"><b><i style="width:'+s.energy+'%"></i></b>'+Math.floor(s.energy)+'</div></div>')
  $('profile').dataset.do='schedule'
  fill('mission',icon(k)+'<span>'+h+'<small>'+t+'</small></span>');$('mission').dataset.do=a
- $('nearby').hidden=!b
- if(b){$('nearby').dataset.do='interact';$('nearby').textContent=(matchMedia('(pointer:coarse)').matches?'':'E · ')+b.name}
+ $('nearby').hidden=!b&&!pal
+ if(b||pal){$('nearby').dataset.do='interact';$('nearby').textContent=(matchMedia('(pointer:coarse)').matches?'':'E · ')+(pal?'和'+pal.name+'说话':b.name)}
  if(force||!$('dock').innerHTML){
  fill('corner',(link?btn('group',room+' · '+n+'人','group','online'):btn('group','','group','','aria-label="同学"'))+btn('minus','−','','zoom','aria-label="缩小"')+btn('plus','+','','zoom','aria-label="放大"')+btn('menu','☰','','','aria-label="菜单"'))
- fill('dock',btn('atlas','地图','map')+btn('schedule','课表','book')+btn('ride',rideName[s.ride],s.ride,'active')+btn('bag','背包','bag')+btn('phone','手机','phone')+btn('wait','时间','clock')+btn('go:'+s.home,'回寝','bed'))
+ fill('dock',btn('atlas','地图','map')+btn('schedule','课表','book')+btn('ride',rideName[s.ride],s.ride,'active')+btn('bag','背包','bag')+btn('camera','相机','camera')+btn('journal','手账','album')+btn('phone','手机','phone')+btn('wait','时间','clock')+btn('go:'+s.home,'回寝','bed'))
  }
- $('moveHelp').textContent=s.day===1&&s.time<475?'点击建筑寻路 · WASD 移动 · E 互动 · M 地图':''
+ $('moveHelp').textContent=s.day===1&&s.time<475?'WASD 移动 · 空格切换出行 · Shift 借风 · E 互动':''
  $('moveHelp').hidden=!$('moveHelp').textContent
 }
 function atlas(){
@@ -157,8 +302,12 @@ function waitMenu(){
 }
 function arrive(b){
  hub=b.id
+ if(photoDest&&photoDest===b.id){photoDest=null;map.trail.toggle(true);return}
+ photoDest=null
  const l=lesson(s)
- if(l&&l.id===hub)return classroom()
+ if(l&&l.id===hub)return rollCall()
+ if(hub==='shop')return store()
+ if(hub==='plaza'&&s.decor.includes('fair'))return show('fair','京师秋日展','lantern','<p>银杏叶装进信封，灯挂在广场。有人在留言本写下「这张照片里，我刚好赶上了早八」。</p><div class="albumGrid">'+s.photos.map(a=>'<div class="photo"><img src="'+esc(a.img)+'">'+esc(a.name)+'</div>').join('')+'</div>'+stack(btn('close','去看看夜色','moon')))
  if(hub===s.home)return dorm()
  if(b.type==='canteen')return canteen()
  if(hub==='bath')return bath()
@@ -168,77 +317,9 @@ function arrive(b){
  const fresh=!s.album.includes(hub)
  show('spot',b.name,'map','<p>'+text+'</p>'+note(fresh?'第一次来，留下纪念可以得到一片银杏叶。':'这里的秋天已经收藏在背包里。')+stack(fresh?btn('stamp','收下纪念 · 5 分钟','leaf','gold'):'',btn('rest','坐一会儿 · 20 分钟','sun'),btn('bag','打开背包','bag')))
 }
-function classroom(){
- const l=lesson(s)
- if(!l||l.id!==hub)return show('done','已经下课','book','<p>走廊里只剩下粉笔灰的味道。</p>'+stack(btn('schedule','看看下一站','book','gold')),'class')
- if(l.id==='t9'&&s.upstairs!==l.i){
- let q=liftQueue(s,l)
- if(!s.queue||s.queue.i!==l.i||s.queue.at!==s.time)s.queue={i:l.i,n:q,at:s.time}
- q=s.queue.n;let cycles=Math.floor(q/6)+1
- show('lift','教九楼 · 一层','clock','<h3>'+fmt(s.time)+'　前面有 '+q+' 人</h3><p>'+l.n+' 人的'+l.name+'在六楼。电梯每趟能上 6 人，每趟用时 2 分钟。</p>'+
- note('还需 '+cycles+' 趟，预计 '+fmt(s.time+cycles*2)+' 到教室。'+(s.time+cycles*2>=l.start+1?'可能迟到。':'赶得上签到。'))+
- stack(btn('lift',q>=6?'等一趟 · 前 6 人上楼':'乘电梯到六楼','clock','gold'),btn('stairs','跑楼梯 · 4 分钟，消耗 12 体力','run','',s.energy<12?'disabled':'')),'elevator',{count:q});return
- }
- let late=Math.floor(s.time)>l.start
- show('class',l.name+' · '+B[l.id].name,'book','<p>现在 '+fmt(s.time)+'，课程时间 '+fmt(l.start)+'–'+fmt(l.end)+'。</p>'+
- (late?note('老师已经关上前门。迟到入场需要一张隐身符，你还剩 '+s.charm+' 张。')+
- stack(s.charm?btn('sign','用隐身符悄悄进去','charm','gold'):btn('bag','用银杏叶换符','bag'),btn('skip','放弃这节课')):stack(btn('sign',s.time<l.start?'签到，等到上课':'准点签到','book','gold'),btn('skip','这节课先请假'))),'class')
-}
-function sign(){
- const l=lesson(s);if(!l||l.id!==hub)return
- let late=Math.floor(s.time)>l.start
- if(late){if(!s.charm)return say('隐身符用完了');s.charm--}
- s.signed[l.i]=late?'隐身入场':'已签到';s.classes++;s.queue=null;s.upstairs=null
- let order=rnd(2),answers=[l.right,l.wrong];if(order)answers.reverse()
- advance(l.end-s.time,-8);audio.win()
- show('question',late?'顺利入座':'签到成功','star','<p>'+l.q+'</p>'+stack(...answers.map((a,i)=>btn('quiz:'+(i===order?'yes':'no'),a)))+note('课堂小问答 · 答对获得一片银杏叶。'),'class')
-}
-function afterClass(ok){
- let l=courseList(s).filter(c=>c.status&&c.end<=s.time).at(-1)
- if(ok){s.leaves++;audio.win()}changed()
- show('result',ok?'回答正确':'下课铃响了','book','<p>答案是「'+l.right+'」。'+(ok?'你在课本里夹了一片银杏叶。':'同桌把这道题的笔记借给了你。')+'</p>'+
- stack(!s.meal?btn('go:canteen','去学五食堂','food','gold'):btn('go:garden','去种郁金香','flower','gold'),btn('schedule','查看今日安排','book'),btn('close','自由活动')))
-}
-function canteen(){
- const peak=lunchRush(s)
- if(s.time<630)return show('early','窗口还在备菜','food','<p>午餐 10:30 开始。工作日 11:30 到 13:00 排队的人最多。</p>'+stack(btn('lunch','等到 11:45 午高峰','clock','gold'),btn('early','等到 10:30 错峰吃饭','food')),'canteen')
- if(s.time>=1260)return show('canteen','窗口打烊了','food','<p>已经过了 21:00，明天早点来吧。</p>'+stack(btn('go:'+s.home,'回宿舍','bed')),'canteen')
- if(!s.line||s.line.id!==hub||s.line.at!==s.time)s.line={id:hub,at:s.time,minutes:peak?12+rnd(12):2+rnd(4),noSeat:Math.random()<(peak?.56:.06)}
- let q=s.line.minutes
- show('food',B[hub].name+' · '+fmt(s.time),'food','<p>'+(peak?'工作日午高峰，窗口前排起两条长队。':'窗口还空着，阿姨朝你招招手。')+'</p>'+
- note('排队约 '+q+' 分钟。堂食有 '+(peak?'56%':'6%')+' 的概率找不到座位。')+
- stack(s.packed?btn('go:'+s.home,'已经打包，回寝吃饭','bed','gold'):s.meal?note('今天已经吃过饭，可以帮同学带一份。'):btn('dine','排队堂食','food','gold')+btn('pack','打包带回宿舍','bag')+btn('phone','请同学帮带饭','phone'),'<div id="orders"></div>'),'canteen',{crowd:peak})
- orderArea()
-}
-function orderArea(){
- if(!$('orders'))return
- const others=snap?.orders.filter(o=>o.owner!==snap.you&&o.status==='open')||[]
- let html=others.map(o=>btn('fulfill:'+o.id,'帮 '+esc(o.nick)+' 带一份','food','green')).join('')
- if($('orders').dataset.last!==html){$('orders').dataset.last=html;fill('orders',html?stack(html):'')}
-}
-function eatHere(pack){
- const line=s.line;if(!line||s.meal||s.packed)return
- s.line=null;advance(line.minutes)
- if(!pack&&line.noSeat){
- s.packed=true;changed()
- show('noSeat','没有空位了','food','<p>绕了两圈，空椅子上都放着书包。饭已装进餐盒，可以打包走，也可以再等一会儿。</p>'+stack(btn('go:'+s.home,'带回宿舍','bed','gold'),btn('waitseat','等 15 分钟再堂食','clock')),'canteen',{crowd:true})
- }else if(pack){s.packed=true;changed();show('packed','饭盒还热着','food','<p>回到自己的宿舍就能打开餐盒。</p>'+stack(btn('go:'+s.home,'回'+B[s.home].name+'吃饭','bed','gold')),'canteen')}
- else finishMeal(18)
-}
 function finishMeal(t){
- s.packed=false;s.meal=true;advance(t,32);audio.win()
- show('meal','吃饱了','food','<p>热乎乎的饭菜，恢复了 32 点体力。现在是 '+fmt(s.time)+'。</p>'+stack(btn('schedule','看看课表','book'),btn('go:garden','去花圃','flower','gold'),btn('close','出门走走')))
-}
-function bath(){
- let wait=bathWait(s)
- show('bath',fmt(s.time)+' · 北师大浴室','bath',
- '<p>'+(wait===null?'门上挂着牌子「下午三点开放」。':wait>10?'已经过了晚上十点，排队的同学快站到学子超市门口了。':'热水刚好，能听见隔壁同学哼歌。')+'</p>'+
- (s.clean?note('今天已经洗过啦。')+stack(btn('go:'+s.home,'回寝休息','bed','gold')):wait===null?stack(btn('openbath','等到 15:00 开放','clock','gold')):stack(btn('shower','排队 '+wait+' 分钟，再洗 15 分钟','bath','gold')))+
- (s.time<1320&&!s.clean?stack(btn('latebath','等到 22:00 看看晚高峰','clock')):''),'bath',{crowd:wait>10})
-}
-function dorm(){
- show('dorm',B[s.home].name+' · '+fmt(s.time),'bed','<p>'+(s.time>=1320?'台灯还亮着，室友探出头来问：「再来一局？」':'拉开床帘，从这里能看见楼下的银杏树。')+'</p>'+
- stack(s.packed?btn('unpack','打开饭盒 · 吃饭','food','gold'):'',btn('scroll','躺着刷手机 · 30 分钟','phone'),btn('game','玩一局接银杏 · 45 分钟','game'),btn('phone','看看带饭消息','group'),btn('review','结束今天，准备睡觉','moon','gold')),'dorm',{night:s.time>=1110})
+ let gain=s.packedPower??32;s.packedPower=null;s.packed=false;s.meal=true;advance(t,gain);audio.win()
+ show('meal','吃饱了','food','<p>热乎乎的饭菜，恢复了 '+gain+' 点体力。现在是 '+fmt(s.time)+'。</p>'+stack(btn('schedule','看看课表','book'),btn('go:garden','去花圃','flower','gold'),btn('close','继续休息')))
 }
 function review(){
  let n=scoreDay(s),miss=courseList(s).filter(l=>!l.status||l.status==='请假').length
@@ -246,13 +327,6 @@ function review(){
  '<p>签到 '+s.signed.filter(v=>v&&v!=='请假').length+' 节'+(miss?'，有 '+miss+' 节没有签到':'')+'。'+(s.meal?'吃过饭了。':'忘了吃饭。')+(s.clean?'头发还有洗发水的香味。':'')+'</p>'+
  note('今天收获 '+n+' 颗星。'+(s.time>=1380?'熬夜了，明早容易睡过头。':'早点睡，明早更容易起床。')+(plot()?.watered?'郁金香明早会长大。':''))+
  row(btn('dorm','再待一会儿'),btn('sleep','睡到明早','moon','gold')),'dorm',{night:true})
-}
-async function sleep(){
- if(link&&plot()?.watered&&!await action('next'))return
- if(!link&&s.plot?.watered){s.plot.stage=Math.min(3,s.plot.stage+1);s.plot.watered=false}
- s.stars+=scoreDay(s);s.tired=s.time>=1380;s.day++;s.time=440;s.energy=s.tired?65:100
- Object.assign(s,{clean:false,meal:false,fun:false,watered:false,bagged:[],line:null,queue:null,signed:[],upstairs:null,alarm:true,ride:'walk',packed:false})
- changed();alarm()
 }
 let mini=0
 function minigame(){
@@ -264,37 +338,6 @@ function minigame(){
  if(++round<8){lane=rnd(3);draw();return}
  clearInterval(mini);s.fun=true;if(hits>=4)s.charm++;advance(45,7);dorm();say('接住 '+hits+' 片！'+(hits>=4?'隐身符 +1':'室友说下次再战。'))
  },830)
-}
-const colors=['珊瑚红','蜂蜜黄','浅丁香'],stages=['空地','新芽','花苞','盛开']
-function plot(){return link?snap?.plots.find(v=>v.owner===snap.you):s.plot}
-function garden(){
- let v=plot(),n=v?.stage||0
- show('garden','教九东侧 · 郁金香花圃','flower',
- '<p>'+(n?'你的'+colors[v.color]+'郁金香 · '+stages[n]+'。'+(n===3?'终于等到它开了！':v.watered?'泥土湿润，睡一觉等它长大。':'今天还需要浇水。'):'领一颗球根，挑个喜欢的颜色。浇水后睡一晚长出花苞，再浇一次，第二天开花。')+'</p>'+
- (n?stack(n===3?btn('harvest','摘下留念','flower','gold'):v.watered?'':btn('water:mine','给它浇水','water','gold')):row(...colors.map((t,i)=>btn('plant:'+i,t,'seed'))))+
- '<div id="plots"></div>'+stack(btn('go:'+s.home,'回宿舍','bed'),btn('close','继续逛校园')),'garden',{stage:n})
- plotArea()
-}
-function plotArea(){
- if(!$('plots')||!snap)return
- let html=snap.plots.filter(p=>p.owner!==snap.you).map(v=>'<div class="times">'+esc(v.nick)+' · '+stages[v.stage]+(v.stage<3&&!v.watered?btn('water:'+v.owner,'帮浇水','water'):'<small>'+(v.watered?'已浇水':'花开了')+'</small>')+'</div>').join('')
- if($('plots').dataset.last!==html){$('plots').dataset.last=html;fill('plots',html)}
-}
-async function plantAction(a,v){
- let own=plot(),mine=v==='mine',target=mine?own?.owner:v
- if(link){if(!await action(a,{target,color:+v||0}))return}
- else if(a==='plant')s.plot={stage:1,color:+v,watered:false}
- else if(a==='water')s.plot.watered=true
- else s.plot=null
- if(a==='water'&&mine)s.watered=true
- if(a==='harvest'){s.flowers++;s.charm++;audio.win();say('收藏郁金香，隐身符 +1')}
- advance(5);garden()
-}
-function bag(){
- show('bag',esc(s.nick)+'的背包','bag','<p class="small">'+majors[s.major][0]+' · '+B[s.home].name+'</p>'+
- [['leaf','银杏叶',s.leaves+' 片'],['charm','隐身符',s.charm+' 张'],['flower','郁金香',s.flowers+' 朵'],['book','出勤记录',s.classes+' 节课'],['star','校园星',s.stars+' 颗']].map(([i,t,n])=>'<div class="times"><span style="display:flex;gap:8px">'+icon(i)+t+'</span><strong>'+n+'</strong></div>').join('')+
- stack(btn('trade','3 片银杏叶换隐身符','charm','gold',s.leaves<3?'disabled':''),s.packed?btn('go:'+s.home,'回寝吃打包饭','food'):'',btn('go:garden','查看我的花圃','flower'))+
- note('到访纪念 · '+(s.album.map(k=>B[k].name).join('、')||'去图书馆或四合院收集第一片叶子吧。')))
 }
 function phone(){
  show('phone','校园消息','phone','<p>带饭互助 · '+fmt(s.time)+'</p><div id="phoneBody"></div>'+stack(btn('go:canteen','去食堂接单','food'),btn('group','我的同学','group')))
@@ -323,21 +366,22 @@ function livePanel(){
  $('events').innerHTML=snap?.events?.length?note(snap.events.slice(-3).map(e=>esc(e.text)).join('<br>')):''
  }
  if($('status'))$('status').textContent=lobbyToast||linkStatus
- if($('orders'))orderArea();if($('plots'))plotArea();if($('phoneBody'))phoneArea()
+ if($('phoneBody'))phoneArea()
 }
 async function transmit(action){
  let n=link,idx=++seq,old=snap?.players.length||0
  if(!n||!s)return false
  try{
- let msg=await n.send({room,uid:who,nick:s.nick,style:s.style,x:Math.round(s.x),y:Math.round(s.y),dir:s.dir,ride:s.ride,day:s.day,time:Math.floor(s.time),place:near(s)?.name||'校园路上',action})
+ const inner=indoor.active?{name:indoor.name,zone:hub,...indoor.player}:null
+ let msg=await n.send({room,indoor:inner,uid:who,nick:s.nick,style:s.style,x:Math.round(s.x),y:Math.round(s.y),dir:s.dir,ride:s.ride,day:s.day,time:Math.floor(s.time),place:near(s)?.name||'校园路上',action})
  if(n!==link)return false
  if(msg.you&&idx>applied){
- const freshWater=dialog==='garden'&&!plot()?.watered&&msg.plots.some(v=>v.owner===msg.you&&v.watered)
+
  applied=idx;snap=msg;connected=true;lobbyToast=''
  let ev=snap.events.at(-1)
  if(ev&&ev.id>lastEvent){if(lastEvent&&dialog!=='group'&&!ev.text.startsWith(s.nick))say(ev.text);lastEvent=ev.id}
  let own=plot();if(own?.watered)s.watered=true
- if(freshWater)garden()
+
  if(old!==snap.players.length)refresh(true)
  livePanel()
  }
@@ -372,7 +416,7 @@ async function doIt(a,v){
  case 'sound':audio.toggle();if(!s)title();else menu();return
  case 'new':return signup()
  case 'multi':if(s){save();title()}return signup(true)
- case 'style':style=+v;document.querySelectorAll('.avatars button').forEach((b,i)=>b.classList.toggle('selected',i===style));return
+ case 'style':style=+v;previewLook();document.querySelectorAll('.avatars button').forEach((b,i)=>b.classList.toggle('selected',i===style%6));return
  case 'start':case 'host':case 'join':case 'continue':return begin(a)
  case 'info':return info()
  case 'atlas':return atlas()
@@ -386,45 +430,48 @@ async function doIt(a,v){
  case 'ready':if(!connected)return say('请等房主连接，或使用局域网直连');blocking=false;close();if(s.alarm)alarm();return
  case 'alarm':return alarm()
  case 'rise':case 'snooze':
- if(a==='snooze'||Math.random()<(s.tired?.55:.15)){s.alarm='late';s.time=470;changed();return alarm()}return wake()
+ if(a==='snooze'||s.bonds[0]<2&&Math.random()<(s.tired?.55:.15)){s.alarm='late';s.time=470;changed();return alarm()}return wake()
  case 'wake':return wake()
  case 'commute':return commute()
  case 'ride':s.ride=rides[(rides.indexOf(s.ride)+1)%3];if(!s.energy){s.ride='walk';changed();return say('体力见底，吃饭或坐一会儿再赶路吧。')}changed();return say('切换为'+rideName[s.ride])
- case 'travel':s.ride=v;changed();return map.go(lesson(s).id)
+
  case 'go':return map.go(v)
- case 'interact':if(near(s))return arrive(near(s));return say('走近建筑正门，或直接点击建筑')
+ case 'interact':if(map.buddy())return talk(map.buddy().i);if(near(s))return arrive(near(s));return say('走近建筑正门，或直接点击建筑')
  case 'stamp':if(!s.album.includes(hub)){s.album.push(hub);s.leaves++;advance(5);audio.win();say('已收藏，银杏叶 +1')}return close()
  case 'rest':advance(20,12);return close()
  case 'bag':return bag()
  case 'trade':if(s.leaves>=3){s.leaves-=3;s.charm++;changed();audio.win();bag()}return
- case 'lift':case 'stairs':{
- const l=lesson(s)
- if(!l)return classroom()
- if(a==='stairs'||s.queue.n<6){s.upstairs=l.i;s.queue=null}
- else{s.queue.n-=6;s.queue.at=s.time+2}
- advance(a==='stairs'?4:2,a==='stairs'?-12:0);return classroom()}
- case 'sign':return sign()
- case 'quiz':return afterClass(v==='yes')
- case 'skip':{let l=lesson(s);s.signed[l.i]='请假';s.upstairs=null;s.queue=null;changed();close();return say('已略过这节课，今天还有自己的安排。')}
+ case 'dash':return map.trail.dash()
+ case 'camera':goOutside();return map.trail.toggle(true)
+ case 'camoff':return map.trail.toggle(false)
+ case 'shutter':return map.trail.shoot()
+ case 'journal':return journal(v)
+ case 'frame':{let a=subjects.find(a=>a[0]===v);photoDest=a[2];return map.go(a[2])}
+ case 'find':{goOutside();map.approach(+v);return}
+ case 'give':if(exchange(s,+v)){changed();audio.win();talk(+v);say('送花成功，校园币 +9。')}return
+ case 'buy':return purchase(v)
+ case 'snack':if(s.snacks>0){s.snacks--;advance(3,20);say('甜甜的红豆面包，体力 +20');return bag()}return
+ case 'dress':return dress()
+ case 'wear':s.style=style;changed();close();return say('换好啦！')
  case 'early':case 'lunch':advance((a==='early'?630:705)-s.time);return canteen()
- case 'pack':case 'dine':return eatHere(a==='pack')
+
  case 'unpack':return finishMeal(15)
- case 'waitseat':return finishMeal(33)
- case 'friend':s.packed=true;advance(20);say('小满把饭放在了你的书桌上');return map.go(s.home)
+
+ case 'friend':s.packedPower=null;s.packed=true;advance(20);say('小满把饭放在了你的书桌上');return map.go(s.home)
  case 'openbath':case 'latebath':advance((a==='openbath'?900:1320)-s.time);return bath()
- case 'shower':s.clean=true;advance(bathWait(s)+15,25);audio.win();bath();return say('洗得香喷喷，体力 +25')
+
  case 'dorm':return dorm()
  case 'scroll':s.fun=true;advance(30,7);dorm();return say(['刷到室友发的猫图，发现自己也在背景里。','课群 99+，原来是大家在接龙「收到」。','有人给银杏树织了一条围巾。'][rnd(3)])
  case 'game':return minigame()
  case 'review':return review()
  case 'sleep':if(dialog==='review')return sleep();return
- case 'plant':case 'harvest':case 'water':return plantAction(a,v)
+
  case 'group':return group()
  case 'phone':return phone()
  case 'say':await action('say',{text:v});return
  case 'request':case 'cancel':if(await action(a,{target:v}))phone();return
- case 'claim':if(await action(a,{target:v})){s.packed=true;changed();say('饭已送到宿舍！');map.go(s.home)}return
- case 'fulfill':if(await action(a,{target:v})){advance(s.line?.minutes||4);s.leaves++;changed();say('帮同学带饭，银杏叶 +1');canteen()}return
+ case 'claim':if(await action(a,{target:v})){s.packedPower=null;s.packed=true;changed();say('饭已送到宿舍！');map.go(s.home)}return
+
  case 'copy':return copy((location.protocol.startsWith('http')?location.origin+location.pathname+'?room='+room+'  ':'')+'京师秋日 · 房间号 '+room)
  case 'direct':return direct()
  case 'invite':case 'answer':case 'accept':{
@@ -441,9 +488,16 @@ document.addEventListener('click',e=>{
  let [a,v]=b.dataset.do.split(':');doIt(a,v).catch(err=>{console.error(err);say('操作未完成，请重试')})
 })
 document.addEventListener('keydown',e=>{
+ if(e.defaultPrevented)return
+ if(indoor.active&&!dialog)return
+ if(map.trail.camera){
+   if(['Space','Enter','KeyE'].includes(e.code)){e.preventDefault();if(!e.repeat)map.trail.shoot()}
+   if(['Escape','KeyC'].includes(e.code))map.trail.toggle(false)
+   return
+ }
  if(e.key==='Escape'){if(dialog)close();else if(s)menu();return}
  if(!s||dialog||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
- let a={KeyM:'atlas',KeyE:'interact',Space:'ride',KeyB:'bag',KeyP:'phone',KeyT:'wait'}[e.code]
+ let a={KeyC:'camera',KeyJ:'journal',ShiftLeft:'dash',ShiftRight:'dash',KeyM:'atlas',KeyE:'interact',Space:'ride',KeyB:'bag',KeyP:'phone',KeyT:'wait'}[e.code]
  if(a){e.preventDefault();doIt(a)}
 })
 $('veil').onclick=e=>{if(e.target===$('veil'))close()}
