@@ -9,7 +9,7 @@ namespace Jingshi
         readonly CampusRoute guide;
         public List<Vector3> Route=>guide.Route;
         public Vector3 Destination=>guide.Destination;
-        public bool Returning=>Bag.Count>0;
+        public bool Returning=>Bag.Count>0 || Coop && Opponent.Bag.Count>0;
         public bool AtExit=>Returning && Zone!=null;
         public Color PathColor;
         public void Direct(Vector3 dest,Color tint)

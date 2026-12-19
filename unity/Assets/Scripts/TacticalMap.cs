@@ -17,6 +17,9 @@ namespace Jingshi
         Cache guidedCache;
         Marker guidedExit;
 
+        bool TmRescue=>round.Coop && round.Opponent!=null && round.Opponent.Hp==0;
+        int TmTeamValue=>round.Value+(round.Coop && round.Opponent!=null?round.Opponent.Value:0);
+
         bool ArchiveAvailable=>round.Archive!=null && !round.Archive.open && !round.HasManuscript;
 
         static float RangeTo(Vector3 from,Vector3 point)
@@ -38,13 +41,19 @@ namespace Jingshi
             if(waypoint!=null && ((waypoint.source!=null && (waypoint.source.open || waypoint.source.archive && !ArchiveAvailable || waypoint.source.core && round.HasCore)) ||
                (waypoint.drop && (round.Opponent!=null || !round.DropAvailable)) || (waypoint.free && Range(waypoint.position)<=2))) waypoint=null;
             guidedExit=null;guidedCache=null;
-            if(waypoint!=null && !round.AtExit)
+            if(waypoint!=null && (!round.AtExit || round.Coop))
             {
                 objective=waypoint.label;
                 round.Direct(waypoint.position,waypoint.tint);
                 return;
             }
-            if(round.InArchive && ArchiveAvailable)
+            if(TmRescue)
+            {
+                objective="救援队友";
+                round.Direct(round.Opponent.Eye,mint);
+                return;
+            }
+            if(round.InArchive && ArchiveAvailable && (!round.Coop || !round.Returning))
             {
                 guidedCache=round.Archive;
                 objective="搜索档案密匣";
@@ -53,9 +62,15 @@ namespace Jingshi
             }
             if(round.Returning)
             {
+                var anchor=round.Coop && round.Opponent!=null?(round.Eye+round.Opponent.Eye)*.5f:round.Eye;
+                bool occupied=round.Coop && round.Opponent!=null && (round.Zone!=null || round.Opponent.Zone!=null);
                 foreach(var exit in field.exits)
-                    if(guidedExit==null || RangeTo(round.Eye,exit.position)<RangeTo(round.Eye,guidedExit.position)) guidedExit=exit;
-                objective="前往 "+guidedExit.id+" 区撤离";
+                {
+                    if(occupied && (round.Zone==null || round.Zone.id!=exit.id) &&
+                        (round.Opponent.Zone==null || round.Opponent.Zone.id!=exit.id))continue;
+                    if(guidedExit==null || RangeTo(anchor,exit.position)<RangeTo(anchor,guidedExit.position))guidedExit=exit;
+                }
+                objective=(round.Coop?"共同前往 ":"前往 ")+guidedExit.id+" 区撤离";
                 round.Direct(guidedExit.position,mint);
             }
             else
@@ -176,7 +191,31 @@ namespace Jingshi
         void TmOpponent(bool large,System.Func<Vector3,Vector2> project)
         {
             var opponent=round.Opponent;
-            if(opponent==null || opponent.Result!=Outcome.Active || round.Scan<=0)return;
+            if(opponent==null)return;
+            if(round.Coop)
+            {
+                var at=project(opponent.Eye);
+                float symbol=large?14:9;
+                if(opponent.Hp==0)
+                {
+                    MapRing(at,large?15:9,mint,20);
+                    Fill(at.x-symbol*.17f,at.y-symbol*.5f,symbol*.34f,symbol,mint);
+                    Fill(at.x-symbol*.5f,at.y-symbol*.17f,symbol,symbol*.34f,mint);
+                }
+                else
+                {
+                    RivalPersonIcon(at,symbol,mint);
+                    TmArrow(at,opponent.Yaw,large?11:7,new Color(mint.r,mint.g,mint.b,.55f));
+                }
+                if(large)
+                {
+                    float lx=Mathf.Clamp(at.x+16,width*.5f-493,width*.5f-98);
+                    Fill(lx,at.y-12,97,25,new Color(.05f,.07f,.075f,.9f));
+                    Text(lx+4,at.y-12,89,25,opponent.Hp==0?"队友待救援":"队友",14,mint,true);
+                }
+                return;
+            }
+            if(opponent.Result!=Outcome.Active || round.Scan<=0)return;
             var p=project(opponent.Eye);
             float size=large?14:8;
             RivalPersonIcon(p,size,frontRed);
@@ -279,7 +318,7 @@ namespace Jingshi
                 MapRing(p,large?10:5,gold,16);TmCase(p,large?10:4,gold);
                 if(large)Text(p.x-29,p.y+12,80,21,round.DropIn>0?Mathf.CeilToInt(round.DropIn)+" 秒":"空投",13,gold);
             }
-            if(round.Opponent==null)foreach(var b in round.Bots)
+            if(round.Opponent==null || round.Coop)foreach(var b in round.Bots)
                 if(b.hp>0 && (b.alert || round.Scan>0))
                 {
                     var p=Pos(b.position);float w=large?7:4;
@@ -322,8 +361,8 @@ namespace Jingshi
         void TacticalMap()
         {
             float left=width*.5f-564,top=height*.5f-332;
-            Text(left,top,420,51,round.Opponent!=null?"双人地图":"行动地图",34,white,true);
-            Text(left+190,top+10,650,31,(round.Opponent!=null?"先带货撤离或击倒对方获胜    ·    ":"京师广场    ·    ")+Clock(round.TimeLeft),15,muted);
+            Text(left,top,420,51,round.Coop?"协作地图":round.Opponent!=null?"双人地图":"行动地图",34,white,true);
+            Text(left+190,top+10,650,31,(round.Coop?"两人同圈，按住 E 四秒共同撤离    ·    ":round.Opponent!=null?"先携物撤离或击倒对方获胜    ·    ":"京师广场    ·    ")+Clock(round.TimeLeft),15,muted);
             Keycap(left+1033,top+12,30,"M");
             Text(left+1075,top+9,55,29,"返回",14,muted);
             if(GUI.Button(new Rect(left+1027,top+4,103,42),GUIContent.none,GUIStyle.none))
@@ -336,7 +375,7 @@ namespace Jingshi
             TmLegend(mapX+23,mapY+mapH-43,"物资",orange,0);
             TmLegend(mapX+151,mapY+mapH-43,"密匣",gold,1);
             TmLegend(mapX+279,mapY+mapH-43,"撤离",mint,2);
-            TmLegend(mapX+407,mapY+mapH-43,round.Opponent!=null?"对方玩家":"对手",frontRed,3);
+            TmLegend(mapX+407,mapY+mapH-43,round.Coop?"队友":round.Opponent!=null?"对方玩家":"对手",round.Coop?mint:frontRed,3);
 
             float x=left+600,y=mapY,w=528;
             SurfaceBox(x,y,w,145);
@@ -345,10 +384,12 @@ namespace Jingshi
             Text(x+w-122,y+39,98,44,Range(round.Destination)+" 米",26,round.PathColor,true,TextAnchor.MiddleRight);
             var source=waypoint!=null?waypoint.source:guidedCache;
             string detail=source!=null && source.archive?"西门进入密匣，北门前往撤离区":round.Returning?"在绿色灯圈内按住 E 四秒":"靠近物资箱，按住 E 开始搜索";
-            if(round.Opponent!=null && round.Clock<3)
+            if(round.Coop)
+                detail=TmRescue?"靠近队友，按住 E 救援 2.5 秒":round.Returning?"两人进入同一灯圈，一人按住 E 四秒":"各自搜索首箱，取得物资后一起撤离";
+            else if(round.Opponent!=null && round.Clock<3)
                 detail="开局保护  "+Mathf.CeilToInt(3-round.Clock)+" 秒    ·    搜集物资准备行动";
             Text(x+23,y+90,w-46,27,detail,15,muted);
-            Keycap(x+23,y+119,24,"T");Text(x+56,y+115,290,27,round.Opponent!=null?"切换追踪    ·    F 扫描对方":"切换追踪",13,muted);
+            Keycap(x+23,y+119,24,"T");Text(x+56,y+115,290,27,round.Coop?"切换追踪    ·    F 干扰巡逻机":round.Opponent!=null?"切换追踪    ·    F 扫描对方":"切换追踪",13,muted);
             if(waypoint!=null)
             {
                 var clear=new Rect(x+w-145,y+114,123,26);
@@ -358,7 +399,7 @@ namespace Jingshi
 
             float by=y+160;
             SurfaceBox(x,by,w,332);
-            Text(x+23,by+11,240,33,"随身背包",21,white,true);
+            Text(x+23,by+11,240,33,round.Coop?"个人背包":"随身背包",21,white,true);
             Text(x+w-145,by+13,120,29,round.Bag.Count+" / "+round.Capacity+" 格",17,muted,false,TextAnchor.MiddleRight);
             Rule(x+23,by+51,w-46);
             tmSelected=Mathf.Clamp(tmSelected,0,Mathf.Max(0,round.Bag.Count-1));
@@ -394,8 +435,8 @@ namespace Jingshi
 
             float py=by+347;
             SurfaceBox(x,py,w,83,true);
-            Text(x+23,py+11,250,26,"预计撤离收益",14,muted);
-            Text(x+23,py+35,246,36,round.Payout.ToString("N0"),29,gold,true);
+            Text(x+23,py+11,280,26,round.Coop?"队伍物资合计    ·    个人 "+round.Value:"预计撤离收益",14,muted);
+            Text(x+23,py+35,246,36,(round.Coop?TmTeamValue:round.Payout).ToString("N0"),29,gold,true);
             if(Button(x+w-207,py+18,184,48,"继续行动",true))SetMode(ScreenMode.Action);
         }
     }

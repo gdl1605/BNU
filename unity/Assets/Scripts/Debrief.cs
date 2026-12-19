@@ -138,10 +138,15 @@ namespace Jingshi
             Text(x+33,y+418,130,23,"本局用时",13,muted);
             Text(x+133,y+414,180,31,Clock(round.Clock),23,white,true);
             Text(x+365,y+419,643,24,"双方使用相同基础配装，比分与物资记录保存在当前房间。",13,muted,false,TextAnchor.MiddleRight);
+            DebriefRoomReady(x,y,false);
+        }
+
+        void DebriefRoomReady(float x,float y,bool cooperation)
+        {
             SurfaceBox(x+32,y+466,976,60,true);
             bool bothReady=peerRequested && peerOffered;
-            string ready=!peerConnected?"连接已结束":bothReady?"双方已准备":peerRequested?"你已准备":peerOffered?"对手已准备":"等待下一局";
-            string detail=!peerConnected?"离开房间后返回大厅。":bothReady?"正在开启下一局。":peerRequested?"等待对手准备。":peerOffered?"点击再来一局，即可再次对战。":"双方准备后，使用相同基础配装重新进场。";
+            string ready=!peerConnected?"连接已结束":bothReady?"双方已准备":peerRequested?"你已准备":peerOffered?(cooperation?"队友已准备":"对手已准备"):"等待下一局";
+            string detail=!peerConnected?"离开房间后返回大厅。":bothReady?"正在开启下一局。":peerRequested?(cooperation?"等待队友准备。":"等待对手准备。"):peerOffered?(cooperation?"点击再来一局，继续并肩行动。":"点击再来一局，即可再次对战。"):cooperation?"双方准备后，使用基础配装重新合作进场。":"双方准备后，使用相同基础配装重新进场。";
             Fill(x+52,y+485,4,22,peerConnected?(peerRequested||peerOffered?mint:muted):orange);
             Text(x+68,y+474,268,25,ready,16,peerConnected?(peerRequested||peerOffered?mint:white):muted,true);
             Text(x+344,y+481,642,27,detail,14,muted,false,TextAnchor.MiddleRight);
@@ -157,8 +162,89 @@ namespace Jingshi
             }
         }
 
+        void DebriefCoopRow(float x,float y,Round player,bool local)
+        {
+            Text(x+20,y+10,151,26,local?"你":"队友",17,white,true);
+            if(player==null)
+            {
+                Text(x+180,y+12,155,30,"连接结束",16,muted);
+                return;
+            }
+            bool safe=player.Result==Outcome.Extracted;
+            bool down=player.Result==Outcome.Down || player.Hp<=0;
+            var tint=safe?mint:down?orange:muted;
+            string state=player.Result==Outcome.Active && player.Hp<=0?"倒地待援":DebriefPeerState(player.Result);
+            Text(x+20,y+39,151,24,player.Role.name+" · "+player.Role.role,13,muted);
+            Text(x+180,y+12,155,30,state,16,tint);
+            Text(x+344,y+11,107,30,Mathf.Max(0,player.Hp).ToString(),21,white,true);
+            Fill(x+345,y+49,77,3,slate);
+            Fill(x+345,y+49,77*Mathf.Clamp01(player.Hp/(float)player.MaxHp),3,down?orange:mint);
+            Text(x+460,y+11,130,30,player.Value.ToString("N0"),21,gold,true);
+            Text(x+605,y+11,127,30,player.Kills.ToString(),21,white,true);
+            Text(x+744,y+11,89,30,player.Revives.ToString(),21,white,true);
+            Text(x+844,y+11,111,30,player.PrecisionHits.ToString(),21,white,true);
+        }
+
+        void DebriefCoop()
+        {
+            float x=(width-1040)*.5f,y=(height-608)*.5f;
+            var mate=round.Opponent;
+            var own=round.Result;
+            var other=mate!=null?mate.Result:Outcome.Disconnected;
+            bool success=own==Outcome.Extracted && other==Outcome.Extracted;
+            bool failed=(own==Outcome.Down || own==Outcome.Timeout) && (other==Outcome.Down || other==Outcome.Timeout);
+            bool disconnected=own==Outcome.Disconnected || other==Outcome.Disconnected;
+            bool ended=disconnected || own==Outcome.Abandoned || other==Outcome.Abandoned;
+            string title=success?"共同撤离":failed?"协作失败":ended?"行动结束":"队伍状态同步中";
+            string reason=success?"两名队员已安全撤离，团队物资完成回收。":failed?
+                (own==Outcome.Timeout || other==Outcome.Timeout?"行动时间结束。":"两名队员均已倒地。"):
+                disconnected?"房间连接已结束。":ended?"队伍结束了本次行动。":"等待两名队员的最终状态。";
+            int total=round.Value+(mate!=null?mate.Value:0);
+            var status=success?mint:failed?orange:muted;
+            SurfaceBox(x,y,1040,608);
+            FrameLine(x+32,y+38,42,42,new Color(status.r,status.g,status.b,.32f));
+            if(success)
+            {
+                Stroke(x+43,y+59,x+51,y+67,2,status);
+                Stroke(x+51,y+67,x+64,y+50,2,status);
+            }
+            else if(failed)
+            {
+                Stroke(x+44,y+50,x+63,y+69,1.5f,status);
+                Stroke(x+63,y+50,x+44,y+69,1.5f,status);
+            }
+            else Stroke(x+44,y+59,x+63,y+59,1.5f,status);
+            Text(x+92,y+20,440,25,"双人协作 · 京师广场",14,muted);
+            Text(x+90,y+46,510,50,title,38,white,true);
+            Text(x+706,y+22,302,25,success?"团队带出价值":"团队携带估值",14,muted,false,TextAnchor.MiddleRight);
+            Text(x+690,y+52,318,45,total.ToString("N0"),34,success?gold:muted,true,TextAnchor.MiddleRight);
+            Rule(x+32,y+119,976);
+            Text(x+33,y+134,976,27,reason,16,status);
+
+            float tx=x+32,ty=y+176;
+            SurfaceBox(tx,ty,976,224,true);
+            Text(tx+20,ty+10,151,24,"回收员",13,muted);
+            Text(tx+180,ty+10,155,24,"状态",13,muted);
+            Text(tx+344,ty+10,107,24,"生命",13,muted);
+            Text(tx+460,ty+10,130,24,"携带价值",13,muted);
+            Text(tx+605,ty+10,127,24,"击落",13,muted);
+            Text(tx+744,ty+10,89,24,"救援",13,muted);
+            Text(tx+844,ty+10,111,24,"弱点",13,muted);
+            Rule(tx+20,ty+40,936);
+            DebriefCoopRow(tx,ty+51,round,true);
+            Rule(tx+20,ty+128,936);
+            DebriefCoopRow(tx,ty+139,mate,false);
+
+            Text(x+33,y+418,130,23,"本局用时",13,muted);
+            Text(x+133,y+414,180,31,Clock(round.Clock),23,white,true);
+            Text(x+365,y+412,643,23,"本房合作纪录   成功 "+peerWins+" / 失败 "+peerLosses+" 次",15,white,true,TextAnchor.MiddleRight);
+            Text(x+365,y+437,643,20,"团队战果仅记录在当前协作房间。",13,muted,false,TextAnchor.MiddleRight);
+            DebriefRoomReady(x,y,true);
+        }
+
         void Debrief(float x,float y)
         {
+            if(round.Coop) {DebriefCoop();return;}
             if(round.Opponent!=null) {DebriefPeer();return;}
             x=(width-1040)*.5f;
             y=(height-608)*.5f;

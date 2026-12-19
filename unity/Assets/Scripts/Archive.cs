@@ -45,7 +45,7 @@ namespace Jingshi
         {
             ArchiveAlarm=rules.operation.alarmSeconds;
             Sound?.Invoke("archive");
-            if(Opponent!=null){Opponent.ArchiveAlarm=ArchiveAlarm;Opponent.Sound?.Invoke("archive");return;}
+            if(Opponent!=null){Opponent.ArchiveAlarm=ArchiveAlarm;Opponent.Sound?.Invoke("archive");if(!Coop)return;}
             AddDrone(map.archive.guards[0],"scout");
             if(HighRisk)AddDrone(map.archive.guards[1],"hunter");
             foreach(var b in Bots)

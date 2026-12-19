@@ -90,11 +90,13 @@ namespace Jingshi
         public Quaternion Facing => Quaternion.Euler(-Pitch, Yaw, 0);
         public int Value { get { int n=0; foreach (var a in Bag) n+=a.value; return n; } }
 
-        public Round(FieldData field, Rules data, Profile profile, bool highRisk, int seat=-1, Round shared=null)
+        public Round(FieldData field, Rules data, Profile profile, bool highRisk, int seat=-1, Round shared=null, bool coop=false)
         {
+            Coop=coop;
             map = field;
             if(shared!=null)
             {
+                Bots=shared.Bots;Bolts=shared.Bolts;
                 Chests=shared.Chests;walls=shared.walls;overhead=shared.overhead;
                 Core=shared.Core;Archive=shared.Archive;Site=shared.Site;
                 Opponent=shared;shared.Opponent=this;
@@ -110,7 +112,7 @@ namespace Jingshi
             Ammo = Weapon.size;
             Reserve = Ammo * Role.mags;
             HighRisk=highRisk;
-            Duration=TimeLeft=seat>=0?180:HighRisk?rules.operation.highRiskSeconds:rules.duration;
+            Duration=TimeLeft=seat>=0 && !Coop?180:HighRisk?rules.operation.highRiskSeconds:rules.duration;
             LandingZone=shared!=null?shared.LandingZone:map.landingZones[UnityEngine.Random.Range(0,map.landingZones.Length)];
             DropPoint=LandingZone.position;
             Eye = map.spawn.position;
@@ -118,7 +120,7 @@ namespace Jingshi
             Pitch = map.spawn.pitch * Mathf.Rad2Deg;
             if(seat==1)
             {
-                Eye.x=15;Eye.z=-28;
+                Eye.x=Coop?-10:15;Eye.z=Coop?-27:-28;
                 StartCache=Chests.Find(c=>c.id=="cache-02");return;
             }
             foreach (var s in map.cover) walls.Add(new Bounds(s.Center, s.Size));
@@ -143,7 +145,7 @@ namespace Jingshi
                     walls.Add(new Bounds(new Vector3(20.3f*side,2.45f,j*17-24),new Vector3(.21f,4.9f,.21f)));
             foreach (float s in new[]{-1f,1f})
                 walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
-            if(seat<0)foreach (var p in map.patrols) AddDrone(p.position,p.type);
+            if(seat<0 || Coop)foreach (var p in map.patrols) AddDrone(p.position,p.type);
             AddArchive();
             SpawnSurveyCases();
             if(seat<0)StartRivals();
@@ -226,6 +228,7 @@ namespace Jingshi
                     rival.jam=Mathf.Max(rival.jam,skill.jamSeconds*.58f);
             Bolts.RemoveAll(b=>FlatDistance(b.position,Eye)<skill.jamRadius);
             Sound?.Invoke("pulse");
+            if(Coop){Tell("干扰 "+count+" 架巡逻机");return;}
             if(Opponent!=null){Tell("已标记对手位置");return;}
             Tell("全域扫描   /   干扰 "+count+" 架   /   核心"+(HasCore?"已回收":"在"+Site.name));
         }
@@ -285,7 +288,7 @@ namespace Jingshi
                     direction=Facing*new Vector3(offset.x,offset.y,1).normalized;
                 }
                 var bot=Aim(direction,out float distance);
-                bool rivalHit=Opponent!=null ? PlayerShot(direction,ref distance,true,Weapon.damage)
+                bool rivalHit=Opponent!=null && !Coop ? PlayerShot(direction,ref distance,true,Weapon.damage)
                     : RivalShot(direction,ref distance,true,Weapon.damage);
                 if (i==0) Beam?.Invoke(Eye+direction*distance);
                 if(rivalHit)continue;
@@ -401,6 +404,7 @@ namespace Jingshi
             Near=null; Zone=null;
             foreach (var e in map.exits)
                 if (FlatDistance(Eye,e.position)<rules.exitRadius) { Zone=e;break; }
+            if(Coop && Aid(dt,held))return;
             float best=rules.searchRadius;
             foreach (var c in Chests)
             {
@@ -414,10 +418,11 @@ namespace Jingshi
                 best=distance;
                 Near=c;
             }
-            if (zone!=Zone || ((Zone==null || Bag.Count==0) && last!=Near) || !held) Progress=0;
+            if (zone!=Zone || ((Zone==null || !Returning) && last!=Near) || !held) Progress=0;
             if (!held || waitForRelease || !Grounded) {Progress=0;return;}
-            if (Zone!=null && Bag.Count>0)
+            if (Zone!=null && Returning)
             {
+                if(Coop && !TeamInZone){Progress=0;return;}
                 if(Progress<=0) Sound?.Invoke("ping");
                 Progress+=dt/rules.exitSeconds;
                 if (Progress>=1) Result=Outcome.Extracted;
@@ -446,7 +451,7 @@ namespace Jingshi
 
         void CoreTaken(Cache cache)
         {
-            if(Opponent!=null){Tell("回声核心已入包");return;}
+            if(Opponent!=null && !Coop){Tell("回声核心已入包");return;}
             foreach(var pos in Site.guards) AddDrone(pos,"hunter");
             Tell("核心入包   /   两架追击机已出动");
             Sound?.Invoke("alert");
@@ -457,6 +462,7 @@ namespace Jingshi
             TimeLeft-=dt;
             if (TimeLeft<=0) { Result=Outcome.Timeout;return; }
             ArchiveAlarm=Mathf.Max(0,ArchiveAlarm-dt);
+            if(Downed){HoldForAid(dt);return;}
             MissionFrame(dt);
             NoticeTime-=dt; cooldown-=dt; HitTime-=dt; ThreatTime-=dt;
             ScanCooldown=Mathf.Max(0,ScanCooldown-dt); Scan=Mathf.Max(0,Scan-dt);
@@ -475,7 +481,7 @@ namespace Jingshi
             bool searching=SearchActive;
             if(searching) input=default;
             Travel(input,searching,dt);
-            foreach (var b in Bots) Patrol(b,dt);
+            if(!Coop)foreach (var b in Bots) Patrol(b,dt);
             StepRivals(dt);
             var front=Facing*Vector3.forward;
             DrawTime=Mathf.Max(0,DrawTime-dt);
@@ -483,11 +489,11 @@ namespace Jingshi
             else if (Blade) Melee(dt,input,front);
             else {
                 Target=Aim(front,out float distance);
-                if(Opponent!=null)PlayerShot(front,ref distance,false,0);
+                if(Opponent!=null && !Coop)PlayerShot(front,ref distance,false,0);
                 else if(RivalShot(front,ref distance,false,0))Target=null;
                 if (input.fire && DrawTime<=0) Fire(front);
             }
-            for (int i=Bolts.Count-1;i>=0;i--)
+            if(!Coop)for (int i=Bolts.Count-1;i>=0;i--)
             {
                 var b=Bolts[i];
                 float step=b.spec.speed*dt;

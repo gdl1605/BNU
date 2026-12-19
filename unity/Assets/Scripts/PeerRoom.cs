@@ -8,6 +8,7 @@ namespace Jingshi
     {
         public PeerPose host=new PeerPose(),guest=new PeerPose();
         public PeerLoot cargo=new PeerLoot();
+        public CoopState fieldState;
         public Item[] hostItems;
         public List<string> cues=new List<string>();
         public Vector3 trace;
@@ -25,7 +26,7 @@ namespace Jingshi
         static int JingshiSend(string packet)=>0;
         static string JingshiNext()=>null;
 #endif
-        bool peerRoomUI,peerConnected,peerHost,peerRequested,peerOffered,peerPlaying,peerLoading;
+        bool teamRoom,peerRoomUI,peerConnected,peerHost,peerRequested,peerOffered,peerPlaying,peerLoading;
         int peerWins,peerLosses;
         FieldData soloField;
         PeerCommand guestCommand;
@@ -51,6 +52,7 @@ namespace Jingshi
         {
             ShowRoom(false);
             peerConnected=peerPlaying=peerLoading=peerRequested=peerOffered=peerHost=false;
+            teamRoom=false;
             peerWins=peerLosses=0;
             outgoing=null;
             if(soloField!=null){field=soloField;soloField=null;}
@@ -85,7 +87,7 @@ namespace Jingshi
         void HostBegin()
         {
             int seed=UnityEngine.Random.Range(1,int.MaxValue);
-            JingshiSend("start "+seed);
+            JingshiSend((teamRoom?"squad ":"start ")+seed);
             PreparePeerRound(seed);
         }
 
@@ -96,15 +98,23 @@ namespace Jingshi
             if(soloField==null)soloField=field;
             view?.Dispose();
             field=FieldData.Read();
-            field.exits[0].name="A · 中央广场";
-            field.exits[0].position=new Vector3(0,0,8);
-            field.exits[1].name="B · 北路";
-            field.exits[1].position=new Vector3(0,0,61);
+            if(teamRoom)
+            {
+                var kit=Array.Find(field.caches,c=>c.id=="cache-02");
+                kit.position=new Vector3(-10,0,-19);
+            }
+            else
+            {
+                field.exits[0].name="A · 中央广场";
+                field.exits[0].position=new Vector3(0,0,8);
+                field.exits[1].name="B · 北路";
+                field.exits[1].position=new Vector3(0,0,61);
+            }
             var setup=new Profile();
             var state=UnityEngine.Random.state;
             UnityEngine.Random.InitState(seed);
-            var host=new Round(field,rules,setup,false,0);
-            var guest=new Round(field,rules,setup,false,1,host);
+            var host=new Round(field,rules,setup,false,0,null,teamRoom);
+            var guest=new Round(field,rules,setup,false,1,host,teamRoom);
             UnityEngine.Random.state=state;
             round=peerHost?host:guest;
             round.Sound=PlayTone;
@@ -118,6 +128,7 @@ namespace Jingshi
             if(peerHost)
             {
                 outgoing=new RoomState();
+                if(teamRoom)outgoing.fieldState=new CoopState();
                 guest.Sound=id=>{outgoing.cues.Add(id);if(id=="fire")PlayTone("shot");};
                 guest.Beam=endpoint=>{outgoing.shot=true;outgoing.trace=endpoint;};
             }
@@ -136,7 +147,7 @@ namespace Jingshi
         {
             peerPlaying=peerLoading=false;
             if(round.Result==Outcome.Extracted||round.Result==Outcome.Victory)peerWins++;
-            else if(round.Result==Outcome.Down||round.Result==Outcome.Outrun)peerLosses++;
+            else if(round.Result==Outcome.Down||round.Result==Outcome.Outrun || teamRoom && round.Result==Outcome.Timeout)peerLosses++;
             SetMode(ScreenMode.Results);
             PlayTone(round.Result==Outcome.Extracted||round.Result==Outcome.Victory?"exit":"damage");
         }
@@ -169,9 +180,11 @@ namespace Jingshi
                 }
                 return;
             }
-            if(packet.StartsWith("start ",StringComparison.Ordinal) && !peerPlaying && !peerLoading &&
+            bool squad=packet.StartsWith("squad ",StringComparison.Ordinal);
+            if((squad || packet.StartsWith("start ",StringComparison.Ordinal)) && !peerPlaying && !peerLoading &&
                (round==null || peerRequested) && int.TryParse(packet.Substring(6),out int seed))
             {
+                teamRoom=squad;
                 PreparePeerRound(seed);
                 JingshiSend("loaded");return;
             }
@@ -191,7 +204,14 @@ namespace Jingshi
                     case "@back":ResetRoom();break;
                     case "@host":peerHost=peerConnected=true;break;
                     case "@guest":peerConnected=true;peerHost=false;JingshiSend("hello");break;
-                    case "@start":if(peerHost && peerConnected && !peerLoading)HostBegin();break;
+                    case "@start":
+                    case "@squad":
+                        if(peerHost && peerConnected && !peerLoading && !peerPlaying)
+                        {
+                            teamRoom=message=="@squad";
+                            HostBegin();
+                        }
+                        break;
                     case "@dropped":DropPeer();break;
                     default:
                         if(message.Length>1 && message[0]=='>')RoomPacket(message.Substring(1));
