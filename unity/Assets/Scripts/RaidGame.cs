@@ -90,6 +90,7 @@ namespace Jingshi
             }
             mode=next;
             SyncCursor();
+            if (next==ScreenMode.Paused || fieldMenuVisible) PresentPanel();
         }
 
         bool pointerFreed;
@@ -175,6 +176,7 @@ namespace Jingshi
         void Update()
         {
             bool pause=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
+            if(EditPanel(pause))return;
             bool map=Input.GetKeyDown(KeyCode.M)||Input.GetKeyDown(KeyCode.Tab);
             if(mode==ScreenMode.Airlift)
             {

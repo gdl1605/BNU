@@ -13,6 +13,8 @@ namespace Jingshi
         string portraitRole;
         int portraitGun=-1,portraitTier=-1;
         bool portraitDragging;
+        int armoryPage,armoryDragControl;
+        Vector2 armoryDragLast;
         int inspectMode,builtMode=-1;
         bool inspectWeapon => inspectMode!=0;
         bool inspectBlade => inspectMode==2;
@@ -95,18 +97,21 @@ namespace Jingshi
             GUI.DrawTexture(rect,studioGradient,ScaleMode.StretchToFill);
             GUI.DrawTexture(new Rect(rect.x+rect.width*.14f,rect.y+rect.height*.79f,rect.width*.72f,rect.height*.17f),studioGlow,ScaleMode.StretchToFill,true);
             var e=Event.current;
-            if(rect.Contains(e.mousePosition) && !(e.mousePosition.x>rect.xMax-88 && e.mousePosition.y>rect.yMax-42))
+            var hit=new Rect(rect.x+4,rect.y+67,rect.width-8,rect.height-112);
+            int control=GUIUtility.GetControlID(11683,FocusType.Passive,hit);
+            Vector2 mouse=GUI.matrix.inverse.MultiplyPoint3x4(new Vector3(Input.mousePosition.x,Screen.height-Input.mousePosition.y,0));
+            var kind=e.GetTypeForControl(control);
+            if(kind==EventType.MouseDown && e.button==0 && hit.Contains(mouse))
+            {portraitDragging=true;armoryDragControl=control;armoryDragLast=mouse;GUIUtility.hotControl=control;e.Use();}
+            if(kind==EventType.ScrollWheel && rect.Contains(mouse))
+            {portraitZoom=Mathf.Clamp(portraitZoom+e.delta.y*.055f,.58f,1.38f);e.Use();}
+            if(portraitDragging && kind==EventType.MouseDrag)
             {
-                if(e.type==EventType.MouseDown && e.button==0) {portraitDragging=true;e.Use();}
-                if(e.type==EventType.ScrollWheel) {portraitZoom=Mathf.Clamp(portraitZoom+e.delta.y*.065f,.58f,1.38f);e.Use();}
+                var delta=mouse-armoryDragLast;armoryDragLast=mouse;
+                portraitYaw+=delta.x*.62f;portraitPitch=Mathf.Clamp(portraitPitch+delta.y*.38f,-27,27);e.Use();
             }
-            if(e.type==EventType.MouseUp) portraitDragging=false;
-            if(portraitDragging && e.type==EventType.MouseDrag)
-            {
-                portraitYaw+=e.delta.x*.72f;
-                portraitPitch=Mathf.Clamp(portraitPitch+e.delta.y*.45f,-27,27);
-                e.Use();
-            }
+            if(armoryDragControl==control && (e.rawType==EventType.MouseUp || kind==EventType.Ignore || e.type==EventType.Repaint && !Input.GetMouseButton(0)))
+            {portraitDragging=false;armoryDragControl=0;if(GUIUtility.hotControl==control)GUIUtility.hotControl=0;}
             if(e.type!=EventType.Repaint) return;
             var role=Array.Find(rules.operators,o=>o.id==profile.operatorId);
             var weapon=Array.Find(rules.guns,g=>g.id==profile.gun);
@@ -118,7 +123,7 @@ namespace Jingshi
             var center=new Vector3(0,-30+(inspectWeapon?0:-.39f),0);
             portraitCamera.transform.position=center+Vector3.back*3;
             portraitCamera.transform.rotation=Quaternion.identity;
-            portraitCamera.orthographicSize=(inspectWeapon?framing:1.07f)*portraitZoom;
+            portraitCamera.orthographicSize=(inspectWeapon?Mathf.Max(.24f,framing*.84f/(rect.width/rect.height)):1.07f)*portraitZoom;
             portraitCamera.aspect=rect.width/rect.height;
             portraitCamera.targetTexture=portrait;
             portraitModel.SetActive(true);
@@ -126,18 +131,17 @@ namespace Jingshi
             portraitModel.SetActive(false);
             portraitCamera.targetTexture=null;
             GUI.DrawTexture(rect,portrait,ScaleMode.StretchToFill,true);
-            for(int i=0;i<14;i++) Fill(rect.x+10+i*(rect.width-20)/13,rect.y+rect.height-11,1,i%3==0?7:3,new Color(.34f,.65f,.7f,.36f));
+
         }
         bool ArmoryChoice(float x,float y,float w,float h,string title,string detail,Color tint,bool selected)
         {
             var area=new Rect(x,y,w,h);
             bool hover=area.Contains(Event.current.mousePosition);
-            if(selected || hover)Fill(x,y,w,h,selected?Color.Lerp(new Color(.034f,.083f,.107f),tint,.16f):new Color(.06f,.12f,.15f,.82f));
-            Fill(x+12,y+h-1,w-24,1,new Color(.4f,.55f,.59f,.19f));
-            if(selected)Fill(x,y+9,3,h-18,tint);
-            Text(x+15,y+8,w-33,28,title,17,selected?white:tint,true);
-            Text(x+15,y+37,w-29,h-40,detail,13,muted);
-            if(selected)Fill(x+w-15,y+18,5,5,tint);
+            if(selected || hover)Fill(x,y,w,h,new Color(.22f,.28f,.30f,selected?.58f:.3f));
+            if(selected){Fill(x,y+8,3,h-16,orange);Stroke(x+w-28,y+17,x+w-23,y+22,1.6f,orange);Stroke(x+w-23,y+22,x+w-15,y+12,1.6f,orange);}
+            Text(x+17,y+7,w-62,27,title,18,white,selected);
+            Text(x+17,y+36,w-39,h-39,detail,14,muted);
+            Rule(x+17,y+h-1,w-34);
             return GUI.Button(area,GUIContent.none,GUIStyle.none);
         }
         void SetInspect(int next)
@@ -148,86 +152,111 @@ namespace Jingshi
         void GunProgress(float x,float y,float w,Gun gun)
         {
             int runs=profile.GunRuns(gun.id),tier=profile.ModTier(gun.id);
-            string line=tier>=3?"带物资撤离 "+runs+" 次  ·  抑制器已实装":
-                "带物资撤离 "+runs+" / "+Profile.ModGoal(tier+1)+"  ·  下级 "+Profile.ModName(tier+1);
-            Text(x,y,w-105,28,line,13,tier>=3?gold:muted);
+            string line=tier>=3?"抑制器已实装  ·  带物资撤离 "+runs+" 次":
+                "带物资撤离 "+runs+" / "+Profile.ModGoal(tier+1)+" 次  ·  下级 "+Profile.ModName(tier+1);
+            Text(x,y,w-108,29,line,14,tier>=3?gold:muted);
             float right=x+w-94;
             for(int i=0;i<6;i++)
             {
                 bool milestone=i==0 || i==2 || i==5;
-                float h=milestone?8:5;
-                var tint=runs>i?(milestone?gold:mint):new Color(.22f,.31f,.34f);
-                Fill(right+i*16,y+15-h*.5f,11,h,tint);
+                float h=milestone?7:4;
+                Fill(right+i*16,y+15-h*.5f,11,h,runs>i?(milestone?gold:mint):slate);
             }
+        }
+        void ArmoryPage(int page)
+        {
+            armoryPage=page;
+            if(page<2)SetInspect(page);
+        }
+        void ArmoryStat(float x,float y,float w,string caption,string value)
+        {
+            Text(x,y,w,22,caption,13,muted);
+            Text(x,y+24,w,34,value,27,white,true);
         }
         void Loadout()
         {
-            Fill(0,0,width,height,new Color(.008f,.023f,.034f,.96f));
+            Fill(0,0,width,height,new Color(.025f,.036f,.043f,.96f));
             float x=(width-1200)*.5f,y=(height-672)*.5f;
-            Text(x,y,700,28,"战备中心   /   战地改装",14,orange,true);
-            Text(x,y+29,640,57,"准备下一次撤离",32,white,true);
-            Text(x+882,y+31,318,42,"回收币    "+profile.credits,23,gold,true,TextAnchor.MiddleRight);
-            Fill(x,y+89,1200,1,new Color(.3f,.45f,.5f,.5f));
             var role=Array.Find(rules.operators,o=>o.id==profile.operatorId);
             var weapon=Array.Find(rules.guns,g=>g.id==profile.gun);
-            Text(x,y+104,222,29,"角色选择",15,muted,true);
-            Fill(x,y+144,222,388,new Color(.023f,.055f,.073f,.76f));
-            for(int i=0;i<rules.operators.Length;i++)
-            {
-                var op=rules.operators[i];
-                if(ArmoryChoice(x,y+144+i*78,222,69,op.name+"  /  "+op.role,op.trait,RaidView.ColorOf(op.color),profile.operatorId==op.id))
-                {profile.operatorId=op.id;SetInspect(0);Store();PlayTone("loot");}
-            }
-            Text(x+13,y+548,210,26,"角色与武器自由搭配",13,muted);
-            float cx=x+240;
+            Text(x,y+3,620,58,"战备仓库",40,white,true);
+            Text(x+850,y+6,350,22,"回收币",13,muted,false,TextAnchor.MiddleRight);
+            Text(x+850,y+29,350,36,profile.credits.ToString(),29,gold,true,TextAnchor.MiddleRight);
+            Rule(x,y+77,1200);
+            var preview=new Rect(x,y+93,618,466);
+            DrawPortrait(preview);
+            FrameLine(preview.x,preview.y,preview.width,preview.height,new Color(.64f,.72f,.73f,.14f));
+            Text(x+23,y+106,280,37,inspectBlade?"折光":inspectWeapon?weapon.name.Split('·')[0].Trim():role.name,30,white,true);
+            Text(x+24,y+145,280,25,inspectBlade?"战术刀":inspectWeapon?weapon.name.Contains("·")?weapon.name.Split('·')[1].Trim():"主武器":role.role,15,muted);
             for(int i=0;i<3;i++)
             {
-                var tab=new Rect(cx+i*152,y+105,144,32);
-                Text(tab.x,tab.y,tab.width,32,i==0?"角色装备":i==1?"主武器":"战术刀",15,inspectMode==i?white:muted,inspectMode==i,TextAnchor.MiddleCenter);
-                if(inspectMode==i)Fill(tab.x+23,tab.y+31,tab.width-46,2,orange);
+                var tab=new Rect(x+385+i*71,y+108,68,31);
+                Text(tab.x,tab.y,68,31,i==0?"整装":i==1?"枪械":"刀具",14,inspectMode==i?white:muted,inspectMode==i,TextAnchor.MiddleCenter);
+                if(inspectMode==i)Fill(tab.x+14,tab.y+32,40,2,orange);
                 if(GUI.Button(tab,GUIContent.none,GUIStyle.none))SetInspect(i);
             }
-            var preview=new Rect(cx,y+145,448,426);
-            DrawPortrait(preview);
-            Text(cx+18,y+155,408,27,inspectBlade?"折光  /  战术刀":inspectWeapon?weapon.name:role.name+"  /  "+role.role,18,RaidView.ColorOf(role.color),true);
-            Text(cx+18,y+183,408,26,inspectBlade?"横斩 94     重刺 175":inspectWeapon?"拖动检查结构与材质":"护甲、装具与持枪姿态",13,muted);
-            Text(cx+18,y+541,330,28,"拖动旋转    滚轮缩放",13,muted);
-            if(Button(cx+364,y+535,69,27,"重置")){portraitYaw=inspectWeapon?-18:16;portraitPitch=0;portraitZoom=1;}
-            float rx=x+706;
-            Text(rx,y+104,494,29,"主武器配装",15,muted,true);
-            Fill(rx,y+144,494,228,new Color(.023f,.055f,.073f,.76f));
-            for(int i=0;i<rules.guns.Length;i++)
+            Text(x+23,y+518,405,28,"拖动旋转  ·  滚轮缩放",13,muted);
+            if(Button(x+518,y+516,77,30,"重置")){portraitYaw=inspectWeapon?-18:16;portraitPitch=0;portraitZoom=1;}
+            if(!inspectBlade)GunProgress(x+17,y+565,588,weapon);
+            else Text(x+20,y+565,580,29,"左键横斩   94 伤害      右键重刺   175 伤害",14,muted);
+            float rx=x+648;
+            string[] pages={"角色","武器","永久升级"};
+            for(int i=0;i<3;i++)
             {
-                var g=rules.guns[i];
-                string detail=(g.pellets>1?g.damage+"×"+g.pellets:g.damage.ToString())+" 伤害   "+g.size+" 发   "+g.zoom+"×";
-                if(ArmoryChoice(rx+(i%2)*253,y+144+(i/2)*79,241,70,g.name,detail,RaidView.ColorOf(g.color),profile.gun==g.id))
-                {profile.gun=g.id;SetInspect(1);Store();PlayTone("loot");}
+                var tab=new Rect(rx+i*184,y+95,176,46);
+                Text(tab.x,tab.y,tab.width,44,pages[i],18,armoryPage==i?white:muted,armoryPage==i,TextAnchor.MiddleCenter);
+                if(armoryPage==i)Fill(tab.x+16,tab.y+45,tab.width-32,2,orange);
+                if(GUI.Button(tab,GUIContent.none,GUIStyle.none))ArmoryPage(i);
             }
-            GunProgress(rx,y+381,494,weapon);
-            Text(rx,y+414,494,29,"永久升级",15,muted,true);
-            for(int i=0;i<rules.upgrades.Length;i++)
+            if(armoryPage==0)
             {
-                var u=rules.upgrades[i];bool owned=profile.Owns(u.id);
-                float uy=y+451+i*41;
-                Fill(rx,uy,494,35,owned?new Color(.06f,.15f,.14f):new Color(.028f,.066f,.084f));
-                Text(rx+13,uy,148,34,u.name,15,owned?mint:white,true);
-                Text(rx+157,uy,205,34,u.effect,12,muted);
-                if(Button(rx+370,uy+3,114,29,owned?"已装配":u.price+" 币"))
+                for(int i=0;i<rules.operators.Length;i++)
                 {
-                    if(!owned && profile.credits>=u.price){profile.Buy(u);Store();PlayTone("loot");purchaseNotice="升级已装配";}
-                    else purchaseNotice=owned?"装备已启用":"回收币 "+profile.credits+" / "+u.price;
-                    purchaseNoticeUntil=Time.unscaledTime+2.5f;
+                    var op=rules.operators[i];
+                    if(ArmoryChoice(rx,y+156+i*73,552,65,op.name+"  /  "+op.role,op.trait,orange,profile.operatorId==op.id))
+                    {profile.operatorId=op.id;SetInspect(0);Store();PlayTone("loot");}
                 }
+                Text(rx+17,y+535,520,35,"角色与武器自由搭配，选择后即刻装备。",14,muted);
             }
-            Fill(x,y+594,1200,1,new Color(.3f,.45f,.5f,.5f));
-            if(Button(x,y+613,222,56,"返回大厅")){Store();portraitDragging=false;SetMode(ScreenMode.Lobby);return;}
-            Text(cx,y+608,448,31,"生命 "+(role.hp+(profile.armor?30:0))+"    背包 "+(role.slots+(profile.pack?3:0))+"    治疗剂 "+(role.kits+(profile.med?2:0)),15,white,true);
-            Text(cx,y+638,448,28,hardRaid?"高危合约   ·   03:00   ·   收益 ×1.6":"标准行动   ·   04:00   ·   免费进入",13,hardRaid?frontRed:muted);
-            if(Time.unscaledTime<purchaseNoticeUntil) Text(rx,y+571,494,21,purchaseNotice,13,gold,true);
-            if(Button(rx,y+613,494,56,"确认配装并部署     〉〉",true)){portraitDragging=false;StartRound();}
+            else if(armoryPage==1)
+            {
+                for(int i=0;i<rules.guns.Length;i++)
+                {
+                    var g=rules.guns[i];
+                    string detail=(g.pellets>1?g.damage+" × "+g.pellets:g.damage.ToString())+" 伤害      "+g.size+" 发      "+g.zoom+"× 瞄准";
+                    if(ArmoryChoice(rx,y+156+i*61,552,55,g.name,detail,orange,profile.gun==g.id))
+                    {profile.gun=g.id;SetInspect(1);Store();PlayTone("loot");}
+                }
+                Text(rx+17,y+535,520,35,"携带这把枪成功撤离，将自动获得改装。",14,muted);
+            }
+            else
+            {
+                for(int i=0;i<rules.upgrades.Length;i++)
+                {
+                    var u=rules.upgrades[i];bool owned=profile.Owns(u.id);float uy=y+156+i*113;
+                    SurfaceBox(rx,uy,552,101);
+                    Text(rx+18,uy+13,310,31,u.name,20,white,true);
+                    Text(rx+18,uy+49,334,33,u.effect,15,muted);
+                    if(Button(rx+372,uy+31,162,41,owned?"已装配":u.price+" 币"))
+                    {
+                        if(!owned && profile.credits>=u.price){profile.Buy(u);Store();PlayTone("loot");purchaseNotice=u.name+"已装配";}
+                        else purchaseNotice=owned?"装备已启用":"回收币 "+profile.credits+" / "+u.price;
+                        purchaseNoticeUntil=Time.unscaledTime+2.5f;
+                    }
+                }
+                if(Time.unscaledTime<purchaseNoticeUntil)Text(rx+17,y+507,520,35,purchaseNotice,15,gold);
+            }
+            Rule(x,y+605,1200);
+            if(Button(x,y+623,174,49,"返回大厅")){Store();portraitDragging=false;SetMode(ScreenMode.Lobby);return;}
+            ArmoryStat(x+207,y+611,110,"生命",(role.hp+(profile.armor?30:0)).ToString());
+            ArmoryStat(x+335,y+611,110,"背包",(role.slots+(profile.pack?3:0)).ToString());
+            ArmoryStat(x+463,y+611,110,"治疗剂",(role.kits+(profile.med?2:0)).ToString());
+            if(Button(rx,y+623,552,49,"携带当前装备出发",true)){portraitDragging=false;StartRound();}
         }
         void OnDestroy()
         {
+            if(fieldFalloff)Destroy(fieldFalloff);
+            if(hudShade)Destroy(hudShade);
             DisposeAudio();
             if(ocular)Destroy(ocular);
             if(coverArt)Destroy(coverArt);
