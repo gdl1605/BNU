@@ -69,7 +69,7 @@ namespace Bnu {
    me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.critterReload>1.0f,"critter reload start");
    me.critterKind=0;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
-   Ensure(me.toast.Contains("弹脑袋瓜"),"frog head-flick reload toast");
+   Ensure(me.toast.Contains("捧腹大笑"),"frog laugh reload toast");
    me.critterKind=3;me.critterMag=6;me.critterReload=0f;me.cooldown=0f;
    var closeBeast=SpawnWalker(P(10,45.5f),Color.yellow,true,ActorRole.BeastDog,2);closeBeast.health=100;
    me.pos=P(10,41);me.yaw=me.pitch=0;me.input=new Command{buttons=Command.Hit|Command.Look};EquipAndAttack(me);
@@ -78,11 +78,11 @@ namespace Bnu {
    me.cooldown=0f;me.input=new Command{buttons=Command.Hit|Command.Look};EquipAndAttack(me);
    Ensure(farBeast.health>50&&me.critterMag==4,"mouse shotgun far falloff/spread hp="+farBeast.health);
    me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
-   Ensure(me.toast.Contains("拽尾弹双耳"),"mouse tail-ear reload toast");
-   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==6,"mouse reload cap 6");
+   Ensure(me.toast.Contains("叫两声"),"mouse rubber-band tail + squeak reload toast");
+   me.StepTimers(1.75f);Ensure(me.critterReload==0&&me.critterMag==6,"mouse reload cap 6");
    me.critterKind=2;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.toast.Contains("挤压"),"dog squish reload toast");
-   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");
+   me.StepTimers(1.75f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");
    // Verify wild critter size (> player), active aggro, attack animation trigger, and 3-hit lethal damage (34*3=102>=100)
    var wcAggro=crowd.First(x=>x.wild&&x.health>0);
    Ensure(wcAggro.size>=1.15f,"wild critter larger than player "+wcAggro.size);
