@@ -10,6 +10,7 @@ import {honour,receipt,headline} from './feedback.mjs'
 import {soundDesk} from './audio.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
+import {checkpoint,pendingLesson} from './lesson-save.mjs'
 import {guideTerm} from './induction.mjs'
 import {playFarewell} from './farewell.mjs'
 import {playIntro} from './handover.mjs'
@@ -498,22 +499,18 @@ function mainMenu(){
 function about(){
  show('关于游戏','book','<div class="hero"><small>学为人师　行为世范</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>校园为缩尺重排模型，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自 BNU 共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
 }
+function remember(scene,unit,part){
+ if(!practice)checkpoint(slot,s,scene,unit,part)
+}
 function enterGame(fresh){
  home=false;hasSave=true;title.hide();map.menu(false)
  modal.close()
- if(fresh)opening()
- else{hud();map.control('reset');map.flyover();if(!s.t&&resumeLesson())beginLesson()}
-}
-function resumeLesson(){
- try{return localStorage.getItem('bnu.induction.'+slot)===String(s.seed)}catch{return false}
-}
-function markLesson(yes){
- if(practice)return
- try{
-   const key='bnu.induction.'+slot
-   if(yes)localStorage.setItem(key,String(s.seed))
-   else localStorage.removeItem(key)
- }catch{}
+ const savedStep=fresh?null:pendingLesson(slot,s)
+ if(fresh||savedStep?.scene==='intro')return opening(savedStep?.unit||0)
+ hud();map.control('reset')
+ if(savedStep?.scene==='bye')return endLesson('complete')
+ if(savedStep)return beginLesson(savedStep)
+ map.flyover()
 }
 function rehearse(){
  if(practice||lesson||map.walk?.mode)return
@@ -522,14 +519,25 @@ function rehearse(){
  home=false;s=start(1902);late=false;nextLetter=false
  opening()
 }
-function endLesson(finished){
- lesson=null;markLesson(false)
+function endLesson(outcome){
+ lesson=null
  const letter=nextLetter
  nextLetter=false
  if(map.walk?.mode)map.walk.set(0)
  if(modal.open)modal.close()
  hideDrawer()
+ if(outcome==='stop')return
+ if(outcome==='restart'){
+   s=start(s.seed,0,s.difficulty,false,s.route)
+   if(!practice){
+     try{localStorage.removeItem(termKey(slot,s))}catch{}
+     save()
+   }
+   map.control('reset')
+   return opening()
+ }
  function back(){
+   remember(null)
    if(practice){
      const restoreMenu=practice.home
      ;({s,home,hasSave,phase,climateKey,seasonStarted,late,canSave,nextLetter}=practice)
@@ -539,28 +547,41 @@ function endLesson(finished){
      return
    }
    hud();map.control('reset')
-   if(letter&&!final()&&isMajor(s)&&!s.decision)inbox()
+   if((letter||s.t===1)&&!final()&&isMajor(s)&&!s.decision)inbox()
  }
- if(finished)playIntro(map,back,{first:3,last:3})
- else back()
+ playIntro(map,back,{first:3,last:3,progress:()=>remember('bye')})
 }
-function beginLesson(){
- lesson=guideTerm({map,state:()=>s,demo:!!practice,onExit:endLesson})
+// Reconstruct an open panel without re-applying the player's choice.
+function reopen({unit,part}){
+ if(modal.open)modal.close()
+ hideDrawer()
+ if(unit===0&&part)league()
+ if(unit===1&&part)finance()
+ if(unit===2&&part)select(1)
+ if(unit===3&&part)academicPanel(part===3?1:0)
+ if(unit===4&&part)peoplePanel(part>=2?1:0)
+ if(unit===5&&part)inbox()
+ if(unit===6&&part)map.walk?.set(part===1?3:1)
+ if(unit===7&&part===1)next()
+ if(unit===7&&part===2)report()
 }
-function opening(){
+function beginLesson(resume){
+ lesson=guideTerm({map,state:()=>s,demo:!!practice,resume,remember,reopen,onExit:endLesson})
+}
+function opening(first=0){
  phase=0;climateKey='';late=false
- markLesson(true)
  map.update(s,-1,0,0)
  playIntro(map,()=>{
    hud();map.control('reset');map.flyover()
    beginLesson()
- },{last:2})
+ },{first,last:2,progress:i=>remember('intro',i)})
 }
 function activate(i,game,saveNew,fresh=false){
  if(!game||i<0||i>2)return
  if(game.free)return archive(i,game,show,modal,cta)
  try{
    if(saveNew){
+     if(fresh)checkpoint(i,game,'intro')
      if(game===s)localStorage.setItem(termKey(i,game),String(late?-1:seasonStarted))
      keepOld(i,localStorage.getItem(slotNames[i]))
      localStorage.setItem(slotNames[i],JSON.stringify(game))
@@ -797,7 +818,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
- if(home||$('founding')||$('handover'))return
+ if(home||lesson||$('founding')||$('handover'))return
  if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open||map.walk?.mode)return
@@ -808,7 +829,7 @@ window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
  try{if(JSON.parse(e.newValue)?.free===true){location.reload();return}}catch{return}
  if(practice){try{practice.s=restore(JSON.parse(e.newValue));practice.hasSave=true}catch{}return}
- lesson?.stop()
+ if(lesson||$('handover')||!home&&pendingLesson(slot,saved(slot)||s)){location.reload();return}
  try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if($('handover'))return;if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
 })
 hud()

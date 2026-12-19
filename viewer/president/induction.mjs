@@ -1,4 +1,6 @@
 import {spotlight} from './spotlight.mjs'
+import {confirmRestart} from './lesson-save.mjs'
+import {icon} from './art.mjs'
 import {prefs} from './options.mjs'
 
 const principal=`<svg aria-hidden="true" class="old-prof" viewBox="0 0 60 60">
@@ -11,42 +13,41 @@ const principal=`<svg aria-hidden="true" class="old-prof" viewBox="0 0 60 60">
 <path d="M26 38q4 6 8 0" fill="#9e4b3b"/><path fill="#fffbe7" d="M19 37Q21 31 30 33Q39 31 41 37Q35 39 30 37Q25 39 19 37"/>
 </svg>`
 
-export function guideTerm({state,demo,map,onExit}){
+export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  const game=document.querySelector('#game'),modal=document.querySelector('#modal')
  const board=document.createElement('section')
  board.id='mentor';board.setAttribute('aria-live','polite')
  const light=spotlight(game,modal,board,map)
  const chapter=['办学目标','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
  const lessons=[]
- const step=(unit,selector,text)=>lessons.push({unit,selector,text})
+ const step=(unit,selector,text)=>lessons.push({unit,part:lessons.filter(a=>a.unit===unit).length,selector,text})
  const close=(unit,txt)=>step(unit,'exit',txt)
  const s=state()
  const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
- if(s.t>0){onExit(false);return}
  step(0,'#hud .metric[data-action=rank]','先看全国排名。现在是第 '+s.rank+' 名。'+'你有十年时间，目标是在任期结束时拿到第一。')
  close(0,'每年春季末公布新榜。科研、教学等七项指标一起决定名次。先关掉榜单，我带你看账。')
- if(!s.policy){
+ {
    step(1,'#hud .metric[data-action=finance]','学校账上有 '+budget+'。点开可用经费，看看这一学期的收支。')
    step(1,'#modal [data-action=policy][data-id="3"]','选「教学专项」，用 1,500 万支持小班课和实习指导。这个方针只管本学期。')
    close(1,'看一眼预计结余，再点「完成」。给教学留好预算，接下来就能替学生添座位了。')
  }
- if(!s.plan.length){
+ {
    step(2,'library','走，我们去图书馆。还记得那位找不到座位的同学吗？点一下这栋楼，看看怎样多添些座位。')
    step(2,'#drawer [data-action=toggle][data-id="1"]','点「安排建设」。这笔 4,800 万先预留，学期末才完工。结算前还可以撤销。')
  }
- if(!s.job){
+ {
    step(3,'#hud .dock [data-action=acad]','有了阅览室，还得有好老师。打开学术发展，看看来校的几位教授。')
    step(3,'#modal [data-action=acadjob][data-id="1"]','林知远教授研究课程设计。点签约请他来，安家费付一次，薪酬每学期都要付。')
    step(3,'#modal [data-action=acadtab][data-id="1"]','再看看「学科建设」。引才、建设学科、申报课题共用一个名额。今天先看条件。')
    close(3,'林教授期末到岗。下一学期就能安排教育学建设。点「完成」就能保留刚才的聘任。')
  }
- if(!s.care){
+ {
    step(4,'#hud .dock [data-action=people]','接下来看看师生。请进来的老师要留得住，学生的升学和就业也得有人管。')
    step(4,'#modal [data-action=peopletab][data-id="1"]','点「学生发展」，那里列着同学们毕业后的去向。')
    step(4,'#modal [data-action=care][data-id="2"]','给准备深造的同学办一次木铎考研营。每学期可以安排一项师生活动。')
    close(4,'这一项记下了。关掉窗口，左边的校长待办会同步打勾。')
  }
- if(!s.decision){
+ {
    step(5,'#hud .dock [data-action=inbox]','信箱里有一封来信。每局遇到的事情都可能不同，点进去读一读。')
    step(5,'#modal [data-action=decision][data-id="3"]','先读完三种方案。第一次我们选第三项，留点经费应对下一学期。')
    close(5,'批复已经记下了。重大来信还会有后续，别忘了看下一封。')
@@ -61,24 +62,33 @@ export function guideTerm({state,demo,map,onExit}){
  step(7,'#modal [data-action=confirm]','确定后就不能撤销了。现在点「确认结算」，看看图书馆和林教授的消息。')
  step(7,'#modal .ribbon','第一学期结束了！图书馆增添了座位，林教授也正式到岗。接下来的决定，就由你来做。')
 
- let idx=0,target=null,timer=0,ended=false,waiting=false,turn=0
+ // Check the game's recorded decisions too. Reloading immediately after a
+ // choice must never charge twice or toggle a construction plan back off.
+ const done=[false,!!s.policy,s.plan.includes(1),!!s.job,!!s.care,!!s.decision]
+ const paid=[0,2,1,1,2,1]
+ let idx=Math.max(0,lessons.findIndex(a=>a.unit===resume?.unit&&a.part===resume.part))
+ if(s.t===1)idx=lessons.length-1
+ else{
+   const current=lessons[idx]
+   if(current.unit===7&&current.part>1)idx-=2
+   if(resume?.unit===6&&!roaming)idx=lessons.findIndex(a=>a.unit===7)
+   for(let u=1;u<6;u++){
+     const start=lessons.findIndex(a=>a.unit===u)
+     if(done[u]&&idx<=start+paid[u]){
+       idx=u===2?start+2:start+paid[u]+1
+       while(idx<lessons.length&&done[lessons[idx].unit]&&lessons[idx].unit>u)idx++
+     }else if(!done[u]&&idx>start+paid[u]){idx=start;break}
+   }
+ }
+ let target=null,timer=0,ended=false,waiting=false,turn=0,confirm=null
  const cancel=new AbortController()
  const capture={capture:true,signal:cancel.signal}
- const viewObserver=new MutationObserver(()=>{
-   if(ended||waiting)return
-   const q=lessons[idx]?.selector
-   if(q?.startsWith('#walkUI')&&(!map.walk?.mode||map.walk.mode===1&&q.includes('"1"'))){
-     if(!map.walk.mode&&q.includes('"1"'))idx++
-     later()
-   }
- })
- viewObserver.observe(document.body,{attributes:true,attributeFilter:['data-view']})
  function clear(){light.clear();target?.classList.remove('mentor-target');target=null;board.remove()}
- function quit(graduated){
+ function quit(outcome){
    if(ended)return
-   ended=true;clearTimeout(timer);cancel.abort();viewObserver.disconnect()
+   ended=true;clearTimeout(timer);cancel.abort();confirm?.remove()
    clear();document.body.classList.remove('guided')
-   onExit(graduated)
+   onExit(outcome)
  }
  function later(){
    if(ended||waiting)return
@@ -88,21 +98,27 @@ export function guideTerm({state,demo,map,onExit}){
  function draw(){
    clear()
    const step=lessons[idx]
-   if(!step)return quit(true)
+   if(!step)return quit("complete")
    target=step.selector==='library'?light.attach():step.selector==='exit'?
      modal.querySelector('footer [data-action=close]')||modal.querySelector('header [data-action=close]'):
      document.querySelector(step.selector)
    if(!target||target.disabled||!target.getClientRects().length){
      if(++turn<40){timer=setTimeout(draw,65);return}
-     return quit(false)
+     if(turn===40){reopen(step);timer=setTimeout(draw,70);return}
+     if(turn<55){timer=setTimeout(draw,65);return}
+     board.className=modal.open?'in-panel':'on-campus'
+     board.innerHTML='<div><b>教学暂停</b><p>暂时无法显示这一步。可重试或重新开始教学。</p></div><button data-teach="retry">重试</button><button data-teach="restart">重新开始教学</button>'
+     if(modal.open)modal.querySelector('header').after(board);else game.append(board)
+     return
    }
+   remember('guide',step.unit,step.part)
    const finish=idx===lessons.length-1
    const local=modal.open
    target.classList.add('mentor-target')
    board.className=local?'in-panel':step.selector.startsWith('#drawer')?'with-building':step.unit===6&&map.walk?.mode?'with-walk':'on-campus'
-   board.dataset.step=String(idx)
+   board.dataset.step=String(idx);board.dataset.unit=step.unit;board.dataset.part=step.part
    board.innerHTML=principal+'<div><b>老校长　·　'+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+' / 8</small></b><p>'+step.text+'</p></div>'+
-    '<button data-teach="'+(finish?'finish':'skip')+'">'+(finish?'交接完成':demo?'退出练习':'跳过教学')+'</button>'
+    (finish?'<button data-teach="finish">交接完成</button>':'<button data-teach="restart">'+icon('reset',14)+'重新开始教学</button>')
    if(local)modal.querySelector('header').after(board);else game.append(board)
    light.show(target)
    if(step.selector.startsWith('#hud')&&[3,4].includes(step.unit))map.highlight([0,0,1,3,6][step.unit])
@@ -116,8 +132,17 @@ export function guideTerm({state,demo,map,onExit}){
  }
  function click(e){
    if(ended)return
+   if(confirm?.open)return
    const btn=e.target.closest('[data-teach]')
-   if(btn){e.stopImmediatePropagation();e.preventDefault();quit(btn.dataset.teach==='finish');return}
+   if(btn){
+     e.stopImmediatePropagation();e.preventDefault()
+     if(waiting)return
+     const op=btn.dataset.teach
+     if(op==='finish'&&idx===lessons.length-1)quit('complete')
+     else if(op==='restart')confirm=confirmRestart(()=>quit('restart'),demo)
+     else if(op==='retry'){turn=0;reopen(lessons[idx]);draw()}
+     return
+   }
    const closePanel=modal.open&&target?.dataset.action==='close'&&e.target.closest('#modal [data-action=close]')
    if(!target||waiting||(!target.contains(e.target)&&!closePanel)||idx===lessons.length-1){
      e.preventDefault();e.stopImmediatePropagation()
@@ -127,21 +152,20 @@ export function guideTerm({state,demo,map,onExit}){
    later()
  }
  function keyboard(e){
-   if(e.key==='Escape'){
+   if(confirm?.open)return
+   if(e.key==='Escape'||map.walk?.mode&&Object.values(prefs.keys).includes(e.code)){
      e.stopImmediatePropagation();e.preventDefault()
-     if(map.walk?.mode)map.walk.set(0);else quit(false)
-   }else if(map.walk?.mode&&[prefs.keys.visit,prefs.keys.home].includes(e.code)){
-     e.preventDefault();e.stopImmediatePropagation()
    }
  }
  document.body.classList.add('guided')
  document.addEventListener('click',click,capture)
  window.addEventListener('keydown',keyboard,capture)
- modal.addEventListener('cancel',e=>{e.preventDefault();quit(false)},capture)
+ modal.addEventListener('cancel',e=>e.preventDefault(),capture)
  window.addEventListener('resize',()=>{
    if(!target||ended)return
    requestAnimationFrame(()=>{if(modal.open)target?.scrollIntoView({block:'center'})})
  },{signal:cancel.signal})
+ if(resume||idx)reopen(lessons[idx])
  draw()
- return {stop:()=>quit(false)}
+ return {stop:()=>quit('stop')}
 }
