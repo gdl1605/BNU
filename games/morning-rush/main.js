@@ -1,4 +1,3 @@
-import {setupDuel} from './duel.js';
 import * as THREE from 'three';
 import mapData from '../../reference/v2/places.json' with {type:'json'};
 import {ROUTE,LANES,MODES,PARK_SPRINT,parkingReward,PARK,createState,makeCourse,sampleRoute,advance,changeLane,jump,slide,random,createCar,stepCar,formatClock} from './core.mjs';
@@ -108,13 +107,13 @@ flushBoxes();
 const finishP=sampleRoute(ROUTE.length-1),finish=new THREE.Group();finish.position.set(finishP.x,0,-finishP.y);finish.rotation.y=Math.atan2(-finishP.dx,finishP.dy);scene.add(finish);
 box(.3,5.2,.3,'#dc593c',-4.4,2.6,0,finish);box(.3,5.2,.3,'#dc593c',4.4,2.6,0,finish);box(9,1,.3,'#25483d',0,4.8,0,finish);
 const finishBanner=new THREE.Mesh(new THREE.PlaneGeometry(8.6,.8),new THREE.MeshBasicMaterial({map:labelTexture('图书馆 · 到课！','08:00  /  YOU MADE IT', '#25483d'),side:THREE.DoubleSide}));finishBanner.position.set(0,4.8,.18);finish.add(finishBanner);
-function makeRunner(blue=false){
+function makeRunner(){
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);
-  box(.65,.78,.38,blue?'#4274b3':'#db5b40',0,1.25,0,body);box(.19,.73,.4,'#d0dbb4',0,1.25,.23,body);
+  box(.65,.78,.38,'#db5b40',0,1.25,0,body);box(.19,.73,.4,'#d0dbb4',0,1.25,.23,body);
   box(.57,.55,.3,'#e5bf50',0,1.32,.4,body);box(.35,.12,.1,'#a97e39',0,1.57,.57,body);
   box(.44,.22,.09,'#e69725',0,1.22,.58,body);box(.41,.035,.1,'#fff5c1',0,1.29,.59,body);
   for(const side of [-1,1])box(.065,.56,.08,'#633f32',side*.255,1.33,.53,body);
-  sphere(.295,blue?'#337ad0':'#e44929',0,2.17,0,body,[1,.69,1.06]);box(.43,.05,.26,blue?'#1d4f91':'#b53525',0,2.14,-.27,body);
+  sphere(.295,'#e44929',0,2.17,0,body,[1,.69,1.06]);box(.43,.05,.26,'#b53525',0,2.14,-.27,body);
   box(.21,.055,.05,'#fff1cc',0,2.2,.28,body);
   sphere(.265,'#e4b08b',0,1.97,-.02,body,[.95,1.1,.95]);sphere(.266,'#34413b',0,2.09,.03,body,[1, .78,1]);
   box(.12,.13,.1,'#34413b',-.2,1.99,.03,body);box(.12,.13,.1,'#34413b',.2,1.99,.03,body);
@@ -122,7 +121,7 @@ function makeRunner(blue=false){
   cylinder(.09,.17,'#d7a585',0,1.7,0,body);
   const arms=[],legs=[];
   for(const side of [-1,1]){
-    const arm=new THREE.Group();arm.position.set(side*.4,1.53,0);body.add(arm);box(.21,.51,.23,blue?'#2b61ab':'#c54a37',0,-.2,0,arm);sphere(.115,'#e5b18b',0,-.5,-.025,arm);arms.push(arm);
+    const arm=new THREE.Group();arm.position.set(side*.4,1.53,0);body.add(arm);box(.21,.51,.23,'#c54a37',0,-.2,0,arm);sphere(.115,'#e5b18b',0,-.5,-.025,arm);arms.push(arm);
     const leg=new THREE.Group();leg.position.set(side*.18,.88,0);body.add(leg);box(.24,.67,.27,'#425a66',0,-.3,0,leg);box(.27,.18,.48,'#f4ead3',0,-.7,-.09,leg);box(.29,.065,.5,'#c1b79f',0,-.79,-.09,leg);legs.push(leg);
   }
   scene.add(g);return {g,body,arms,legs};
@@ -255,7 +254,7 @@ $('sound').addEventListener('click',toggleSound);
 $('help').addEventListener('click',()=>{guideReturn=state.phase;if(state.phase==='running'){state.phase='paused';keys.clear();touchKeys.clear();}$('guide').showModal();});
 $('close-guide').addEventListener('click',()=>$('guide').close());$('guide').addEventListener('close',()=>{if(guideReturn==='running')state.phase='running';lastFrame=performance.now();});
 window.addEventListener('keydown',event=>{
-  if(duel.key(event)||$('guide').open)return;
+  if($('guide').open)return;
   if(event.code==='Tab'&&!$('modal').classList.contains('hidden')){const buttons=[$('resume'),$('restart'),$('home')].filter(b=>!b.classList.contains('hidden'));const i=buttons.indexOf(document.activeElement);event.preventDefault();buttons[(i+(event.shiftKey?-1:1)+buttons.length)%buttons.length].focus();return;}
   if(event.code==='Space'&&state.phase!=='running'&&document.activeElement.tagName==='BUTTON')return;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(event.code))event.preventDefault();
@@ -273,7 +272,7 @@ window.addEventListener('keyup',event=>keys.delete(event.code));
 window.addEventListener('blur',()=>{keys.clear();touchKeys.clear();if(state.phase==='running')pauseGame();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='running')pauseGame();});
 let touchStart=null;
-canvas.addEventListener('pointerdown',e=>{if(duel.active)return;touchStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener('pointerdown',e=>{touchStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointerup',e=>{if(!touchStart)return;const dx=e.clientX-touchStart.x,dy=e.clientY-touchStart.y;touchStart=null;if(Math.max(Math.abs(dx),Math.abs(dy))<18){handleAction('jump');return;}handleAction(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'slide':'jump');});
 canvas.addEventListener('pointercancel',()=>touchStart=null);
 for(const button of document.querySelectorAll('[data-action]')){
@@ -337,14 +336,8 @@ function drawMap(){
 }
 const cameraTarget=new V(),cameraPosition=new V();
 let lastFrame=performance.now(),time=0,frameTime=0,stride=0;
-function poseRunner(runner,state,stride,moving){
-  const swing=Math.sin(stride)*.8;
-  runner.legs[0].rotation.x=swing;runner.legs[1].rotation.x=-swing;runner.arms[0].rotation.x=-swing*.85-.1;runner.arms[1].rotation.x=swing*.85-.1;
-  runner.body.position.y=moving?Math.abs(Math.sin(stride))*.055:Math.sin(time*2)*.035;runner.body.rotation.x=state.sliding>0?-1.1:state.height>.1?-.16:-.04;runner.body.scale.y=state.sliding>0?.58:1;
-}
 function render(now){
   const dt=Math.min(.05,Math.max(0,(now-lastFrame)/1000));lastFrame=now;time+=dt;
-  if(duel.active){duel.paint(dt);requestAnimationFrame(render);return;}
   if(state.phase==='running'){
     if(mode==='drive')updateDriving(dt);
     else for(const event of advance(state,dt,course)){
@@ -365,7 +358,9 @@ function render(now){
     runner.g.position.copy(base);runner.g.position.y+=state.height;runner.g.rotation.y=Math.atan2(-p.dx,p.dy);
     const moving=state.phase==='running'||state.phase==='ready';
     if(moving)stride+=dt*(state.speed||4)*1.18;
-    poseRunner(runner,state,stride,moving);
+    const runPhase=stride,swing=Math.sin(stride)*.8;
+    runner.legs[0].rotation.x=swing;runner.legs[1].rotation.x=-swing;runner.arms[0].rotation.x=-swing*.85-.1;runner.arms[1].rotation.x=swing*.85-.1;
+    runner.body.position.y=moving?Math.abs(Math.sin(runPhase))*.055:Math.sin(time*2)*.035;runner.body.rotation.x=state.sliding>0?-1.1:state.height>.1?-.16:-.04;runner.body.scale.y=state.sliding>0?.58:1;
     runner.g.visible=mode==='run'&&(state.invulnerable<=0||Math.sin(time*30)>-.25);shieldBall.visible=state.shield>0;
     shadow.visible=true;shadow.position.set(base.x,.09,base.z);shadow.scale.setScalar(1-state.height*.15);
     const preview=state.phase==='ready';
@@ -427,79 +422,4 @@ function resize(){const width=innerWidth,height=innerHeight;renderer.setSize(wid
 window.addEventListener('resize',resize);resize();
 if(mapData.length)$('load-note').textContent='';
 chooseLevel('rush');
-// Two views share the campus, geometry and GPU context. Each camera follows
-// its own runner; only player choices and host decisions cross the network.
-let rival, duelObstacles = [];
-const duelCameras = [camera.clone(),camera.clone()];
-function prepareDuel(rows){
-  for(const e of entities)e.group.visible=false;
-  if(!rival)rival=makeRunner(true);
-  for(const group of duelObstacles)scene.remove(group);
-  duelObstacles=[];
-  for(const row of rows)row.lanes.forEach(({action,value},index)=>{
-    const lane=index-1;
-    const {group}=makeEntity({type:action==='slide'?'bar':'hurdle',lane,d:row.d});
-    if(action==='blocked'){
-      box(1.8,2.75,.6,'#35403e',0,1.4,0,group);
-      for(const dir of [-1,1])box(.2,2.1,.08,'#ff6845',0,1.5,.36,group).rotation.z=dir*.72;
-    }else{
-      const coin=coinMesh(group);
-      coin.position.y=action==='slide'?.85:1.75;
-      coin.scale.setScalar(value===5?1.13:.75);
-      group.userData.gem=coin;
-    }
-    group.userData.d=row.d;
-    duelObstacles.push(group);
-  });
-  shieldBall.visible=false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));
-  resize();
-}
-function renderPair(views,dt){
-  const stacked=innerWidth<760 && innerHeight>innerWidth;
-  const w=stacked?innerWidth:Math.floor(innerWidth/2);
-  const h=stacked?Math.floor(innerHeight/2):innerHeight;
-  const d=views[0].distance,p=sampleRoute(d),back=sampleRoute(d-7),ahead=sampleRoute(d+5);
-  sun.position.set(p.x-30,58,-p.y+28);
-  sun.target.position.set(p.x,0,-p.y);
-  for(const g of duelObstacles){
-    const gap=g.userData.d-d;
-    g.visible=gap>-1.3&&gap<88;
-    if(g.visible&&g.userData.gem)g.userData.gem.rotation.y=time*2.5;
-  }
-  renderer.setScissorTest(true);
-  for(const [i,v] of views.entries()){
-    const x=stacked?0:i*w,y=stacked?(1-i)*h:0;
-    const cam=duelCameras[i],character=i?rival:runner;
-    const offset=v.offset*LANES;
-    runner.g.visible=i===0;rival.g.visible=i===1;
-    const base=new V(p.x+p.dy*offset,.13,-p.y+p.dx*offset);
-    character.g.position.copy(base);
-    character.g.position.y+=v.height;
-    character.g.rotation.y=Math.atan2(-p.dx,p.dy);
-    poseRunner(character,v,d*1.16,d>0&&d<ROUTE.length);
-    if(v.hit)character.body.rotation.x=.4;
-    shadow.position.set(base.x,.09,base.z);shadow.scale.setScalar(1-v.height*.15);
-    cam.aspect=w/h;cam.fov=cam.aspect<.9?63:54;cam.updateProjectionMatrix();
-    const behind=Math.min(0,d-7);
-    cameraPosition.set(back.x+back.dx*behind+back.dy*offset*.38,4.7+v.height*.24,
-      -back.y-back.dy*behind+back.dx*offset*.38);
-    if(d===0||cam.position.distanceTo(cameraPosition)>15)cam.position.copy(cameraPosition);
-    else cam.position.lerp(cameraPosition,1-Math.exp(-12*dt));
-    cameraTarget.set(ahead.x,1.1,-ahead.y).lerp(base,.65);
-    cameraTarget.y=1.05;
-    cam.lookAt(cameraTarget);
-    renderer.setViewport(x,y,w,h);renderer.setScissor(x,y,w,h);
-    renderer.render(scene,cam);
-  }
-  renderer.setScissorTest(false);
-  renderer.setViewport(0,0,innerWidth,innerHeight);
-}
-function leaveDuel(){
-  if(rival)rival.g.visible=false;
-  for(const g of duelObstacles)g.visible=false;
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
-  resize();resetGame();setPlaying(false);updateHud();drawMap();
-}
-const duel=setupDuel({prepare:prepareDuel,renderPair,leave:leaveDuel,sound:tone});
 drawMap();requestAnimationFrame(render);
