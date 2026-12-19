@@ -168,7 +168,7 @@ class GitHub:
         require_authority(paths, project.ref)
         if git('status', '--porcelain'):
             print('工作区另有改动。本地预览包含工作区，推送和 CI 只取提交', head)
-        if any(map(affects_site, paths)):
+        if any(path != routes.FILE and affects_site(path) for path in paths):
             subprocess.run([sys.executable, '-B', 'tools/build.py', '--preview', '--base', base], check=True)
         subprocess.run(['git', 'push', 'origin', f'{head}:refs/heads/{branch}'], check=True)
         owner = self.repo.split('/')[0]
@@ -341,12 +341,20 @@ class GitHub:
         return True
 
 
+def initialize(gh, key):
+    project = routes.lookup(routes.registry(), key)
+    routes.initialize(project)
+    if not gh.publication(project, git('rev-parse', 'HEAD'), True):
+        raise SystemExit(2)
+
+
 def main():
     os.chdir(ROOT)
     p = argparse.ArgumentParser(description='推送工作分支，创建或复用 PR，等待 campus-check 通过后自动合并并跟踪发布')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--list', action='store_true', help='列出已登记项目和发布地址')
     mode.add_argument('--start', nargs=2, metavar=('ID','TASK'), help='从指定归属分支创建全新任务分支')
+    mode.add_argument('--create', nargs=2, metavar=('ID','TITLE'), help='以当前 GitHub 账号创建并发布新玩法')
     mode.add_argument('--register', nargs=3, metavar=('ID','TITLE','OWNER'),
                       help='从 main 创建注册任务，写入项目编号、标题与负责人')
     mode.add_argument('--init', metavar='ID', help='在注册合入后首次建立并推送项目归属分支')
@@ -359,7 +367,7 @@ def main():
     p.add_argument('--body-file', help='新 PR 的正文文件')
     p.add_argument('--issue', type=int, metavar='N', help='将本分支的 PR 关联到认领 Issue，合并后关闭')
     args = p.parse_args()
-    if args.issue is not None and (args.start or args.register or args.init or args.sync_readme or args.list):
+    if args.issue is not None and (args.start or args.create or args.register or args.init or args.sync_readme or args.list):
         p.error('--issue 用于交付已完成的任务')
     if args.head and args.merge is None:
         p.error('--head 与 --merge 同用')
@@ -381,12 +389,19 @@ def main():
     if args.start:
         return routes.start(routes.lookup(routes.registry(), args.start[0]), args.start[1])
     gh = GitHub()
-    if args.init:
-        project = routes.lookup(routes.registry(), args.init)
-        routes.initialize(project)
-        if not gh.publication(project, git('rev-parse', 'HEAD'), True):
+    if args.create:
+        key, title = args.create
+        routes.register(key, title)
+        git('commit', '-m', f'登记玩法：{key}', '--', routes.FILE)
+        pr = gh.open_pr(args.body_file, None)
+        pr = gh.merge(pr, pr['headRefOid'])
+        print(f"玩法登记 · {pr['state']} · {pr['url']}")
+        if pr['state'] != 'MERGED':
             raise SystemExit(2)
-        return
+        routes.fetch('main')
+        return initialize(gh, key)
+    if args.init:
+        return initialize(gh, args.init)
     if args.sync_readme:
         return gh.sync_readme(routes.lookup(routes.registry(), args.sync_readme))
     if args.status is not None:

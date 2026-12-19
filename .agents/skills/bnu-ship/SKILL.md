@@ -21,7 +21,7 @@ description: 交付 BNU 工作分支。创建或复用 PR，等待 campus-check 
 
 项目 PR 写明项目编号、改动范围、玩法入口与实际试玩结果。长期项目用 `Refs #编号` 关联项目总 Issue，`--issue` 用于本次完成的单项任务。项目编号、归属分支、发布路径和建项步骤见[项目手册](../../../docs/exec-plans/active/玩法项目.md)。`--merge` 在目标项目内运行。
 
-玩法 ship 包含现有生产域名下的项目入口开通。正式入口生效后，由 ship 将该项目同步到主线 README。已上线的入口可用 `bash tools/ship.sh --sync-readme 项目编号` 手动同步。
+仓库成员从最新主站工具运行 `bash tools/ship.sh --create 项目编号 标题`，用自己的 GitHub 账号登记并首次发布。玩法 ship 包含现有生产域名下的项目入口开通。正式入口生效后，由 ship 将该项目同步到主线 README。已上线的入口可用 `bash tools/ship.sh --sync-readme 项目编号` 手动同步。
 
 ## 处理范围
 
