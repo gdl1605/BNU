@@ -1181,3 +1181,25 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @media(max-height:430px) and (min-width:480px){
  .walking #walkUI .walk-tip{top:60px;bottom:auto;max-width:calc(100% - 326px);width:max-content}
 }
+
+/* 1919 · a historical note independent of the fictional ledger */
+.rw-memorial{color:#284c40}
+.rw-ink{position:relative;overflow:hidden;border-radius:6px;isolation:isolate;background:linear-gradient(107deg,#ead7b4,#f8ebd1 51%,#eddbb9)}
+.rw-ink svg{width:100%;display:block;height:auto}
+.rw-ink>div{position:absolute;inset:22% auto auto 5%}
+.rw-ink small{font-size:clamp(10px,2.7vw,12px);letter-spacing:.11em;color:#70462d}
+#yearbook .rw-ink h3{margin:5px 0;color:#193e35;font:700 clamp(23px,6.4vw,32px)/1.1 STKaiti,KaiTi,serif;letter-spacing:.08em}
+.rw-memorial dl{display:grid;grid-template-columns:auto 1fr;column-gap:14px;row-gap:15px;margin:20px 0 13px;line-height:1.75}
+.rw-memorial dt{color:#94492f;font-family:STKaiti,KaiTi,serif;font-weight:bold;font-size:16px}
+.rw-memorial dd{font-size:14px;margin:0;padding-left:14px;border-left:1px solid #dbccaf}
+#yearbook .rw-memorial p{font:600 17px/1.7 STKaiti,KaiTi,serif;color:#345549;margin:3px 0 9px}
+.rw-memorial a{display:inline-block;font-size:12px;padding:8px 0 3px;border-top:1px solid #dccbab;width:100%;text-underline-offset:3px}
+.rw-review{color:#276355;margin:5px auto;gap:5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px}
+@media(max-width:460px){
+ #yearbook>footer{padding:11px 12px;gap:7px}
+ #yearbook>footer button{font-size:13px;min-width:0;padding:9px 7px;gap:4px}
+ .rw-ink>div{top:14%}
+ .rw-memorial dl{gap:12px 8px;margin-top:14px}
+ .rw-memorial dd{padding-left:9px;font-size:13px}
+ .rw-memorial dt{font-size:14px}
+}

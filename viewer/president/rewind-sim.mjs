@@ -2,7 +2,7 @@
 export const eras=[
  [1902,'木铎初鸣','从第一间学舍和第一堂师范课开始。',1],
  [1915,'格物求知','配备实验仪器，让课堂走进自然。',2],
- [1919,'五四新声','回望十八年办学路。',2]
+ [1919,'书声未歇','回望十八年办学路。',2]
 ].map(([year,name,desc,scale],id)=>({id,year,name,desc,scale}))
 export const eraFor=year=>eras.findLast(e=>e.year<=year)||eras[0]
 export const buildings=[
@@ -51,7 +51,7 @@ const letters=`
 学让孩子自己提问|实习教员记下整堂课，发现留给儿童发问的时间很短。
 科经纬仪的借条|测绘班借到一台仪器，想在归还前测出校园平面图。
 活合唱队的音叉|校园合唱队正在排练，却缺少统一音高的小工具。
-学五四运动 · 课堂之外|1919 年 5 月 4 日，北京学生发起五四运动。此前，北京的师范生已创办平民学校。如今，师范生带着一个问题来找你：怎样让更多人有机会读书？`.trim().split('\n')
+`.trim().split('\n')
 const options={
  学:['教育','开设示范课','安排教员整理教案，邀请同学观课。','小班试讲','借用一节研讨课，听取第一批反馈。','保存教案'],
  活:['生活','设立活动基金','补齐物资，让更多同学参加。','组织志愿队','由学生领队，先从一个班开始。','交班级讨论'],
@@ -59,13 +59,9 @@ const options={
 }
 export const LAST_YEAR=1919
 export function eventFor(s){
+ if(s.year===LAST_YEAR)return null
  const [text,story]=letters[s.year-1902].split('|')
  const key=text[0],title=text.slice(1)
- if(s.year===LAST_YEAR)return {title,story,category:'校史终章',choices:[
-   {name:'开办夜学',desc:'请师范生轮流授课，给白天做工的人留一盏灯。',money:-131,reputation:13},
-   {name:'编印白话读本',desc:'把师生的教案改写成易读的小册子。',money:-26,reputation:4},
-   {name:'组织露天讲读',desc:'带上借来的书，在树荫下讲给街坊听。',money:0,reputation:0}
- ]}
  const [category,large,desc,small,brief,standard]=options[key]
  const rate=eraFor(s.year).id,i=s.year-1902
  const choices=[
@@ -107,21 +103,26 @@ export function cost(s,action,id=0){
  if(action==='admit')return resources(s).admit?22+Math.ceil(5*Math.sqrt(resources(s).admit)):0
  if(action==='major')return disciplines[id]?.cost||0
  if(action==='research')return technologies[id]?.cost||0
- if(action==='decision')return -(eventFor(s).choices[id-1]?.money||0)
+ if(action==='decision')return -eventFor(s)?.choices[id-1]?.money||0
  return 0
 }
-export function forecast(s){
- const r=resources(s),event=eventFor(s),eventChoice=event.choices[(s.decision||3)-1]
+export function forecast(s){return estimate(s)}
+// Only a completed record written by an earlier version can contain a final
+// reply. Recompute its settled balance, never offer it in a new school year.
+function estimate(s,oldReply=0){
+ const r=resources(s),event=eventFor(s),eventChoice=event?.choices[(s.decision||3)-1]??null
+ const cost=eventChoice?-eventChoice.money:[0,131,26,0][oldReply]
+ const credit=eventChoice?eventChoice.reputation:[0,13,4,0][oldReply]
  const incomeItems={'办学拨款':225+Math.floor(s.reputation/25),'学费收入':Math.floor(560*s.students/(s.students+680)),
    '学科合作':s.majors.length*32,'科研转化':r.research*42}
  const expenseItems={'教职薪酬':Math.floor(290*s.teachers/(s.teachers+55)),'校舍运维':r.upkeep}
  const gap=85+sum(expenseItems)-sum(incomeItems)
  if(gap>0)incomeItems['基础保障']=gap
- if(eventChoice.money)expenseItems['年度事务']=-eventChoice.money
+ if(cost)expenseItems['年度事务']=cost
  const income=sum(incomeItems),expense=sum(expenseItems),change=income-expense
  const reputationLimit=s.students?Math.min(10000,220+s.majors.length*460+s.tech.length*340+Math.min(1700,Math.floor(s.students*.33))):0
  const raw=s.students?3+Math.floor(r.quality*.75)+s.majors.length*4+s.tech.length*3+r.reach*3+
-   Math.floor(28*s.students/(s.students+2200))+eventChoice.reputation:0
+   Math.floor(28*s.students/(s.students+2200))+credit:0
  const reputation=Math.min(reputationLimit,s.reputation+raw)
  const graduates=s.classes[(s.year-1902+1)%4]
  const notes=[]
@@ -130,7 +131,8 @@ export function forecast(s){
  if(raw>reputation-s.reputation&&reputation<10000)notes.push('已达发展上限，开设学科、研究技术或扩大招生可提高上限。')
  if(s.reputation<goalFor(s).target&&reputation>=goalFor(s).target)notes.push('达成目标「'+goalFor(s).name+'」')
  const next=eraFor(s.year+1)
- if(r.era.id!==next.id)notes.push('次年进入「'+next.name+'」，校舍与岗位容量扩展。')
+ if(s.year+1===LAST_YEAR)notes.push('下一年是最后一个办学年度，校舍和岗位容量保持不变。')
+ else if(r.era.scale<next.scale)notes.push('次年进入「'+next.name+'」，校舍与岗位容量扩展。')
  const unlocked=[...buildings,...disciplines,...technologies].filter(b=>b.year===s.year+1)
  if(unlocked.length)notes.push('明年解锁 '+unlocked.map(x=>x.name).join('、'))
  return {...r,event,eventChoice,incomeItems,expenseItems,income,expense,change,cash:s.cash+change,
@@ -167,6 +169,7 @@ export function reason(s,action,id=0){
  if(action==='undo')return s.actions.length?'':'本年尚未安排'
  if(!Number.isSafeInteger(id)||id<0)return '选择无效'
  if(action==='decision'){
+   if(s.year===LAST_YEAR)return '本年没有待回复的来信'
    if(id>3)return '选择无效'
    if((id===1||id===2)&&!s.students)return '需先招收学生'
  }else{
@@ -208,13 +211,15 @@ export function act(s,action,id=0){
  if(action==='decision'&&s.decision===id)return s
  return apply(s,action,id)
 }
-export function advance(s){
+export function advance(s){return settle(s)}
+function settle(s,oldReply=0){
  if(s.complete||s.year>LAST_YEAR)return s
- const f=forecast(s)
+ const f=estimate(s,oldReply)
  if(f.cash<0)throw Error('请先调整年度支出')
- const entry={year:s.year,actions:s.actions,decision:s.decision,income:f.income,expense:f.expense,change:f.change,
+ const actions=oldReply?[...s.actions,{action:'decision',id:oldReply}]:s.actions
+ const entry={year:s.year,actions,decision:oldReply||s.decision,income:f.income,expense:f.expense,change:f.change,
   students:s.students,teachers:s.teachers,cash:f.cash,reputation:f.reputation,reputationGain:f.reputationGain,
-  graduates:f.graduates,event:f.event.title,choice:f.eventChoice.name,notes:f.notes}
+  graduates:f.graduates,event:f.event?.title??'年度办学',choice:f.eventChoice?.name??'学年结算',notes:f.notes}
  return {...s,...(s.year===LAST_YEAR?{complete:true}:{year:s.year+1}),cash:f.cash,reputation:f.reputation,graduates:s.graduates+f.graduates,
   decision:0,actions:[],history:[...s.history,entry]}
 }
@@ -224,19 +229,28 @@ export function restore(data){
  // leaving the source record untouched until the player explicitly starts over.
  const historic=data?.year>LAST_YEAR&&data?.complete!==true
  if(data?.v!==1||!Array.isArray(data.history)||data.history.length+1902!==data.year+(data.complete===true?1:0)||data.complete===true&&data.year!==LAST_YEAR)throw Error('回溯存档格式不正确')
- function replay(s,steps){
+ function replay(s,steps,closed=false){
    if(!Array.isArray(steps)||steps.length>7)throw Error('年度安排超出范围')
+   let oldReply=0
    for(const a of steps){
-     if(!a||!Number.isInteger(a.id)||a.action==='undo'||reason(s,a.action,a.id))throw Error('回溯存档含无效操作')
-     if(a.action==='decision'&&(!a.id||s.decision))throw Error('年度决策重复')
+     if(!a||!Number.isInteger(a.id)||a.action==='undo')throw Error('回溯存档含无效操作')
+     if(a.action==='decision'){
+       if(a.id<1||a.id>3||s.decision||oldReply)throw Error('年度来信记录无效')
+       if(s.year===LAST_YEAR){
+         if(a.id!==3&&!s.students)throw Error('回溯存档含无效操作')
+         oldReply=a.id
+         continue
+       }
+     }
+     if(reason(s,a.action,a.id))throw Error('回溯存档含无效操作')
      s=apply(s,a.action,a.id)
    }
-   return s
+   return closed?settle(s,oldReply):s
  }
  let state=start()
  for(const row of data.history.slice(0,LAST_YEAR-1902+1)){
    if(row?.year!==state.year)throw Error('回溯学年顺序无效')
-   state=advance(replay(state,row.actions))
+   state=replay(state,row.actions,true)
  }
  if(state.complete){
    if(!historic&&(!Array.isArray(data.actions)||data.actions.length))throw Error('终章之后不能再安排名额')
