@@ -7,12 +7,22 @@
 | 项目 | 项目编号 | 归属分支（PR 目标） | 项目入口 |
 |---|---|---|---|
 | 海淀校园 | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) | [漫游校园](https://snapulse.cn/bnu/) |
-| 星夜京师 | `starry` | [`project/starry`](https://github.com/gdl1605/BNU/tree/project/starry) | [进入星夜京师](https://snapulse.cn/bnu/p/starry/) |
 | 京师回收线 | `extraction` | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) | [进入京师回收线](https://snapulse.cn/bnu/p/extraction/) |
 
 用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
 
-最新分支和维护人见[项目注册表](projects.json)。新增玩法或平行宇宙见[项目手册](docs/exec-plans/active/玩法项目.md)。
+最新分支和维护人见[主站项目注册表](https://github.com/gdl1605/BNU/blob/main/projects.json)。新增玩法或平行宇宙见[项目手册](docs/exec-plans/active/玩法项目.md)。
+
+## 节点完成后
+
+Agent 默认在约定的功能做完时提醒一次。新玩法首次可玩时会附上试玩链接和操作提示。
+
+| 对 Agent 说 | 执行动作 |
+|---|---|
+| 看 Demo | 用当前工作区构建本机预览，等价于 `bash tools/ship.sh --demo`。打开终端打印的网址，Ctrl+C 结束服务 |
+| ship | 将本次成果提交到当前项目的归属分支，返回 PR 和发布结果 |
+| 创建新玩法，做一个校园定向赛 | 依照[项目手册](docs/exec-plans/active/玩法项目.md)单独建项 |
+| 这轮每个节点完成后自动 ship | 每到约定节点直接走发布流程，下一节点从合入后的版本开工 |
 
 ## 海淀校园概览
 
