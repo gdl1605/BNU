@@ -1,15 +1,19 @@
 import * as T from 'three'
 import {ground} from './paths.mjs'
-import {candidates} from './academics.mjs'
+import {gather} from './commons.mjs'
+import {candidates,resident} from './academics.mjs'
 
-// All three visitors share a single instanced draw. Their name tags are interactive.
+// One instanced draw for applicants and returning faculty. Only one nearby tag is shown.
 export function mentors(world,holder){
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),96)
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),208)
  mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true
  world.add(mesh)
  const m=new T.Matrix4(),local=new T.Matrix4(),c=new T.Color(),point=new T.Vector3()
  let visitors=[],last=null,lastTime=-1,near=-1
- const paths=[[-4.8,48.6,1.25],[12.2,36,3.2],[-19,39,3.8]]
+ let climate='',groups=[]
+ const paths=[[-4.8,48.6,1.25],[12.2,36,3.2],[-19,39,3.8],[-7.8,49.3,.46],[9.8,41.5,1.2],[-8,32,1.5],[2.6,49,1.4],[14,60,.8],[-14,60,.9]]
+ const nearby=document.createElement('button')
+ nearby.className='teacher-tag student-tag';nearby.dataset.action='campusTalk';nearby.hidden=true;holder.append(nearby)
  const tags=paths.map(()=>{
    const el=document.createElement('button')
    el.className='teacher-tag';el.hidden=true;holder.append(el)
@@ -17,15 +21,18 @@ export function mentors(world,holder){
  })
  function sync(s,active){
    mesh.visible=!!active
-   if(!active||!s){tags.forEach(el=>el.hidden=true);return}
-   if(last===s)return
-   last=s;lastTime=-1
-   visitors=candidates(s)
+   if(!active||!s){tags.forEach(el=>el.hidden=true);nearby.hidden=true;last=null;return}
+   const {season,phase}=document.body.dataset
+   if(last===s&&climate===season+phase)return
+   climate=season+phase;last=s;lastTime=-1
+   groups=gather(s,+season,+phase)
+   tags.forEach(el=>el.hidden=true)
+   visitors=Object.assign(Array(3),candidates(s)).concat(s.acad.staff.map(id=>resident(s,id)))
    for(const [k,p] of visitors.entries()){
      const el=tags[k];el.hidden=true
      if(!p||p.full)continue
-     el.dataset.action='meet';el.dataset.id=String(p.id)
-     el.textContent=p.name+' · '+(s.job===p.id+1?'已预约':'交谈')
+     el.dataset.action=p.onStaff?'colleague':'meet';el.dataset.id=String(p.id)
+     el.textContent=p.name+' · '+(p.onStaff?'听近况':s.job===p.id+1?'已预约':'交谈')
    }
  }
  const clothes=['#245b66','#8b4840','#3e537a']
@@ -37,7 +44,7 @@ export function mentors(world,holder){
    camera.updateMatrixWorld()
    let count=0,closest=8
    near=-1
-   for(let k=0;k<3;k++){
+   for(let k=0;k<visitors.length;k++){
      const prof=visitors[k],el=tags[k]
      if(!prof||prof.full)continue
      const [ox,z,range]=paths[k],angle=t*.51+k,x=ox+range*Math.sin(angle)
@@ -47,7 +54,7 @@ export function mentors(world,holder){
      const walking=!still&&dist>6
      const facing=walking?Math.sin(Math.PI*.5*Math.cos(angle))*1.44:Math.atan2(p.x-x,p.z-z)
      const stride=walking?.17*Math.sin(t*5.6):0
-     const suit=clothes[k],skin='#e5b489',hair=['#42454d','#422d2c','#24282e'][k]
+     const subject=Math.floor(prof.id/3),suit=clothes[subject],skin='#e5b489',hair=['#42454d','#422d2c','#24282e'][subject]
      m.makeRotationY(facing).setPosition(x,y+Math.abs(stride)*.1,z)
      function box(a,b,d,u,v,g,color){
        local.makeScale(u,v,g).setPosition(a,b,d).premultiply(m)
@@ -58,7 +65,7 @@ export function mentors(world,holder){
      box(0,1.29,.19,.058,.31,.03,'#cb8b3f')
      box(0,1.79,0,.5,.52,.46,skin)
      box(0,2.05,-.04,.55,.18,.52,hair)
-     box(0,1.86,-.2,.53,k===1?.71:.31,.18,hair)
+     box(0,1.86,-.2,.53,subject===1?.71:.31,.18,hair)
      box(0,1.82,.24,.45,.036,.03,hair)
      for(const j of [-1,1]){
        box(.148*j,1.8,.245,.18,.108,.023,'#3c454b')
@@ -72,6 +79,26 @@ export function mentors(world,holder){
      point.set(x,y+2.44,z).project(camera)
      if(dist<closest&&point.z<1&&point.z>0&&Math.abs(point.x)<.97&&Math.abs(point.y)<.87){near=k;closest=dist}
      el.hidden=true
+   }
+   nearby.hidden=true
+   if(near===-1){
+     let distance=11.2,choice=-1
+     for(let j=0;j<groups.length;j++){
+       const g=groups[j],d=Math.hypot(p.x-g.x,p.z-g.z)
+       if(d>distance)continue
+       point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
+       if(point.z<0||point.z>1||Math.abs(point.x)>.96||Math.abs(point.y)>.77)continue
+       choice=j;distance=d
+     }
+     if(choice>=0){
+       const g=groups[choice]
+       point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
+       nearby.dataset.id=String(choice)
+       nearby.textContent=g.kind==='graduate'?'毕业合影 · 交谈':'路过同学 · 交谈'
+       nearby.style.left=Math.max(70,Math.min(w-70,(point.x+1)*w/2))+'px'
+       nearby.style.top=Math.max(111,h*(1-point.y)/2)+'px'
+       nearby.hidden=false
+     }
    }
    if(near!==-1){
      const el=tags[near],[ox,z,range]=paths[near],x=ox+range*Math.sin(t*.51+near)

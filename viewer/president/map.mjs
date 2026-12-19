@@ -5,7 +5,7 @@ import {campusLife} from './life.mjs'
 import {setupLight} from './light.mjs'
 import fallback from './fallback.mjs'
 import * as T from 'three'
-import {landscape,lots,construction} from './world.mjs'
+import {landscape,lots,construction,graduationBanner} from './world.mjs'
 import {clamp} from './sim.mjs'
 const $=id=>document.getElementById(id)
 const TAU=2*Math.PI, V=T.Vector3
@@ -35,6 +35,7 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
+ let portrait,graduating=false,banner
  let cinema=null,sceneOn=false,menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
  function schedule(){
    if(!paused&&!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
@@ -53,9 +54,9 @@ export function setupMap(select,ready){
      lastDraw=now
      if(sceneOn)cinema.frame(now,w,h)
      else if(walk?.mode)walk.frame(now,w,h,phase)
-     const stamp=season+'|'+phase+'|'+plan.join(',')
+     const stamp=season+'|'+phase+'|'+plan.join(',')+'|'+levels[1]+'|'+campus?.t+'|'+campus?.care+'|'+campus?.history.at(-1)?.care
      if(walking||stamp!==lifeStamp){
-       life.update(elapsed,season,phase===2,plan)
+       life.update(elapsed,season,phase,plan,campus)
        lifeStamp=stamp
      }
      if(menu){
@@ -70,7 +71,13 @@ export function setupMap(select,ready){
        camera.position.set(x+650*Math.sin(a)*Math.cos(angle),650*Math.sin(angle),z+650*Math.cos(a)*Math.cos(angle))
        camera.lookAt(x,0,z);camera.updateProjectionMatrix()
      }
-     const lens=sceneOn?cinema.camera:walk?.mode?walk.camera:camera
+     if(graduating){
+       portrait.aspect=w/h
+       portrait.fov=w<h?Math.min(88,50*h/w):44
+       portrait.position.set(.28*Math.sin(elapsed*.62),3.53,45.4+Math.max(8.1,4.9*h/w))
+       portrait.lookAt(0,1.65,44.45);portrait.updateProjectionMatrix()
+     }
+     const lens=graduating?portrait:sceneOn?cinema.camera:walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
      renderer.render(world,lens)
@@ -322,7 +329,17 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
    dirty=true;schedule()
  }
  const start=init()
- return {scene,menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ function ceremony(on){
+   if(staticMap)return
+   if(on)portrait??=new T.PerspectiveCamera(45,1,.1,1650)
+   graduating=on;dirty=true;schedule()
+ }
+ return {scene,ceremony,menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+   if(!staticMap&&world){
+     const present=s.care===5||s.history.at(-1)?.care===5
+     if(present&&!banner)banner=graduationBanner(world)
+     if(banner)banner.visible=present
+   }
    campus=s;walk?.update(s);levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()

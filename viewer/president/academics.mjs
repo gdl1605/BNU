@@ -261,6 +261,10 @@ export function academicView(s,tab,forecast,compare){
  </section>`
 }
 
+export function resident(s,id){
+ if(!s.acad.staff.includes(id)||!faculty[id])return null
+ return {...faculty[id],field:fields[Math.floor(id/3)],onStaff:true}
+}
 export function candidates(s){
  if(!s.free&&s.t>=20)return []
  return fields.map((field,k)=>({...faculty[available(s,k)],field,full:group(s.acad,k).length>=2}))
