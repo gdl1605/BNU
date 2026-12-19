@@ -17,6 +17,7 @@
 | 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `#67.1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 | 北师异闻录 · 第十三声铃 | [snapulse.cn/bnu/p/mist-tape/](https://snapulse.cn/bnu/p/mist-tape/) | `#80.1` | 2026-12-19 16:33 | [`project/mist-tape`](https://github.com/gdl1605/BNU/tree/project/mist-tape) |
 | 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `#84.1` | 2026-12-19 16:39 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
+| 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `#92.1` | 2026-12-19 16:46 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 
 <!-- /bnu:online-projects -->
 
