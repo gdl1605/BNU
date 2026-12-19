@@ -308,8 +308,8 @@ export async function landscape(world){
  sign.textAlign='center'
  Array.from(schoolName).forEach((c,i)=>sign.fillText(c,512+(i-1.5)*197,66))
  const tex=new T.CanvasTexture(text);tex.colorSpace=T.SRGBColorSpace
- const title=new T.Mesh(new T.PlaneGeometry(25,3.0),new T.MeshBasicMaterial({map:tex,transparent:true}))
- title.position.set(0,20.64,17.1);world.add(title)
+ const title=new T.Mesh(new T.PlaneGeometry(23.8,2.63),new T.MeshBasicMaterial({map:tex,transparent:true}))
+ title.position.set(0,20.57,17.1);world.add(title)
  row(-178,-63,7.9,0,16,3.15)
  row(-110,-163,9,0,31,4.9)
  row(-181,-147,0,8,11,4.1)
@@ -571,85 +571,110 @@ export function graduationBanner(world){
 // Permanent map details after each completed project.
 export function construction(world){
  const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,16,10),rod=new T.CylinderGeometry(.5,.5,1,10)
- const materials=new Map()
- const groups=lots.map((_,id)=>[0,1,2].map(stage=>{
-   const group=new T.Group()
-   function part(shape,color,x,y,z,w,h,d){
-     if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color}))
-     const ob=new T.Mesh(shape,materials.get(color))
-     ob.position.set(x,y,z);ob.scale.set(w,h,d)
-     ob.castShadow=ob.receiveShadow=true;group.add(ob)
-     return ob
+ // Pack upgrades once per lot and geometry. The prefix for each level shares
+ // a single material, and the complete bounds stay valid after loading a save.
+ const material=new T.MeshLambertMaterial(),scale=new T.Vector3()
+ const batches=[]
+ for(let id=0;id<lots.length;id++){
+   const pieces=new Map()
+   for(let stage=0;stage<3;stage++){
+     function part(shape,color,x,y,z,w,h,d,tilt=0){
+       if(!pieces.has(shape))pieces.set(shape,[])
+       const matrix=new T.Matrix4().makeRotationX(tilt).scale(scale.set(w,h,d)).setPosition(x,y,z)
+       pieces.get(shape).push({stage,matrix,color})
+     }
+     const block=(...args)=>part(cube,...args)
+     const ivory='#ffebc1',blue='#3794a2',gold='#ffb52b',red='#bf4b31',pine='#215f52'
+     const offset=stage-1
+     function booth(x,z,c){
+       block(ivory,x,1.7,z,5.5,3,3.5)
+       block(pine,x,2,z+1.78,4,1.53,.26)
+       block(c,x,3.9,z,6.7,1.4,5.5)
+       for(const delta of [-2,0,2])block(ivory,x+delta,3.9,z+2.78,.95,1.35,.3)
+     }
+     if(id===0){
+       const x=offset*12
+       block(ivory,x,27,-5,11,1,13)
+       for(const side of [-1,1])block(blue,x,28.2,-5+side*3,10.8,.45,6.6,side*.32)
+       for(const j of [-1,0,1])block(ivory,x+j*4.6,28.4,-5,.24,.31,12)
+     }else if(id===1){
+       const z=-24,x=84+offset*11
+       block('#d57d42',x,21,z,10.5,4.2,9.7);block(blue,x,21,z+4.8,9.3,3.3,.24)
+       block(ivory,x,23.5,z,11,1,10.7)
+       for(const k of [-1,0,1])block(pine,x+k*3.1,24.3,z,2.9,.6,7)
+        // Each new reading bay adds a covered terrace and a row of shaded seats.
+        block('#23615e',x,5.32,-10.7,10.7,.46,4.9)
+        block(ivory,x,5.64,-10.7,10.8,.21,5.1)
+        for(const d of [-1,1]){
+          block(pine,x+d*4.6,2.8,-8.7,.28,5.55,.28)
+          block('#bd6843',x+d*2.78,.82,-9.7,3.2,.32,1.05)
+          block('#71452d',x+d*2.78,1.31,-10.12,3.2,.86,.2)
+          for(const k of [-1,1])block('#385246',x+d*2.78+k*1.19,.46,-9.7,.19,.8,.66)
+        }
+     }else if(id===2){
+       const x=stage===1?23:-5,z=stage===2?-96:-114
+       part(rod,blue,x,27,z,10,3,10);part(ball,ivory,x,29,z,10.7,11,10.7)
+       block('#326388',x,32,z,1.6,5.5,6.6)
+     }else if(id===3){
+       for(const x of [-100+stage*5,-66-stage*5]){
+         // A covered exhibition stand beside the academy.
+         for(const j of [-1,1])block(pine,x+j*1.66,1.67,-61,.17,3.3,.22)
+         block(ivory,x,2.18,-61,3.2,1.76,.21)
+         block(pine,x,3.3,-61,4.37,.34,1.54)
+         block(gold,x,3.52,-61,3.93,.12,1.24)
+         for(const j of [-1,0,1])block([blue,pine,red][stage],x+j*.94,2.18,-60.86,.71,1.28,.08)
+       }
+     }else if(id===4){
+       const x=144+offset*16
+       block(ivory,x,1,19,12,1.6,4)
+       for(const j of [-1,1])block(pine,x+j*5,3,19,.45,5.4,.5)
+       block(blue,x,5.3,19,13,.94,5)
+     }else if(id===5){
+       for(const x of [-164,-118]){
+         const z=-9+offset*31
+         block('#536467',x,8,z,.75,16,.76)
+         block('#5c6a71',x,16,z,6,3,1.1)
+         block('#fff4b0',x,16,z+.65,5.6,2.65,.35)
+       }
+     }else if(id===6){
+       const x=-112+offset*22
+       for(const z of [64,91]){
+         block('#eebb72',x,9.65,z+7,9.1,18,2)
+         for(let j=0;j<5;j++)block(blue,x,2.96+j*3.45,z+8.1,8.3,2.28,.3)
+         block(ivory,x,19,z+7,10,.62,3.5)
+       }
+     }else if(id===7){
+       for(const x of [-75+stage*7,-31-stage*7])booth(x,162,stage%2?blue:red)
+     }else if(id===8){
+       for(let j=0;j<8;j++){
+         const a=(stage*8+j)*Math.PI/12
+         const x=82+22.45*Math.cos(a),z=74+21*Math.sin(a)
+         part(rod,ivory,x,1.06,z,3.5,1.8,3.5)
+         part(ball,['#f95685','#ff8db5','#f84246'][stage],x,2.96,z,4.9,3.36,4.9)
+       }
+     }else{
+       for(const x of [-22,22])booth(x,56+stage*14,[red,gold,blue][stage])
+     }
    }
-   const block=(...args)=>part(cube,...args)
-   const ivory='#ffebc1',blue='#3794a2',gold='#ffb52b',red='#bf4b31',pine='#215f52'
-   const offset=stage-1
-   function booth(x,z,c){
-     block(ivory,x,1.7,z,5.5,3,3.5)
-     block(pine,x,2,z+1.78,4,1.53,.26)
-     block(c,x,3.9,z,6.7,1.4,5.5)
-     for(const delta of [-2,0,2])block(ivory,x+delta,3.9,z+2.78,.95,1.35,.3)
+   for(const [shape,parts] of pieces){
+     const mesh=new T.InstancedMesh(shape,material,parts.length)
+     const tint=new T.Color(),counts=[0,0,0,0,0]
+     parts.forEach(({stage,matrix,color},i)=>{
+       mesh.setMatrixAt(i,matrix)
+       mesh.setColorAt(i,tint.set(color))
+       for(let lv=stage+2;lv<=4;lv++)counts[lv]++
+     })
+     mesh.computeBoundingSphere()
+     mesh.castShadow=mesh.receiveShadow=true
+     mesh.visible=false
+     world.add(mesh)
+     batches.push({mesh,id,counts})
    }
-   if(id===0){
-     const x=offset*12
-     block(ivory,x,27,-5,11,1,13)
-     for(const side of [-1,1])block(blue,x,28.2,-5+side*3,10.8,.45,6.6).rotation.x=side*.32
-     for(const j of [-1,0,1])block(ivory,x+j*4.6,28.4,-5,.24,.31,12)
-   }else if(id===1){
-     const z=-24,x=84+offset*11
-     block('#d57d42',x,21,z,10.5,4.2,9.7);block(blue,x,21,z+4.8,9.3,3.3,.24)
-     block(ivory,x,23.5,z,11,1,10.7)
-     for(const k of [-1,0,1])block(pine,x+k*3.1,24.3,z,2.9,.6,7)
-      // Each new reading bay adds a covered terrace and a row of shaded seats.
-      block('#23615e',x,5.32,-10.7,10.7,.46,4.9)
-      block(ivory,x,5.64,-10.7,10.8,.21,5.1)
-      for(const d of [-1,1]){
-        block(pine,x+d*4.6,2.8,-8.7,.28,5.55,.28)
-        block('#bd6843',x+d*2.78,.82,-9.7,3.2,.32,1.05)
-        block('#71452d',x+d*2.78,1.31,-10.12,3.2,.86,.2)
-        for(const k of [-1,1])block('#385246',x+d*2.78+k*1.19,.46,-9.7,.19,.8,.66)
-      }
-   }else if(id===2){
-     const x=stage===1?23:-5,z=stage===2?-96:-114
-     part(rod,blue,x,27,z,10,3,10);part(ball,ivory,x,29,z,10.7,11,10.7)
-     block('#326388',x,32,z,1.6,5.5,6.6)
-   }else if(id===3){
-     for(const x of [-100+stage*5,-66-stage*5]){
-       block(ivory,x,6.15,-61,.33,12.3,.33);block([red,blue,gold][stage],x+1.5,8.2,-61,3,7,.26)
-     }
-   }else if(id===4){
-     const x=144+offset*16
-     block(ivory,x,1,19,12,1.6,4)
-     for(const j of [-1,1])block(pine,x+j*5,3,19,.45,5.4,.5)
-     block(blue,x,5.3,19,13,.94,5)
-   }else if(id===5){
-     for(const x of [-164,-118]){
-       const z=-9+offset*31
-       block('#536467',x,8,z,.75,16,.76)
-       block('#5c6a71',x,16,z,6,3,1.1)
-       block('#fff4b0',x,16,z+.65,5.6,2.65,.35)
-     }
-   }else if(id===6){
-     const x=-112+offset*22
-     for(const z of [64,91]){
-       block('#eebb72',x,9.65,z+7,9.1,18,2)
-       for(let j=0;j<5;j++)block(blue,x,2.96+j*3.45,z+8.1,8.3,2.28,.3)
-       block(ivory,x,19,z+7,10,.62,3.5)
-     }
-   }else if(id===7){
-     for(const x of [-75+stage*7,-31-stage*7])booth(x,162,stage%2?blue:red)
-   }else if(id===8){
-     for(let j=0;j<8;j++){
-       const a=(stage*8+j)*Math.PI/12
-       const x=82+22.45*Math.cos(a),z=74+21*Math.sin(a)
-       part(rod,ivory,x,1.06,z,3.5,1.8,3.5)
-       part(ball,['#f95685','#ff8db5','#f84246'][stage],x,2.96,z,4.9,3.36,4.9)
-     }
-   }else{
-     for(const x of [-19,19])booth(x,56+stage*14,[red,gold,blue][stage])
+ }
+ return levels=>{
+   for(const {mesh,id,counts} of batches){
+     mesh.count=counts[levels[id]]||0
+     mesh.visible=mesh.count>0
    }
-   group.visible=false;world.add(group)
-   return group
- }))
- return levels=>groups.forEach((arr,id)=>arr.forEach((g,j)=>g.visible=levels[id]>j+1))
+ }
 }

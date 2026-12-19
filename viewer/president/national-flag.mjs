@@ -37,8 +37,11 @@ export async function nationalFlag(world){
  art.colorSpace=T.SRGBColorSpace
  art.anisotropy=4
  const geometry=new T.PlaneGeometry(6.6,4.4,40,14)
- geometry.computeBoundingSphere()
- geometry.boundingSphere.radius+=.85
+ const distant=new T.PlaneGeometry(6.6,4.4,16,4)
+ for(const sheet of [geometry,distant]){
+   sheet.computeBoundingSphere()
+   sheet.boundingSphere.radius+=.85
+ }
  const uniforms={...T.UniformsUtils.clone(T.UniformsLib.fog),
    art:{value:art},time:{value:0},skyLight:{value:1},breeze:{value:1}}
  const cloth=new T.Mesh(geometry,new T.ShaderMaterial({
@@ -88,7 +91,14 @@ export async function nationalFlag(world){
  cloth.position.set(3.422,14.49,28)
  cloth.name='京师广场 · 五星红旗'
  world.add(cloth)
- return (seconds,phase,season,still)=>{
+ return (seconds,phase,season,still,lens,width)=>{
+   // Simplify folds below about 60 screen pixels. Keep both sides and
+   // the complete standard texture at both levels of detail.
+   const fine=cloth.geometry===geometry
+   const near=!lens||(lens.isOrthographicCamera
+     ?width*6.6/(lens.right-lens.left)>(fine?54:66)
+     :lens.position.distanceToSquared(cloth.position)<(fine?125*125:105*105))
+   cloth.geometry=near?geometry:distant
    uniforms.time.value=still?0:seconds
    uniforms.skyLight.value=phase===2?0:phase===1?.6:1
    uniforms.breeze.value=season===3?1.08:season===1?.82:1

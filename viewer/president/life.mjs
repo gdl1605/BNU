@@ -41,7 +41,8 @@ const paths=[
  circuit(0,74,364,64,6,.18,12,6.14,'bike'),
  // Two loops through the paved square, skirting the flower beds and benches.
  circuit(0,70,24.5,24.5,12.25,.45,7,1.14),
- circuit(0,65,34.6,78,9.5,.185,16,1.33),
+ // Keep the north arc clear of the flag platform and the east benches.
+ circuit(0,68.9,34.6,74.4,8.4,.185,16,1.33),
  // Three staggered heats on the 31-unit straights of the oval.
  ...[26,27.35,28.63].map((r,i)=>circuit(-141,-9,2*r,31+2*r,r,.32-.03*i,5,3.45+i*.21,'run'))
 ]
@@ -220,7 +221,7 @@ export function campusLife(world){
  const point={},sphere=new T.Sphere(),tag=new T.Vector3()
  const actors=[]
  let groups=[],lanes=paths,farTick=-1
- function update(t,season,day,plan=[],s,camera,frustum,moving=false){
+ function update(t,season,day,plan=[],s,camera,frustum,moving=false,width=0){
    const night=day===2
    const key=season+'|'+day+'|'+plan.join()+'|'+(s?.levels[1]||1)+'|'+s?.t+'|'+s?.care+'|'+s?.history.at(-1)?.care
    if(stamp!==key){
@@ -234,7 +235,10 @@ export function campusLife(world){
    const listening=encounter?.ready
    let best=56,student=-1,labelX=0,labelY=0
    const perspective=camera.isPerspectiveCamera,eye=camera.position
-   const tick=Math.floor(t*8),reuse=!moving&&farTick===tick
+   // At map scale a whole walker can be under six pixels high. Reuse the
+   // existing distant silhouette, keeping movement on the full map clock.
+   const tiny=camera.isOrthographicCamera&&width>0&&width/(camera.right-camera.left)<2.8
+   const tick=Math.floor(t*8),reuse=perspective&&!moving&&farTick===tick
    farTick=tick
    function seen(x,z,r){
      sphere.center.set(x,1.6,z)
@@ -270,7 +274,7 @@ export function campusLife(world){
            }
          }
        }
-       const far=perspective&&sphere.center.distanceToSquared(eye)>105*105
+       const far=tiny||perspective&&sphere.center.distanceToSquared(eye)>105*105
        draw(far?-n-1:n)
        // Reuse distant silhouettes for up to 125 ms only when the same
        // actors still occupy the same contiguous instance slots.

@@ -11,42 +11,78 @@ function subset(world,source){
  draw.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3).setUsage(T.DynamicDrawUsage)
  world.add(draw)
  const matrices=source.instanceMatrix.array,colors=source.instanceColor.array
- const spheres=[],keep=new Uint8Array(count)
- const transform=new T.Matrix4()
+ // Group neighbouring instances in their authoring order. Reject a group
+ // or accept it as a single span when none of the six planes cut through it.
+ const stride=32,groups=[],bounds=new Float64Array(count*4)
+ const transform=new T.Matrix4(),sphere=new T.Sphere()
  if(!geometry.boundingSphere)geometry.computeBoundingSphere()
  for(let i=0;i<count;i++){
+   if(i%stride===0)groups.push(new T.Box3())
    transform.fromArray(matrices,i*16)
-   const sphere=geometry.boundingSphere.clone().applyMatrix4(transform)
-   // Leave a guard band for motion between visibility updates.
+   sphere.copy(geometry.boundingSphere).applyMatrix4(transform)
    sphere.radius+=6+Math.min(16,sphere.center.length()*.018)
-   spheres.push(sphere)
+   const {x,y,z}=sphere.center,r=sphere.radius,j=i*4
+   bounds[j]=x;bounds[j+1]=y;bounds[j+2]=z;bounds[j+3]=r
+   const {min,max}=groups[groups.length-1]
+   min.x=Math.min(min.x,x-r);min.y=Math.min(min.y,y-r);min.z=Math.min(min.z,z-r)
+   max.x=Math.max(max.x,x+r);max.y=Math.max(max.y,y+r);max.z=Math.max(max.z,z+r)
  }
- let version=-1
+ let spans=new Uint32Array(count+2),previous=new Uint32Array(count+2)
+ let used=0,last=0,version=-1
+ function append(start,end){
+   if(used&&spans[used-1]===start)spans[used-1]=end
+   else{spans[used++]=start;spans[used++]=end}
+ }
+ function dirty(attr,from,total){
+   if(from>=total)return
+   // A second camera update may run before an earlier upload has reached GL.
+   let offset=from*attr.itemSize
+   if(attr.updateRanges.length)offset=Math.min(offset,attr.updateRanges[0].start)
+   attr.clearUpdateRanges()
+   attr.addUpdateRange(offset,total*attr.itemSize-offset)
+   attr.needsUpdate=true
+ }
  return (frustum,shadow)=>{
    source.visible=shadow
    draw.visible=!shadow
    if(shadow)return
-   let changed=version!==source.instanceColor.version
-   version=source.instanceColor.version
-   for(let i=0;i<count;i++){
-     const visible=+frustum.intersectsSphere(spheres[i])
-     if(keep[i]!==visible){keep[i]=visible;changed=true}
+   const planes=frustum.planes
+   used=0
+   group:for(let k=0;k<groups.length;k++){
+     const {min,max}=groups[k]
+     let mask=0
+     for(let j=0;j<6;j++){
+       const {normal:n,constant:d}=planes[j]
+       if(n.x*(n.x<0?min.x:max.x)+n.y*(n.y<0?min.y:max.y)+n.z*(n.z<0?min.z:max.z)+d<0)continue group
+       if(n.x*(n.x<0?max.x:min.x)+n.y*(n.y<0?max.y:min.y)+n.z*(n.z<0?max.z:min.z)+d<0)mask|=1<<j
+     }
+     const start=k*stride,end=Math.min(count,start+stride)
+     if(!mask){append(start,end);continue}
+     item:for(let i=start;i<end;i++){
+       const q=i*4
+       for(let bits=mask;bits;bits&=bits-1){
+         const {normal:n,constant:d}=planes[31-Math.clz32(bits&-bits)]
+         if(n.x*bounds[q]+n.y*bounds[q+1]+n.z*bounds[q+2]+d < -bounds[q+3])continue item
+       }
+       append(i,i+1)
+     }
    }
-   if(!changed)return
-   let total=0
-   for(let i=0;i<count;){
-     if(!keep[i]){i++;continue}
-     const start=i
-     while(i<count&&keep[i])i++
-     draw.instanceMatrix.array.set(matrices.subarray(16*start,16*i),16*total)
-     draw.instanceColor.array.set(colors.subarray(3*start,3*i),3*total)
-     total+=i-start
+   // Reuse the complete unchanged prefix, including its GPU buffers.
+   const recolor=version!==source.instanceColor.version
+   version=source.instanceColor.version
+   let total=0,from=count
+   for(let j=0;j<used;j+=2){
+     const a=spans[j],b=spans[j+1]
+     if(from===count&&(j>=last||previous[j]!==a||previous[j+1]!==b))from=total
+     if(from<count)draw.instanceMatrix.array.set(matrices.subarray(a*16,b*16),total*16)
+     if(recolor||from<count)draw.instanceColor.array.set(colors.subarray(a*3,b*3),total*3)
+     total+=b-a
    }
    draw.count=total
-   for(const attr of [draw.instanceMatrix,draw.instanceColor]){
-     attr.clearUpdateRanges()
-     if(total){attr.addUpdateRange(0,total*attr.itemSize);attr.needsUpdate=true}
-   }
+   dirty(draw.instanceMatrix,from,total)
+   dirty(draw.instanceColor,recolor?0:from,total)
+   last=used
+   const tmp=previous;previous=spans;spans=tmp
  }
 }
 
