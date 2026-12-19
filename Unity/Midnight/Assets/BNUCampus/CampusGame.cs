@@ -143,8 +143,8 @@ namespace Bnu
             showMap=!paused&&Input.GetKey(KeyCode.Tab)&&me.Walking;
             me.input=default;
             if(me.Walking&&!paused&&!showMap){
-                me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*2.15f,360);
-                me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*2.15f,-84,84);
+                me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*1.075f,360);
+                me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*1.075f,-84,84);
                 me.input=Command.FromKeys(me.yaw,me.pitch);
                 if(me.input.x!=0||me.input.z!=0)bob+=dt*(me.input.Has(Command.Run)?13:9);
 #if UNITY_EDITOR
