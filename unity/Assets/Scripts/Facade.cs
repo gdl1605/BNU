@@ -62,47 +62,5 @@ namespace Jingshi
             Part(t,door+new Vector3(0,1.65f,-.68f),new Vector3(3.6f,.2f,1.75f),"#73828b");
             for(int s=0;s<3;s++)Part(t,new Vector3(0,.08f+s*.13f,-d*.5f-.32f-.21f*(2-s)),new Vector3(3.4f,.16f,.67f+.41f*(2-s)),"#b1afa3");
         }
-
-        void CampusDetails(Transform root)
-        {
-            var t=Group(root,"前主楼 · 挑檐格构与入口");
-            // A deep canopy with coffered soffit, a stepped fascia and continuous bronze reveal.
-            Part(t,new Vector3(0,29.06f,108.8f),new Vector3(103.7f,.22f,46.1f),"#7f8178");
-            for(int i=-12;i<=12;i++)
-                Part(t,new Vector3(i*4.1f,28.89f,108.8f),new Vector3(.17f,.32f,46.0f),"#b4b3a4");
-            for(int i=0;i<12;i++)
-                Part(t,new Vector3(0,28.89f,86.6f+i*4.05f),new Vector3(103.4f,.32f,.18f),"#b4b3a4");
-            for(int s=-1;s<=1;s+=2)
-            {
-                Part(t,new Vector3(s*51.81f,30.2f,109),new Vector3(.19f,1.2f,46.7f),"#c6c0ae");
-                Part(t,new Vector3(s*51.94f,29.65f,109),new Vector3(.1f,.09f,46.7f),"#aa895e");
-                for(int p=0;p<3;p++)
-                {
-                    float xx=s*(31.5f+p*8.8f);
-                    Part(t,new Vector3(xx,13.95f,99),new Vector3(.78f,27.9f,.84f),"#b7b5a9");
-                    Part(t,new Vector3(xx,.5f,99),new Vector3(1.1f,1f,1.19f),"#737d7d");
-                    Part(t,new Vector3(xx,27.95f,99),new Vector3(1.46f,.43f,1.67f),"#91988e");
-                }
-                for(int k=0;k<8;k++)
-                {
-                    float xx=s*(12+k*4.8f);
-                    Part(t,new Vector3(xx,3.4f,113.34f),new Vector3(3.9f,5.8f,.13f),"#28434d",true);
-                    Part(t,new Vector3(xx,3.4f,113.22f),new Vector3(.065f,5.8f,.055f),"#aeb7b1");
-                    Part(t,new Vector3(xx,3.4f,113.18f),new Vector3(3.9f,.06f,.06f),"#aeb7b1");
-                }
-            }
-            for(int s=0;s<5;s++)
-                Part(t,new Vector3(0,.08f+s*.12f,112.8f-s*.28f),new Vector3(22f,.15f,1.65f+s*.55f),"#9e9f92");
-            Part(t,new Vector3(0,15.15f,113.28f),new Vector3(20.9f,.23f,.38f),"#c9c3ad");
-            Part(t,new Vector3(0,16.2f,113.39f),new Vector3(20.4f,1.6f,.18f),"#6b5140");
-            // Six separated bronze plaques retain the university sign's rhythm at this distance.
-            for(int i=0;i<6;i++)
-            {
-                float x=(i-2.5f)*2.15f;
-                Part(t,new Vector3(x,16.2f,113.24f),new Vector3(1.46f,1.1f,.11f),"#bc9a62");
-                Part(t,new Vector3(x,16.2f,113.17f),new Vector3(1.14f,.06f,.055f),"#4d4032");
-                Part(t,new Vector3(x,16.2f,113.16f),new Vector3(.07f,.8f,.055f),"#4d4032");
-            }
-        }
     }
 }

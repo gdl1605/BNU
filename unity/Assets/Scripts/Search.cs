@@ -6,42 +6,43 @@ namespace Jingshi
 {
     public sealed class SearchSlot
     {
-        public Item item;
+        public Item item, leftover;
         public int ammunition, kits;
-        public bool empty, taken;
+        public bool empty, taken, considered;
         public float begins, finishes;
         public string Name => item!=null?item.name:ammunition>0?"备用弹药":kits>0?"野战治疗剂":"空位";
         public int Value => item!=null?item.value:0;
     }
-
     public partial class Cache
     {
         public List<SearchSlot> searchSlots;
         public float searchTime;
     }
-
     public sealed partial class Round
     {
         public Cache SearchCache {get;private set;}
         public bool SearchActive => SearchCache!=null;
-        public bool SearchAutoTake;
-        float searchHeld;
+        public int SearchRevealedIndex=-1, SearchLastGain;
+        public float SearchGlow, SearchTransferPulse;
+        float searchDoneTime;
+        bool searchDone;
+        public bool SearchDone => searchDone;
+        public string SearchFeedback {get;private set;}
         public List<SearchSlot> SearchSlots => SearchCache?.searchSlots;
         public float SearchTime => SearchCache==null?0:SearchCache.searchTime;
-        public bool SearchFinished => SearchSlots!=null && SearchTime>=SearchSlots[SearchSlots.Count-1].finishes;
+        public bool SearchFinished {
+            get {if(SearchSlots==null)return false;foreach(var s in SearchSlots)if(!SearchReady(s))return false;return true;}
+        }
         public bool SearchReady(SearchSlot slot) => SearchTime>=slot.finishes;
-
+        public bool SearchProtected(Item item) => item==Core.loot || item.id==rules.contract.id;
         public void OpenSearch(Cache cache)
         {
             if(cache==null || cache.open) return;
-            SearchCache=cache;
-            NoticeTime=0;
-            SearchAutoTake=false;
-            searchHeld=0;
-            Progress=0;
+            SearchCache=cache; NoticeTime=0; Progress=0;searchDone=false;searchDoneTime=0;
+            SearchFeedback="自动收取中，移动可随时离开";
+            SearchGlow=SearchTransferPulse=0;SearchRevealedIndex=-1;
             if(cache.searchSlots==null)
             {
-                // Supply stacks preserve the original box's exact ammunition and healing totals.
                 var slots=new List<SearchSlot>();
                 int rounds=Weapon.size*(cache.supplies==null?0:cache.supplies.magazines);
                 var main=new SearchSlot{item=cache.loot};
@@ -52,101 +53,83 @@ namespace Jingshi
                     new Item{id="salvage-lens",name="校准镜片",value=140,pool="salvage"},
                     new Item{id="salvage-cell",name="备用电容",value=75,pool="salvage"}
                 };
-                var b=new SearchSlot{item=salvage[UnityEngine.Random.Range(0,salvage.Length)]};
-                var medical=new SearchSlot{kits=cache.supplies==null?0:cache.supplies.kits};
-                medical.empty=medical.kits==0;
-                if(cache.core || cache.loot.pool=="rare") {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
+                var extras=Array.FindAll(rules.items,i=>i.pool=="rare" && i.id!=cache.loot.id);
+                var b=new SearchSlot{item=cache.airdrop && extras.Length>0?extras[UnityEngine.Random.Range(0,extras.Length)].Copy(true):salvage[UnityEngine.Random.Range(0,salvage.Length)]};
+                var medical=new SearchSlot{kits=cache.supplies==null?0:cache.supplies.kits};medical.empty=medical.kits==0;
+                if(cache.core || cache.loot.pool=="rare" || cache.airdrop) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
                 else {slots.Add(a);slots.Add(main);slots.Add(medical);slots.Add(b);}
-                float t=.16f;
+                float t=.15f;
                 foreach(var s in slots)
                 {
                     s.begins=t;
-                    float seconds=s.empty?.48f:s==main?(cache.core?1.82f:cache.loot.pool=="rare"?1.28f:.93f):s==b?.80f:.65f;
-                    s.finishes=t+seconds*Role.search;
-                    t=s.finishes+.12f;
+                    float seconds=s.empty?.35f:s.item!=null?(s.item.pool=="echo"?1.85f:s.Value>=700?1.35f:.95f):.65f;
+                    s.finishes=t+seconds*Role.search;t=s.finishes+.14f;
                 }
                 cache.searchSlots=slots;
             }
-            Sound?.Invoke("pulse");
+            foreach(var slot in cache.searchSlots)slot.considered=slot.taken;
+            Sound?.Invoke("scan");
         }
-
-        public void SearchHold(float dt,bool held)
-        {
-            if(!SearchActive) return;
-            float before=searchHeld;
-            searchHeld=held?searchHeld+dt:0;
-            if(before<.5f && searchHeld>=.5f) {SearchAutoTake=true;TakeSearchReady();}
-        }
-
         public void CloseSearch()
         {
-            SearchCache=null;
-            SearchAutoTake=false;
-            searchHeld=0;
-            Progress=0;
+            if(SearchActive)
+                for(int i=0;i<SearchSlots.Count;i++)
+                {
+                    var s=SearchSlots[i];
+                    if(s.leftover!=null)SearchSlots[i]=new SearchSlot{item=s.leftover,begins=0,finishes=0};
+                }
+            SearchCache=null;Progress=0;searchDone=false;searchDoneTime=0;
         }
-
         public void StepSearch(float dt)
         {
-            if(!SearchActive) return;
-            if(Result!=Outcome.Active || FlatDistance(Eye,SearchCache.position)>rules.searchRadius+1)
-            { CloseSearch();return; }
-            float previous=SearchCache.searchTime;
-            SearchCache.searchTime+=dt;
-            foreach(var slot in SearchSlots)
+            if(!SearchActive)return;
+            if(Result!=Outcome.Active || FlatDistance(Eye,SearchCache.position)>rules.searchRadius+1){CloseSearch();return;}
+            SearchGlow=Mathf.Max(0,SearchGlow-dt);SearchTransferPulse=Mathf.Max(0,SearchTransferPulse-dt);
+            if(searchDone)
             {
-                if(previous<slot.finishes && SearchTime>=slot.finishes)
-                {
-                    Sound?.Invoke(slot.item!=null?"loot":"hit");
-                    if(slot.empty) slot.taken=true;
-                }
+                searchDoneTime+=dt;
+                if(searchDoneTime>=.55f){Tell(SearchFeedback);CloseSearch();}
+                return;
             }
-            if(SearchAutoTake) TakeSearchReady();
-            CompleteSearch();
+            float previous=SearchCache.searchTime;SearchCache.searchTime+=dt;
+            for(int i=0;i<SearchSlots.Count;i++)
+            {
+                var s=SearchSlots[i];
+                if(previous<s.finishes && SearchTime>=s.finishes)
+                {
+                    Sound?.Invoke(s.item!=null&&s.Value>=700?"rare":s.empty?"tick":"scan");
+                    SearchGlow=.85f;SearchRevealedIndex=i;
+                }
+                if(SearchReady(s) && !s.considered)ConsiderSearchSlot(i);
+            }
+            foreach(var s in SearchSlots)if(!s.considered)return;
+            searchDone=true;searchDoneTime=0;
+            bool empty=true;foreach(var s in SearchSlots)if(!s.taken || s.leftover!=null)empty=false;
+            if(empty)FinishChest(SearchCache);
+            SearchFeedback=empty?"已收取，前往绿色撤离区":"已保留高价值物资，前往绿色撤离区";
         }
-
-        public void TakeSearchSlot(int index)
+        void ConsiderSearchSlot(int index)
         {
-            if(!SearchActive || index<0 || index>=SearchSlots.Count) return;
-            var c=SearchCache;
-            var slot=SearchSlots[index];
-            if(slot.taken || !SearchReady(slot)) return;
+            var cache=SearchCache;var slot=SearchSlots[index];
+            slot.considered=true;
+            if(slot.taken)return;
+            Item displaced=null;
             if(slot.item!=null)
             {
                 if(Bag.Count>=Capacity)
                 {
-                    Bag.Sort((a,b)=>b.value.CompareTo(a.value));
-                    var last=Bag[Bag.Count-1];
-                    if(last.value>=slot.Value) {SearchAutoTake=false;Tell("背包已满   /   保留当前高价值物资");return;}
-                    Bag.RemoveAt(Bag.Count-1);
-                    Tell("替换 "+last.name+"   /   收取 "+slot.Name);
+                    foreach(var item in Bag)
+                        if(!SearchProtected(item) && (displaced==null || item.value<displaced.value))displaced=item;
+                    if(displaced==null || (!SearchProtected(slot.item) && displaced.value>=slot.Value))return;
+                    Bag.Remove(displaced);
                 }
-                else Tell("收取 "+slot.Name+"   +"+slot.Value);
-                Bag.Add(slot.item);
-                Bag.Sort((a,b)=>b.value.CompareTo(a.value));
-                if(c.core && slot.item==c.loot) CoreTaken(c);
+                Bag.Add(slot.item);Bag.Sort((a,b)=>b.value.CompareTo(a.value));
+                SearchLastGain=slot.Value-(displaced==null?0:displaced.value);SearchTransferPulse=1;
+                if(cache.core && slot.item==cache.loot)CoreTaken(cache);
             }
-            Reserve+=slot.ammunition;
-            Kits+=slot.kits;
-            slot.taken=true;
-            Sound?.Invoke("loot");
-            CompleteSearch();
-        }
-
-        void CompleteSearch()
-        {
-            if(!SearchActive) return;
-            foreach(var s in SearchSlots) if(!s.taken) return;
-            var cache=SearchCache;
-            FinishChest(cache);
-            CloseSearch();
-        }
-
-        public void TakeSearchReady()
-        {
-            if(!SearchActive) return;
-            int count=SearchSlots.Count;
-            for(int i=0;i<count && SearchActive;i++) TakeSearchSlot(i);
+            Reserve+=slot.ammunition;Kits+=slot.kits;slot.taken=true;
+            if(!slot.empty)Sound?.Invoke("pickup");
+            if(displaced!=null)slot.leftover=displaced;
         }
     }
 }

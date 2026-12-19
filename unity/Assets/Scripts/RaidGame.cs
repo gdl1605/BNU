@@ -8,7 +8,7 @@ namespace Jingshi
         enum ScreenMode { Lobby, Loadout, Action, Map, Paused, Results, ArenaMenu, Arena, ArenaPause, ArenaResult }
         Duel duel;
         DuelView arena;
-        bool showingHelp;
+        bool showingHelp,showingMore,hardRaid,crouchToggle;
         const string SaveKey="Jingshi.Profile.1";
         ScreenMode mode;
         Profile profile;
@@ -25,23 +25,24 @@ namespace Jingshi
             field=FieldData.Read();
             rules=JsonUtility.FromJson<Rules>(Resources.Load<TextAsset>("rules").text);
             profile=PlayerPrefs.HasKey(SaveKey)?JsonUtility.FromJson<Profile>(PlayerPrefs.GetString(SaveKey)):new Profile();
+            hardRaid=false;
             cam=new GameObject("回收员视角").AddComponent<Camera>();
             cam.nearClipPlane=.13f;
             cam.farClipPlane=420;
-            cam.backgroundColor=new Color(.70f,.61f,.52f);
+            cam.backgroundColor=new Color(.38f,.43f,.46f);
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.gameObject.AddComponent<AudioListener>();
             speaker=cam.gameObject.AddComponent<AudioSource>();
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.43f,.52f,.64f);
+            RenderSettings.ambientLight=new Color(.34f,.41f,.48f);
             RenderSettings.fog=true;
             RenderSettings.fogColor=cam.backgroundColor;
             RenderSettings.fogMode=FogMode.ExponentialSquared;
-            RenderSettings.fogDensity=.0049f;
+            RenderSettings.fogDensity=.0036f;
             var sun=new GameObject("夕照").AddComponent<Light>();
             sun.type=LightType.Directional;
-            sun.color=new Color(1,.75f,.53f);
-            sun.intensity=1.11f;
+            sun.color=new Color(1,.80f,.64f);
+            sun.intensity=.92f;
             sun.shadows=LightShadows.Soft;
             sun.transform.rotation=Quaternion.Euler(29,-124,0);
             RenderSettings.sun=sun;
@@ -51,33 +52,7 @@ namespace Jingshi
             SetMode(Application.absoluteURL.Contains("mode=arena")?ScreenMode.ArenaMenu:ScreenMode.Lobby);
         }
 
-        void PlayTone(string id)
-        {
-            if (profile.muted) return;
-            if (!clips.TryGetValue(id,out var clip))
-            {
-                int hz=id=="fire"?180:id=="kill"?99:id=="loot"?840:id=="damage"?68:id=="alert"?520:320;
-                bool wash=id=="pulse"||id=="dash";
-                if(wash) hz=id=="pulse"?640:175;
-                if(id=="draw") hz=980;
-                if(id=="jump") hz=109;
-                if(id=="land") hz=67;
-                int count=id=="slice"?6100:wash?10500:id=="loot"||id=="kill"?7000:2700;
-                var samples=new float[count];
-                for (int i=0;i<count;i++)
-                {
-                    float t=i/(float)count;
-                    float f=hz*(id=="loot"||id=="pulse"?1+t*.45f:1-t*.45f);
-                    float noise=id=="fire"||id=="damage"||id=="dash"?UnityEngine.Random.Range(-.14f,.14f):0;
-                    if(id=="slice" || id=="draw") noise=UnityEngine.Random.Range(-.12f,.12f)*Mathf.Sin(t*3.14159f);
-                    samples[i]=(.16f*Mathf.Sin(2*Mathf.PI*i*f/24000f)+noise)*Mathf.Exp(-5*t);
-                }
-                clip=AudioClip.Create(id,count,1,24000,false);
-                clip.SetData(samples,0);
-                clips.Add(id,clip);
-            }
-            speaker.PlayOneShot(clip);
-        }
+        void LateUpdate() => AudioFrame();
 
         void Store()
         {
@@ -87,6 +62,7 @@ namespace Jingshi
 
         void SetMode(ScreenMode next)
         {
+            if(next==ScreenMode.Lobby && mode==ScreenMode.Results) hardRaid=false;
             if (next==ScreenMode.Lobby || next==ScreenMode.ArenaMenu || next==ScreenMode.Loadout)
             {
                 view?.Dispose(); view=null; round=null;
@@ -109,7 +85,10 @@ namespace Jingshi
         {
             Store();
             view?.Dispose();
-            round=new Round(field,rules,profile) {Sound=PlayTone};
+            crouchToggle=false;
+            waypoint=null;
+            round=new Round(field,rules,profile,hardRaid) {Sound=PlayTone};
+            UpdateWaypoint();
             view=new RaidView(cam,field,rules,round);
             SetMode(ScreenMode.Action);
         }
@@ -118,7 +97,7 @@ namespace Jingshi
         {
             profile.Settle(round);
             Store();
-            PlayTone(round.Result==Outcome.Extracted?"loot":"damage");
+            PlayTone(round.Result==Outcome.Extracted?"exit":"damage");
             SetMode(ScreenMode.Results);
         }
 
@@ -170,6 +149,7 @@ namespace Jingshi
             bool pause=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
             bool map=Input.GetKeyDown(KeyCode.M)||Input.GetKeyDown(KeyCode.Tab);
             if (showingHelp) {if (pause) showingHelp=false;return;}
+            if (showingMore) {if(pause)showingMore=false;return;}
             if (mode==ScreenMode.Arena)
             {
                 if (pause) SetMode(ScreenMode.ArenaPause);
@@ -200,16 +180,15 @@ namespace Jingshi
                 {
                     round.CloseSearch();SyncCursor();return;
                 }
-                for(int n=0;n<4;n++)
-                    if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+n))) round.TakeSearchSlot(n);
-                if(Input.GetKeyDown(KeyCode.E)) round.TakeSearchReady();
-                round.SearchHold(Time.deltaTime,Input.GetKey(KeyCode.E));
                 Simulate(default,Time.deltaTime);
                 return;
             }
             if(pointerFreed) {SyncCursor();return;}
             if (pause||map) {SetMode(map?ScreenMode.Map:ScreenMode.Paused);return;}
-            if (Input.GetKeyDown(KeyCode.Space)) round.Jump();
+            if (Input.GetKeyDown(KeyCode.T)) CycleTarget();
+            if (Input.GetKeyDown(KeyCode.X)) crouchToggle=!crouchToggle;
+            if (Input.GetKeyDown(KeyCode.Space)) { crouchToggle=false; round.Jump(); }
+            if (Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.RightShift)) crouchToggle=false;
             if (Input.GetKeyDown(KeyCode.Alpha1)) round.EquipBlade(false);
             else if (Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Alpha3)) round.EquipBlade(true);
             else if(Input.GetKeyDown(KeyCode.V)||Mathf.Abs(Input.mouseScrollDelta.y)>.01f) round.EquipBlade(!round.Blade);
@@ -218,10 +197,11 @@ namespace Jingshi
             var input=new Command {
                 move=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S)),
                 run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),
-                aim=Input.GetMouseButton(1)||Input.GetMouseButtonDown(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.J),
+                aim=Input.GetMouseButton(1)||Input.GetMouseButtonDown(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.J),
+                crouch=crouchToggle||Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl),
                 use=Input.GetKey(KeyCode.E)
             };
-            if(Input.GetKeyDown(KeyCode.C)) round.Burst(input.move);
+            if(Input.GetKeyDown(KeyCode.C)) {crouchToggle=false; round.Burst(input.move);}
             if(Input.GetKeyDown(KeyCode.F)) round.Pulse();
             float dt=Time.deltaTime;
             float sensitivity=1.3f*profile.sensitivity/(input.aim&&!round.Blade?round.Weapon.zoom:1);
@@ -239,6 +219,7 @@ namespace Jingshi
                 round.Step(step,input);
                 dt-=step;
             }
+            UpdateWaypoint();
             view.Frame(round);
             if (round.Result!=Outcome.Active) Finish();
             else if(pointerFreed!=round.SearchActive) SyncCursor();

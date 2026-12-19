@@ -6,7 +6,7 @@ namespace Jingshi
     {
         public void FullBody(Transform root,Operator role)
         {
-            sleeve=Color.Lerp(Paint(role.color,.09f),Paint("#34454a",.09f),.33f);
+            sleeve=Color.Lerp(Paint(role.color,.09f),Paint("#46534c",.09f),.66f);
             var visor=Paint("#114654",.91f);
             var bright=Paint("#5bb1b6",.8f);
             float width=role.id=="rock"?.54f:role.id=="swift"?.434f:.48f;
@@ -52,10 +52,10 @@ namespace Jingshi
                 var shoulder=new Vector3(s*width*.49f,.104f,0);
                 var elbow=new Vector3(s*.34f,-.152f,-.093f);
                 var hand=s<0?new Vector3(-.219f,-.055f,-.321f):new Vector3(.123f,-.143f,-.307f);
-                Shell(shoulder,elbow,.19f,.188f,sleeve,.78f,12);
+                Shell(shoulder,elbow,.175f,.17f,sleeve,.82f,20);
                 Shell(shoulder+Vector3.up*.068f,Vector3.Lerp(shoulder,elbow,.35f),.205f,.218f,graphite,1.04f);
                 Shell(Vector3.Lerp(shoulder,elbow,.29f),Vector3.Lerp(shoulder,elbow,.38f),.218f,.23f,sleeve,1.04f);
-                Shell(elbow,hand,.155f,.166f,cloth,.58f,12);
+                Shell(elbow,hand,.146f,.15f,cloth,.64f,20);
                 Shell(Vector3.Lerp(elbow,hand,.2f),Vector3.Lerp(elbow,hand,.7f),.168f,.153f,graphite,.78f);
                 Shell(Vector3.Lerp(elbow,hand,.78f),hand,.104f,.118f,rubber,1,10);
                 Plate(hand.x,hand.y,hand.z,.112f,.114f,.092f,rubber);
@@ -72,6 +72,19 @@ namespace Jingshi
                 Plate(.258f,.115f,-.113f,.029f,.092f,.014f,glow);
             }
             if(role.id=="rock") Plate(0,.25f,-.19f,.304f,.094f,.049f,steel);
+            // Stitching, soft seams and nonmetallic cloth make the plate carrier sit on a body.
+            foreach(int sign in new[]{-1,1}) {
+                for(int j=0;j<12;j++) {
+                    float y=.136f-j*.022f;
+                    Plate(sign*(width*.36f),y,-.206f,.0025f,.009f,.004f,Paint("#727c6e",.09f));
+                }
+                Shell(new Vector3(sign*.092f,.204f,-.096f),new Vector3(sign*.139f,.156f,-.17f),.013f,.01f,cloth,1,14);
+                // Helmet suspension and cheek pieces sit around the face rather than filling it.
+                Shell(new Vector3(sign*.126f,.381f,-.127f),new Vector3(sign*.074f,.285f,-.16f),.013f,.012f,rubber,1,16);
+                Tube(sign*.1f,.414f,-.18f,.008f,.006f,edge);
+                Plate(sign*.249f,.112f,-.107f,.037f,.068f,.006f,Paint("#b8bda7",.08f));
+                for(int j=0;j<4;j++) Plate(sign*.249f,.134f-j*.012f,-.111f,.025f,.002f,.003f,cloth);
+            }
             UniformDetail(role,width);
             Bake(root);
         }

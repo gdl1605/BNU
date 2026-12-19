@@ -21,7 +21,8 @@ namespace Jingshi
         readonly LineRenderer tracer;
         readonly Transform sky;
         readonly Material dusk;
-        float zoom,lean;
+        float zoom,lean,sprint,swayX,swayY;
+        Quaternion gaze;
         Vector3 previous;
         public RaidView(Camera cam, FieldData map, Rules rules, Round r)
         {
@@ -34,10 +35,16 @@ namespace Jingshi
             horizon.sharedMaterial=dusk;
             horizon.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             BuildField(map,rules,ground);
-            CampusDetails(ground);
+            StreetFurniture(ground);
+            Landscape(ground,map);
             Bake(ground);
             ReleaseGrove();
+            BuildCampus(field.transform);
+            BuildRescue(map,rules,field.transform);
+            CreateWeather(field.transform);
+            MakeTrail();
             previous=r.Eye;
+            gaze=r.Facing;
             r.Impact=(point,n)=>Fragments(field.transform,point,Orange,n);
             foreach (var b in r.Bots) bots.Add(Drone(b));
             hands=new GameObject("View model");
@@ -71,48 +78,8 @@ namespace Jingshi
             foreach (var side in new[]{-1,1})
             {
 
-                for(int j=0;j<7;j++)
-                {
-                    var pole=new Vector3(20.3f*side,0,j*17-24);
-                    Part(root,pole+Vector3.up*2.55f,new Vector3(.1f,5.1f,.1f),Ink);
-                    Part(root,pole+Vector3.up*4.9f,new Vector3(.93f,.24f,.39f),"#ffd69e",true);
-                    Part(root,pole+Vector3.up*5.12f,new Vector3(1.04f,.19f,.53f),Ink);
-                    Part(root,pole+Vector3.up*.55f,new Vector3(.25f,1.1f,.25f),Steel);
-                }
-                for (int j=-1;j<=2;j++) Building(root,side*75,j*40,18,35,j==0?35:19);
-                Building(root,side*38,108,14,24,29);
                 Part(root,new Vector3(side*53,.29f,25),new Vector3(.24f,.58f,124),Ink);
                 Part(root,new Vector3(side*53,.62f,25),new Vector3(.1f,.08f,124),Orange,true);
-            }
-            Building(root,0,123,69,13,28);
-            // Bands of lit rooms remain visible beneath the deep overhang.
-            foreach(int side in new[]{-1,1})
-            {
-                for(int floor=0;floor<8;floor++)
-                {
-                    var p=new Vector3(38*side,2.35f+floor*3.53f,95.61f);
-                    Part(root,p,new Vector3(12.4f,2.12f,.2f),"#243a46",true);
-                    for(int bay=-2;bay<=2;bay++)
-                    {
-                        var at=p+new Vector3(bay*2.28f,0,-.15f);
-                        Part(root,at,new Vector3(1.82f,1.7f,.11f),(floor*3+bay+side*3)%5==0?"#ffc575":"#48616a",true);
-                    }
-                }
-                for(int floor=1;floor<8;floor++)
-                    for(int bay=0;bay<8;bay++)
-                    {
-                        var at=new Vector3((1.86f+bay*3.76f)*side,1.85f+floor*3.5f,116.16f);
-                        Part(root,at,new Vector3(2.77f,2,.17f),(floor*11+bay+side)%4==0?"#ffc482":"#233a48",true);
-                    }
-            }
-            Building(root,0,141,44,21,39);
-            Part(root,new Vector3(0,30,109),new Vector3(104,2,47),Paper);
-            Part(root,new Vector3(0,29.32f,85.45f),new Vector3(104,.19f,.18f),"#ffc779",true);
-            Part(root,new Vector3(0,7,115),new Vector3(19,14,3),Steel);
-            for (int j=-4;j<=4;j++)
-            {
-                Part(root,new Vector3(j*2,5,113.45f),new Vector3(1.74f,9,.15f),j%2==0?"#8c6046":"#dda060",true);
-                Part(root,new Vector3(j*10,29,91),new Vector3(4,.16f,.4f),"#ffce8a",true);
             }
             Building(root,0,-66,100,20,26);
             foreach (float z in new[]{map.bounds.top,map.bounds.bottom})
@@ -129,17 +96,7 @@ namespace Jingshi
                 {
                     Grove(t,o,index++);
                 }
-                else if (o.type=="bell")
-                {
-                    Part(t,Vector3.zero,o.Size,Paper);
-                    for(int s=-1;s<=1;s+=2)
-                        Part(t,new Vector3(s*1.96f,2.84f,0),new Vector3(.81f,4,1.26f),"#493425").transform.localRotation=Quaternion.Euler(0,0,9*s);
-                    for(int i=0;i<7;i++)
-                    {
-                        Part(t,new Vector3(0,4.9f+i*.91f,0),new Vector3(5.36f-i*.41f,.49f,5.36f-i*.41f),"#533a2d",false,PrimitiveType.Cylinder);
-                        Ring(t,new Vector3(0,4.56f+i*.91f,0),2.7f-i*.205f,"#b47642",22,.13f);
-                    }
-                }
+                else if (o.type=="bell") continue; // Original bronze bell is loaded from Campus.bytes.
                 else if (o.type=="container" || o.type=="barrier")
                 {
                     float w=Mathf.Max(o.w,o.d), d=Mathf.Min(o.w,o.d);
@@ -147,19 +104,7 @@ namespace Jingshi
                     if (o.d>o.w) t.localRotation=Quaternion.Euler(0,90,0);
                     IndustrialCover(t,w,d,o.h,color);
                 }
-                else Part(t,Vector3.zero,o.Size,Paper);
-            }
-            foreach (var e in map.exits)
-            {
-                for (int i=0;i<32;i++)
-                {
-                    var rotation=Quaternion.Euler(0,i*11.25f,0);
-                    var pos=e.position+rotation*Vector3.forward*rules.exitRadius;
-                    Part(root,pos+Vector3.up*.08f,new Vector3(.68f,.07f,.21f),Mint,true).transform.rotation=rotation;
-                    if (i%8==0) Part(root,pos+Vector3.up*1.45f,new Vector3(.14f,2.9f,.14f),Mint,true);
-                }
-                Part(root,e.position+Vector3.up*9,new Vector3(.11f,18,.11f),Mint,true);
-                Ring(root,e.position+Vector3.up*.12f,rules.exitRadius-.31f,Mint,44,.054f);
+                else PlazaCover(t,o);
             }
         }
 
@@ -188,18 +133,18 @@ namespace Jingshi
         {
             var t=Group(field.transform,"物资箱");
             t.localPosition=c.position;
-            string color=c.core?"#e690ff":c.loot.pool=="rare"?"#ffdc63":Orange;
+            string color=c.core?"#e690ff":c.airdrop?"#fa903a":c.loot.pool=="rare"?"#ffdc63":Orange;
             Transform signal=Group(t,"物资信标");
             locators.Add(signal.gameObject);
-            if(c.core)
+            if (c.core || c.airdrop)
             {
-                Ring(signal,Vector3.up*.1f,1.86f,color,20,.12f);
-                Part(signal,Vector3.up*5,new Vector3(.16f,10,.16f),color,true);
-                Part(signal,Vector3.up*3.1f,Vector3.one*.68f,color,true).transform.localRotation=Quaternion.Euler(30,35,18);
+                Ring(signal,Vector3.up*.06f,1.74f,color,24,.07f);
+                Part(signal,Vector3.up*3.1f,Vector3.one*.42f,color,true).transform.localRotation=Quaternion.Euler(30,35,18);
             }
             var shell=Prop("case",c.core?"core":c.loot.pool,t);
             if(shell!=null) shell.Case(t,c);
-            Part(signal,Vector3.up*1.57f,new Vector3(.045f,1.18f,.045f),color,true);
+            // The light is mounted on the case, out of the weapon's line of sight.
+            Part(signal,new Vector3(0,1.006f,-.33f),new Vector3(.65f,.023f,.026f),color,true);
             if (c.drop) t.localScale=Vector3.one*.62f;
             return t.gameObject;
         }
@@ -240,6 +185,12 @@ namespace Jingshi
             previous=r.Eye;
             zoom=Mathf.Lerp(zoom,r.Aiming?1:0,1-Mathf.Exp(-18*dt));
             if(lens) lens.SetFloat("_Aim",zoom);
+            float yawDelta=Mathf.DeltaAngle(gaze.eulerAngles.y,r.Yaw);
+            float tiltDelta=Mathf.DeltaAngle(gaze.eulerAngles.x,-r.Pitch);
+            gaze=r.Facing;
+            swayX=Mathf.Lerp(swayX,Mathf.Clamp(yawDelta*-.35f,-1,1),1-Mathf.Exp(-12*dt));
+            swayY=Mathf.Lerp(swayY,Mathf.Clamp(tiltDelta*.28f,-1,1),1-Mathf.Exp(-12*dt));
+            sprint=Mathf.MoveTowards(sprint,r.Sprinting?1:0,dt*6.5f);
             float lateral=Vector3.Dot(move,r.Facing*Vector3.right)/Mathf.Max(.0001f,dt);
             lean=Mathf.Lerp(lean,Mathf.Clamp(-lateral*.14f,-3.5f,3.5f),1-Mathf.Exp(-12*dt));
             float step=move.sqrMagnitude>.000001f && r.Grounded?Mathf.Sin(r.Steps):0;
@@ -253,9 +204,12 @@ namespace Jingshi
             camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-r.Recoil*.43f,0,lean));
             camera.fieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(.68f/Mathf.Lerp(1,r.Weapon.zoom,zoom))+r.DashFraction*13;
             float reload=Mathf.Sin(Mathf.PI*r.Reload/r.ReloadSeconds);
-            gun.localPosition=Vector3.Lerp(new Vector3(.292f+.011f*step,-.300f-.124f*reload-.09f*r.DashFraction+.012f*step-.029f*airborne,.37f),
+            rig.AnimateReload(r.Reload>0?1-r.Reload/r.ReloadSeconds:0);
+            float breath=Mathf.Sin(r.Clock*1.85f)*.0024f;
+            var inertia=new Vector3(.019f*swayX+.013f*step*sprint,breath+.017f*swayY-.025f*sprint,.02f*r.Stance);
+            gun.localPosition=Vector3.Lerp(new Vector3(.292f+.011f*step,-.298f-.082f*reload-.09f*r.DashFraction+.012f*step-.029f*airborne,.37f)+inertia,
                 new Vector3(0,-.17f,.26f),zoom)-Vector3.forward*(.052f*r.Recoil)-Vector3.up*(.37f*holster+.019f*landing);
-            gun.localRotation=Quaternion.Euler(-4*r.Recoil+16*reload,-6*(1-zoom),38*reload+lean*1.5f);
+            gun.localRotation=Quaternion.Euler(-4*r.Recoil+7*reload+sprint*4,(-6-sprint*9)*(1-zoom),32*reload+lean*(1-zoom)*1.5f+sprint*10);
             if(r.Blade)
             {
                 float phase=1-Mathf.Clamp01(r.CutTime/r.CutDuration);
@@ -263,14 +217,14 @@ namespace Jingshi
                 float swipe=r.HeavyCut?0:strike, thrust=r.HeavyCut?strike:0;
                 var pivot=new Vector3(.27f,-.12f,.6f);
                 var thrustPose=Quaternion.Euler(54*thrust,0,0);
-                blade.localPosition=pivot-thrustPose*pivot+new Vector3(-.22f*swipe-.189f*thrust+.008f*step,
+                blade.localPosition=inertia+pivot-thrustPose*pivot+new Vector3(-.22f*swipe-.189f*thrust+.008f*step,
                     -.048f-.66f*holster+.012f*step-.044f*airborne-.03f*landing+.105f*thrust,
                     .064f+.17f*thrust+.045f*swipe);
                 blade.localRotation=Quaternion.Euler(0, -11*swipe, 42*swipe+lean)*thrustPose;
             }
             while(bots.Count<r.Bots.Count) bots.Add(Drone(r.Bots[bots.Count]));
             AnimateSparks(dt);
-            flash.gameObject.SetActive(r.Recoil>.62f);
+            flash.gameObject.SetActive(r.Recoil>.62f && !r.Aiming);
             tracer.enabled=r.Recoil>.62f;
             if (tracer.enabled) tracer.SetPosition(0,flash.position);
             for(int i=0;i<r.Bots.Count;i++)
@@ -289,23 +243,36 @@ namespace Jingshi
             {
                 var cache=r.Chests[i];
                 if(cache.open) { if(chests[i].activeSelf) chests[i].SetActive(false); continue; }
-                bool visible=cache!=r.Near && (!cache.core || !r.HasCore);
+                bool visible=cache!=r.Near && !r.Aiming && (!cache.core || !r.HasCore);
                 if(locators[i].activeSelf!=visible) locators[i].SetActive(visible);
             }
             while (bolts.Count<r.Bolts.Count)
-                bolts.Add(Part(field.transform,Vector3.zero,Vector3.one*.44f,"#ff5520",true,PrimitiveType.Sphere));
+            {
+                var dart=Part(field.transform,Vector3.zero,new Vector3(.142f,.142f,.72f),"#ff5c22",true,PrimitiveType.Sphere);
+                Part(dart.transform,Vector3.forward*.24f,new Vector3(1.18f,1.18f,.72f),"#ffda81",true,PrimitiveType.Sphere);
+                bolts.Add(dart);
+            }
             for(int i=0;i<bolts.Count;i++)
             {
                 bolts[i].SetActive(i<r.Bolts.Count);
-                if (i<r.Bolts.Count) bolts[i].transform.position=r.Bolts[i].position;
+                if (i<r.Bolts.Count)
+                {
+                    var b=r.Bolts[i];
+                    bolts[i].transform.SetPositionAndRotation(b.position,Quaternion.LookRotation(b.direction));
+                }
             }
+            FollowTrail(r);
+            RescueFrame(r,dt);
+            WeatherFrame(r,dt);
         }
 
         public void Dispose()
         {
             field.SetActive(false);
+            DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
             hands.SetActive(false);
             Object.Destroy(dusk);
+            Object.Destroy(arrowMesh);Object.Destroy(directionLight);
             if(lens) Object.Destroy(lens);
             rig.Dispose();bladeRig.Dispose();
             foreach(var model in props) model.Dispose();
