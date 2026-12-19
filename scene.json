@@ -6194,18 +6194,14 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "469552b4793ff5286389b6552dc04a9b9a447297",
+  "commit": "2713dccf86ebedd269be5152a5935c30e4883573",
   "project": "main",
   "projects": {
-    "starry": {
-      "title": "星夜京师",
-      "path": "p/starry/"
-    },
     "extraction": {
       "title": "京师回收线",
       "path": "p/extraction/"
     }
   },
-  "run": 17,
+  "run": 20,
   "attempt": 1
 }
