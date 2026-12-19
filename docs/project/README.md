@@ -1,14 +1,14 @@
 # 京师回收线 · 游戏
 
-[Unity 键鼠版](https://snapulse.cn/bnu/p/extraction/?mode=unity) · [Three.js 网页版](https://snapulse.cn/bnu/p/extraction/) · [校园通用资料](../README.md) · [场景原作与许可](../../campus/v2/README.md)
+[进入游戏](https://snapulse.cn/bnu/p/extraction/) · [校园通用资料](../README.md) · [场景原作与许可](../../campus/v2/README.md)
 
-项目编号为 `extraction`，归属分支为 `project/extraction`。项目首页进入单人第一人称搜打撤。电脑端可选底栏的「Unity 试玩版」进入简化关卡，手机端沿用 Three.js 触屏版。制作信息中的[原景入口](https://snapulse.cn/bnu/p/extraction/?mode=places)保留校园漫游。
+项目编号为 `extraction`，归属分支为 `project/extraction`。项目首页统一启动当前 Unity 游戏，采用电脑键鼠操作。[校园原景](https://snapulse.cn/bnu/p/extraction/?mode=places)保留校园漫游。
 
 ## 核心玩法
 
 从京师广场南侧出发，靠近橙色箱子搜集物资，避开或击落巡逻机。玩家可以优先带着首箱物资离开，也可以前往木铎和前主楼附近争夺金色稀有箱。背包满时保留价值最高的物品。进入绿色 A 区或 B 区，按住交互完成撤离。松开交互或离开撤离圈会重置读秒。
 
-成功撤离后按物资价值结算回收币。生命耗尽、超时或主动放弃都会丢失本局物资。Three.js 将余额、升级、角色、武器和最近六场行动保存在浏览器的 `bnu.extraction.profile.v1`。Unity 使用 PlayerPrefs 的 `Jingshi.Profile.1` 保存配装、升级和累计战绩。两种客户端各自存档。
+成功撤离后按物资价值结算回收币。生命耗尽、超时或主动放弃都会丢失本局物资。Unity 使用 PlayerPrefs 的 `Jingshi.Profile.1` 保存配装、升级和累计战绩。旧版存档保留在原浏览器中。
 
 ## 角色与装备
 
@@ -24,21 +24,19 @@
 | 白芷 · 医疗员 | 治疗次数多，每次恢复量大 |
 | 墨工 · 工程师 | 背包容量大，换弹快 |
 
-逐光脉冲步枪适合连射，远星磁轨步枪强调精确射击，迅蜂冲锋枪射速最快，惊雷霰弹枪每发进行七次弹丸判定，磐石轻机枪拥有大弹匣，寒鸦狙击枪配有四倍瞄准。回收币可永久升级背包、防护内衬和急救挂包。武器和物资数值见 [rules.json](../../unity/Assets/Resources/rules.json)，战斗和搜索规则见 [match.js](../../viewer/raid/match.js)。
+逐光脉冲步枪适合连射，远星磁轨步枪强调精确射击，迅蜂冲锋枪射速最快，惊雷霰弹枪每发进行七次弹丸判定，磐石轻机枪拥有大弹匣，寒鸦狙击枪配有四倍瞄准。回收币可永久升级背包、防护内衬和急救挂包。武器和物资数值见 [rules.json](../../unity/Assets/Resources/rules.json)，战斗和搜索规则见 [Round.cs](../../unity/Assets/Scripts/Round.cs)。
 
 ## 关卡与交互
 
 - 电脑端使用 WASD 移动、Shift 冲刺，鼠标转向，左键射击，右键瞄准，R 换弹，Q 治疗。方向键可转向，空格可开火。
 - 长按 E 搜索或撤离。M 或 Tab 查看地图与背包。Esc 或 P 暂停。
-- Three.js 触屏端使用左侧摇杆移动，右侧拖动转向，按屏幕按钮瞄准、开火、交互、治疗和换弹。点击小地图查看背包。
 
-Three.js 的[地图构建](../../viewer/raid/pack.mjs)从校园原始分组中提取广场、木铎、前主楼和相邻楼体，精简窗框、室内陈设和铭文细节。局内加入模拟边界、掩体和撤离信标。坐标沿用校园网页的 X 向东、Z 向南。封面由 OpenAI 图像生成工具参考原作第 11 和第 10 镜生成。游戏模型与音效由本项目实时生成。
+封面由 OpenAI 图像生成工具参考原作第 11 和第 10 镜生成。游戏模型与音效由本项目实时生成。
 
 ## 地图数据和规则的复用
 
 - [map.json](../../unity/Assets/Resources/map.json) 定义出生、交互位置、掩体和巡逻起点。坐标单位为米，原点是京师广场铺装中心。X 向东，Y 向上，Z 向南。起始视角朝北，yaw 以北为零顺时针增加，pitch 向上为正，角度单位为弧度。掩体以底面中心定位，w、h、d 分别沿 X、Y、Z。
 - [rules.json](../../unity/Assets/Resources/rules.json) 记录时间（秒）、速度（米每秒）、装备、巡逻机参数和掉落。角色使用字符串编号，武器沿用数字编号，存档按编号选择。同一 pool 内的物品等概率抽取，补给按弹匣和治疗剂个数计算。
-- [match.js](../../viewer/raid/match.js) 每步消费移动、瞄准、开火和交互输入，更新玩家、巡逻机、投射物和背包，并发出命中、击落、拾取等事件。[geometry.js](../../viewer/raid/geometry.js) 将同一组掩体用于移动碰撞、视线与弹道。[progress.js](../../viewer/raid/progress.js) 计算局外收益与购买，浏览器存储由 [game.js](../../viewer/raid/game.js) 管理。
 - [Unity 工程](../../unity/)读取同一组 JSON，将坐标映射为 (x, y, −z)，正 Z 向北。C# [Round.cs](../../unity/Assets/Scripts/Round.cs) 执行局内规则，[RaidView.cs](../../unity/Assets/Scripts/RaidView.cs) 按地图数据生成简化体块、物资箱和巡逻机。校园 Blender 与 GLB 保留在[原作和导出流程](../../campus/v2/README.md)。后续可按相同坐标替换场景模型。
 
 ## 体验记录

@@ -1,4 +1,4 @@
-import {$} from './hud.js';
+const $=id=>document.getElementById(id);
 
 async function unpack(content, type) {
   const compressed=atob(content);
@@ -12,13 +12,11 @@ async function unpack(content, type) {
 export async function unityPlayer(url) {
   document.title='京师回收线 · Unity';
   const lobby=$('lobby'), field=$('field');
-  $('unity-entry').hidden=true;
   $('deploy').disabled=true;
   $('armory').hidden=true;
   $('load').hidden=false;
   $('load').querySelector('span').textContent='Unity 版  ·  电脑键鼠操作';
   $('deploy').textContent='载入 Unity…';
-  lobby.classList.add('booting');
   const player=await import(new URL(url,document.baseURI).href);
   const [codeUrl,frameworkUrl,dataUrl]=await Promise.all([
     unpack(player.code,'application/wasm'),

@@ -15,7 +15,7 @@
     <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.5" stroke-width="2.5"/></symbol>
   </svg>
   <canvas id="field" aria-label="京师广场第一人称场景"></canvas>
-  <div id="lobby">
+  <div id="lobby" class="booting">
     <img id="art" src="__COVER__" alt="" fetchpriority="high">
     <div class="topline">
       <div class="identity">
@@ -38,8 +38,8 @@
         <span><svg><use href="#i-time"/></svg><span id="limit">04:00</span></span>
       </div>
       <div class="buttons">
-        <button class="cta" id="deploy" disabled>开始行动<svg><use href="#i-arrow"/></svg></button>
-        <button class="secondary" id="armory"><svg><use href="#i-box"/></svg>战备仓库</button>
+        <button class="cta" id="deploy" disabled>载入 Unity…</button>
+        <button class="secondary" id="armory" hidden><svg><use href="#i-box"/></svg>战备仓库</button>
       </div>
       <div id="kit"></div>
       <div id="load" hidden role="status"><div></div><span></span></div>
@@ -49,7 +49,6 @@
       <button id="history"><svg><use href="#i-stats"/></svg>行动记录</button>
       <button id="attribution"><svg><use href="#i-info"/></svg>制作信息</button>
       <span class="rule"></span>
-      <a id="unity-entry" href="?mode=unity" title="Unity · 键鼠版">Unity 试玩版　↗</a><a id="back-to-raid" href="./">返回网页版</a>
     </div>
   </div>
   <div id="hud" hidden>

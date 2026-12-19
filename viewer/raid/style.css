@@ -210,8 +210,5 @@ body.in-game > :not(#raid):not(#credits) {display:none}
 #sheet:has(#loadout-tabs) .row {padding:7px 0}
 @media(max-width:540px) {#raid #loadout-tabs button {padding:7px 10px} #kit {font-size:12px}}
 @media(max-height:570px) {#kit {display:none}}
-#unity-entry,#back-to-raid {color:#e6f0f1;font-size:14px;font-weight:620;text-decoration:none;letter-spacing:.08em}
-#unity-entry:hover,#back-to-raid:hover {color:var(--accent)}
-#lobby:not(.booting) #back-to-raid,.booting .utility,.booting .baseline button {display:none}
+.booting .utility,.booting .baseline button {display:none}
 #field:focus {outline:none}
-@media(pointer:coarse),(max-width:700px) {#unity-entry{display:none}}
