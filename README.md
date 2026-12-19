@@ -9,6 +9,7 @@
 | 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) |
 | 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `extraction` | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `skydive` | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
+| 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `tulips` | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
 
 <!-- /bnu:online-projects -->
 
