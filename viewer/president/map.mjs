@@ -1,4 +1,5 @@
 import {createWeather} from './weather.mjs'
+import {makeHandover} from './successor.mjs'
 import {campusWalk} from './walk.mjs'
 import {campusLife} from './life.mjs'
 import {setupLight} from './light.mjs'
@@ -34,7 +35,7 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
- let menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ let cinema=null,sceneOn=false,menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
  function schedule(){
    if(!paused&&!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
  }
@@ -50,7 +51,8 @@ export function setupMap(select,ready){
    const moving=roaming&&walk.inMotion(now)
    if(dirty||walking||moving&&now-lastDraw>=(economy?31:12)){
      lastDraw=now
-     if(walk?.mode)walk.frame(now,w,h,phase)
+     if(sceneOn)cinema.frame(now,w,h)
+     else if(walk?.mode)walk.frame(now,w,h,phase)
      const stamp=season+'|'+phase+'|'+plan.join(',')
      if(walking||stamp!==lifeStamp){
        life.update(elapsed,season,phase===2,plan)
@@ -68,7 +70,7 @@ export function setupMap(select,ready){
        camera.position.set(x+650*Math.sin(a)*Math.cos(angle),650*Math.sin(angle),z+650*Math.cos(a)*Math.cos(angle))
        camera.lookAt(x,0,z);camera.updateProjectionMatrix()
      }
-     const lens=walk?.mode?walk.camera:camera
+     const lens=sceneOn?cinema.camera:walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
      renderer.render(world,lens)
@@ -309,8 +311,18 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
    }
    ready(staticMap)
  }
+ function scene(command,value){
+   if(staticMap||!world)return
+   if(command==='begin'){
+     cancelAnimationFrame(moving)
+     cinema??=makeHandover(world)
+     sceneOn=true;cinema.begin(value)
+   }else if(command==='cue')cinema?.cue(value)
+   else if(command==='stop'){sceneOn=false;cinema?.stop()}
+   dirty=true;schedule()
+ }
  const start=init()
- return {menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ return {scene,menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    campus=s;walk?.update(s);levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()

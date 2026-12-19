@@ -7,6 +7,7 @@ import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
+import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
 import {academicChoose,academicView,meetView} from './academics.mjs'
@@ -41,7 +42,7 @@ function loadTerm(){
  checkSeason(false)
 }
 function checkSeason(refresh=true){
- if(home||!climateKey||late)return
+ if(home||$('handover')||!climateKey||late)return
  let already=false
  try{already=localStorage.getItem(climateKey)==='-1'}catch{}
  if(!already&&Date.now()-seasonStarted<seasonDuration)return
@@ -451,7 +452,14 @@ function about(){
 }
 function enterGame(fresh){
  home=false;hasSave=true;title.hide();map.menu(false)
- modal.close();hud();map.control('reset');map.flyover()
+ modal.close()
+ if(fresh)opening()
+ else{hud();map.control('reset');map.flyover()}
+}
+function opening(){
+ phase=0;climateKey=''
+ map.update(s,-1,0,0)
+ playIntro(map,()=>{hud();map.control('reset');map.flyover()})
 }
 function activate(i,game,saveNew,fresh=false){
  if(!game||i<0||i>2)return
@@ -463,7 +471,7 @@ function activate(i,game,saveNew,fresh=false){
    localStorage.setItem(keySlot,String(i))
  }catch{if(!fresh||canSave){show('未能保存','save',hint('请检查浏览器的可用空间。'),cta('close','返回'));return}}
  nextLetter=false;slot=i;storeKey=slotNames[i];s=game;canSave=true
- enterGame(fresh);toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
+ enterGame(fresh);if(!fresh)toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
 }
 function configure(){
  const option=(action,k,title,body,yes)=>'<button data-action="'+action+'" data-id="'+k+'" aria-pressed="'+yes+'"><b>'+title+'</b><small>'+body+'</small></button>'
@@ -592,7 +600,7 @@ function handle(action,id){
  case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree),true,true);break
  case 'resetGame':resetGame();break
  case 'restart':
-   nextLetter=false;s=start(undefined,0,s.difficulty,s.free);save();modal.close();hud();map.control('reset');map.flyover();toast('新任期开始，欢迎回到京师！');break
+   nextLetter=false;s=start(undefined,0,s.difficulty,s.free);save();modal.close();opening();break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    chime('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
@@ -613,7 +621,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
- if(home||$('founding'))return
+ if(home||$('founding')||$('handover'))return
  if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open||map.walk?.mode)return
@@ -622,7 +630,7 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
- try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
+ try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if($('handover'))return;if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
 })
 hud()
 
