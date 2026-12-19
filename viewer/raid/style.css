@@ -212,3 +212,5 @@ body.in-game > :not(#raid):not(#credits) {display:none}
 @media(max-height:570px) {#kit {display:none}}
 .booting .utility,.booting .baseline button {display:none}
 #field:focus {outline:none}
+#lobby.booting #load div {width:min(380px,78vw);height:4px;background:linear-gradient(90deg,var(--accent) var(--loaded,0%),#ffffff4d var(--loaded,0%))}
+#lobby.booting #load div:before {display:none}

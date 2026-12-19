@@ -19,6 +19,12 @@ namespace Jingshi
         public Vector3 Size => new Vector3(w, h, d);
     }
 
+    [Serializable] public class CoreSite
+    {
+        public string id, name;
+        public Vector3[] guards;
+    }
+
     [Serializable] public class FieldData
     {
         [Serializable] public class Limits { public float left, right, top, bottom; }
@@ -26,6 +32,7 @@ namespace Jingshi
         public Marker spawn;
         public Marker[] caches, exits, patrols;
         public Solid[] cover;
+        public CoreSite[] coreSites;
         public Solid cacheSize;
 
         public static FieldData Read()
@@ -35,6 +42,8 @@ namespace Jingshi
             foreach (var points in new[] {map.caches, map.exits, map.patrols})
                 foreach (var p in points) p.position.z *= -1;
             foreach (var s in map.cover) s.z *= -1;
+            foreach (var site in map.coreSites)
+                for (int i=0;i<site.guards.Length;i++) site.guards[i].z*=-1;
             map.bounds.top *= -1;
             map.bounds.bottom *= -1;
             return map;
@@ -66,9 +75,21 @@ namespace Jingshi
     [Serializable] public class Pool { public string id; public int kits, magazines; }
     [Serializable] public class Upgrade { public string id, name, effect; public int price; }
 
+    [Serializable] public class Contract
+    {
+        public string id,name;
+        public int value,bountyKills,bounty;
+    }
+    [Serializable] public class Mobility
+    {
+        public float dashCooldown,dashSpeed,dashSeconds,scanCooldown,scanSeconds,jamSeconds,jamRadius;
+    }
+
     [Serializable] public class Rules
     {
         public float duration, exitSeconds, searchSeconds, exitRadius, searchRadius;
+        public Contract contract;
+        public Mobility mobility;
         public Operator[] operators;
         public Gun[] guns;
         public Item[] items;
@@ -80,6 +101,9 @@ namespace Jingshi
     [Serializable] public class Profile
     {
         public int gun, credits, runs, escapes, best, kills;
+        public int duels,blueWins,redWins,cpuWins,cores;
+        public float sensitivity=1;
+        public bool muted;
         public string operatorId = "guide";
         public bool armor, med, pack;
 
@@ -100,8 +124,9 @@ namespace Jingshi
             kills += r.Kills;
             if (r.Result != Outcome.Extracted) return;
             escapes++;
-            credits += r.Value;
-            best = Math.Max(best, r.Value);
+            credits += r.Payout;
+            if (r.HasCore) cores++;
+            best = Math.Max(best, r.Payout);
         }
     }
 }

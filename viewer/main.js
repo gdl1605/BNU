@@ -19,7 +19,7 @@ async function show() {
   const params = new URLSearchParams(location.search);
   const raid = document.getElementById('raid');
   const game = raid && !document.querySelector('meta[name="campus"]').content.startsWith('data:') &&
-    !params.has('shot') && (!params.has('mode') || params.get('mode')==='unity') && !params.has('region');
+    !params.has('shot') && (!params.has('mode') || ['unity','arena'].includes(params.get('mode'))) && !params.has('region');
   if (game) {
     document.body.classList.add('in-game');
     raid.hidden=false;
@@ -38,7 +38,7 @@ async function show() {
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
   if (campus) {
-    if (game) return unityPlayer(data.raid.player);
+    if (game) return unityPlayer(data.raid.player,params.get('mode'));
     if (params.get('mode')==='places') return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
@@ -380,5 +380,10 @@ function start(data,campus) {
 show().catch(e => {
   console.error(e);
   const message = document.body.classList.contains('in-game') ? $('deploy') : $('notice');
-  message.textContent = '场景加载失败 · '+e.message;
+  if (document.querySelector('#lobby.booting')) {
+    message.textContent='重新进入';
+    message.disabled=false;
+    message.onclick=()=>location.reload();
+    document.querySelector('#load span').textContent='加载失败 · '+e.message;
+  } else message.textContent = '场景加载失败 · '+e.message;
 });

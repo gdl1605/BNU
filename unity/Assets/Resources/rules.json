@@ -19,12 +19,14 @@
   ],
   "drones": [
     {"id":"scout","hp":100,"radius":0.93,"altitude":2.85,"interval":2.55,"speed":18,"damage":13,"pool":"chip"},
-    {"id":"heavy","hp":165,"radius":1.13,"altitude":3.7,"interval":1.7,"speed":23,"damage":19,"pool":"rare"}
+    {"id":"heavy","hp":165,"radius":1.13,"altitude":3.7,"interval":1.7,"speed":23,"damage":19,"pool":"rare"},
+    {"id":"hunter","hp":128,"radius":1,"altitude":2.72,"interval":1.45,"speed":22,"damage":14,"pool":"chip"}
   ],
   "pools": [
     {"id":"common","kits":0,"magazines":1},
     {"id":"rare","kits":1,"magazines":1},
-    {"id":"chip","kits":1,"magazines":1}
+    {"id":"chip","kits":1,"magazines":1},
+    {"id":"echo","kits":0,"magazines":1}
   ],
   "items": [
     {"id":"fiber","name":"光纤线束","value":180,"pool":"common"},
@@ -43,5 +45,7 @@
     {"id":"rock","name":"砾石","role":"盾卫","trait":"145 生命 · 移速 −10%","hp":145,"move":0.9,"reload":1,"search":1,"kits":2,"slots":5,"heal":45,"mags":4,"color":"#74afff"},
     {"id":"medic","name":"白芷","role":"医疗员","trait":"4 支治疗剂 · 每支恢复 65","hp":100,"move":1,"reload":1,"search":1,"kits":4,"slots":5,"heal":65,"mags":4,"color":"#6de3a1"},
     {"id":"tech","name":"墨工","role":"工程师","trait":"背包 +2 格 · 换弹快 30%","hp":95,"move":1,"reload":0.7,"search":1,"kits":2,"slots":7,"heal":45,"mags":4,"color":"#ffcc5c"}
-  ]
+  ],
+  "contract": {"id":"echo","name":"回声核心","value":2000,"bountyKills":3,"bounty":600},
+  "mobility": {"dashCooldown":3.2,"dashSpeed":24,"dashSeconds":0.22,"scanCooldown":16,"scanSeconds":5,"jamSeconds":2.8,"jamRadius":19}
 }
