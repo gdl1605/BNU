@@ -1,91 +1,23 @@
-import {Vector3 as V, Box3, Ray, MathUtils} from 'three';
+import map from './map.json' with {type:'json'};
+import rules from './rules.json' with {type:'json'};
+import {advance, clamp, distance, dot, exits, length, move, spawn, subtract, unit, wallDistance} from './geometry.js';
 
-export const duration = 240;
-export const guns = [
-  {name:'逐光 · 脉冲步枪', size:24, damage:36, interval:.12, zoom:1.55, reload:1.45},
-  {name:'远星 · 磁轨步枪', size:9, damage:85, interval:.44, zoom:2.6, reload:1.8}
-];
-export const upgrades = [
-  {key:'pack', name:'扩容背包', effect:'容量从 5 格升至 8 格', price:900},
-  {key:'armor', name:'防护内衬', effect:'生命上限从 100 升至 130', price:1500},
-  {key:'med', name:'急救挂包', effect:'每局额外携带 2 支治疗剂', price:1200}
-];
-// X east, Z south, in metres. These same objects define cover, sight lines and the tactical map.
-export const bounds = {left:-53, right:53, top:-87, bottom:36};
-export const exits = [
-  {name:'A · 广场东侧', position:new V(44,0,-17)},
-  {name:'B · 主楼前庭', position:new V(-21,0,-81)}
-];
-const caches = [
-  [-15,19], [15,20], [-38,6], [-32,-11,1], [19,-4], [37,-32,1],
-  [-14,-39], [16,-47], [-44,-57,1], [28,-69], [4,-79,1], [-17,-63]
-];
-const patrols = [
-  [-15,-4], [22,6], [-31,-18,1], [36,-26], [-13,-45], [15,-45],
-  [-39,-62], [9,-75,1], [35,-67]
-];
-const objects = [];
-function block(type, x,z,w,d,h) {
-  const box = new Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,h,z+d/2));
-  objects.push({type,x,z,w,d,h,box});
-}
-block('bell', -44.4,-11.6,10.9,13.7,2.1);
-block('base', 0,-29.45,6.6,6.6,1.95);
-for (const sign of [-1,1]) {
-  block('bench', sign*7.4,-8.1,3.2,2.5,1);
-  for (let i=0;i<7;i++) {
-    block('tree',sign*(48+Math.sin(i*13)*2),29-i*18,.62,.62,8);
-    block('tree',sign*(26+Math.cos(i*3)*2),25-i*16,.58,.58,8);
-  }
-}
-for (const [x,z,w,d,h=2.65] of [
-  [-20,15,6,2.6],[-10,7,2.6,6],[-32,10,2.6,6],[2,17,6,2.6],
-  [12,10,5,2.6],[34,13,2.6,7],[36,-7,6,2.6],[7,-14,2.6,6],
-  [-24,-11,2.6,6],[-36,-28,7,2.6],[-15,-27,6,2.6],[22,-25,7,2.6],
-  [29,-36,2.6,6],[-8,-43,2.6,6],[6,-51,6,2.6],[-29,-53,2.6,6],
-  [-39,-65,6,2.6],[-12,-69,2.6,6],[20,-63,2.6,6],[37,-74,6,2.6],
-  [1,-73,6,2.6],[15,-78,4,1.2,1.2],[-3,-23,4,1.2,1.2],[27,-9,4,1.2,1.2],
-  [-29,-34,1.2,4,1.2],[35,-52,4,1.2,1.2],[-2,8,1.2,5,1.2]
-]) block(h>2?'container':'barrier',x,z,w,d,h);
-for (const [x,z] of caches) block('cache', x,z,1.65,1.06,.98);
-export const cover = objects;
+const {guns,duration}=rules;
 
-const common = [['光纤线束',180],['稳压模块',240],['巡检记录仪',310],['相位电池',420]];
-const rare = [['木铎拓片',720],['光谱镜组',860],['星图底片',1050],['京师密钥',1320]];
-function loot(pool) {
-  const [name,value] = pool[Math.floor(Math.random()*pool.length)];
-  return {name,value};
-}
-const distance = (a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const clamp = MathUtils.clamp;
-const ray = new Ray(), hit = new V();
-function wallDistance(origin, direction, limit) {
-  ray.set(origin,direction);
-  for (const {box} of cover) {
-    if (ray.intersectBox(box,hit)) limit = Math.min(limit,origin.distanceTo(hit));
-  }
-  return limit;
-}
-function move(p, dx, dz) {
-  // Resolve each component separately so a diagonal walk slides along a wall.
-  for (const axis of ['x','z']) {
-    const before=p[axis];
-    p[axis]+=axis==='x'?dx:dz;
-    if (cover.some(({box:{min,max}})=>p.x>min.x-.37 && p.x<max.x+.37 &&
-        p.z>min.z-.37 && p.z<max.z+.37)) p[axis]=before;
-  }
-  p.x=clamp(p.x,bounds.left,bounds.right);
-  p.z=clamp(p.z,bounds.top,bounds.bottom);
+function chest(id,position,pool,drop=false) {
+  const items=rules.items.filter(item=>item.pool===pool);
+  const item=items[Math.floor(Math.random()*items.length)];
+  return {id,position,drop,gold:pool==='rare',item,supplies:rules.pools.find(p=>p.id===pool)};
 }
 
 export class Match {
   constructor(profile, emit) {
     this.emit=emit;
-    this.position=new V(-15,1.68,27);
-    this.yaw=0;
-    this.pitch=.015;
+    this.position={...spawn.position};
+    this.yaw=spawn.yaw;
+    this.pitch=spawn.pitch;
     this.aiming=false;
-    this.gun=guns[profile.gun];
+    this.gun=guns.find(gun=>gun.id===profile.gun);
     this.ammo=this.gun.size;
     this.reserve=this.gun.size*4;
     this.maxHp=profile.armor?130:100;
@@ -101,13 +33,12 @@ export class Match {
     this.progress=0;
     this.recoil=0;
     this.damage=0;
-    this.enemies=patrols.map(([x,z,heavy],i)=>({
-      home:new V(x,3,z), position:new V(x,3,z), heavy, hp:heavy?165:100,
-      phase:i===0?0:Math.random()*Math.PI*2, timer:2.3, alert:false, flash:0
-    }));
-    this.chests=caches.map(([x,z,gold])=>({
-      position:new V(x,0,z), gold, item:loot(gold?rare:common)
-    }));
+    this.enemies=map.patrols.map(({id,position,type},i)=>{
+      const stats=rules.drones.find(d=>d.id===type);
+      return {id,home:position,position:{...position},heavy:type==='heavy',stats,hp:stats.hp,
+        phase:i===0?0:Math.random()*Math.PI*2,timer:2.3,alert:false,flash:0};
+    });
+    this.chests=map.caches.map(c=>chest(c.id,c.position,c.pool));
     this.shots=[];
   }
   get value() { return this.bag.reduce((sum,item)=>sum+item.value,0); }
@@ -124,28 +55,28 @@ export class Match {
   heal() {
     if (this.hp>=this.maxHp || this.kits===0) return;
     this.kits--;
-    const gain=Math.min(45,this.maxHp-this.hp);
+    const gain=Math.min(rules.healAmount,this.maxHp-this.hp);
     this.hp+=gain;
-    this.emit('heal','治疗剂  +'+gain+' HP');
+    this.emit('heal',gain);
   }
   aim(touch) {
     const origin=this.position;
     const v=Math.cos(this.pitch);
-    const dir=new V(Math.sin(this.yaw)*v,Math.sin(this.pitch),-Math.cos(this.yaw)*v);
+    const dir={x:Math.sin(this.yaw)*v,y:Math.sin(this.pitch),z:-Math.cos(this.yaw)*v};
     let limit=wallDistance(origin,dir,110);
     let target;
     for (const bot of this.enemies) {
       if (bot.hp<=0) continue;
-      const to=bot.position.clone().sub(origin);
-      const along=to.dot(dir);
-      const radius=(bot.heavy?1.13:.93)+(touch?Math.min(1.6,along*.055):0);
-      if (along<=0 || along>limit || to.lengthSq()-along*along>radius*radius) continue;
-      if (wallDistance(origin,to.normalize(),along)<along) continue;
+      const to=subtract(bot.position,origin);
+      const along=dot(to,dir);
+      const radius=bot.stats.radius+(touch?Math.min(1.6,along*.055):0);
+      if (along<=0 || along>limit || dot(to,to)-along*along>radius*radius) continue;
+      if (wallDistance(origin,unit(to),along)<along) continue;
       target=bot;
       limit=along;
     }
     this.target=target;
-    this.aimPoint=target?target.position.clone():origin.clone().addScaledVector(dir,limit);
+    this.aimPoint=target?{...target.position}:advance({...origin},dir,limit);
   }
   fire() {
     if (!this.ammo) return this.startReload();
@@ -161,8 +92,7 @@ export class Match {
       bot.alert=true;
       if (bot.hp<=0) {
         this.kills++;
-        this.chests.push({position:new V(bot.position.x,0,bot.position.z), drop:true,
-          item:bot.heavy?loot(rare):{name:'巡逻机芯片',value:350}});
+        this.chests.push(chest(bot.id+'-drop',{...bot.position,y:0},bot.stats.pool,true));
         this.emit('kill',bot);
         this.target=null;
       } else this.emit('hit',bot);
@@ -172,40 +102,39 @@ export class Match {
   updateBot(bot,dt) {
     const pos=bot.position;
     bot.flash=Math.max(0,bot.flash-dt);
-    const to=this.position.clone().sub(pos);
-    const range=to.length();
-    to.normalize();
+    const diff=subtract(this.position,pos);
+    const range=length(diff), to=unit(diff,range);
     const sees=range<(bot.alert?35:23) && wallDistance(pos,to,range)>=range;
     if (sees && !bot.alert) this.emit('alert');
     bot.alert=sees;
     const phase=this.time*.68+bot.phase;
-    pos.y=(bot.heavy?3.7:2.85)+.35*Math.sin(phase*1.8);
+    pos.y=bot.stats.altitude+.35*Math.sin(phase*1.8);
     if (sees) {
       if (range>12) move(pos,to.x*dt*2.3,to.z*dt*2.3);
       bot.timer-=dt;
       if (bot.timer<=0) {
-        bot.timer=bot.heavy?1.7:2.55;
-        this.shots.push({position:pos.clone(), velocity:to.multiplyScalar(bot.heavy?23:18),
-          damage:bot.heavy?19:13, life:2.3});
+        bot.timer=bot.stats.interval;
+        this.shots.push({position:{...pos},direction:to,speed:bot.stats.speed,damage:bot.stats.damage,life:2.3});
         this.emit('shot',bot);
       }
     } else {
       bot.timer=1.9;
-      const goal=bot.home.clone().add(new V(3.3*Math.sin(phase),0,1.8*Math.cos(phase))).sub(pos);
-      goal.y=0;
-      goal.clampLength(0,dt*2.5);
-      move(pos,goal.x,goal.z);
+      const dx=bot.home.x+3.3*Math.sin(phase)-pos.x;
+      const dz=bot.home.z+1.8*Math.cos(phase)-pos.z;
+      const span=Math.hypot(dx,dz);
+      const scale=span>0?Math.min(1,dt*2.5/span):0;
+      move(pos,dx*scale,dz*scale);
     }
   }
   interact(dt,held) {
-    const zone=exits.find(e=>distance(e.position,this.position)<4.5);
-    const chest=this.chests.find(c=>!c.open && distance(c.position,this.position)<2.85);
+    const zone=exits.find(e=>distance(e.position,this.position)<rules.exitRadius);
+    const chest=this.chests.find(c=>!c.open && distance(c.position,this.position)<rules.searchRadius);
     const action=zone||chest;
     if (action!==this.near || !held) this.progress=0;
     this.near=action;
     this.zone=zone;
     if (!action || !held || (zone && !this.bag.length)) return;
-    this.progress+=dt/(zone?4:.85);
+    this.progress+=dt/(zone?rules.exitSeconds:rules.searchSeconds);
     if (this.progress<1) return;
     this.progress=0;
     if (zone) {this.result='撤离成功'; return;}
@@ -214,10 +143,10 @@ export class Match {
     this.bag.push(item);
     this.bag.sort((a,b)=>b.value-a.value);
     const discarded=this.bag.length>this.capacity?this.bag.pop():null;
-    const meds=chest.gold||chest.drop;
-    if (meds) this.kits++;
-    this.reserve+=this.gun.size;
-    this.emit('loot',{chest,discarded,meds});
+    const ammo=chest.supplies.magazines*this.gun.size;
+    this.kits+=chest.supplies.kits;
+    this.reserve+=ammo;
+    this.emit('loot',{chest,discarded,ammo});
   }
   update(dt,input) {
     this.time+=dt;
@@ -243,10 +172,10 @@ export class Match {
     this.aim(input.touch);
     if (input.fire) this.fire();
     this.shots=this.shots.filter(shot=>{
-      const step=shot.velocity.length()*dt;
-      if (wallDistance(shot.position,shot.velocity.clone().normalize(),step)<step) return false;
-      shot.position.addScaledVector(shot.velocity,dt);
-      if (shot.position.distanceTo(this.position)<.8) {
+      const step=shot.speed*dt;
+      if (wallDistance(shot.position,shot.direction,step)<step) return false;
+      advance(shot.position,shot.direction,step);
+      if (length(subtract(shot.position,this.position))<.8) {
         this.hp=Math.max(0,this.hp-shot.damage);
         this.damage=1;
         this.emit('damage');

@@ -1,14 +1,17 @@
-import {Match, guns, duration, upgrades} from './match.js';
+import {Match} from './match.js';
+import {newProfile, buy, settle} from './progress.js';
+import rules from './rules.json' with {type:'json'};
 import {createScene} from './scene.js';
 import {audio} from './sound.js';
 import {$, createHud, drawMap, clock} from './hud.js';
 
+const {guns,duration,upgrades,exitSeconds}=rules;
 const saveKey='bnu.extraction.profile.v1';
 const money=n=>n.toLocaleString('zh-CN');
 
 export function launch(assets) {
   document.title='京师回收线 · BNU';
-  const profile={gun:0,credits:0,escapes:0,runs:0,kills:0,best:0,history:[],sound:true};
+  const profile=newProfile();
   let canSave=true;
   try {Object.assign(profile,JSON.parse(localStorage.getItem(saveKey)));}
   catch {canSave=false;}
@@ -74,11 +77,11 @@ export function launch(assets) {
     $('hud').hidden=true;$('lobby').hidden=false;$('deploy').disabled=false;
   }
   function armory() {
-    const gear=guns.map((g,i)=>`<div class="row"><div><strong>${g.name}</strong>
-      <small>${g.size} 发 · ${i?'高伤害 · 远距瞄准':'高射速 · 近距压制'}</small></div>
-      <button data-gun="${i}" ${profile.gun===i?'class="selected" disabled':''}>${profile.gun===i?'已装备':'装备'}</button></div>`).join('');
+    const gear=guns.map(g=>`<div class="row"><div><strong>${g.name}</strong>
+      <small>${g.size} 发 · ${g.model==='rail'?'高伤害 · 远距瞄准':'高射速 · 近距压制'}</small></div>
+      <button data-gun="${g.id}" ${profile.gun===g.id?'class="selected" disabled':''}>${profile.gun===g.id?'已装备':'装备'}</button></div>`).join('');
     const parts=upgrades.map(u=>`<div class="row"><div><strong>${u.name}</strong><small>${u.effect}</small></div>
-      <button data-buy="${u.key}" ${profile[u.key]||profile.credits<u.price?'disabled':''}>${profile[u.key]?'已装配':'◈ '+money(u.price)}</button></div>`).join('');
+      <button data-buy="${u.id}" ${profile[u.id]||profile.credits<u.price?'disabled':''}>${profile[u.id]?'已装配':'◈ '+money(u.price)}</button></div>`).join('');
     panel('战备仓库','LOADOUT',`<div class="money">◈ ${money(profile.credits)}</div>${gear}
       <div class="subhead">永久升级　/　使用回收币购买</div>${parts}
       <p>${canSave?'成功撤离后，物资按价值兑换回收币。进度保存在当前浏览器。':'当前浏览器限制存储，进度仅在本次打开期间有效。'}</p>`,[['完成整备',close]]);
@@ -86,8 +89,8 @@ export function launch(assets) {
       profile.gun=Number(b.dataset.gun);save();armory();play('tap');
     };
     for (const b of document.querySelectorAll('[data-buy]')) b.onclick=()=>{
-      const u=upgrades.find(u=>u.key===b.dataset.buy);
-      profile.credits-=u.price;profile[u.key]=true;save();armory();play('loot');
+      const u=upgrades.find(u=>u.id===b.dataset.buy);
+      buy(profile,u);save();armory();play('loot');
     };
   }
   $('armory').onclick=$('funds').onclick=armory;
@@ -106,7 +109,7 @@ export function launch(assets) {
   $('guide').onclick=()=>panel('行动指南','FIELD MANUAL',
     `<p><em>01　搜集</em>　靠近橙色物资箱，长按交互。金色箱装有稀有物资。满包时自动保留高价值物品。</p>
     <p><em>02　交战</em>　巡逻机锁定时，横移躲开能量弹或退到集装箱后。击落后搜残骸可以补弹和治疗。</p>
-    <p><em>03　撤离</em>　带上物资，在 ${clock(duration)} 内进入绿色 A 或 B 区，长按交互 4 秒。倒地或超时会丢失本局物资。</p>
+    <p><em>03　撤离</em>　带上物资，在 ${clock(duration)} 内进入绿色 A 或 B 区，长按交互 ${exitSeconds} 秒。倒地或超时会丢失本局物资。</p>
     <div class="subhead">操作</div>${controls()}`,[['开始行动',deploy],['返回大厅',close]]);
   $('attribution').onclick=()=>panel('制作信息','CREDITS',
     `<p><strong>京师回收线</strong> 是基于 BNU 海淀校园的虚构单人模拟行动。</p>
@@ -126,7 +129,7 @@ export function launch(assets) {
         [['继续行动',resume]],true);
       drawMap($('tactical'),m);
     } else {
-      panel('行动暂停','PAUSED',`<p>携带物资前往绿色撤离区，长按交互 4 秒。</p>${controls()}
+      panel('行动暂停','PAUSED',`<p>携带物资前往绿色撤离区，长按交互 ${exitSeconds} 秒。</p>${controls()}
         <div class="row">游戏音效<button id="pause-audio">${profile.sound?'开启':'关闭'}</button></div>
         <small>放弃行动会丢失本局物资。</small>`,[['继续行动',resume],['放弃行动',()=>{m.result='放弃行动';finish();}]]);
       $('pause-audio').onclick=()=>{toggleSound();$('pause-audio').textContent=profile.sound?'开启':'关闭';};
@@ -134,13 +137,7 @@ export function launch(assets) {
   }
   function finish() {
     phase='end';release();
-    const win=m.result==='撤离成功', earned=win?m.value:0;
-    profile.credits+=earned;
-    profile.runs++;profile.kills+=m.kills;
-    if (win) profile.escapes++;
-    profile.best=Math.max(profile.best,earned);
-    profile.history.unshift({result:m.result,earned,kills:m.kills,time:m.time});
-    profile.history.length=Math.min(profile.history.length,6);
+    const {win,earned}=settle(profile,m);
     save();play(win?'win':'lose');
     panel(m.result,win?'EXTRACTED':'MISSION ENDED',`
       <div class="report"><div>行动用时<strong>${clock(m.time)}</strong></div>
@@ -152,11 +149,12 @@ export function launch(assets) {
     scene.event(type,item);play(type);
     if (type==='hit' || type==='kill') hud.hit();
     if (type==='kill') hud.toast('击落'+(item.heavy?'重型':'')+'巡逻机　·　残骸可搜索',1.5);
-    if (type==='heal') hud.toast(item,1.5);
+    if (type==='heal') hud.toast('治疗剂  +'+item+' HP',1.5);
     if (type==='loot') {
       const loot=item.chest.item;
       const note=item.discarded===loot?'背包已满，保留原物资':loot.name+'  +'+loot.value+(item.discarded?'　替换 '+item.discarded.name:'');
-      hud.toast(note+'　弹药 +'+m.gun.size+(item.meds?'　治疗剂 +1':''));
+      const kits=item.chest.supplies.kits;
+      hud.toast(note+'　弹药 +'+item.ammo+(kits?'　治疗剂 +'+kits:''));
     }
   }
   function lock() {

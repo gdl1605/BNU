@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {cover, bounds, exits} from './match.js';
+import {cover, bounds, exits} from './geometry.js';
+import rules from './rules.json' with {type:'json'};
 
 const cube=new T.BoxGeometry(), bevel=new RoundedBoxGeometry(1,1,1,1,.09);
 const wheel=new T.CylinderGeometry(.5,.5,1,16), crown=new T.DodecahedronGeometry(.5);
@@ -91,9 +92,9 @@ export function environment() {
   for (const {position:{x,z}} of exits) {
     for(let i=0;i<36;i++) {
       const a=i*Math.PI/18;
-      part(cube,x+Math.sin(a)*4.5,.105,z+Math.cos(a)*4.5,.62,.05,.2,mint,0,a,0,true);
+      part(cube,x+Math.sin(a)*rules.exitRadius,.105,z+Math.cos(a)*rules.exitRadius,.62,.05,.2,mint,0,a,0,true);
       if (i%9===0) {
-        const xx=x+Math.sin(a)*4.5,zz=z+Math.cos(a)*4.5;
+        const xx=x+Math.sin(a)*rules.exitRadius,zz=z+Math.cos(a)*rules.exitRadius;
         part(wheel,xx,1.1,zz,.21,2.2,.21,black);
         part(wheel,xx,2,zz,.23,.85,.23,mint,0,0,0,true);
       }

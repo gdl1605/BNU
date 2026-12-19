@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'meshoptimizer/decoder';
-import {exits} from './match.js';
+import {exits,spawn} from './geometry.js';
+import rules from './rules.json' with {type:'json'};
 import {environment, crate, drone, weapon} from './models.js';
 
 const V=T.Vector3;
@@ -135,7 +136,7 @@ export async function createScene(canvas,url) {
   const column=new T.CylinderGeometry(.8,.8,1,18,1,true);
   for (const e of exits) {
     const pillar=new T.Mesh(column,glow(0x32ffbe,.1));
-    pillar.scale.set(5.58,4,5.58);
+    pillar.scale.set(rules.exitRadius/.8,4,rules.exitRadius/.8);
     pillar.position.copy(e.position); pillar.position.y=2;
     const beam=new T.Mesh(column,glow(0x68ffc9,.26));
     beam.position.copy(e.position); beam.position.y=12; beam.scale.set(.3,24,.3);
@@ -191,16 +192,16 @@ export async function createScene(canvas,url) {
     camera.updateProjectionMatrix();eye.updateProjectionMatrix();
   }
   resize();
-  camera.position.set(-15,1.68,27);
+  camera.position.copy(spawn.position);
   renderer.render(world,camera);
   dynamic.visible=true;
   window.addEventListener('resize',resize);
   let aim=0, end=null;
   function event(type,item) {
-    if (type==='fire') end=item;
+    if (type==='fire') end=new V().copy(item);
     if (type==='kill'||type==='hit') {
       for(let i=0;i<(type==='kill'?29:5);i++) sparks.push({
-        p:item.position.clone(),v:new V(Math.random()-.5,Math.random()-.16,Math.random()-.5).multiplyScalar(9),
+        p:new V().copy(item.position),v:new V(Math.random()-.5,Math.random()-.16,Math.random()-.5).multiplyScalar(9),
         life:Math.random()*.48+.12
       });
     }
@@ -252,7 +253,7 @@ export async function createScene(canvas,url) {
       trail.position.lerpVectors(start,end,.5);
       trail.scale.z=start.distanceTo(end);trail.lookAt(end);
     }
-    const rail=m.gun.size===9;
+    const rail=m.gun.model==='rail';
     guns[0].visible=!rail;guns[1].visible=rail;
     const gun=guns[Number(rail)];
     const sway=m.walking?Math.sin(m.steps):Math.sin(m.time)*.2;

@@ -1,5 +1,8 @@
 import {Vector3, MathUtils} from 'three';
-import {bounds, cover, exits, duration} from './match.js';
+import {bounds, cover, exits, distance as horizontalDistance} from './geometry.js';
+import rules from './rules.json' with {type:'json'};
+
+const {duration,exitSeconds}=rules;
 
 export const $=id=>document.getElementById(id);
 export function clock(t) {
@@ -38,10 +41,10 @@ export function drawMap(canvas,m) {
     g.fillRect(p.x-1.8,p.z-1.8,3.6,3.6);
   }
   g.font='bold 7px Arial';g.textAlign='center';
-  for(const {position:p,name} of exits) {
+  for(const {position:p,id} of exits) {
     g.beginPath();g.arc(p.x,p.z,6.2,0,Math.PI*2);
     g.fillStyle='#245951';g.fill();g.strokeStyle=green;g.lineWidth=.8;g.stroke();
-    g.fillStyle=green;g.fillText(name[0],p.x,p.z+2.5);
+    g.fillStyle=green;g.fillText(id,p.x,p.z+2.5);
   }
   for(const bot of m.enemies) if(bot.alert && bot.hp>0) {
     g.beginPath();g.arc(bot.position.x,bot.position.z,2.3,0,Math.PI*2);
@@ -101,7 +104,7 @@ export function createHud() {
     const now=performance.now(), w=innerWidth,h=innerHeight;
     g.clearRect(0,0,w,h);
     g.textAlign='center';g.font='bold 13px system-ui';
-    const distance=p=>Math.round(p.distanceTo(m.position));
+    const distance=p=>Math.round(horizontalDistance(p,m.position));
     if (now>lastMap+80) {
       drawMap($('mini'),m);
       lastMap=now;
@@ -109,7 +112,7 @@ export function createHud() {
     for (const bot of m.enemies) {
       if (!bot.alert || bot.hp<=0) continue;
       mark(bot.position,1,bot.timer<.65?'#ffbb55':red,
-        bot.timer<.65?'⚠ 锁定':bot.heavy?'重型机':'',bot.hp/(bot.heavy?165:100));
+        bot.timer<.65?'⚠ 锁定':bot.heavy?'重型机':'',bot.hp/bot.stats.hp);
       let angle=Math.atan2(bot.position.x-m.position.x,m.position.z-bot.position.z)-m.yaw;
       if (Math.cos(angle)<.58) {
         g.save();
@@ -131,7 +134,7 @@ export function createHud() {
     const bearing=Math.atan2(closest.position.x-m.position.x,m.position.z-closest.position.z)-m.yaw;
     const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)%8+8)%8];
     const goal=$('objective');
-    goal.textContent=m.zone && carrying?'已进入 '+m.zone.name:carrying?'撤离 '+closest.name[0]+'　'+distance(closest.position)+' m  '+arrow:'搜寻橙色物资箱';
+    goal.textContent=m.zone && carrying?'已进入 '+m.zone.name:carrying?'撤离 '+closest.id+'　'+distance(closest.position)+' m  '+arrow:'搜寻橙色物资箱';
     goal.style.borderColor=carrying?green:amber;
     field('clock').textContent=clock(duration-m.time);
     $('clock').style.color=duration-m.time<30?red:'';
@@ -152,7 +155,7 @@ export function createHud() {
     $('context').hidden=!m.near;
     if (m.near) {
       const key=mobile?'交互':'E';
-      field('context').textContent=m.zone?(carrying?'按住 '+key+' 撤离 · '+Math.ceil((1-m.progress)*4)+' 秒':'携带物资后撤离'):
+      field('context').textContent=m.zone?(carrying?'按住 '+key+' 撤离 · '+Math.ceil((1-m.progress)*exitSeconds)+' 秒':'携带物资后撤离'):
         '按住 '+key+' 搜索'+(m.near.drop?'残骸':m.near.gold?'稀有箱':'物资箱');
       $('context').querySelector('b').style.width=m.progress*100+'%';
     }
