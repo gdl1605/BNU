@@ -83,5 +83,10 @@
     "title": "第十三声",
     "branch": "project/night-bell",
     "owner": "gdl1605"
+  },
+  "chime-night": {
+    "title": "北师微恐怪谈",
+    "branch": "project/chime-night",
+    "owner": "mzh0110-ane"
   }
 }
