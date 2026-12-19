@@ -52,7 +52,9 @@ Shader "Jingshi/Rig"
      float3 base=i.c.rgb*(.93+.11*micro+weave);
      base=lerp(base,sqrt(max(base,float3(.001,.001,.001))),.10+studio*.10);
      base+=scratches*metal;
-     float rough=lerp(.82,.25,metal);
+     // Fine, filtered bead-blasting and directional polishing distinguish painted metal from cloth.
+     float machining=(micro-.5)*.065*metal;
+     float rough=clamp(lerp(.82,.25,metal)+machining,.19,.9);
      float a=rough*rough,a2=a*a;
      float3 H=normalize(V+K);
      float NoV=max(.03,saturate(dot(N,V))),NoL=saturate(dot(N,K)),NoH=saturate(dot(N,H));
@@ -68,6 +70,9 @@ Shader "Jingshi/Rig"
      float sky=saturate(N.y*.5+.5);
      float3 col=base*(.35+studio*.14+(.78+studio*.14)*NoL+.24*fill+.08*sky)*(1.-metal*.12);
      col+=spec*NoL*1.75;
+     // A broad cool window is visible across rounded optics and beveled receivers.
+     float band=pow(saturate(dot(reflect(-V,N),normalize(mul((float3x3)unity_CameraToWorld,float3(-.18,.48,-.85))))),30.);
+     col+=float3(.12,.18,.21)*band*metal*(.5+.5*studio);
      float3 fresnel=F0+(1.-F0)*pow(1.-NoV,5.);
      col+=environment(reflect(-V,N),rough)*fresnel*(.55+metal*.85+studio*.25);
      float rim=pow(1.-NoV,3.);

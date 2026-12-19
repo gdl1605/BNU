@@ -7,7 +7,6 @@ import {MeshoptDecoder, MeshoptSimplifier} from 'meshoptimizer';
 import {Matrix4,Matrix3,Vector3} from 'three';
 import {writeFile,mkdir} from 'node:fs/promises';
 import {dirname,resolve} from 'node:path';
-import {gzipSync} from 'node:zlib';
 await Promise.all([MeshoptDecoder.ready,MeshoptSimplifier.ready]);
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
 const source=process.env.BNU_CAMPUS_SOURCE||'campus/v2';
@@ -99,5 +98,5 @@ for(const g of groups.values()){
  chunks.push(Buffer.from(bytes));
 }
 const realTriangles=[...groups.values()].reduce((n,g)=>n+g.ix.length/3,0);
-let packed=gzipSync(Buffer.concat(chunks),{level:9});const out=process.argv[2]||'unity/Assets/Resources/Campus.bytes';await mkdir(dirname(out),{recursive:true});await writeFile(out,packed);
-console.log(JSON.stringify({groups:groups.size,triangles:realTriangles,raw:Buffer.concat(chunks).length,gzip:packed.length,out}));
+const packed=Buffer.concat(chunks);const out=process.argv[2]||'unity/Assets/Resources/Campus.bytes';await mkdir(dirname(out),{recursive:true});await writeFile(out,packed);
+console.log(JSON.stringify({groups:groups.size,triangles:realTriangles,bytes:packed.length,out}));

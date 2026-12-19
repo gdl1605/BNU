@@ -41,7 +41,7 @@ namespace Jingshi
             float x=width*.064f,y=height*.20f;
             Text(x,25,400,42,"BNU  /  平行校园",21,white,true);
             Fill(x,y+8,32,2,orange);
-            Text(x+45,y-6,480,32,"04    雨幕行动",16,orange,true);
+            Text(x+45,y-6,480,32,"05    破晓突围",16,orange,true);
             Text(x-5,y+35,680,111,"京师回收线",80,white,true);
             Text(x,y+151,590,42,"搜到物资，活着撤离。",26,white,true);
             string[] steps={"沿橙色箭头找箱，按住 E 搜索","左键射击，或绕开巡逻机","沿绿色箭头进圈，按住 E 4 秒"};

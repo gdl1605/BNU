@@ -16,7 +16,8 @@ namespace Jingshi
     {
         public Vector3 home, position;
         public DroneSpec spec;
-        public bool alert;
+        public bool alert,warning,committed;
+        public Vector3 aimPoint;
         public float investigate,insertion;
         public Vector3 destination;
         public float timer = 1.9f, phase, flash, jam, volley;
@@ -191,6 +192,7 @@ namespace Jingshi
             foreach(var b in Bots)
             {
                 if(b.hp<=0 || FlatDistance(b.position,Eye)>skill.jamRadius) continue;
+                b.warning=b.committed=false;
                 b.jam=skill.jamSeconds; b.timer=.85f; b.burst=0;
                 count++;
             }
@@ -319,6 +321,7 @@ namespace Jingshi
             b.alert=sees;
             if (!sees)
             {
+                b.warning=b.committed=false;
                 b.burst=0;
                 var target=hunter?Eye:b.investigate>0?b.destination:b.home+new Vector3(3.3f*Mathf.Sin(t),0,-1.8f*Mathf.Cos(t));
                 target.y=b.position.y;
@@ -329,15 +332,27 @@ namespace Jingshi
             if (distance>12) Fly(b,aim,(hunter?7.2f:HighRisk?3.25f:2.3f)*dt);
             else Fly(b,Vector3.Cross(aim.normalized,Vector3.up)*Mathf.Sin(t*2f),dt*(hunter?3.6f:1.7f));
             b.timer-=dt; b.volley-=dt;
+            if(!b.warning && b.timer<=rules.operation.warningSeconds)
+            {
+                b.warning=true;
+                Sound?.Invoke("lock");
+            }
+            // A patrol commits to one point for its entire burst. Breaking line of sight cancels the lock.
+            if(b.warning && !b.committed)
+            {
+                b.aimPoint=Eye;
+                b.committed=b.timer<=rules.operation.commitSeconds;
+            }
             if (b.timer<=0)
             {
+                b.warning=b.committed=false;
                 b.timer=b.spec.interval*(HighRisk?rules.operation.highRiskFireInterval:1);
                 b.burst=b.spec.id=="heavy"?3:1;
                 b.volley=0;
             }
             if (b.burst==0 || b.volley>0) return;
             b.burst--; b.volley=.14f;
-            var direction=(Eye-b.position).normalized;
+            var direction=(b.aimPoint-b.position).normalized;
             if(b.spec.id=="heavy") direction=Quaternion.Euler(0,(1-b.burst)*7,0)*direction;
             Bolts.Add(new Bolt { position=b.position,direction=direction,spec=b.spec });
             Sound?.Invoke("shot");

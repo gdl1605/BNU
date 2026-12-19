@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -24,7 +23,7 @@ namespace Jingshi
                 var go=new GameObject("校园饰面 "+i);go.transform.SetParent(campusRoot.transform,false);
                 go.AddComponent<MeshFilter>().sharedMesh=campusMeshes[i];
                 var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=campusMaterials[i];
-                renderer.shadowCastingMode=ShadowCastingMode.Off;renderer.receiveShadows=true;
+                renderer.shadowCastingMode=ShadowCastingMode.On;renderer.receiveShadows=true;
             }
         }
 
@@ -47,42 +46,39 @@ namespace Jingshi
         static void LoadCampus()
         {
             var source=Resources.Load<TextAsset>("Campus");
-            using(var compressed=new MemoryStream(source.bytes))
-            using(var gzip=new GZipStream(compressed,CompressionMode.Decompress))
-            using(var decoded=new MemoryStream())
+            // Unity already decompresses the Web data stream in its loader.
+            byte[] data=source.bytes;
+            Resources.UnloadAsset(source);
+            int cursor=0;
+            if(CampusUInt(data,ref cursor)!=0x35434e42) throw new InvalidDataException("Campus mesh format");
+            int count=(int)CampusUInt(data,ref cursor);
+            var shader=Resources.Load<Shader>("CampusSurface");
+            for(int section=0;section<count;section++)
             {
-                gzip.CopyTo(decoded);
-                byte[] data=decoded.ToArray();int cursor=0;
-                if(CampusUInt(data,ref cursor)!=0x35434e42) throw new InvalidDataException("Campus mesh format");
-                int count=(int)CampusUInt(data,ref cursor);
-                var shader=Resources.Load<Shader>("CampusSurface");
-                for(int section=0;section<count;section++)
+                Color color=new Color(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),1);
+                float roughness=CampusFloat(data,ref cursor),metallic=CampusFloat(data,ref cursor),style=CampusFloat(data,ref cursor),emission=CampusFloat(data,ref cursor);
+                var min=new Vector3(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor));
+                var max=new Vector3(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor));
+                int vertexCount=(int)CampusUInt(data,ref cursor),indexCount=(int)CampusUInt(data,ref cursor);
+                var vertices=new Vector3[vertexCount];var normals=new Vector3[vertexCount];var indices=new int[indexCount];
+                var span=(max-min)/65535f;
+                for(int axis=0;axis<3;axis++)
                 {
-                    Color color=new Color(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),1);
-                    float roughness=CampusFloat(data,ref cursor),metallic=CampusFloat(data,ref cursor),style=CampusFloat(data,ref cursor),emission=CampusFloat(data,ref cursor);
-                    var min=new Vector3(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor));
-                    var max=new Vector3(CampusFloat(data,ref cursor),CampusFloat(data,ref cursor),CampusFloat(data,ref cursor));
-                    int vertexCount=(int)CampusUInt(data,ref cursor),indexCount=(int)CampusUInt(data,ref cursor);
-                    var vertices=new Vector3[vertexCount];var normals=new Vector3[vertexCount];var indices=new int[indexCount];
-                    var span=(max-min)/65535f;
-                    for(int axis=0;axis<3;axis++)
-                    {
-                        int previous=0;
-                        for(int i=0;i<vertexCount;i++) {previous+=CampusDelta(data,ref cursor);vertices[i][axis]=min[axis]+previous*span[axis];}
-                    }
-                    for(int axis=0;axis<3;axis++)
-                        for(int i=0;i<vertexCount;i++) normals[i][axis]=unchecked((sbyte)data[cursor++])/127f;
-                    int previousIndex=0;
-                    for(int i=0;i<indexCount;i++) {previousIndex+=CampusDelta(data,ref cursor);indices[i]=previousIndex;}
-
-                    var mesh=new Mesh {name="京师实景 "+section,indexFormat=IndexFormat.UInt32};
-                    mesh.vertices=vertices;mesh.normals=normals;mesh.triangles=indices;mesh.RecalculateBounds();mesh.UploadMeshData(true);
-                    campusMeshes.Add(mesh);
-                    var material=new Material(shader){color=color};
-                    material.SetFloat("_Roughness",roughness);material.SetFloat("_Metallic",metallic);
-                    material.SetFloat("_Style",style);material.SetFloat("_Emission",emission);
-                    campusMaterials.Add(material);
+                    int previous=0;
+                    for(int i=0;i<vertexCount;i++) {previous+=CampusDelta(data,ref cursor);vertices[i][axis]=min[axis]+previous*span[axis];}
                 }
+                for(int axis=0;axis<3;axis++)
+                    for(int i=0;i<vertexCount;i++) normals[i][axis]=unchecked((sbyte)data[cursor++])/127f;
+                int previousIndex=0;
+                for(int i=0;i<indexCount;i++) {previousIndex+=CampusDelta(data,ref cursor);indices[i]=previousIndex;}
+
+                var mesh=new Mesh {name="京师实景 "+section,indexFormat=IndexFormat.UInt32};
+                mesh.vertices=vertices;mesh.normals=normals;mesh.triangles=indices;mesh.RecalculateBounds();mesh.UploadMeshData(true);
+                campusMeshes.Add(mesh);
+                var material=new Material(shader){color=color};
+                material.SetFloat("_Roughness",roughness);material.SetFloat("_Metallic",metallic);
+                material.SetFloat("_Style",style);material.SetFloat("_Emission",emission);
+                campusMaterials.Add(material);
             }
         }
 

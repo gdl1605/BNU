@@ -1,7 +1,7 @@
 """Build independently authored modules, then compose the static site and review files."""
 import argparse
 from base64 import b64encode
-import gzip
+from zipfile import ZipFile
 import hashlib
 import json
 import os
@@ -66,9 +66,38 @@ def stage_asset(file, assets):
     return 'assets/' + filename
 
 
+def stage_player(assets, media):
+    # The static site publishes JS modules, images and models. Split the three
+    # Brotli streams into independent, cacheable modules under that contract.
+    def module(source):
+        name = hashlib.sha256(source).hexdigest()[:24] + '.js'
+        (assets / name).write_bytes(source)
+        media.add('assets/' + name)
+        return 'assets/' + name
+
+    with ZipFile(ROOT / 'unity/WebPlayer.zip') as archive:
+        loader = archive.read('loader.js') + b'\nexport { createUnityInstance };\n'
+        result = dict(loader=module(loader), streams={}, bytes=len(loader))
+        for key, name in [('data','data'), ('framework','framework.js'), ('code','wasm')]:
+            stream = archive.read(name + '.unityweb')
+            pieces = []
+            size = 512 * 1024
+            for start in range(0, len(stream), size):
+                part = b"export default '" + b64encode(stream[start:start+size]) + b"';\n"
+                pieces.append(module(part))
+                result['bytes'] += len(part)
+            result['streams'][key] = pieces
+        return result
+
+
 def write_site(scene, dist, offline, local_modules):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
-    scene['viewer'] = 'assets/' + entry
+    gallery = 'assets/' + entry
+    game = ROOT/'viewer/raid'
+    scene['viewer'] = gallery
+    if 'raid' in scene:
+        scene['raid']['gallery'] = gallery
+        scene['viewer'] = stage_asset(game/'unity.js', dist/'assets')
     scene['commit'] = os.getenv('GITHUB_SHA', 'local')
     from projects import local_project, registry
     scene['project'] = os.getenv('BNU_PROJECT') or local_project()
@@ -81,11 +110,10 @@ def write_site(scene, dist, offline, local_modules):
     page = template.replace('__ENTRY__', scene['viewer']).replace(
         '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
     if 'raid' in scene:
-        game = ROOT/'viewer/raid'
         menu = (game/'menu.html').read_text(encoding='utf-8')
         style = (game/'style.css').read_text(encoding='utf-8')
         page = page.replace('</style>', style + '</style>', 1).replace(
-            '<!-- game -->', menu.replace('__COVER__', scene['raid']['cover']))
+            '<!-- game -->', menu.replace('__ASSETS__', json.dumps(scene['raid'], separators=(',', ':'))))
     (dist/'index.html').write_text(page, encoding='utf-8')
     (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     if offline:
@@ -98,7 +126,7 @@ def write_site(scene, dist, offline, local_modules):
         demo.pop('campus', None)
         data = json.dumps(demo, ensure_ascii=False).encode()
         page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
-        page = page.replace(scene['viewer'], uri('text/javascript', (dist/scene['viewer']).read_bytes()))
+        page = page.replace(scene['viewer'], uri('text/javascript', (dist/gallery).read_bytes()))
         offline.write_text(page, encoding='utf-8')
 
 
@@ -142,11 +170,9 @@ def main():
         scene['modules'] = []
         plaza = output/'plaza.glb'
         subprocess.run(['node', 'viewer/raid/pack.mjs', plaza], check=True)
-        scene['raid'] = dict(map=stage_asset(plaza, assets), cover=stage_asset(ROOT/'unity/Assets/Resources/cover.jpg', assets))
-        player = output/'unity-player.js'
-        player.write_bytes(gzip.decompress((ROOT/'unity/WebPlayer.js.gz').read_bytes()))
-        scene['raid']['player'] = stage_asset(player, assets)
+        scene['raid'] = dict(map=stage_asset(plaza, assets), cover=stage_asset(ROOT/'unity/Assets/StreamingAssets/cover.jpg', assets))
         media.update(scene['raid'].values())
+        scene['raid']['player'] = stage_player(assets, media)
         scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'
         shots = json.loads((views/'shots.json').read_bytes())
@@ -174,6 +200,8 @@ def main():
     write_site(scene, dist, output/'campus.html' if args.offline else None, modules)
     # Use the current manifest as the file list even when a module has been removed.
     expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media
+    if 'raid' in scene:
+        expected.add(scene['raid']['gallery'])
     for path in assets.iterdir():
         if path.is_file() and 'assets/'+path.name not in expected:
             path.unlink()

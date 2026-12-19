@@ -5,12 +5,13 @@ namespace Jingshi
 {
     public sealed partial class RaidGame : MonoBehaviour
     {
-        enum ScreenMode { Lobby, Loadout, Action, Map, Paused, Results, ArenaMenu, Arena, ArenaPause, ArenaResult }
+        enum ScreenMode { Lobby, Loadout, Action, Map, Paused, Airlift, Results, ArenaMenu, Arena, ArenaPause, ArenaResult }
         Duel duel;
         DuelView arena;
         bool showingHelp,showingMore,hardRaid,crouchToggle;
         const string SaveKey="Jingshi.Profile.1";
         ScreenMode mode;
+        float airlift;
         Profile profile;
         FieldData field;
         Rules rules;
@@ -19,6 +20,23 @@ namespace Jingshi
         Camera cam;
         AudioSource speaker;
         readonly Dictionary<string, AudioClip> clips=new Dictionary<string, AudioClip>();
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern int JingshiCoverSize();
+        [System.Runtime.InteropServices.DllImport("__Internal")] static extern void JingshiReadCover(byte[] destination);
+#endif
+        static Texture2D ReadCover()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            var bytes=new byte[JingshiCoverSize()];
+            JingshiReadCover(bytes);
+#else
+            var bytes=System.IO.File.ReadAllBytes(System.IO.Path.Combine(Application.streamingAssetsPath,"cover.jpg"));
+#endif
+            var image=new Texture2D(2,2,TextureFormat.RGB24,false){name="京师回收线"};
+            image.LoadImage(bytes,true);
+            return image;
+        }
 
         void Awake()
         {
@@ -29,24 +47,25 @@ namespace Jingshi
             cam=new GameObject("回收员视角").AddComponent<Camera>();
             cam.nearClipPlane=.13f;
             cam.farClipPlane=420;
-            cam.backgroundColor=new Color(.38f,.43f,.46f);
+            cam.backgroundColor=new Color(.43f,.48f,.50f);
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.gameObject.AddComponent<AudioListener>();
             speaker=cam.gameObject.AddComponent<AudioSource>();
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.34f,.41f,.48f);
+            RenderSettings.ambientLight=new Color(.45f,.52f,.58f);
             RenderSettings.fog=true;
             RenderSettings.fogColor=cam.backgroundColor;
             RenderSettings.fogMode=FogMode.ExponentialSquared;
-            RenderSettings.fogDensity=.0036f;
-            var sun=new GameObject("夕照").AddComponent<Light>();
+            RenderSettings.fogDensity=.0029f;
+            var sun=new GameObject("破晓").AddComponent<Light>();
             sun.type=LightType.Directional;
-            sun.color=new Color(1,.80f,.64f);
-            sun.intensity=.92f;
+            sun.color=new Color(1,.84f,.65f);
+            sun.intensity=1.07f;
+            sun.shadowStrength=.76f;
             sun.shadows=LightShadows.Soft;
-            sun.transform.rotation=Quaternion.Euler(29,-124,0);
+            sun.transform.rotation=Quaternion.Euler(10.1f,-144.25f,0);
             RenderSettings.sun=sun;
-            coverArt=Resources.Load<Texture2D>("cover");
+            coverArt=ReadCover();
             QualitySettings.vSyncCount=1;
             if(profile.sensitivity<=0) profile.sensitivity=1;
             SetMode(Application.absoluteURL.Contains("mode=arena")?ScreenMode.ArenaMenu:ScreenMode.Lobby);
@@ -97,7 +116,15 @@ namespace Jingshi
         {
             profile.Settle(round);
             Store();
-            PlayTone(round.Result==Outcome.Extracted?"exit":"damage");
+            if(round.Result==Outcome.Extracted)
+            {
+                airlift=0;
+                SetMode(ScreenMode.Airlift);
+                view.Departure(round,0);
+                PlayTone("lift");
+                return;
+            }
+            PlayTone("damage");
             SetMode(ScreenMode.Results);
         }
 
@@ -148,6 +175,14 @@ namespace Jingshi
         {
             bool pause=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
             bool map=Input.GetKeyDown(KeyCode.M)||Input.GetKeyDown(KeyCode.Tab);
+            if(mode==ScreenMode.Airlift)
+            {
+                airlift=Mathf.Clamp01(airlift+Time.deltaTime/1.8f);
+                view.Departure(round,airlift);
+                if(airlift>=1 || pause || Input.GetKeyDown(KeyCode.Return))
+                { SetMode(ScreenMode.Results);PlayTone("exit"); }
+                return;
+            }
             if (showingHelp) {if (pause) showingHelp=false;return;}
             if (showingMore) {if(pause)showingMore=false;return;}
             if (mode==ScreenMode.Arena)

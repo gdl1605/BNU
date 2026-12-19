@@ -6,7 +6,7 @@
 
 ## 场景资源
 
-[Campus.bytes](Assets/Resources/Campus.bytes) 来自 Xiang-Sanshan [京师广场与校园原景 v2.0.0](../campus/v2/README.md)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。生成脚本从仓库的 hall、bell、district 三个 GLB 中选择可见几何，保留主要饰面、法线和建筑细部，将北向转换为 Unity 正 Z。更新原始 GLB 或选取逻辑后，在仓库根目录运行 `node unity/pack_campus.mjs`。运行时首次进场解码，后续行动复用几何与材质。[RainSky.jpg](Assets/Resources/RainSky.jpg) 从仓库已有的 Poly Haven CC0 天空贴图转制。
+[Campus.bytes](Assets/Resources/Campus.bytes) 来自 Xiang-Sanshan [京师广场与校园原景 v2.0.0](../campus/v2/README.md)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。生成脚本从仓库的 hall、bell、district 三个 GLB 中选择可见几何，保留主要饰面、法线和建筑细部，将北向转换为 Unity 正 Z。更新原始 GLB 或选取逻辑后，在仓库根目录运行 `node unity/pack_campus.mjs`。运行时首次进场解码，后续行动复用几何与材质。[RainSky.bytes](Assets/Resources/RainSky.bytes) 从仓库已有的 Poly Haven CC0 天空贴图转制。
 
 ## 构建
 
@@ -21,6 +21,8 @@ python3 tools/build.py
 
 ## 独立站发布
 
-更改 Unity 代码、配置或资源后，执行 Web 构建与打包，将更新后的 `WebPlayer.js.gz` 与源码同一提交交付。BNU 的站点构建会展开该文件并发布一个按需加载的 JavaScript 模块，沿用现有站点的静态资源协议。访问项目首页时，浏览器还原 Unity 生成的数据、框架与 WebAssembly，再由 Unity 加载器启动游戏。旧书签 `?mode=unity` 也进入同一游戏。
+更改 Unity 代码、配置或资源后，用上述命令生成 `WebPlayer.zip`，将其与源文件放在同一提交中。归档中含 Unity 加载器和经过 Brotli 压缩的 WebAssembly、框架、数据三个文件。校园几何采用增量编码，直接打进数据文件，随 Unity 加载器一起解压。启动时通过 [Cover.jslib](Assets/Plugins/Cover.jslib) 把网页已下载的封面交给大厅，桌面版直接读 StreamingAssets 下的 JPEG。
 
-[字体](Assets/Resources/Jingshi.ttf) 为 Noto Sans SC 的字重 550 子集，保留游戏界面用字、数字和拉丁字符。[字体原件](https://github.com/google/fonts/tree/main/ofl/notosanssc) · [OFL 1.1 许可](Assets/Resources/OFL.txt)。[封面](Assets/Resources/cover.jpg) 由 OpenAI 内置图像生成工具参考校园原作第 11 和第 10 镜创作。
+[站点构建](../tools/build.py)将压缩流拆成带内容指纹的 JavaScript 模块并把地址写进游戏首页。浏览器并发读取，按文件内顺序拼回原始压缩流，交给 Unity 加载器。游戏和 `?mode=unity` 旧书签使用同一个入口，`?mode=places` 等校园页面独立加载原景查看器。
+
+[字体](Assets/Resources/Jingshi.ttf) 为 Noto Sans SC 的字重 550 子集，保留游戏界面用字、数字和拉丁字符。[字体原件](https://github.com/google/fonts/tree/main/ofl/notosanssc) · [OFL 1.1 许可](Assets/Resources/OFL.txt)。[封面](Assets/StreamingAssets/cover.jpg) 由 OpenAI 内置图像生成工具参考校园原作第 11 和第 10 镜创作。

@@ -75,6 +75,16 @@ namespace Jingshi
                 return;
             }
             if (mode==ScreenMode.Action) { Hud();if(round.SearchActive) SearchHud();return; }
+            if (mode==ScreenMode.Airlift)
+            {
+                Fill(0,0,width,36,ink);
+                Fill(0,height-36,width,36,ink);
+                Fill(48,height-144,278,76,backdrop);
+                Fill(48,height-144,4,76,mint);
+                Text(68,height-137,233,34,"接应完成     /     "+round.Zone.id+" 区",19,mint,true);
+                Text(68,height-104,236,28,"物资已带出     + "+round.Payout,16,white,true);
+                return;
+            }
             Fill(0,0,width,height,new Color(0,.035f,.06f,.72f));
             float x=width/2-300,y=height/2-238;
             if (mode==ScreenMode.Map) { TacticalMap();return; }
@@ -130,7 +140,7 @@ namespace Jingshi
         void Hud()
         {
             float cx=width*.5f,cy=height*.5f;
-            if(!round.SearchActive)Radar(22,22,136);
+            if(!round.SearchActive) {Sight(cx,cy);Radar(22,22,136);}
             DrawInstruments(cx,cy);
             Fill(width-129,22,107,43,backdrop);
             Center(width-129,22,107,43,Clock(round.TimeLeft),21,round.TimeLeft<31?frontRed:white);
@@ -169,20 +179,14 @@ namespace Jingshi
                         Fill(px-size*.5f-1,py-1,size+2,6,ink);
                         var tint=b.jam>0?cyan:b.spec.id=="hunter"?violet:frontRed;
                         Fill(px-size*.5f,py,size*b.hp/b.maxHp,4,tint);
-                        if(b.timer<.52f && b.jam<=0) Center(px-36,py-25,72,24,"锁定",14,frontRed);
+                        if(b.warning)Fill(px-size*.5f,py+6,size*(1-b.timer/rules.operation.warningSeconds),2,b.committed?frontRed:orange);
                         else if(b.jam>0)Center(px-36,py-25,72,24,"干扰",14,cyan);
                     }
                     else if(round.Scan>0) Ping(b.position,orange);
                 }
                 if (!round.Aiming && !round.AtExit && (waypoint!=null || round.Returning))
                     Ping(round.Destination+Vector3.up*2.2f,round.PathColor);
-                var c1=round.Target!=null?orange:round.Aiming?mint:white;
-                float gap=round.Aiming?6:round.Blade?14:9+round.Recoil*5+round.Spread*480;
-                for(int i=-1;i<=1;i+=2)
-                {
-                    Fill(cx+i*gap-4,cy-1,8,2,c1); Fill(cx-1,cy+i*gap-4,2,8,c1);
-                }
-                Fill(cx-1.5f,cy-1.5f,3,3,c1);
+                Incoming(cx,cy);
                 if (round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     string prompt=round.AtExit?"按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒":

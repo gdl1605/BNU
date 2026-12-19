@@ -13,8 +13,14 @@ public static class RaidBuild
     [MenuItem("BNU/Build Web")]
     public static void Web()
     {
-        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
+#if UNITY_WEBGL
+        UnityEditor.WebGL.UserBuildSettings.codeOptimization=UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
+#endif
+        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Brotli;
+        PlayerSettings.WebGL.decompressionFallback=true;
         PlayerSettings.WebGL.dataCaching=false;
+        PlayerSettings.WebGL.debugSymbolMode=WebGLDebugSymbolMode.Off;
+        PlayerSettings.WebGL.exceptionSupport=WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly;
         Build(BuildTarget.WebGL, "Build/Web");
     }
 
