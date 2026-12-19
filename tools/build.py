@@ -104,6 +104,24 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    # Campus Dice uses the same hashed entry and release manifest as the campus,
+    # but the playable map is SVG. Avoid publishing unrelated 3D models and HDRs.
+    from projects import local_project
+    if (os.getenv('BNU_PROJECT') or local_project()) == 'campus-dice' and not args.only:
+        dist = ROOT/'dist'
+        (dist/'assets').mkdir(exist_ok=True, parents=True)
+        output = ROOT/'output'
+        output.mkdir(exist_ok=True)
+        if args.preview:
+            subprocess.run(['node', '--test', 'viewer/dice/game.test.js'], check=True)
+        scene = dict(title='京师大富翁', modules=[])
+        write_site(scene, dist, output/'campus-dice.html' if args.offline else None, [])
+        if args.preview:
+            review = output/'review'
+            review.mkdir(exist_ok=True)
+            shutil.copyfile(dist/'scene.json', review/'scene.json')
+        print('京师大富翁 ·', scene['viewer'])
+        return
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))
