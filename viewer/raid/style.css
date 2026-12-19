@@ -201,3 +201,17 @@ body.in-game > :not(#raid):not(#credits) {display:none}
   #touch [data-key=aim] {right:calc(4% + 136px);bottom:calc(20% + 53px)}
   #load {left:calc(100% + 16px);bottom:0;top:auto;min-width:160px}
 }
+#kit {position:absolute;top:calc(100% + 15px);font-size:14px;color:#dce7e8;text-shadow:0 2px 6px #030d16;letter-spacing:.06em}
+#kit:has(+ #load:not([hidden])) {display:none}
+#loadout-tabs {display:flex;align-items:center;gap:5px;border-bottom:1px solid #dfeeff42}
+#raid #loadout-tabs button {padding:9px 15px;border-bottom:3px solid transparent}
+#raid #loadout-tabs button[aria-pressed=true] {color:var(--accent);border-color:var(--accent)}
+#loadout-tabs span {margin-left:auto;font:600 16px var(--mono);color:var(--gold)}
+#sheet:has(#loadout-tabs) .row {padding:7px 0}
+@media(max-width:540px) {#raid #loadout-tabs button {padding:7px 10px} #kit {font-size:12px}}
+@media(max-height:570px) {#kit {display:none}}
+#unity-entry,#back-to-raid {color:#e6f0f1;font-size:14px;font-weight:620;text-decoration:none;letter-spacing:.08em}
+#unity-entry:hover,#back-to-raid:hover {color:var(--accent)}
+#lobby:not(.booting) #back-to-raid,.booting .utility,.booting .baseline button {display:none}
+#field:focus {outline:none}
+@media(pointer:coarse),(max-width:700px) {#unity-entry{display:none}}

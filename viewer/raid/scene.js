@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'meshoptimizer/decoder';
 import {exits,spawn} from './geometry.js';
-import rules from './rules.json' with {type:'json'};
+import rules from '../../unity/Assets/Resources/rules.json' with {type:'json'};
 import {environment, crate, drone, weapon} from './models.js';
 
 const V=T.Vector3;
@@ -127,8 +127,7 @@ export async function createScene(canvas,url) {
   const fill=new T.DirectionalLight(0xffce92,3.7);
   fill.position.set(-1,2,1);
   hands.add(fill,new T.HemisphereLight(0xcde5ff,0x4d5762,1.85));
-  const guns=[weapon(false),weapon(true)];
-  hands.add(...guns);
+  const guns=new Map();
   const flash=new T.Mesh(new T.IcosahedronGeometry(.1,0),glow(0xffab48,.85));
   hands.add(flash);
   const muzzle=new T.PointLight(0xff9645,0,1.6);
@@ -253,15 +252,20 @@ export async function createScene(canvas,url) {
       trail.position.lerpVectors(start,end,.5);
       trail.scale.z=start.distanceTo(end);trail.lookAt(end);
     }
-    const rail=m.gun.model==='rail';
-    guns[0].visible=!rail;guns[1].visible=rail;
-    const gun=guns[Number(rail)];
+    const key=m.gun.id+'/'+m.role.id;
+    if (!guns.has(key)) {
+      const model=weapon(m.gun,m.role);
+      guns.set(key,model);
+      hands.add(model);
+    }
+    const gun=guns.get(key);
+    for (const model of guns.values()) model.visible=model===gun;
     const sway=m.walking?Math.sin(m.steps):Math.sin(m.time)*.2;
     const reload=Math.sin(m.reload/m.gun.reload*Math.PI);
     gun.position.set((.29+.012*sway)*(1-aim),-.307-.23*reload+.115*aim+.009*sway,-.27+.056*m.recoil);
     gun.rotation.set(-.04+.04*aim+.07*m.recoil+.42*reload,.108*(1-aim),-.07*(1-aim)+.82*reload);
     flash.visible=m.recoil>.54;
-    flash.position.copy(gun.localToWorld(new V(0,.015,rail?-1.34:-1.16)));
+    flash.position.copy(gun.localToWorld(new V(0,.015,-gun.userData.length-.17)));
     flash.scale.set(m.recoil,m.recoil,2.1*m.recoil);
     muzzle.position.copy(flash.position);muzzle.intensity=m.recoil*.66;
     renderer.clear();

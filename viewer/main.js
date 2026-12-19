@@ -1,3 +1,4 @@
+import {unityPlayer} from './raid/unity.js';
 import {launch} from './raid/game.js';
 import {tour} from './tour.js';
 import {showPlaces} from './places.js';
@@ -19,7 +20,7 @@ async function show() {
   const params = new URLSearchParams(location.search);
   const raid = document.getElementById('raid');
   const game = raid && !document.querySelector('meta[name="campus"]').content.startsWith('data:') &&
-    !params.has('shot') && !params.has('mode') && !params.has('region');
+    !params.has('shot') && (!params.has('mode') || params.get('mode')==='unity') && !params.has('region');
   if (game) {
     document.body.classList.add('in-game');
     raid.hidden=false;
@@ -38,7 +39,7 @@ async function show() {
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
   if (campus) {
-    if (game) return launch(data.raid);
+    if (game) return params.get('mode')==='unity'?unityPlayer(data.raid.player):launch(data.raid);
     if (params.get('mode')==='places') return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);

@@ -10,7 +10,9 @@ COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.
           'package.json', '.python-version')
 REGION_INPUTS = ('tools/regions.py', 'tools/region_blender.py', 'tools/region_glb.mjs', 'package-lock.json')
 SITE = ('projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
-        'campus/manifest.yaml', 'campus/triangle-limits.json')
+        'campus/manifest.yaml', 'campus/triangle-limits.json',
+        'unity/Assets/Resources/map.json', 'unity/Assets/Resources/rules.json',
+        'unity/Assets/Resources/cover.jpg', 'unity/WebPlayer.js.gz')
 
 
 def cache_key(files):

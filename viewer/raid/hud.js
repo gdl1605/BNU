@@ -1,6 +1,6 @@
 import {Vector3, MathUtils} from 'three';
 import {bounds, cover, exits, distance as horizontalDistance} from './geometry.js';
-import rules from './rules.json' with {type:'json'};
+import rules from '../../unity/Assets/Resources/rules.json' with {type:'json'};
 
 const {duration,exitSeconds}=rules;
 
@@ -141,7 +141,7 @@ export function createHud() {
     $('hp').textContent=m.hp;
     const bar=$('vitals').querySelector('.gauge b');
     bar.style.width=m.hp/m.maxHp*100+'%';bar.style.background=m.hp<40?red:green;
-    $('kits').textContent='治疗剂 × '+m.kits;
+    $('kits').textContent=m.role.name+' · 治疗剂 × '+m.kits;
     $('bag').textContent='背包  '+m.bag.length+' / '+m.capacity+'　◈ '+m.value;
     $('gun').textContent=m.gun.name;
     $('ammo').querySelector('strong').textContent=String(m.ammo).padStart(2,'0');

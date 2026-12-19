@@ -1,5 +1,5 @@
 export function newProfile() {
-  return {gun:0,credits:0,escapes:0,runs:0,kills:0,best:0,history:[],sound:true};
+  return {operatorId:'guide',gun:0,credits:0,escapes:0,runs:0,kills:0,best:0,history:[],sound:true};
 }
 
 export function buy(profile,upgrade) {

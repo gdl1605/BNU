@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {cover, bounds, exits} from './geometry.js';
-import rules from './rules.json' with {type:'json'};
+import rules from '../../unity/Assets/Resources/rules.json' with {type:'json'};
 
 const cube=new T.BoxGeometry(), bevel=new RoundedBoxGeometry(1,1,1,1,.09);
 const wheel=new T.CylinderGeometry(.5,.5,1,16), crown=new T.DodecahedronGeometry(.5);
@@ -150,10 +150,14 @@ export function drone(heavy) {
   return body;
 }
 
-export function weapon(rail) {
+export function weapon(spec,role) {
   const {part,finish}=model();
-  const trim=rail?0x43b7b1:0xf27823;
-  const length=rail?1.16:.99;
+  const trim=spec.color;
+  const length={pulse:.99,rail:1.16,smg:.86,scatter:1.09,lmg:1.15,sniper:1.32}[spec.model];
+  const rail=spec.zoom>=2;
+  if (spec.model==='scatter') part(wheel,0,-.082,-.865,.102,.5,.102,grey,Math.PI/2);
+  if (spec.model==='lmg') part(bevel,0,-.159,-.431,.342,.24,.24,0x385442);
+  if (spec.model==='sniper') part(wheel,0,.015,-.994,.085,.57,.085,black,Math.PI/2);
   // View model looks down -Z. The optical axis is 0.184 m above the receiver.
   part(bevel,0,0,-.38,.168,.182,.62,0x26333d);
   part(bevel,0,.021,-.29,.186,.115,.36,0x4e5c63);
@@ -191,7 +195,9 @@ export function weapon(rail) {
   part(bevel,-.068,-.114,-.651,.17,.133,.21,0x141c20);
   for(let i=0;i<4;i++) part(bevel,-.111,-.059,-.57-i*.046,.066,.138,.046,0x303a3a,0,0,-.29);
   part(bevel,-.158,-.201,-.576,.19,.154,.21,black,.62,-.72,.45);
-  part(bevel,-.274,-.319,-.45,.221,.216,.381,0xa74c22,.62,-.72,.45);
+  part(bevel,-.274,-.319,-.45,.221,.216,.381,role.color,.62,-.72,.45);
   part(bevel,-.21,-.24,-.532,.226,.22,.07,grey,.62,-.72,.45);
-  return finish();
+  const gun=finish();
+  gun.userData.length=length;
+  return gun;
 }
