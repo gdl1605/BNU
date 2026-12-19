@@ -467,3 +467,13 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @media(min-width:701px) and (max-width:910px){.dock button{min-width:54px;padding:5px 4px;font-size:11px}.turn .season .token{display:none}}
 @media(max-width:700px) and (min-height:570px){.dock button{letter-spacing:-.4px;font-size:10px}.dock button[data-action=people]{flex:.79}}
 @media(max-width:350px){.dock button{font-size:9px;letter-spacing:-.7px}}
+
+.savecard,.mode-row button{border-radius:13px;background:#f8f7ec;border:1px solid #dedecf;padding:14px;margin:10px 0}
+.savecard,.savecard>div,.mode-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.savecard>div:first-child,.mode-row button{flex-direction:column;align-items:stretch;text-align:left;gap:4px}
+.savecard span,.mode-row small{line-height:1.55;font-size:12px}
+.savecard.current,.mode-row button[aria-pressed=true]{border:1px solid #197669;background:#e5f2e9;box-shadow:inset 0 0 0 1px #197669}
+.mode-row{align-items:stretch}.mode-row button{flex:1;justify-content:start;margin:0}
+.savecard .btn{padding:0 13px;font-size:13px;min-height:36px}
+.endcard{border-radius:14px;background:linear-gradient(105deg,#174744,#23655b);color:#ffe9a4;font-size:18px;text-align:center;padding:14px}
+@media(max-width:570px){.savecard{flex-direction:column;align-items:stretch}.mode-row.levels{display:grid}.mode-row button{padding:9px;gap:4px}.mode-row.levels button{flex-direction:row;align-items:center;gap:8px}.mode-row b{white-space:nowrap}}

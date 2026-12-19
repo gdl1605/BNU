@@ -136,7 +136,7 @@ function oldLetter(s){
  return {title,story,choices,category,sender,color,tint}
 }
 function oldResult(s){
- if(!Number.isInteger(s.decision)||s.decision<1||s.decision>3||s.t>=20)return {stats:{},money:0,note:''}
+ if(!Number.isInteger(s.decision)||s.decision<1||s.decision>3||!s.free&&s.t>=20)return {stats:{},money:0,note:''}
  const {title,choices}=oldLetter(s)
  const {name,stats,money}=choices[s.decision-1]
  return {stats:{...stats},money,note:title+' · '+name}
@@ -372,7 +372,7 @@ const arcs=[
 ]
 const unpack=([title,story,...rows])=>[title,story,...rows.map(([name,desc,money,stats,voice=0])=>({...choice(name,desc,money,stats),voice}))]
 const catalog=cases.map((list,k)=>[...list,...extra[k].map(unpack)])
-const upgraded=(s,t=s.t)=>Number.isInteger(s.crisisFrom)&&s.crisisFrom>=0&&t>=s.crisisFrom&&t<20
+const upgraded=(s,t=s.t)=>Number.isInteger(s.crisisFrom)&&s.crisisFrom>=0&&t>=s.crisisFrom&&(t<20||s.free)
 const indexOf=id=>id===1?0:id===2?1:2
 let recent
 function schedule(s){
@@ -400,9 +400,14 @@ function schedule(s){
  recent={seed,from,letters}
  return letters
 }
-export function isMajor(s){return upgraded(s)&&!!schedule(s)[s.t]?.arc}
+// Each subsequent decade uses a new deterministic event deck.
+function scheduled(s,t){
+ if(t<20)return schedule(s)[t]
+ return schedule({seed:(s.seed+Math.imul(Math.floor(t/20),0x51c23a03))>>>0,crisisFrom:0})[t%20]
+}
+export function isMajor(s){return upgraded(s)&&!!scheduled(s,s.t)?.arc}
 function letter(s,t){
- const entry=schedule(s)[t]
+ const entry=scheduled(s,t)
  if(entry.arc){
    const {arc,sender,pages,chapters,offset}=entry
    const branch=offset?1+(offset-1)*3+indexOf(s.history?.[t-1]?.decision):0
@@ -416,9 +421,11 @@ function letter(s,t){
 const voice=(ev,j)=>ev.choices[j].voice??[2,-1,0][j]
 const limit=n=>Math.min(100,Math.max(0,n))
 export function sentiment(s){
+ // Reconstructed from the choices on load. Forecasting a new turn stays constant time.
+ if(Number.isInteger(s.support))return s.support
  let value=55
  if(Number.isInteger(s.crisisFrom)&&s.crisisFrom>=0){
-   for(let t=s.crisisFrom;t<Math.min(s.t,20,s.history?.length??0);t++){
+   for(let t=s.crisisFrom;t<Math.min(s.t,s.history?.length??0);t++){
      value=limit(value+voice(letter(s,t),indexOf(s.history[t].decision)))
    }
  }
@@ -461,7 +468,7 @@ function mood(s,ev){
  <small>${note?note+'。':''}期初舆论满 60 获赠 90 万，满 75 获赠 180 万。低于 40 则满意度减 1。</small></div>`
 }
 export function eventChoose(s,id,forecast){
- if(!Number.isInteger(id)||id<0||id>3||s.t>=20)return s
+ if(!Number.isInteger(id)||id<0||id>3||!s.free&&s.t>=20)return s
  const next={...s,decision:id}
  return forecast(next).cash>=0?next:s
 }
@@ -501,7 +508,7 @@ const style=`<style>
 </style>`
 const chip=(name,n,unit='')=>'<em class="'+(n>0?'ev-plus':'ev-minus')+'">'+name+' '+signed(n)+unit+'</em>'
 export function eventView(s,forecast){
- const ev=eventFor(s),done=s.t>=20
+ const ev=eventFor(s),done=!s.free&&s.t>=20
  const controls=ev.choices.map((c,index)=>{
    const id=index+1,active=!done&&s.decision===id,auto=!done&&!s.decision&&id===3
    const target=active?0:id

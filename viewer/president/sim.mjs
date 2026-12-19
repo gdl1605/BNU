@@ -1,7 +1,7 @@
 import {peopleStart,peopleForecast,peopleRestore} from './people.mjs'
 import {plotCost,landForecast,landRestore} from './expansion.mjs'
 import {names as rivals,rivalsStart,rivalsForecast,rivalsRestore} from './rivals.mjs'
-import {eventResult,eventChoose} from './events.mjs'
+import {eventResult} from './events.mjs'
 import {college} from './competition.mjs'
 import {academics,academicForecast,academicRestore} from './academics.mjs'
 // All money amounts are in 万元. Semester 0 is autumn, 1 is spring.
@@ -41,7 +41,7 @@ export function rankings(points,year,game={}){
   return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
 }
 export const rank=(p,y,game)=>rankings(p,y,game).find(r=>r.self).rank
-export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0)=>({v:1,seed,rulesFrom,crisisFrom:0,peopleFrom:0,...peopleStart(),rivalFrom:0,land:[],plot:null,...rivalsStart(),decision:0,...academics(),t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
+export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0,difficulty=1,free=false)=>({v:1,support:55,difficulty,free,seed,rulesFrom,crisisFrom:0,peopleFrom:0,...peopleStart(),rivalFrom:0,land:[],plot:null,...rivalsStart(),decision:0,...academics(),t:0,cash:[28000,20000,15000][difficulty],stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
 export const cost=(s,id)=>Math.round(sites[id].cost*[1,1.28,1.65][s.levels[id]-1]/10)*10
 export const price=s=>plotCost(s)+s.plan.reduce((a,id)=>a+cost(s,id),0)
 export const students=s=>24680+(s.acad?.students||0)+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
@@ -76,15 +76,17 @@ export function forecast(s){
   if(l.income)incoming['新校区运营']=l.income
   if(l.upkeep)outgoing['新校区运维']=l.upkeep
   Object.assign(incoming,person.incoming);Object.assign(outgoing,person.outgoing)
+  if(s.difficulty===0)incoming['发展补贴']=1000
+  if(s.difficulty===2)outgoing['专项统筹']=900
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
   const income=sum(incoming),expense=sum(outgoing),spent=price(s)
   const change=income-expense-spent, cash=s.cash+change
   const points=score(stats),year=Math.floor((s.t+1)/2)
   const newRank=s.t%2?rank(points,year,s):s.rank
-  return {people:person.people,peopleNote:person.note,land:l.land,landNote:l.note,rivals:r.rivals,bidNote:r.note,decisionNote:event.note,acad:a.acad,academic:a.note,levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
+  return {support:(s.support??55)+(event.sentimentDelta??0),people:person.people,peopleNote:person.note,land:l.land,landNote:l.note,rivals:r.rivals,bidNote:r.note,decisionNote:event.note,acad:a.acad,academic:a.note,levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
 }
 export function lock(s,id){
-  if(s.t>=TERMS)return '任期已结束'
+  if(!s.free&&s.t>=TERMS)return '任期已结束'
   if(s.plan.includes(id))return ''
   if(s.levels[id]>=4)return '已达最高等级'
   if(s.plan.length>=2)return '本学期已安排两项建设'
@@ -98,40 +100,42 @@ export function toggle(s,id){
 }
 export function choose(s,i){
   const next={...s,policy:i}
-  return policies[i]&&s.t<TERMS&&forecast(next).cash>=0?next:s
+  return policies[i]&&(s.free||s.t<TERMS)&&forecast(next).cash>=0?next:s
 }
 export function advance(s){
-  if(s.t>=TERMS)return s
+  if(!s.free&&s.t>=TERMS)return s
   const f=forecast(s)
   if(f.cash<0)throw Error('本学期结余不足，请调整预算')
   const entry={care:s.care,peopleNote:f.peopleNote,plot:s.plot,landNote:f.landNote,bid:s.bid,bidNote:f.bidNote,decision:s.decision,decisionNote:f.decisionNote,job:s.job,intake:s.intake,academic:f.academic,t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
     oldRank:s.rank,rank:f.newRank,points:f.points,cash:f.cash,change:f.change,spent:f.spent,income:f.income,expense:f.expense,count:f.count}
-  return {v:1,people:f.people,care:0,peopleFrom:s.peopleFrom,land:f.land,plot:null,rivals:f.rivals,bid:0,rivalFrom:s.rivalFrom,crisisFrom:s.crisisFrom,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
+  return {v:1,support:f.support,difficulty:s.difficulty,free:s.free,people:f.people,care:0,peopleFrom:s.peopleFrom,land:f.land,plot:null,rivals:f.rivals,bid:0,rivalFrom:s.rivalFrom,crisisFrom:s.crisisFrom,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
     rank:f.newRank,official:s.t%2?f.points:s.official}
 }
 // Replay decisions when restoring so an interrupted write cannot supply invalid balances.
 export function restore(data){
-  if(data?.v!==1||!Array.isArray(data.history)||data.t!==data.history.length||data.t>TERMS)throw Error('无法读取存档')
+  if(data?.v!==1||!Array.isArray(data.history)||data.t!==data.history.length||(data.t>TERMS&&data.free!==true))throw Error('无法读取存档')
   function apply(state,row){
     if(!Array.isArray(row.plan)||row.plan.length>2||!Number.isInteger(row.policy))throw Error('存档格式错误')
     const choice=row.decision??0
     if(!Number.isInteger(choice)||choice<0||choice>3)throw Error('无效校务决策')
-    if(eventResult({...state,decision:choice}).money>0)state=eventChoose(state,choice,forecast)
+    const done=!state.free&&state.t>=TERMS
+    if(!policies[row.policy]||done&&(choice||row.policy||row.plan.length))throw Error('存档中的计划无效')
+    // A donation can fund another choice. Replay all validated choices before testing solvency.
+    const reserve=game=>({spent:price(game),cash:0})
     for(const id of row.plan){
-      if(!Number.isInteger(id)||!sites[id]||state.plan.includes(id)||lock(state,id))throw Error('存档中的工程无效')
-      state=toggle(state,id)
+      if(!Number.isInteger(id)||!sites[id]||state.plan.includes(id)||state.levels[id]>=4)throw Error('存档中的工程无效')
+      state.plan.push(id)
     }
-    const next=choose(state,row.policy)
-    if(next.policy!==row.policy)throw Error('存档中的预算无效')
-    const planned=academicRestore(next,row,forecast)
-    if(choice===planned.decision)return peopleRestore(landRestore(rivalsRestore(planned,row,forecast),row,forecast),row,forecast)
-    const chosen=eventChoose(planned,choice,forecast)
-    if(chosen.decision!==choice)throw Error('无效校务支出')
-    return peopleRestore(landRestore(rivalsRestore(chosen,row,forecast),row,forecast),row,forecast)
+    let plan=academicRestore({...state,policy:row.policy,decision:choice},row,reserve)
+    plan=rivalsRestore(plan,row,reserve)
+    plan=landRestore(plan,row,reserve)
+    plan=peopleRestore(plan,row,reserve)
+    if(price(plan)>state.cash||!done&&forecast(plan).cash<0)throw Error('存档中的预算无效')
+    return plan
   }
   const old=data.seed===undefined
   if(!old&&(!Number.isInteger(data.seed)||data.seed<0||data.seed>4294967295||!Number.isInteger(data.rulesFrom)||data.rulesFrom<0||data.rulesFrom>data.t))throw Error('存档版本错误')
-  let s=old?start(undefined,data.t):start(data.seed,data.rulesFrom)
+  let s=old?start(undefined,data.t):start(data.seed,data.rulesFrom,[0,1,2].includes(data.difficulty)?data.difficulty:1,data.free===true)
   s.crisisFrom=Number.isInteger(data.crisisFrom)?clamp(data.crisisFrom,0,20):Math.min(data.t+1,20)
   s.peopleFrom=Number.isInteger(data.peopleFrom)?clamp(data.peopleFrom,0,data.t):data.t
   s.rivalFrom=Number.isInteger(data.rivalFrom)?clamp(data.rivalFrom,0,data.t):data.t
