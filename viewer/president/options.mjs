@@ -1,0 +1,54 @@
+const defaults={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',sprint:'ShiftLeft',switch:'KeyV',visit:'KeyE',home:'KeyR',map:'KeyM'}
+const names={forward:'前进',back:'后退',left:'向左',right:'向右',sprint:'快跑',switch:'切换人称',visit:'查看地点',home:'回到广场',map:'返回俯瞰'}
+const enabled=code=>/^(Key[A-Z]|Digit[0-9]|ShiftLeft|ShiftRight|Space)$/.test(code)
+const pretty=code=>({ShiftLeft:'左 Shift',ShiftRight:'右 Shift',Space:'空格'}[code]||code.replace(/^Key|^Digit/,''))
+const key='bnu.president.controls'
+export const prefs={keys:{...defaults},volume:65,mouse:100,touch:100}
+try{
+ const o=JSON.parse(localStorage.getItem(key)||'{}')
+ for(const k of ['volume','mouse','touch'])if(Number.isInteger(o[k])&&o[k]>=(k==='volume'?0:25)&&o[k]<=(k==='volume'?100:250))prefs[k]=o[k]
+ const codes=Object.keys(defaults).map(a=>o.keys?.[a])
+ if(new Set(codes).size===codes.length&&codes.every(enabled))Object.keys(defaults).forEach(k=>prefs.keys[k]=o.keys[k])
+}catch{}
+export function controls(sound){
+ const slider=(key,title,low,high)=>`<label class="slider"><span>${title}</span><input data-pref="${key}" type="range" min="${low}" max="${high}" step="5" value="${prefs[key]}"><output>${prefs[key]}%</output></label>`
+ return `<section class="optgroup">
+ <div class="opt-title"><b>声音设置</b><button data-action="sound" aria-pressed="${sound}">${sound?'音效已开启':'音效已关闭'}</button></div>
+ ${slider('volume','总音量',0,100)}
+ <div class="opt-title"><b>视角灵敏度</b></div>
+ ${slider('mouse','鼠标转向',25,250)}${slider('touch','触屏转向',25,250)}
+ <div class="opt-title"><b>漫游键位</b><button data-default>恢复默认键位</button></div>
+ <div class="keygrid">${Object.keys(defaults).map(k=>`<button data-key="${k}">${names[k]}<kbd>${pretty(prefs.keys[k])}</kbd></button>`).join('')}</div>
+ <p id="keyTip">点选后按新键。可用字母、数字、Shift 或空格，Esc 取消。</p>
+ </section>`
+}
+export const tips=()=>['forward','left','back','right'].map(k=>pretty(prefs.keys[k])).join(' ')+' 移动　·　拖动转头　·　'+pretty(prefs.keys.sprint)+' 快跑　·　'+pretty(prefs.keys.switch)+' 切换视角　·　Esc 俯瞰'
+export function bindControls(modal,changed){
+ const tip=modal.querySelector('#keyTip')
+ function save(){
+   try{localStorage.setItem(key,JSON.stringify(prefs))}catch{tip.textContent='仅在本次打开时生效，浏览器暂不支持存储。'}
+   changed()
+ }
+ function display(){
+   modal.querySelectorAll('[data-key]').forEach(b=>{
+     b.classList.remove('binding');b.lastElementChild.textContent=pretty(prefs.keys[b.dataset.key])
+   })
+ }
+ modal.querySelectorAll('[data-pref]').forEach(input=>{
+   input.oninput=()=>{prefs[input.dataset.pref]=+input.value;input.nextElementSibling.textContent=input.value+'%';save()}
+ })
+ modal.querySelector('[data-default]').onclick=()=>{Object.assign(prefs.keys,defaults);display();tip.textContent='已恢复默认键位';save()}
+ modal.querySelectorAll('[data-key]').forEach(b=>{
+   b.onclick=()=>{display();b.focus({preventScroll:true});b.classList.add('binding');b.lastElementChild.textContent='按键…';tip.textContent='正在设置「'+names[b.dataset.key]+'」，按 Esc 取消。'}
+   b.onblur=()=>{if(b.classList.contains('binding')){display();tip.textContent='已取消改键'}}
+   b.onkeydown=e=>{
+     if(!b.classList.contains('binding')||e.code==='Tab')return
+     e.preventDefault();e.stopPropagation()
+     if(e.code==='Escape'){display();tip.textContent='已取消改键';return}
+     if(e.ctrlKey||e.altKey||e.metaKey||!enabled(e.code)){tip.textContent='请选择一个字母、数字、Shift 或空格。';return}
+     const other=Object.keys(prefs.keys).find(k=>k!==b.dataset.key&&prefs.keys[k]===e.code)
+     if(other){tip.textContent='已用于「'+names[other]+'」，请换一个按键。';return}
+     prefs.keys[b.dataset.key]=e.code;display();tip.textContent='已设置「'+names[b.dataset.key]+'」为 '+pretty(e.code);save()
+   }
+ })
+}

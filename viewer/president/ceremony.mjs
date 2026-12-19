@@ -202,7 +202,7 @@ export function achievementsView(s){
 }
 
 // No new audio context. The caller owns sound preferences and activation.
-export function fanfare(ctx,win){
+export function fanfare(ctx,win,output=ctx?.destination){
  if(!ctx||ctx.state==='closed')return
  const melody=win?[[0,0],[.13,4],[.27,7],[.54,14],[.76,12],[.89,9],[1.1,12],[1.1,4],[1.1,-5]]:[[0,0],[.13,7],[.33,9],[.56,7],[.56,4]]
  for(const [at,n] of melody){
@@ -213,7 +213,7 @@ export function fanfare(ctx,win){
    vol.gain.setValueAtTime(.0001,start)
    vol.gain.exponentialRampToValueAtTime(.047,start+.016)
    vol.gain.exponentialRampToValueAtTime(.0001,start+.69)
-   osc.connect(vol).connect(ctx.destination)
+   osc.connect(vol).connect(output)
    osc.onended=()=>{osc.disconnect();vol.disconnect()}
    osc.start(start);osc.stop(start+.71)
  }
