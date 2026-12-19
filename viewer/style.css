@@ -460,3 +460,6 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @media(max-width:1120px){.season-read{font-size:11px;padding:0 6px}.season-read svg{display:none}}
 @media(max-width:700px){.walk-sky{right:10px;top:59px;width:35px;height:35px}}
 @media(max-width:350px){.season-read{padding:0 3px}}
+
+.campus-link{margin:0 0 12px;padding-block:10px;background:linear-gradient(115deg,#104541,#357260);color:#ffedc7}.campus-link:hover{background:#186359}
+.campus-link small{color:#e5ecdc;font-size:12px;margin-left:auto}.campus-link svg:last-child{margin-left:0}
