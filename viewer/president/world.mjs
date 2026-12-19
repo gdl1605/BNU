@@ -1,4 +1,4 @@
-import {geometry} from './assets.mjs'
+import {landmarks} from './assets.mjs'
 import * as T from 'three'
 // The management map is a miniature, restaged around the central plaza.
 export const lots=[
@@ -9,6 +9,8 @@ export const lots=[
 const pi=Math.PI,rad=pi/2
 const V=T.Vector3
 export async function landscape(world){
+ // Networking can overlap construction of the local, instanced campus.
+ const models=landmarks()
  let seed=157
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
  const pick=a=>a[Math.floor(random()*a.length)]
@@ -494,23 +496,64 @@ export async function landscape(world){
  const shade=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({map:new T.CanvasTexture(cvs),transparent:true,depthWrite:false}),shadows.length)
  shadows.forEach(([x,z,w,d],i)=>{dummy.rotation.set(-rad,0,0);dummy.position.set(x,.26,z);dummy.scale.set(w,d,1);dummy.updateMatrix();shade.setMatrixAt(i,dummy.matrix)})
  world.add(shade)
- await Promise.all(['hall','academy','science'].map(async key=>{
-   const {pos,colors,indices}=await geometry(key)
-   const geo=new T.BufferGeometry()
-   geo.setAttribute('position',new T.BufferAttribute(pos,3))
-   geo.setIndex(new T.BufferAttribute(indices,1))
-   const p=colors.length,value=new Float32Array(p)
-   for(let i=0;i<p;i++)value[i]=(colors[i]/255)**2.2
-   geo.setAttribute('color',new T.BufferAttribute(value,3));geo.computeVertexNormals()
-   const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}))
-   const [x,z,w,d,h]=lots[{hall:0,science:2,academy:3}[key]]
-   mesh.position.set(x,key==='science'?-1.47:.15,z)
-   if(key==='academy'){mesh.rotation.y=-rad;mesh.scale.set(d,h,w)}
-   else mesh.scale.set(w,h,d)
-   mesh.castShadow=mesh.receiveShadow=true
-   scenery.landmarks.push(mesh)
-   world.add(mesh)
- }))
+ function install(models){
+   for(const [key,{pos,colors,indices,distant,normals}] of models){
+     const geo=new T.BufferGeometry()
+     geo.setAttribute('position',new T.BufferAttribute(pos,3))
+     geo.setAttribute('color',new T.BufferAttribute(colors,3))
+     geo.setIndex(new T.BufferAttribute(indices,1))
+     geo.setAttribute('normal',new T.BufferAttribute(normals,3))
+     geo.boundingSphere=new T.Sphere(new V(0,.5,0),.867)
+     const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}))
+     const [x,z,w,d,h]=lots[{hall:0,science:2,academy:3}[key]]
+     mesh.position.set(x,key==='science'?-1.47:.15,z)
+     if(key==='academy'){mesh.rotation.y=-rad;mesh.scale.set(d,h,w)}
+     else mesh.scale.set(w,h,d)
+     mesh.castShadow=mesh.receiveShadow=true
+     mesh.userData.detail={near:geo.index,far:new T.BufferAttribute(distant,1),
+       bounds:new T.Box3(new V(x-w/2,-2,z-d/2),new V(x+w/2,h+1,z+d/2))}
+     scenery.landmarks.push(mesh)
+     world.add(mesh)
+   }
+ }
+ // Avoid blocking the entire game on a slow connection. Preserve the same
+ // footprints so an in-progress walk, selection and lesson can continue.
+ let timer,modelsNow
+ try{
+   modelsNow=await Promise.race([models,new Promise(done=>{timer=setTimeout(done,300)})])
+ }finally{clearTimeout(timer)}
+ if(modelsNow){install(modelsNow);return}
+ const simple=quickBuildings()
+ world.add(simple)
+ return {pending:models.then(models=>{
+   install(models)
+   world.remove(simple);simple.dispose();simple.geometry.dispose();simple.material.dispose()
+   return true
+ },()=>false)}
+}
+function quickBuildings(){
+ const blocks=[],m=new T.Matrix4()
+ const box=(x,y,z,w,h,d,c)=>blocks.push([m.makeScale(w,h,d).setPosition(x,y,z).clone(),new T.Color(c)])
+ function wing(x,z,w,d,h,hue){
+   box(x,h/2,z,w,h,d,hue)
+   box(x,h,z,w+.85,.65,d+.85,0xfff0d6)
+   box(x,h+.33,z,w-1,.18,d-1,0xa7b5ac)
+   for(const side of [-1,1])for(let y=2.3;y<h-1;y+=3.5){
+     for(let j=2;j<w-1;j+=3.4)box(x-w/2+j,y,z+side*d/2,2.24,1.97,.2,0x427889)
+     for(let j=2;j<d-1;j+=3.4)box(x+side*w/2,y,z-d/2+j,.2,1.97,2.24,0x427889)
+   }
+ }
+ wing(0,-7,48,31,26,0xf2d5a9)
+ wing(8,-113,61,35,25,0xe3c39a)
+ wing(-83,-80,58,29,15,0xd99571)
+ for(const side of [-1,1]){
+   wing(side*30,-5,12,44,22,0xecc997)
+   wing(8+side*21,-87,19,17,20,0xd9b082)
+ }
+ const draft=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial({flatShading:true}),blocks.length)
+ blocks.forEach(([matrix,c],i)=>{draft.setMatrixAt(i,matrix);draft.setColorAt(i,c)})
+ draft.castShadow=draft.receiveShadow=true
+ return draft
 }
 export function graduationBanner(world){
  const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=128

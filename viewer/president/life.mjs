@@ -216,9 +216,10 @@ export function campusLife(world){
      }
    }
  }
- const point={}
- let groups=[],lanes=paths
- function update(t,season,day,plan=[],s){
+ const point={},sphere=new T.Sphere()
+ const actors=[]
+ let groups=[],lanes=paths,farTick=-1
+ function update(t,season,day,plan=[],s,camera,frustum){
    const night=day===2
    const key=season+'|'+day+'|'+plan.join()+'|'+(s?.levels[1]||1)+'|'+s?.t+'|'+s?.care+'|'+s?.history.at(-1)?.care
    if(stamp!==key){
@@ -227,7 +228,20 @@ export function campusLife(world){
    }
    recolor=key!==stamp;stamp=key
    for(const b of batches)b.index=0
-   let n=0
+   let n=0,slot=0
+   const perspective=camera.isPerspectiveCamera,eye=camera.position
+   const tick=Math.floor(t*8),reuse=farTick===tick
+   farTick=tick
+   function seen(x,z,r){
+     sphere.center.set(x,1.6,z)
+     sphere.radius=r
+     return frustum.intersectsSphere(sphere)
+   }
+   // Refill colours from the first visible actor whose slot has changed.
+   function draw(id){
+     if(actors[slot]!==id)recolor=true
+     actors[slot++]=id
+   }
    for(const path of lanes){
      const run=path.type==='run',bike=path.type==='bike'
      for(let i=0;i<path.people;i++,n++){
@@ -235,6 +249,15 @@ export function campusLife(world){
        const jitter=Math.sin(n*13.21)*.26
        const distance=path.speed*t+path.length*(i+.43+jitter)/path.people
        path.at(distance,point)
+       if(!seen(point.x,point.z,3))continue
+       const far=perspective&&sphere.center.distanceToSquared(eye)>105*105
+       draw(far?-n-1:n)
+       // Reuse distant silhouettes for up to 125 ms only when the same
+       // actors still occupy the same contiguous instance slots.
+       if(far&&reuse&&!recolor){
+         shade.index++;box.index+=2;ball.index+=bike?4:2
+         continue
+       }
        face(point.x,point.z,point.a)
        const floor=path.ground
        const phase=distance*(bike?1.13:run?2.35:3.52)+n
@@ -246,6 +269,13 @@ export function campusLife(world){
        const pants=n%4===0?0x405b72:ink
        piece(shade,null,.12,floor+.023,.03,1.74,1,bike?3.5:1.11)
        piece(box,hue,0,hip+.38,lean*.5,.78,.95,.58,lean)
+       if(far){
+         piece(ball,skin,0,top+.31,lean,.75,.84,.72)
+         piece(ball,run?sun:ink,0,top+.52,lean-.06,.85,.63,.83)
+         piece(box,pants,0,(hip+floor)*.5,0,.52,hip-floor,.32)
+         if(bike)for(const a of [-1,1])piece(ball,ink,0,floor+.5,a*.83,.16,1,1)
+         continue
+       }
        if(!run&&n%3!==0)piece(box,n%2?0x335573:0x84392e,0,hip+.45,lean*.5-.37,.59,.71,.31,lean)
        piece(ball,skin,0,top+.31,lean,.73,.84,.72)
        piece(ball,run?sun:bike?0x337f98:n%3?0x392923:0x624334,0,top+.52,lean-.06,.85,.63,.83)
@@ -279,13 +309,19 @@ export function campusLife(world){
        }
      }
    }
-   for(const g of groups)atStop(g,t,season)
-   for(const id of plan)if(sites[id])crane(id,t,night)
+   for(const g of groups)if(seen(g.x,g.z,13)){draw(g);atStop(g,t,season)}
+   for(const id of plan)if(sites[id]){draw(sites[id]);crane(id,t,night)}
+   actors.length=slot
    for(const {mesh,index} of batches){
      mesh.count=index
-     mesh.instanceMatrix.needsUpdate=true
-     if(recolor&&mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+     if(!index)continue
+     upload(mesh.instanceMatrix,index)
+     if(recolor&&mesh.instanceColor)upload(mesh.instanceColor,index)
    }
+ }
+ function upload(attr,n){
+   attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize)
+   attr.needsUpdate=true
  }
  return {update}
 }

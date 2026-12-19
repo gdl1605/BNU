@@ -109,23 +109,31 @@ function illuminations(world,s){
  })
  group.add(pool,halo);world.add(group)
  // Only the blue glazing of each imported landmark is backlit.
- const glass=s.landmarks.map(mesh=>{
+ const glass=new WeakMap()
+ function windowsFor(mesh){
+   if(glass.has(mesh))return glass.get(mesh)
    const attr=mesh.geometry.getAttribute('color'),ids=[]
    for(let i=0;i<attr.count;i++){
      if(attr.getY(i)>attr.getX(i)*2.4&&attr.getZ(i)>attr.getX(i)*3.1)ids.push(i)
    }
-   return {attr,ids,base:attr.array.slice()}
- })
+   const base=new Float32Array(3*ids.length)
+   ids.forEach((i,j)=>{base[3*j]=attr.getX(i);base[3*j+1]=attr.getY(i);base[3*j+2]=attr.getZ(i)})
+   const panes={attr,ids:Uint32Array.from(ids),base}
+   glass.set(mesh,panes)
+   return panes
+ }
  return phase=>{
    group.visible=phase!==0
    windows.material.opacity=phase===2?.9:.42
    halo.material.opacity=phase===2?.64:.24
    pool.material.opacity=phase===2?.44:.16
-   for(const {attr,ids,base} of glass){
-     attr.array.set(base)
-     if(phase)for(const i of ids){
-       const gain=phase===2?1:.28
-       attr.setXYZ(i,base[i*3]+3.18*gain,base[i*3+1]+1.02*gain,base[i*3+2]+.13*gain)
+   const gain=phase===2?1:phase===1?.28:0
+   for(const mesh of s.landmarks){
+     if(!phase&&!glass.has(mesh))continue
+     const {attr,ids,base}=windowsFor(mesh)
+     for(let j=0;j<ids.length;j++){
+       const k=j*3
+       attr.setXYZ(ids[j],base[k]+3.18*gain,base[k+1]+1.02*gain,base[k+2]+.13*gain)
      }
      attr.needsUpdate=true
    }
@@ -143,10 +151,10 @@ export function setupLight(world,light){
  ]
  world.fog=new T.Fog(0xffffff,706,1130)
  let lastSeason=-1,lastPhase=-1
- return (index=0,phase=0)=>{
-   if(index===lastSeason&&phase===lastPhase)return
+ return (index=0,phase=0,refresh=false)=>{
+   if(index===lastSeason&&phase===lastPhase&&!refresh)return
    if(index!==lastSeason)season(index)
-   if(phase!==lastPhase)glow(phase)
+   if(phase!==lastPhase||refresh)glow(phase)
    const [sky,ground,ambient,sun,strength,haze]=presets[phase]
    hemisphere.color.set(sky);hemisphere.groundColor.set(ground);hemisphere.intensity=ambient
    light.color.set(phase?sun:['#ffedc0','#fff6e8','#fff2d9','#fffbe5'][index])
