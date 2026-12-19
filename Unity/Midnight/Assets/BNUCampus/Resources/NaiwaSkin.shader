@@ -141,8 +141,8 @@ Shader "Campus/NaiwaSkin" {
      p.y *= (1.0 + crouch * str) * invSq;
      p.z = (p.z - 0.05) * lerp(1.0, sqZ, str) + 0.05 + zOff * str;
     }
-    // Mode 3: 被弹脑袋瓜 (head bonk wobble & crown squash during non-dog critter-gun reload)
-    else if (mode > 2.5 && str > 0.001) {
+    // Mode 3: 被弹脑袋瓜 (head bonk wobble & crown squash during frog critter-gun reload)
+    else if (mode > 2.5 && mode < 3.5 && str > 0.001) {
      float hw = smoothstep(1.12, 1.38, p.y);
      float angX = ph * 0.58;
      float angZ = _Atk.w * 0.24;
@@ -153,6 +153,29 @@ Shader "Campus/NaiwaSkin" {
      rel = rotZ(rotX(rel, angX * hw), angZ * hw);
      p = np + rel;
      nrm = rotZ(rotX(nrm, angX * hw), angZ * hw);
+    }
+    // Mode 4: 奶鼠换弹 — 拽尾巴 (_Atk.y) + 弹右耳 (_Atk.z) + 弹左耳 (_Atk.w)
+    else if (mode > 3.5) {
+     float yank = saturate(_Atk.y);
+     if (yank > 0.001 && p.y < 0.34 && p.z < -0.17) {
+      float tw = smoothstep(-0.18, -0.34, p.z) * smoothstep(0.34, 0.24, p.y);
+      p.z -= 0.36 * yank * tw;
+      p.x += 0.22 * yank * tw;
+     }
+     float earR = _Atk.z;
+     if (abs(earR) > 0.001 && p.y > 1.14 && p.x > 0.12) {
+      float3 er = float3(0.22, 1.36, -0.05);
+      float3 rel = rotX(rotY(p - er, -0.58 * earR), 0.72 * earR);
+      p = er + rel;
+      nrm = rotX(rotY(nrm, -0.58 * earR), 0.72 * earR);
+     }
+     float earL = _Atk.w;
+     if (abs(earL) > 0.001 && p.y > 1.14 && p.x < -0.12) {
+      float3 el = float3(-0.22, 1.36, -0.05);
+      float3 rel = rotX(rotY(p - el, 0.58 * earL), 0.72 * earL);
+      p = el + rel;
+      nrm = rotX(rotY(nrm, 0.58 * earL), 0.72 * earL);
+     }
     }
 
     float4 w = mul(unity_ObjectToWorld, float4(p, 1.0));
@@ -177,7 +200,7 @@ Shader "Campus/NaiwaSkin" {
     float isPink = step(0.5, _Kind) * step(_Kind, 1.5);
     float isMouse = step(2.5, _Kind);
     float laugh = (abs(_Atk.x - 1.0) < 0.25) ? saturate(_Atk.z) : 0.0;
-    float wince = (abs(_Atk.x - 3.0) < 0.25) ? saturate(_Atk.z * 1.4) : 0.0;
+    float wince = (abs(_Atk.x - 3.0) < 0.25) ? saturate(_Atk.z * 1.4) : (abs(_Atk.x - 4.0) < 0.25) ? saturate(max(_Atk.y, max(abs(_Atk.z), abs(_Atk.w))) * 1.15) : 0.0;
     float squint = max(laugh, wince);
 
     // Cream belly for Yellow Frog and Pink Frog

@@ -60,7 +60,8 @@ namespace Bnu {
    Ensure(crowd.Any(x=>x.wild),"wild daytime critters spawned");
    var wc=crowd.First(x=>x.wild);wc.health=0;TickCrowd(.02f);
    var cDrop=loot.FirstOrDefault(l=>l.kind==Item.Critter);Ensure(cDrop!=null,"critter drop");
-   me.pos=cDrop.pos;Ensure(Pickup(me,true)&&me.weapon==Item.Critter&&me.critterMag==15,"pickup critter");
+   me.pos=cDrop.pos;Ensure(Pickup(me,true)&&me.weapon==Item.Critter&&me.critterMag==Runner.CritterMagCap(me.critterKind),"pickup critter");
+   me.critterKind=2;me.critterMag=15;
    me.pos=P(10,41);me.yaw=me.pitch=0;
    var targetBeast=SpawnWalker(P(10,46),Color.yellow,true,ActorRole.BeastDog,2);targetBeast.health=100;
    for(int s=0;s<10;s++){me.cooldown=0;me.input=new Command{buttons=Command.Hit|Command.Throw|Command.Look};EquipAndAttack(me);}
@@ -69,6 +70,16 @@ namespace Bnu {
    Ensure(me.critterReload>1.0f,"critter reload start");
    me.critterKind=0;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.toast.Contains("弹脑袋瓜"),"frog head-flick reload toast");
+   me.critterKind=3;me.critterMag=6;me.critterReload=0f;me.cooldown=0f;
+   var closeBeast=SpawnWalker(P(10,45.5f),Color.yellow,true,ActorRole.BeastDog,2);closeBeast.health=100;
+   me.pos=P(10,41);me.yaw=me.pitch=0;me.input=new Command{buttons=Command.Hit|Command.Look};EquipAndAttack(me);
+   Ensure(closeBeast.health<=0&&me.critterMag==5,"mouse shotgun close 1-shot kill hp="+closeBeast.health);
+   var farBeast=SpawnWalker(P(10,69f),Color.yellow,true,ActorRole.BeastDog,2);farBeast.health=100;
+   me.cooldown=0f;me.input=new Command{buttons=Command.Hit|Command.Look};EquipAndAttack(me);
+   Ensure(farBeast.health>50&&me.critterMag==4,"mouse shotgun far falloff/spread hp="+farBeast.health);
+   me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
+   Ensure(me.toast.Contains("拽尾弹双耳"),"mouse tail-ear reload toast");
+   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==6,"mouse reload cap 6");
    me.critterKind=2;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.toast.Contains("挤压"),"dog squish reload toast");
    me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");

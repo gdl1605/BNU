@@ -290,7 +290,7 @@ namespace Bnu
                     p.prompt=r.IsNight?"[E] 从东门撤离":"东门  /  21:30 开放";
                     if(use&&r.Escape())return;
                 }else if(nearest==6){
-                    if(cmd.Has(Command.Next)&&(p.weapon!=Item.Critter||p.critterMag>=Runner.CritterMagSize)){p.book=(p.book+1)%6;p.study=0;}
+                    if(cmd.Has(Command.Next)&&(p.weapon!=Item.Critter||p.critterMag>=Runner.CritterMagCap(p.critterKind))){p.book=(p.book+1)%6;p.study=0;}
                     ReadBook(p,cmd.Has(Command.Study),dt);
                 }else if(nearest==7){
                     p.prompt=p.stained?"[E] 领取咖啡与书":p.redeemed?"已领取":"杏坛路乌鸦事件  /  领取处";
@@ -339,7 +339,7 @@ namespace Bnu
                     r.Tokens--;p.aiCd=20;
                     float dur=r.Level[4]==2?15f:8f;
                     p.aiScan=Mathf.Max(p.aiScan,dur);
-                    if(p.critterKind>=0){p.critterMag=Runner.CritterMagSize;p.critterReload=0f;}
+                    if(p.critterKind>=0){p.critterMag=Runner.CritterMagCap(p.critterKind);p.critterReload=0f;}
                     else{p.ammo+=8;}
                     p.Tell("AI 系统  /  透视扫描 "+(int)dur+" 秒 · 弹药补给 (余 "+r.Tokens+" Token)");
                 }
