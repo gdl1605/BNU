@@ -1214,6 +1214,21 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
  .rw-memorial dd{padding-left:9px;font-size:13px}
  .rw-memorial dt{font-size:14px}
 }
+
+/* Keep the simulation note visible even where the location caption is hidden. */
+.title-fiction{position:absolute;bottom:max(2.7vh,env(safe-area-inset-bottom));left:var(--start);width:var(--panel);text-align:center;color:#ebefde;font-size:12px;letter-spacing:.04em;line-height:1.65;text-shadow:0 1px 4px #062627;text-wrap:balance}
+@media(max-width:700px) and (min-height:541px){
+ .title-center{bottom:calc(30px + max(2vh,env(safe-area-inset-bottom)))}
+ .title-fiction{left:50%;transform:translateX(-50%);font-size:clamp(11px,3vw,13px);bottom:max(1.8vh,env(safe-area-inset-bottom));color:#dae7d9}
+}
+@media(max-height:680px) and (min-width:701px),(max-height:540px){
+ .title-place{display:none}
+ .title-fiction{width:auto;max-width:44vw;right:3%;left:auto;bottom:max(4vh,env(safe-area-inset-bottom));padding:5px 10px;background:#102f2fea;border-radius:9px;font-size:clamp(10px,1.8vw,12px);letter-spacing:0}
+}
+@media(max-width:600px){
+ .reveal .headline small{letter-spacing:.04em;gap:5px;font-size:clamp(11px,3.1vw,13px)}
+ .reveal .headline small:before,.reveal .headline small:after{width:3vw}
+}
 </style>
 </head>
 <body>
@@ -1227,5 +1242,5 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
   <div id="notice" role="status"></div>
   <div id="loading" role="status" aria-live="polite"><strong>京师校长</strong><span id="progress">正在布置海淀校园…</span><div class="loadbar"></div><button id="retry" hidden>重新载入</button><a class="boot-retry" href="./">加载过久？点此重试</a></div>
 </main>
-<script type="module" src="assets/viewer-IFPQNKBZ.js"></script>
+<script type="module" src="assets/viewer-F7ED3VLO.js"></script>
 </body></html>
