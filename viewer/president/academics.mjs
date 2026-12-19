@@ -259,3 +259,14 @@ export function academicView(s,tab,forecast){
  <div class="ac-record" aria-live="polite">${plan}</div><div class="ac-help">${info[tab]}</div>
  </section>`
 }
+
+export function candidates(s){
+ if(!s.free&&s.t>=20)return []
+ return fields.map((field,k)=>({...faculty[available(s,k)],field,full:group(s.acad,k).length>=2}))
+}
+export function meetView(s,id,forecast){
+ const p=candidates(s).find(x=>!x.full&&x.id===id)
+ if(!p)return null
+ const state=s.job===id+1
+ return {p,state,why:reason(s,id+1,s.intake,forecast),profile:'<div class="meet">'+portrait(id,p.field.color)+'<div><small>来访教师 · '+p.field.name+'</small><h2>'+p.name+'</h2>'+p.subject+'</div></div><p>「您好，校长。我想在这里开设一门关于'+p.subject+'的课，也希望和同事一起研究'+p.field.topic+'。」</p>'}
+}

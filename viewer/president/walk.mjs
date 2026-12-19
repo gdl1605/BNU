@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mentors} from './mentors.mjs'
 import {createAvatar} from './avatar.mjs'
 import {prefs,tips} from './options.mjs'
 import {step,ground,boom,bindPaths} from './paths.mjs'
@@ -53,8 +54,11 @@ export function campusWalk(world,canvas,refresh,select){
  <button id="visit" class="shell"><span></span>${icon('chev',15)}</button>
  <div class="walk-tip"><span>W A S D 移动　·　拖动转头　·　Shift 快跑　·　V 切换视角　·　Esc 俯瞰</span><b>左侧摇杆移动　·　拖动画面转头</b></div>`
  $('game').append(holder)
+ const staff=mentors(world,holder),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let campus=null
+ function update(s){campus=s;staff.sync(s,mode);visit=-1}
  let mode=0,yaw=.19,pitch=.205,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
- let look=null,stick=null,ax=0,ay=0
+ let look=null,stick=null,ax=0,ay=0,coast=0
  const joy=$('stick'),knob=joy.firstElementChild
  const arrow=holder.querySelector('.walk-compass span')
  function release(){
@@ -72,7 +76,7 @@ export function campusWalk(world,canvas,refresh,select){
    $('markers').inert=!!mode
    holder.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',String(Number(el.dataset.view)===n)))
    world.fog.near=mode?74:706;world.fog.far=mode?350:1130
-   actor.root.visible=mode===3
+   staff.sync(campus,mode);actor.root.visible=mode===3
    sky.visible=!!mode
    if(mode)holder.querySelector('[data-view="'+mode+'"]').focus({preventScroll:true})
    else $('hud').querySelector('[data-action=walk]')?.focus({preventScroll:true})
@@ -80,7 +84,7 @@ export function campusWalk(world,canvas,refresh,select){
  }
  function enter(){
    if(visit<0)return
-   set(0);select(visit)
+   release();select(visit)
  }
  $('visit').onclick=enter
  holder.querySelector('[data-home]').onclick=home
@@ -127,7 +131,7 @@ export function campusWalk(world,canvas,refresh,select){
  joy.onpointermove=joystick
  joy.onlostpointercapture=e=>{if(e.pointerId===stick){stick=null;ax=ay=0;knob.style.transform=''}}
  function frame(now,w,h,phase){
-   const dt=then?clamp((now-then)/1000,0,.08):0
+   const dt=then?clamp((now-then)/1000,0,.055):0
    then=now;clock+=dt
    const down=(a,b)=>Number(keys.has(prefs.keys[a])||keys.has(b))
    const sx=ax+down('right','ArrowRight')-down('left','ArrowLeft'),sz=ay+down('back','ArrowDown')-down('forward','ArrowUp')
@@ -136,6 +140,7 @@ export function campusWalk(world,canvas,refresh,select){
    const dx=(sx*cos-sz*sin)*m,dz=(sx*sin+sz*cos)*m
    const prevX=p.x,prevZ=p.z
    if(n>.04)step(p,dx*dt,dz*dt)
+   if(n>.04)coast=now+220
    speed=dt?Math.hypot(p.x-prevX,p.z-prevZ)/dt:0
    const targetYaw=speed>.08?Math.atan2(-dx,-dz):-yaw
    avatarYaw+=Math.atan2(Math.sin(targetYaw-avatarYaw),Math.cos(targetYaw-avatarYaw))*(1-Math.exp(-14*dt))
@@ -158,6 +163,7 @@ export function campusWalk(world,canvas,refresh,select){
    camera.rotation.set(mode===1?pitch:follow,-yaw,0,'YXZ')
    sky.position.copy(camera.position)
    sky.material.uniforms.phase.value=phase;sky.material.uniforms.horizon.value.copy(world.fog.color)
+   staff.frame(clock,p,camera,w,h,reduced.matches)
    arrow.style.transform='rotate('+-yaw+'rad)'
    holder.querySelector('.walk-compass b').textContent=['北','东北','东','东南','南','西南','西','西北'][(Math.round(yaw/(Math.PI/4))%8+8)%8]
    let best=Infinity,next=-1
@@ -166,7 +172,12 @@ export function campusWalk(world,canvas,refresh,select){
      const dist=Math.hypot(Math.max(0,Math.abs(x-p.x)-l/2),Math.max(0,Math.abs(z-p.z)-d/2))
      if(dist<best){next=id;best=dist}
    }
-   if(next!==visit){visit=next;$('visit').firstElementChild.textContent=sites[visit].name+' · 查看'}
+   const v=$('visit')
+   if(best>15)next=-1
+   if(next!==visit||v.hidden!==(next<0)){
+     visit=next;v.hidden=next<0
+     if(next>=0)v.firstElementChild.textContent=sites[next].name+' · Lv.'+(campus?.levels[next]??1)+(campus?.plan.includes(next)?' · 已安排':campus?.levels[next]===4||(!campus?.free&&campus?.t>=20)?' · 查看':' · 升级')
+   }
  }
- return {frame,set,camera,release,refreshTips(){holder.querySelector('.walk-tip span').textContent=tips()},get mode(){return mode}}
+ return {inMotion:now=>keys.size>0||stick!==null||now<coast,frame,set,camera,release,update,refreshTips(){holder.querySelector('.walk-tip span').textContent=tips()},get mode(){return mode}}
 }
