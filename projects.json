@@ -4,6 +4,16 @@
     "branch": "main",
     "owner": "gdl1605"
   },
+  "horror": {
+    "title": "京师异闻录",
+    "branch": "project/horror",
+    "owner": "khalil0222"
+  },
+  "morning-rush": {
+    "title": "早八！快跑",
+    "branch": "project/morning-rush",
+    "owner": "RayZhang12345"
+  },
   "extraction": {
     "title": "京师回收线",
     "branch": "project/extraction",
@@ -14,14 +24,9 @@
     "branch": "project/skydive",
     "owner": "gdl1605"
   },
-  "horror": {
-    "title": "京师异闻录",
-    "branch": "project/horror",
-    "owner": "khalil0222"
-  },
-  "morning-rush": {
-    "title": "早八！快跑",
-    "branch": "project/morning-rush",
-    "owner": "RayZhang12345"
+  "tulips": {
+    "title": "郁见京师",
+    "branch": "project/tulips",
+    "owner": "coderLuckyM"
   }
 }
