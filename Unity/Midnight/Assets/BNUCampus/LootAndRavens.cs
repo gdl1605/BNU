@@ -15,9 +15,30 @@ namespace Bnu
         readonly List<Loot> loot=new List<Loot>();
         int entityId;
         void Drop(Vector3 pos,Item item,int value,int id=-1){
-            var color=item==Item.Paper?Gold:item==Item.Pen?new Color(.16f,.55f,1):item==Item.Card?Mint:White;
-            var size=item==Item.Pen?new Vector3(.11f,.78f,.11f):new Vector3(.44f,.53f,.09f);
-            var view=Map.Part(PrimitiveType.Cube,pos+Vector3.up*.65f,size,color);
+            var view=new GameObject(Gear[(int)item]);
+            view.transform.SetParent(transform);view.transform.position=pos+Vector3.up*.65f;
+            void Piece(float x,float y,float z,float w,float h,float d,Color c){
+                Map.Part(PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(w,h,d),c,view.transform);
+            }
+            if(item==Item.Paper||item==Item.Card){
+                bool card=item==Item.Card;
+                Piece(0,0,0,.42f,card?.28f:.53f,.016f,Paper);
+                Piece(0,card?.09f:.20f,0,.42f,.064f,.02f,card?PubgTeal:Ocean);
+                if(card)Piece(-.115f,-.034f,0,.12f,.135f,.026f,Ocean);
+                for(int j=0;j<(card?3:5);j++)Piece(card?.078f:0,(card?.01f:.094f)-j*(card?.049f:.069f),0,card?.18f:.335f,.018f,.024f,j%2==0?Ocean:Coral);
+            }else if(item==Item.Book){
+                Piece(0,0,0,.38f,.48f,.076f,Paper);
+                Piece(0,0,.045f,.41f,.50f,.017f,Danger);
+                Piece(0,0,-.045f,.41f,.50f,.017f,Danger);
+                Piece(-.186f,0,0,.047f,.50f,.119f,Ocean);
+                Piece(.022f,.116f,0,.20f,.052f,.116f,Gold);
+            }else{
+                bool pen=item==Item.Pen;
+                Piece(0,0,0,.064f,pen?.62f:.29f,.064f,pen?ZoneBlue:White);
+                Piece(0,pen?.21f:.07f,0,.077f,pen?.20f:.045f,.077f,pen?Ocean:Gold);
+                if(pen)Piece(0,-.34f,0,.035f,.06f,.035f,Ocean);
+            }
+            view.transform.localRotation=Quaternion.Euler(-7,24,10);
             loot.Add(new Loot{id=id<0?++entityId:id,kind=item,value=value,view=view,pos=pos});
         }
         void RemoveLoot(int i){Destroy(loot[i].view);loot.RemoveAt(i);}

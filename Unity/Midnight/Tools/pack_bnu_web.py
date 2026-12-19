@@ -26,6 +26,7 @@ data = ensure_gz(find_one(".data.unityweb").read_bytes())
 
 out_file.parent.mkdir(parents=True, exist_ok=True)
 with gzip.GzipFile(filename="WebPlayer.js", mode="wb", fileobj=out_file.open("wb"), compresslevel=3, mtime=0) as gz:
+    gz.write((build_dir.parent / "midnight-peer.js").read_bytes() + b"\n")
     gz.write(loader)
     gz.write(b"\nexport { createUnityInstance };\n")
     for key, payload in (("code", code), ("framework", framework), ("data", data)):

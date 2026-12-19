@@ -16,7 +16,8 @@ namespace MidnightServer
         public readonly Runner Runner;
         public readonly SemaphoreSlim SendLock = new SemaphoreSlim(1, 1);
         public DateTime LastInputUtc = DateTime.UtcNow;
-        public volatile bool Closed;
+        public volatile bool Closed, Ready;
+        public int Sending;
 
         public PlayerConn(WebSocket socket, Runner runner)
         {
@@ -124,7 +125,7 @@ namespace MidnightServer
             {
                 var res = await ws.ReceiveAsync(new ArraySegment<byte>(buf), ct).ConfigureAwait(false);
                 if (res.MessageType == WebSocketMessageType.Close) return null;
-                if (ms.Length + res.Count > 65536) throw new InvalidDataException("Frame too large");
+                if (ms.Length + res.Count > 128) throw new InvalidDataException("Frame too large");
                 ms.Write(buf, 0, res.Count);
                 if (res.EndOfMessage) return res.MessageType == WebSocketMessageType.Binary ? ms.ToArray() : Array.Empty<byte>();
             }
@@ -154,9 +155,20 @@ namespace MidnightServer
                     if (kind == MsgCreateRoom)
                     {
                         int teams = r.ReadByte() == 3 ? 3 : 4;
-                        string code = GenerateCode();
-                        session = new RoomSession(code, teams);
-                        rooms[code] = session;
+                        lock (rooms)
+                        {
+                            if (rooms.Count < 32)
+                            {
+                                string code = GenerateCode();
+                                session = new RoomSession(code, teams);
+                                rooms[code] = session;
+                            }
+                        }
+                        if (session == null)
+                        {
+                            await ws.SendAsync(BuildRoomError("房间已满"), WebSocketMessageType.Binary, true, ct);
+                            return;
+                        }
                     }
                     else if (kind == MsgJoinRoom)
                     {
@@ -197,6 +209,7 @@ namespace MidnightServer
                 byte[] initialSnap;
                 lock (session.Gate) initialSnap = BuildSnapshot(session.Sim, runner);
                 await SendBinaryAsync(ws, initialSnap, conn.SendLock, ct);
+                conn.Ready = true;
 
                 while (!ct.IsCancellationRequested && ws.State == WebSocketState.Open)
                 {
@@ -249,6 +262,19 @@ namespace MidnightServer
             return ms.ToArray();
         }
 
+        // Do not let slow clients queue obsolete snapshots or race the initial room ack.
+        static async Task SendLatest(PlayerConn client, byte[] snap, CancellationToken ct)
+        {
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(6));
+                await SendBinaryAsync(client.Socket, snap, client.SendLock, timeout.Token);
+            }
+            catch { client.Closed = true; client.Socket.Abort(); }
+            finally { Interlocked.Exchange(ref client.Sending, 0); }
+        }
+
         async Task TickLoop(CancellationToken ct)
         {
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
@@ -276,18 +302,14 @@ namespace MidnightServer
                         session.Sim.Simulate(dt);
                         sends = new List<(PlayerConn, byte[])>(session.Clients.Count);
                         foreach (var c in session.Clients)
-                            if (!c.Closed && c.Socket.State == WebSocketState.Open)
+                            if (c.Ready && !c.Closed && c.Socket.State == WebSocketState.Open && Interlocked.CompareExchange(ref c.Sending, 1, 0) == 0)
                                 sends.Add((c, BuildSnapshot(session.Sim, c.Runner)));
                     }
                     if (sends != null)
                     {
                         foreach (var (client, snap) in sends)
                         {
-                            _ = Task.Run(async () =>
-                            {
-                                try { await SendBinaryAsync(client.Socket, snap, client.SendLock, ct); }
-                                catch { client.Closed = true; }
-                            }, ct);
+                            _ = SendLatest(client, snap, ct);
                         }
                     }
                 }

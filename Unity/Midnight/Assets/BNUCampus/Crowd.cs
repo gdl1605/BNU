@@ -8,7 +8,7 @@ namespace Bnu
     {
         sealed class Walker {
             public GameObject body;
-            public Transform left,right,armL,armR,torso,tail;
+            public Transform left,right,kneeL,kneeR,armL,armR,elbowL,elbowR,torso,head,tail;
             public Vector3 pos,home;
             public bool student,monster,warden;
             public Rank rank;
@@ -41,7 +41,9 @@ namespace Bnu
             g.transform.SetParent(transform);g.transform.position=pos;
             var a=new Walker {id=++entityId,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow()):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
-            a.left=rig.leftLeg;a.right=rig.rightLeg;a.armL=rig.leftArm;a.armR=rig.rightArm;a.torso=rig.torso;a.tail=rig.tail;
+            a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
+            a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
+            a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;
             crowd.Add(a);return a;
         }
         void RefreshCrowd(){
@@ -140,11 +142,27 @@ namespace Bnu
                     if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(9*leap,0,Mathf.Sin(time*6+a.phase)*8),dt*9);
                 }else a.body.transform.position=a.pos;
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.LookRotation(v);
-                float swing=30*Mathf.Sin(time*9+a.phase);
+                float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*4.5f));
+                float cyc=time*(a.monster?9.5f:8.2f)+a.phase;
+                float sVal=Mathf.Sin(cyc)*moveAmp;
+                float swing=32f*sVal;
                 a.left.localRotation=Quaternion.Euler(swing,0,0);
                 a.right.localRotation=Quaternion.Euler(-swing,0,0);
-                if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.8f,0,0);
-                if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.8f,0,0);
+                if(!a.monster){
+                    if(a.kneeL)a.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-sVal)*44f+4f,0,0);
+                    if(a.kneeR)a.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,sVal)*44f+4f,0,0);
+                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.85f,0,4f);
+                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.85f,0,-4f);
+                    if(a.elbowL)a.elbowL.localRotation=Quaternion.Euler(-28f-Mathf.Max(0,sVal)*26f,0,0);
+                    if(a.elbowR)a.elbowR.localRotation=Quaternion.Euler(-34f-Mathf.Max(0,-sVal)*22f,0,0);
+                    if(a.torso){
+                        a.torso.localPosition=new Vector3(0,.89f+Mathf.Abs(sVal)*.032f,0);
+                        a.torso.localRotation=Quaternion.Euler(5f*moveAmp,sVal*5f,0);
+                    }
+                }else{
+                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.9f,0,0);
+                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.9f,0,0);
+                }
                 if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
             }
         }

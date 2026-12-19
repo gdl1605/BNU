@@ -5,26 +5,53 @@ namespace Bnu
 {
     public sealed partial class CampusGame
     {
-        readonly Dictionary<int,GameObject> models=new Dictionary<int,GameObject>();
+        sealed class PlayerAvatar
+        {
+            public GameObject go;
+            public RigJoints rig;
+            public float phase;
+        }
+        readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
         GameObject held;Item displayed;
         void ClearAvatars(){
-            foreach(var g in models.Values)Destroy(g);models.Clear();
+            foreach(var a in models.Values)if(a.go)Destroy(a.go);
+            models.Clear();
             if(held)Destroy(held);displayed=Item.Empty;
         }
-        GameObject Actor(Runner p){
+        PlayerAvatar Actor(Runner p){
             var g=new GameObject("P"+(p.id+1));g.transform.SetParent(transform);
-            CharacterRig.BuildHuman(Map,g.transform,p.team==me.team?ActorRole.PlayerAlly:ActorRole.PlayerEnemy);
-            g.transform.position=p.pos;return g;
+            var rig=CharacterRig.BuildHuman(Map,g.transform,p.team==me.team?ActorRole.PlayerAlly:ActorRole.PlayerEnemy);
+            g.transform.position=p.pos;
+            return new PlayerAvatar{go=g,rig=rig,phase=p.id*1.3f};
         }
         void ShowPlayers(float dt){
             foreach(var p in players){
                 if(me==p||!p.Walking)continue;
-                if(!models.TryGetValue(p.id,out var g))models.Add(p.id,g=Actor(p));
-                g.SetActive(true);
-                var t=g.transform;t.position=Vector3.Distance(t.position,p.pos)>6?p.pos:Vector3.Lerp(t.position,p.pos,dt*24);
+                if(!models.TryGetValue(p.id,out var av))models.Add(p.id,av=Actor(p));
+                av.go.SetActive(true);
+                var t=av.go.transform;
+                Vector3 prev=t.position;
+                t.position=Vector3.Distance(t.position,p.pos)>6?p.pos:Vector3.Lerp(t.position,p.pos,dt*24);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
+                float spd=dt>0.0001f?(t.position-prev).magnitude/dt:0f;
+                float amp=Mathf.Clamp01(spd/5.2f);
+                if(amp>0.05f)av.phase+=dt*(7.5f+amp*3.5f);
+                float sVal=Mathf.Sin(av.phase)*amp;
+                float swing=32f*sVal;
+                if(av.rig.leftLeg)av.rig.leftLeg.localRotation=Quaternion.Euler(swing,0,0);
+                if(av.rig.rightLeg)av.rig.rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
+                if(av.rig.kneeL)av.rig.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-sVal)*44f+4f,0,0);
+                if(av.rig.kneeR)av.rig.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,sVal)*44f+4f,0,0);
+                if(av.rig.leftArm)av.rig.leftArm.localRotation=Quaternion.Euler(-swing*.85f,0,4f);
+                if(av.rig.rightArm)av.rig.rightArm.localRotation=Quaternion.Euler(swing*.85f,0,-4f);
+                if(av.rig.elbowL)av.rig.elbowL.localRotation=Quaternion.Euler(-28f-Mathf.Max(0,sVal)*26f,0,0);
+                if(av.rig.elbowR)av.rig.elbowR.localRotation=Quaternion.Euler(-34f-Mathf.Max(0,-sVal)*22f,0,0);
+                if(av.rig.torso){
+                    av.rig.torso.localPosition=new Vector3(0,.89f+Mathf.Abs(sVal)*.032f,0);
+                    av.rig.torso.localRotation=Quaternion.Euler(5f*amp,sVal*5f,0);
+                }
             }
-            foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.SetActive(false);
+            foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.go.SetActive(false);
             if(displayed!=me.weapon){
                 if(held)Destroy(held);
                 displayed=me.weapon;
@@ -37,95 +64,39 @@ namespace Bnu
                 held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);
             }
         }
-        void RoomPanel(){
-            if(!OnlineSocket.IsOnlineEnabled()){
-                float rx=width-456;
-                Card(rx,70,404,405,Gold);
-                Label(rx+28,96,348,"午夜之前  ·  网页单人版",22,Mint);
-                Label(rx+28,144,348,"已接入 BNU 海淀校园全量实景模型：",16,White);
-                Label(rx+28,180,348,"• 前主楼、图书馆、教二至教十、木铎、牡丹园",15,Fog);
-                Label(rx+28,210,348,"• 实景 1251 株校园林木灌木与地表纹理",15,Fog);
-                Label(rx+28,240,348,"• 昼夜光影与 21:30 东门撤离完整玩法",15,Fog);
-                Label(rx+28,286,348,"公网多人联机需接入独立 WebSocket 房间服",14,Gold);
-                Label(rx+28,312,348,"（带 ?server=wss://... 参数即可启用房间联机）",13,Fog);
-                if(GUI.Button(new Rect(rx+28,364,348,48),"开始单人试玩",btnStyle))EnterSinglePlayer();
-                ipFocus=false;
-                return;
-            }
-            float x=width-483;
-            Card(x,70,432,578,Gold);
-#if !UNITY_WEBGL || UNITY_EDITOR
-            var prevBg=GUI.backgroundColor;
-            GUI.backgroundColor=netTab==0?Mint:Fog;
-            if(GUI.Button(new Rect(x+28,94,182,36),"公网联机（房间号）",btnStyle))netTab=0;
-            GUI.backgroundColor=netTab==1?Mint:Fog;
-            if(GUI.Button(new Rect(x+222,94,182,36),"局域网联机（TCP）",btnStyle))netTab=1;
-            GUI.backgroundColor=prevBg;
-#else
-            netTab=0;
-            Label(x+28,96,376,"公网联机  ·  房间号与网址分享",22,Mint);
-#endif
-            GUI.enabled=!joining&&!IsRemoteClient;
-            if(netTab==0){
-                Label(x+28,146,376,"创建房间  /  生成房间号与邀请网址",15,Fog);
-                if(GUI.Button(new Rect(x+28,178,180,46),"3v3v3v3  建房",btnStyle))CreateOnlineRoom(4);
-                if(GUI.Button(new Rect(x+224,178,180,46),"6v6v6  建房",btnStyle))CreateOnlineRoom(3);
-                Label(x+28,244,376,"输入好友房间号加入",16,White);
-                GUI.SetNextControlName("roomCode");
-                roomCodeInput=GUI.TextField(new Rect(x+28,278,240,42),roomCodeInput,12,fieldStyle).ToUpperInvariant();
-                if(GUI.Button(new Rect(x+278,278,126,42),"加入房间",btnStyle))JoinOnlineRoom(roomCodeInput);
-                Label(x+28,340,376,"联机服务器地址（默认自动匹配）",14,Fog);
-                GUI.SetNextControlName("serverUrl");
-                serverUrl=GUI.TextField(new Rect(x+28,370,376,36),serverUrl,128,fieldStyle);
-                Label(x+28,416,376,"进房后按 F9 或 Esc 复制分享链接发给好友",14,Mint);
-            }else{
-#if !UNITY_WEBGL || UNITY_EDITOR
-                Label(x+28,146,376,"创建局域网房间  /  按加入顺序分队",15,Fog);
-                if(GUI.Button(new Rect(x+28,178,180,46),"3v3v3v3  开房",btnStyle))Host(4);
-                if(GUI.Button(new Rect(x+224,178,180,46),"6v6v6  开房",btnStyle))Host(3);
-                Label(x+28,258,376,"输入房主 IPv4 地址  ·  TCP 27461",16,White);
-                GUI.SetNextControlName("address");
-                address=GUI.TextField(new Rect(x+28,294,240,42),address,15,fieldStyle);
-                if(GUI.Button(new Rect(x+278,294,126,42),"加入",btnStyle))Join();
-#endif
-            }
-            string focused=GUI.GetNameOfFocusedControl();
-            ipFocus=focused=="address"||focused=="roomCode"||focused=="serverUrl";
-            GUI.enabled=true;
-            Label(x+28,458,376,status,15,Gold);
-            if(joining && GUI.Button(new Rect(x+28,496,376,36),"取消连接",btnStyle))BackToMenu("已取消连接");
-            if(GUI.Button(new Rect(x+28,554,376,44),"单人试玩",btnStyle))EnterSinglePlayer();
-            Label(x+28,608,376,"支持浏览器与 Windows 同房联机",13,Fog);
-        }
-        void DrawSlot(float x,float y,float w,float h,string key,string name,string qty,bool active,bool owned){
-            Color bg=active?new Color(.10f,.28f,.30f,.92f):new Color(.04f,.09f,.14f,.82f);
-            Color bd=active?Mint:new Color(1,1,1,owned?.18f:.07f);
-            Box(x,y,w,h,bg);
-            Box(x,y,w,2,bd);Box(x,y+h-1,w,1,bd);Box(x,y,1,h,bd);Box(x+w-1,y,1,h,bd);
-            Label(x+8,y+4,24,key,13,active?Mint:Fog);
-            Label(x+26,y+5,w-32,name,15,owned?White:new Color(.5f,.58f,.64f,.6f));
-            Label(x+8,y+26,w-16,qty,13,active?Gold:Fog);
+        void WeaponSlot(float x,float y,float w,float h,string key,string name,string qty,bool active,bool owned){
+            float shift=active?-6f:0f;
+            float rx=x+shift,rw=w-shift;
+            Color bg=active?new Color(.14f,.13f,.09f,.86f):new Color(.009f,.019f,.043f,owned?.93f:.84f);
+            Box(rx,y,rw,h,bg);
+            Frame(rx,y,rw,h,active?Gold:new Color(1,1,1,owned?.14f:.06f));
+            if(active)Box(rx,y,4,h,Gold);
+            // Keycap badge
+            Box(rx+8,y+6,20,20,active?Gold:new Color(1,1,1,owned?.14f:.06f));
+            Label(rx+8,y+4,20,key,12,active?InkDeep:(owned?White:Fog),true);
+            // Weapon name & right-aligned ammo/status
+            Label(rx+36,y+5,rw-96,name,14,active?White:(owned?new Color(.86f,.88f,.88f):Fog));
+            RightLabel(rx+rw-78,y+5,70,qty,13,active?Gold:(owned?Fog:Fog));
         }
         void DrawKit(){
+            // Compact Top-Left Multiplayer Room Tag (keeps Top-Center clear for PUBG Compass)
             if(Connected){
-                string room=OnlineConnected
-                    ?"房间 "+activeRoomCode+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F9分享 F10退"
-                    :(IsLanHost?"房主 "+hostAddress:address)+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F10退";
-                Card(width/2-215,18,430,34,Mint);
-                Label(width/2-215,21,430,room,14,Mint,true);
+                string room=Shareable
+                    ?"房间 "+activeRoomCode+" · 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F9分享"
+                    :(IsLanHost?"房主 "+hostAddress:address)+" · 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+")";
+                SideCard(20,16,319,30,Gold);
+                Label(30,18,300,room,12,White);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
-                Pin(p.pos+Vector3.up*2.15f,"P"+(p.id+1)+"  "+(int)p.health,p.team==me.team?Mint:Danger,86);
+                Pin(p.pos+Vector3.up*2.2f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
             if(me.hitTimer>0){Center(328,"×",36,Danger);}
 
-            // Modern 3-slot weapon hotbar at bottom-center
-            float barW=396,bx=(width-barW)/2f,by=624;
-            DrawSlot(bx,by,126,50,"1","粉笔","×"+me.ammo,me.weapon==Item.Chalk,me.ammo>0);
-            DrawSlot(bx+135,by,126,50,"2","签字笔",me.pen?"已持有":"未获得",me.weapon==Item.Pen,me.pen);
-            DrawSlot(bx+270,by,126,50,"3","课本",me.bookOwned?"已持有":"未获得",me.weapon==Item.Book,me.bookOwned);
-            string msg=me.stained?"鸟粪命中 · 去教三楼按 E 领咖啡与书":me.cup?"按 C 喝咖啡（冲刺耗体减半）":me.coffee>0?"咖啡增益中 · 剩余 "+Mathf.CeilToInt(me.coffee)+" 秒":"左键攻击  ·  持书右键投掷  ·  Q 技能";
-            Box(bx,by+54,barW,22,new Color(.03f,.07f,.12f,.78f));
-            Label(bx,by+53,barW,msg,13,Gold,true);
+            // PUBG Right-Side Vertical Weapon Rack (stacked neatly above bottom-right minimap)
+            const float sw=204f,sh=32f,gap=5f;
+            float sx=width-sw-20f,sy=354f;
+            WeaponSlot(sx,sy,sw,sh,"1","粉笔","×"+me.ammo,me.weapon==Item.Chalk,me.ammo>0);
+            WeaponSlot(sx,sy+(sh+gap),sw,sh,"2","签字笔",me.pen?"就绪":"—",me.weapon==Item.Pen,me.pen);
+            WeaponSlot(sx,sy+2*(sh+gap),sw,sh,"3","课本",me.bookOwned?"就绪":"—",me.weapon==Item.Book,me.bookOwned);
         }
     }
 }

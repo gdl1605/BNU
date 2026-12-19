@@ -85,6 +85,17 @@ mergeInto(LibraryManager.library, {
     return 1;
   },
 
+  DirectStart:function(p,h,n){window.midnightPeers.start(UTF8ToString(p),!!h,n);},
+  DirectStop:function(){window.midnightPeers.stop();},
+  DirectStatus:function(){return window.midnightPeers.state.status;},
+  DirectNext:function(){return window.midnightPeers.poll();},
+  DirectSend:function(i,p,n){window.midnightPeers.send(i,HEAPU8.slice(p,p+n));},
+  DirectRead:function(i,p){
+    var link=window.midnightPeers.state.links.get(i);
+    if(!link||!link.queue.length)return 0;
+    var frame=link.queue.shift();HEAPU8.set(frame,p);return frame.length;
+  },
+  DirectDrop:function(i){window.midnightPeers.drop(i);},
   BnuWs_Connect: function(urlPtr) {
     var url = UTF8ToString(urlPtr);
     if (!window.__bnuWs) window.__bnuWs = { ws: null, state: 0, err: '', queue: [] };

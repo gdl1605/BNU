@@ -81,14 +81,21 @@ namespace Bnu
             campusReady=true;
             Restart();menu=true;Release();
             Debug.Log("BNU READY: "+Map.MeshCount+" meshes");
+#if UNITY_WEBGL && !UNITY_EDITOR
+            netTab=OnlineSocket.IsOnlineEnabled()?0:1;
+#endif
             string initialRoom=OnlineSocket.GetInitialRoomCode();
             if(!string.IsNullOrEmpty(initialRoom)){
                 roomCodeInput=initialRoom;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if(initialRoom.Length==9&&initialRoom.StartsWith("P")){netTab=1;status="收到邀请，点击加入房间";return;}
+                netTab=0;
+#endif
                 JoinOnlineRoom(initialRoom);
             }
         }
         void OnDestroy(){
-            Disconnect();Release();Map?.Dispose();
+            CleanStudio();Disconnect();Release();Map?.Dispose();
             if(font && !embeddedFont)Destroy(font);
             if(eyes)Destroy(eyes);
         }
@@ -117,12 +124,13 @@ namespace Bnu
             bool wasDead=Match.Finished;
             float dt=Time.deltaTime;
             Pump();
+            StudioFrame(menu);
             if(menu){
                 if(!joining && !IsRemoteClient && Input.GetKeyDown(KeyCode.Return)&&GUIFocusFree()){EnterSinglePlayer();}
                 return;
             }
             if(Connected && Input.GetKeyDown(KeyCode.F10)){BackToMenu("已退出联机");return;}
-            if(OnlineConnected && Input.GetKeyDown(KeyCode.F9)){CopyCurrentShareUrl();}
+            if(Shareable && Input.GetKeyDown(KeyCode.F9)){CopyCurrentShareUrl();}
             if(!Connected && Match.Finished){
                 if(Input.GetKeyDown(KeyCode.Return)){Restart();menu=true;Release();}
                 return;
@@ -164,6 +172,10 @@ namespace Bnu
                 Simulate(dt);Broadcast(dt);
             }
             ShowPlayers(dt);
+            foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
+                l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
+                l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);
+            }
             if(Match.Finished)Release();else if(wasDead&&!paused&&!menu)Lock();
         }
         public void SkipTo(int minute){

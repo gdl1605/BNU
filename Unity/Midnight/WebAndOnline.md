@@ -1,62 +1,30 @@
-# 《午夜之前》网页版与公网多人联机说明
+# 《午夜之前》联机指南
 
-## 已完成的改造
+网页入口为 https://snapulse.cn/bnu/p/midnight/ 。推荐使用桌面浏览器、鼠标及键盘。点击左右箭头可查看七种人物外观，拖动人物旋转。图鉴只展示身份，实际队伍按加入顺序分配。
 
-1. **校园模型 WebGL 压缩分块（229.80 MB -> 11.67 MB，压缩至 5.1%）**
-   - 工具：[Tools/PackWebCampus](Tools/PackWebCampus/Program.cs)
-   - 输出：`Assets/StreamingAssets/BNUCampus/web/manifest.json` + 42 个 `chunk_XX.bnuc`（按距广场中心距离排序，核心 29 块 8.30 MB 优先加载，外围 13 块 3.37 MB 后台补全）。
-   - 原版 `Assets/StreamingAssets/BNUCampus/campus.bnu` 完整保留供 Windows 端使用，WebGL 构建脚本会在输出目录自动剔除未压缩大文件。
+## 和好友玩
 
-2. **WebGL 浏览器适配**
-   - 异步分块加载与进度条 / 错误重试：[Campus.cs](Assets/BNUCampus/Campus.cs)、[CampusGame.cs](Assets/BNUCampus/CampusGame.cs)、[Hud.cs](Assets/BNUCampus/Hud.cs)
-   - 内嵌精简中文字体（SIL OFL 1.1 Noto Sans SC，118 KB）：`Assets/BNUCampus/Resources/BNUFont.ttf`
-   - WebGL 专用基础着色器（避免 Standard 变体裁剪与长时间编译）：`Assets/BNUCampus/Resources/BNUSolid.shader`
-   - 浏览器指针锁定适配与可点击菜单按钮、全屏自适应模板：[Assets/WebGLTemplates/BNUMidnight/index.html](Assets/WebGLTemplates/BNUMidnight/index.html)
+- **好友直连**　适合只提供静态文件的站点。房主选 12 人四队或 18 人三队。进入校园后按 F9 复制邀请链接，也可以分享左上角 P 开头的九位房间号。好友打开链接，在大厅点击「加入房间」。需要保持房主页面在前台，退出会结束对局。只和信任的朋友分享房间号。
+- **房间服务器**　已有独立部署时使用。服务器开房后生成六位房间号。网页默认访问同一目录下的 ws，也可以通过可信的 `?server=wss://地址/ws` 链接指定服务。静态站本身不运行 ASP.NET。Windows 客户端另保留 TCP 27461 局域网模式。
+- **单人**　按 Enter 或点击单人进入，无需连接房间。WASD 移动，Shift 冲刺，E 交互，Tab 查课表，1/2/3 选武器，左键攻击，右键掷书，C 喝咖啡。Esc 暂停操作，联机对局仍会继续。F10 离开联机。
+- 直连由房主模拟。浏览器通过 PeerJS Cloud 交换协商信息，并使用 Google STUN 辅助建立 WebRTC 数据通道。点击建房或加入时才发起连接。对等端可能得知彼此的网络地址。无 TURN 中继，网络隔离、信令不可达、房主带宽不足或后台节流都可能导致直连失败。换网络重试或使用已部署的房间服务器。
 
-3. **公网多人联机、房间号与网址分享（保留原局域网 TCP 模式）**
-   - 传输层与玩法分离：[OnlineSocket.cs](Assets/BNUCampus/OnlineSocket.cs)、[BnuWeb.jslib](Assets/BNUCampus/Plugins/WebGL/BnuWeb.jslib)、[Network.cs](Assets/BNUCampus/Network.cs)、[Presentation.cs](Assets/BNUCampus/Presentation.cs)
-   - 支持 **3v3v3v3（12 人）** 与 **6v6v6（18 人）** 公网建房，生成 6 位房间号。
-   - 支持浏览器与 Windows 端跨平台进入同一房间。
-   - 进房后自动将地址栏同步为 `?room=<房间号>`，按 `F9` 或在暂停菜单点「复制邀请链接」即可发给好友点开直连。
+## 运行与构建
 
-4. **独立权威多人房间服务器 + WebGL 静态托管**
-   - 项目：[Server/MidnightServer.csproj](Server/MidnightServer.csproj)
-   - 直接共享 Unity 工程中的 `Round.cs`、`Runner.cs`、`Campus.cs` 碰撞/寻路/排课逻辑，按 20Hz 权威模拟并复用协议版本 `2177` 的快照与输入编码。
-   - 同时提供静态 WebGL 文件服务（自动处理 `.wasm`、`.gz`、`.br`、`Content-Encoding` 与 `.bnuc` 缓存头）及 `/ws` WebSocket 端点。
-
----
-
-## 常用命令
-
-### 1. 重新打包 WebGL 校园分块（当 `campus.bnu` 更新时，在工程根目录执行）
+从 Unity/Midnight 目录执行。当前 web_chunks 包含 31 块 710 个网格，前 16 块为核心区。使用 Unity 2022.3.62f3c1、WebGL Build Support 和 .NET 10。
 
 ```powershell
-dotnet run -c Release --project Tools/PackWebCampus/PackWebCampus.csproj -- Assets/StreamingAssets/BNUCampus/campus.bnu Assets/StreamingAssets/BNUCampus/web
+New-Item -ItemType Directory -Force Assets/StreamingAssets/BNUCampus/web
+Copy-Item web_chunks/* Assets/StreamingAssets/BNUCampus/web/
+# 用 Unity 打开工程并从 BNU 菜单构建 WebGL 后再打包
+python Tools/pack_bnu_web.py Build/WebGL/Build WebPlayer.js.gz
+dotnet build Server/MidnightServer.csproj -c Release
+dotnet Server/bin/Release/net10.0/MidnightServer.dll --self-test
+dotnet Server/bin/Release/net10.0/MidnightServer.dll --host 127.0.0.1 --port 8080 --webroot Build/WebGL
 ```
 
-### 2. 构建 WebGL 网页版（需先在 Unity Hub 安装同版本 WebGL Build Support）
+本机打开 http://127.0.0.1:8080/ 。独立房间服由 RoomManager 管理房间与传输，RoomSim 维护权威状态，WebSocket 入口 /ws，状态入口 /health。为避免慢连接积压，每个客户端同时只发送一份状态快照。浏览器直连使用 DirectRooms.cs 和 WebGL 模板中的 midnight-peer.js，经 BnuWeb.jslib 桥接，复用 Network.cs 的输入与快照格式。模板内附 PeerJS 1.5.5 的 MIT 许可。打包脚本会把直连库与 Unity 播放器一并嵌入站点。
 
-1. 打开 Unity Hub → **安装** → `2022.3.62f3c1` → 右上角齿轮 → **添加模块** → 勾选 **WebGL Build Support** 安装。
-2. 安装完成后，在 Unity 菜单点击 **BNU 午夜之前 → 构建 WebGL 网页版**，或命令行执行：
+## 可选的专用服务器接入
 
-```powershell
-& 'C:\Program Files\Unity\Hub\Editor\2022.3.62f3c1\Editor\Unity.exe' -batchmode -quit -projectPath '.' -buildTarget WebGL -executeMethod Bnu.MidnightBuild.BuildWebGL -logFile 'Build/webgl-build.log'
-```
-
-输出位置：`Build/WebGL`
-
-### 3. 启动本地 / 公网服务器（网页试玩 + 多人房间）
-
-```powershell
-dotnet run -c Release --project Server/MidnightServer.csproj -- --host 0.0.0.0 --port 8080 --webroot Build/WebGL
-```
-
-- 浏览器访问：`http://127.0.0.1:8080/`
-- 好友邀请链接示例：`http://<你的域名或公网地址>/?room=A3K9M2`
-- 子路径部署（例如 `/bnu/p/midnight`）：附加 `--base-path /bnu/p/midnight`，反向代理转发 HTTP 与 WebSocket（`Upgrade`/`Connection`）至该端口即可。
-
-### 4. 运行服务器自测
-
-```powershell
-dotnet run -c Release --project Server/MidnightServer.csproj -- --self-test
-```
+仅在主站维护人授权的环境下部署。建议独立低权限账户运行服务，监听回环地址和独立端口，设置 --base-path /bnu/p/midnight，保留原静态页面托管。将 /bnu/p/midnight/ws 的 WebSocket 升级请求及 /bnu/p/midnight/health 反代至此服务，使用 HTTPS/WSS，限制来源和连接频率。项目部署不会自行更改主站代理。上线前在两台不同网络的设备验证房间创建、加入、移动、战斗、救援和掉线，并用整场夜怪波次压测。当前无账户体系、持久化重连或比赛级反作弊。

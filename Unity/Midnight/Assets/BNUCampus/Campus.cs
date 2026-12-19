@@ -400,17 +400,28 @@ namespace Bnu
             primMeshes[type]=mesh;
             return mesh;
         }
-        public GameObject Part(PrimitiveType type,Vector3 pos,Vector3 size,Color color,Transform parent=null){
-            var g=new GameObject(type.ToString());
-            g.transform.SetParent(parent?parent:root.transform,false);
-            g.transform.localPosition=pos;g.transform.localScale=size;
-            g.AddComponent<MeshFilter>().sharedMesh=GetPrimitiveMesh(type);
+        public Material Paint(Color color){
             if(!paints.TryGetValue(color,out var m)){
                 m=new Material(solidShader);m.color=color;
                 if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.09f);
                 assets.Add(m);paints.Add(color,m);
             }
-            g.AddComponent<MeshRenderer>().sharedMaterial=m;
+            return m;
+        }
+        public GameObject Part(PrimitiveType type,Vector3 pos,Vector3 size,Color color,Transform parent=null){
+            var g=new GameObject(type.ToString());
+            g.transform.SetParent(parent?parent:root.transform,false);
+            g.transform.localPosition=pos;g.transform.localScale=size;
+            g.AddComponent<MeshFilter>().sharedMesh=GetPrimitiveMesh(type);
+            g.AddComponent<MeshRenderer>().sharedMaterial=Paint(color);
+            return g;
+        }
+        public GameObject MeshPart(Mesh mesh,Vector3 pos,Vector3 size,Color color,Transform parent=null){
+            var g=new GameObject(mesh.name);
+            g.transform.SetParent(parent?parent:root.transform,false);
+            g.transform.localPosition=pos;g.transform.localScale=size;
+            g.AddComponent<MeshFilter>().sharedMesh=mesh;
+            g.AddComponent<MeshRenderer>().sharedMaterial=Paint(color);
             return g;
         }
         void Decorate(){

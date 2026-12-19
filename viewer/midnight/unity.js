@@ -51,7 +51,13 @@ export async function midnightPlayer(midnight) {
 
   try {
     window.__bnuConfig = {
-      manifest: midnight.manifest,
+      manifest: {
+        ...midnight.manifest,
+        chunks: midnight.manifest.chunks.map(chunk => ({
+          ...chunk,
+          file: new URL(chunk.file, document.baseURI).href
+        }))
+      },
       onlineEnabled: false
     };
 
