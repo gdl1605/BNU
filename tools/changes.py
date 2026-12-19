@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json',
           'package.json', '.python-version')
 REGION_INPUTS = ('tools/regions.py', 'tools/region_blender.py', 'tools/region_glb.mjs', 'package-lock.json')
-SITE = ('projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
+SITE = ('reference/v2/places.json', 'projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
         'campus/manifest.yaml', 'campus/triangle-limits.json')
 
 
@@ -28,7 +28,7 @@ def runtime_file(path):
 
 def affects_site(path):
     return path in SITE or (runtime_file(path) and path.startswith(
-        ('viewer/', 'campus/v2/', 'shared/', 'buildings/', 'landscape/')))
+        ('games/morning-rush-pk/', 'viewer/', 'campus/v2/', 'shared/', 'buildings/', 'landscape/')))
 
 
 def between(base, head='HEAD'):

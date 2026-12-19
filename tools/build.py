@@ -10,7 +10,6 @@ import subprocess
 import sys
 from time import monotonic
 
-import yaml
 from changes import COMMON, ROOT, between, cache_key, review_modules, runtime_file
 from regions import web_layers
 
@@ -65,6 +64,42 @@ def stage_asset(file, assets):
     return 'assets/' + filename
 
 
+def build_rush_pk(preview):
+    """Bundle the game and publish the finish landmark under the campus asset contract."""
+    subprocess.run(['node', '--test', 'games/morning-rush-pk/core.test.mjs'], check=True)
+    subprocess.run(['node', 'games/morning-rush-pk/build.mjs', 'dist'], check=True)
+    dist = ROOT/'dist'
+    assets = dist/'assets'
+    campus = ROOT/'campus/v2'
+    views = campus/'views'
+    scene = json.loads((dist/'scene.json').read_bytes())
+    layers = json.loads((campus/'layers.json').read_bytes())
+    library = next(layer for layer in layers if layer['id'] == 'v2/library')
+    model = campus/'library.glb'
+    library.update(url=stage_asset(model, assets), bytes=model.stat().st_size,
+                   owner='Xiang-Sanshan', position=[0, 0, 0], rotation_z=0)
+    scene['modules'] = [library]
+    shots = json.loads((views/'shots.json').read_bytes())
+    lighting = json.loads((views/'lighting.json').read_bytes())
+    index = next(i for i, shot in enumerate(shots) if shot['name'] == '图书馆')
+    shot = shots[index]
+    sky, rotation, strength = lighting[index]
+    shot.update(image=stage_asset(views/f'{index+1:02}.jpg', assets),
+                sky=stage_asset(views/f'{sky}.hdr', assets), rotation=rotation, strength=strength)
+    scene['campus'] = {'shots': [shot]}
+    (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
+    page = dist/'index.html'
+    html = page.read_text(encoding='utf-8').replace('<!-- finish-landmark -->',
+        f'<p class="credits">终点 · 图书馆　<a href="{shot["image"]}" target="_blank" rel="noopener">原景图</a>'
+        f' · <a href="{library["url"]}" download="library.glb">模型 GLB</a>'
+        f' · <a href="{shot["sky"]}" download="sky.hdr">环境光 HDR</a></p>')
+    page.write_text(html, encoding='utf-8')
+    if preview:
+        review = ROOT/'output/review'
+        review.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(dist/'scene.json', review/'scene.json')
+
+
 def write_site(scene, dist, offline, local_modules):
     entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
     scene['viewer'] = 'assets/' + entry
@@ -104,6 +139,13 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    from projects import local_project
+    project = os.getenv('BNU_PROJECT') or local_project()
+    if project == 'morning-rush-pk' and not (args.only or args.blend or args.offline):
+        build_rush_pk(args.preview)
+        return
+
+    import yaml
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))
