@@ -53,18 +53,28 @@ namespace Bnu
         }
         void SpawnWildCritters()
         {
-            // Pre-21:30 roaming critters (奶蛙·黄/粉, 奶狗, 奶鼠) slightly larger than players (~2.0m), aggro on approach.
+            // 3x pre-21:30 roaming critters (54 spots across campus plazas & roads, safely >=20m from team spawns).
             var spots=new[]{
-                P(-532,74),P(-416,74),P(-495,74),P(-615,74),
-                P(-350,74),P(-278,135),P(-355,204),P(-485,204),
-                P(-428,280),P(-555,280),P(-28,12),P(28,16),
-                P(-95,42),P(92,56),P(-95,128),P(95,128),
-                P(0,224),P(-195,212)
+                // Dormitory & West Campus avenues (18)
+                P(-532,74),P(-510,76),P(-488,74),P(-460,76),P(-432,74),P(-404,76),
+                P(-378,74),P(-350,74),P(-615,74),P(-640,76),P(-610,120),P(-610,165),
+                P(-625,204),P(-565,204),P(-515,204),P(-465,204),P(-410,204),P(-355,204),
+                // Quadrangle, Stadium & Athletic Field surroundings (14)
+                P(-278,135),P(-310,74),P(-250,74),P(-195,74),P(-195,140),P(-195,212),
+                P(-300,204),P(-250,204),P(-428,268),P(-490,268),P(-555,268),P(-428,330),
+                P(-555,330),P(-360,310),
+                // Central Square, Teaching Buildings & Library (14)
+                P(-28,12),P(28,16),P(-55,15),P(55,15),P(-95,42),P(-62,88),
+                P(62,88),P(-95,128),P(95,128),P(92,56),P(-95,205),P(95,198),
+                P(0,224),P(-55,265),
+                // North Campus & East Approaches (8)
+                P(62,250),P(62,310),P(105,350),P(-55,355),P(-180,355),P(-290,460),
+                P(-430,490),P(-150,450)
             };
             for(int i=0;i<spots.Length;i++){
                 Vector3 pos=spots[i];
                 if(!Map.Free(pos))continue;
-                if(crowd.Exists(x=>x.wild&&Vector3.Distance(x.home,pos)<12f))continue;
+                if(crowd.Exists(x=>x.wild&&Vector3.Distance(x.home,pos)<8f))continue;
                 int kind=i%4;
                 var a=SpawnWalker(pos,Fur[kind],true,ActorRole.Beast,kind);
                 a.monster=false;a.wild=true;a.health=60;
@@ -100,7 +110,29 @@ namespace Bnu
         };
         static List<Vector3> Corridor(int flank)
         {
-            var p=new List<Vector3>(10);
+            var p=new List<Vector3>(12);
+            if(flank==4){
+                // West dormitory & central avenue sea surging east toward East Gate
+                p.Add(P(R(-490,-410),R(198,210)));
+                p.Add(P(R(-350,-270),R(198,210)));
+                p.Add(P(R(-195,-140),R(198,215)));
+                p.Add(P(R(-68,-54),R(210,235)));
+                p.Add(P(R(-68,-54),R(348,362)));
+                p.Add(P(R(45,85),R(348,362)));
+                p.Add(P(168,R(351,360)));
+                return p;
+            }
+            if(flank==5){
+                // Southern dormitory road & stadium avenue surging across square toward East Gate
+                p.Add(P(R(-470,-360),R(68,80)));
+                p.Add(P(R(-250,-175),R(68,80)));
+                p.Add(P(R(-70,-52),R(68,84)));
+                p.Add(P(R(54,66),R(125,165)));
+                p.Add(P(R(54,68),R(240,295)));
+                p.Add(P(R(65,115),R(348,362)));
+                p.Add(P(168,R(351,360)));
+                return p;
+            }
             if(flank==0||flank==1){
                 float sign=flank==0?1:-1;
                 p.Add(P(sign*R(11,37),R(-38,-23)));
@@ -130,7 +162,8 @@ namespace Bnu
             p.Add(P(168,R(351,360)));
             return p;
         }
-        const int SwarmSize=72;
+        public const int SwarmSize=216;
+        const int MaxActiveMonsters=450;
         readonly Stack<Walker> reserve=new Stack<Walker>();
         Walker TakeBeast(Vector3 p){
             if(reserve.Count==0)return SpawnWalker(p,Fur[Random.Range(0,Fur.Length)],true);
@@ -142,12 +175,21 @@ namespace Bnu
         }
         int pendingBeasts;
         void StreamPack(){
-            // Limit the number of new scene hierarchies created per frame.
-            for(int budget=8;pendingBeasts>0 && budget-->0;pendingBeasts--){
+            // Limit the number of new scene hierarchies created per frame; cap active horde for smooth WebGL FPS.
+            int activeM=CountEnemies();
+            for(int budget=12;pendingBeasts>0 && budget-->0;pendingBeasts--){
+                if(activeM>=MaxActiveMonsters){
+                    int oldest=crowd.FindIndex(x=>x.monster);
+                    if(oldest>=0){
+                        var old=crowd[oldest];old.body.SetActive(false);old.road=null;old.next=null;
+                        reserve.Push(old);crowd.RemoveAt(oldest);activeM--;
+                    }
+                }
                 int i=SwarmSize-pendingBeasts;
-                int flank=i%9<3?0:i%9<6?1:i%9<8?2:Wave%2==1?3:0;
+                int m=i%12;
+                int flank=m<2?0:m<4?1:m<6?2:m<8?3:m<10?4:5;
                 var road=Corridor(flank);
-                var a=TakeBeast(road[0]);
+                var a=TakeBeast(road[0]);activeM++;
                 a.road=road;a.point=1;
                 bool isDog=a.critterKind==2;
                 a.size=Random.value<.16f?R(1.55f,1.95f):(isDog?R(1.34f,1.52f):R(1.16f,1.34f));
@@ -156,17 +198,18 @@ namespace Bnu
                 a.stride=R(1.0f,2.0f);
             }
         }
-        static string WaveFrom(int index)=>index%2==0?"南、西、北三侧":"南、西两侧";
+        static string WaveFrom(int index)=>index%2==0?"全校多路怪海":"南、西、中三路怪海";
         void SpawnWave()
         {
             int index=Wave++;
             pendingBeasts=SwarmSize;
-            Notice("灯鼓蛙  /  第 "+Wave+" 波   ·   "+WaveFrom(index)+"涌入");
+            Notice("怪海来袭  /  第 "+Wave+" 波 ("+SwarmSize+" 只)  ·  "+WaveFrom(index)+"涌向东门",4.5f);
         }
 
-        // Neighbour grid, rebuilt once per step. Each member steers independently.
-        readonly Walker[] bins=new Walker[90*106];
-        static int Bin(Vector3 p)=>((int)(p.z+44)/4)*90+(int)(p.x+176)/4;
+        // Full-campus 4m neighbour grid (covers X:-744..216, Z:-60..860), strictly clamped.
+        const int BinW=240,BinH=230;
+        readonly Walker[] bins=new Walker[BinW*BinH];
+        static int Bin(Vector3 p)=>Mathf.Clamp((int)(p.z+60)/4,1,BinH-2)*BinW+Mathf.Clamp((int)(p.x+744)/4,1,BinW-2);
         void BinCrowd()
         {
             System.Array.Clear(bins,0,bins.Length);
@@ -182,7 +225,7 @@ namespace Bnu
             var side=Vector3.Cross(Vector3.up,forward);
             Vector3 repel=Vector3.zero,avoid=Vector3.zero;
             int key=Bin(a.pos);
-            for(int row=-90;row<=90;row+=90)
+            for(int row=-BinW;row<=BinW;row+=BinW)
             for(int cell=key+row-1;cell<=key+row+1;cell++){
                 for(var b=bins[cell];b!=null;b=b.next){
                     if(b==a)continue;

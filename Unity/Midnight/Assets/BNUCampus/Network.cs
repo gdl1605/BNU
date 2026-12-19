@@ -401,7 +401,7 @@ namespace Bnu
             me.coffee=r.ReadSingle();me.stained=r.ReadBoolean();me.rescuable=r.ReadBoolean();me.cash=r.ReadInt32();me.cardCount=r.ReadInt32();
             me.bioCd=r.ReadSingle();me.eduCd=r.ReadSingle();me.engCd=r.ReadSingle();me.aiCd=r.ReadSingle();me.aiScan=r.ReadSingle();me.astroCd=r.ReadSingle();
             me.critterKind=r.ReadInt32();me.critterMag=r.ReadInt32();me.critterReload=r.ReadSingle();me.aiming=r.ReadBoolean();
-            for(int i=Count(r,600);i>0;i--){
+            for(int i=Count(r,1200);i>0;i--){
                 int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
                 bool rooted=r.ReadBoolean();int kind=r.ReadByte();
                 if(!replicas.TryGetValue(id,out var a)){

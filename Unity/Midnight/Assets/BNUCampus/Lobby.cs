@@ -13,6 +13,7 @@ namespace Bnu {
     static readonly ActorRole[] cast={ActorRole.PlayerAlly,ActorRole.PlayerEnemy,ActorRole.Monitor,ActorRole.Student,ActorRole.Assistant,ActorRole.Teacher,ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
     static readonly string[] castLabel={"玩家  ·  同队","玩家  ·  对手","班委","学生","助教","班主任","奶蛙 · 黄","奶蛙 · 粉","奶狗","奶鼠"};
     void CleanStudio(){
+        CleanShowcase();
         if(shade)Destroy(shade);if(contact)Destroy(contact);
         if(miniTex){miniTex.Release();Destroy(miniTex);}
         if(miniCam)Destroy(miniCam.gameObject);
@@ -112,7 +113,7 @@ namespace Bnu {
     }
     void LobbyKeys(){
         if(joining||IsRemoteClient)return;
-        if(Input.GetKeyDown(KeyCode.Escape)&&page!=0){if(page==3&&uniform!=0)Switch(-uniform);page=0;ipFocus=false;status="";return;}
+        if(Input.GetKeyDown(KeyCode.Escape)&&page!=0){if(page==3&&uniform!=0)Switch(-uniform);if(page==5){ClearShowcaseObjects();Lighting();}page=0;ipFocus=false;status="";return;}
         if(page==0){
             if(Input.GetKeyDown(KeyCode.DownArrow))selected=(selected+1)%3;
             if(Input.GetKeyDown(KeyCode.UpArrow))selected=(selected+2)%3;
@@ -132,6 +133,7 @@ namespace Bnu {
 #endif
     }
     void Lobby(float h){
+        if(page==5){DrawShowcasePage(h);return;}
         float y=h*.5f-360,x=width*.107f,mid=width*.692f;
         if(!shade){shade=Feather(false);contact=Feather(true);}
         GUI.DrawTexture(new Rect(0,0,width*.68f,h),shade);
@@ -146,6 +148,7 @@ namespace Bnu {
             if(MenuLine(x,y+429,2,"加入房间"))OpenMenuPage(2);
             if(Tap(x-10,y+620,90,36,"角色图鉴",Color.clear,Fog,14))OpenMenuPage(3);
             if(Tap(x+88,y+620,90,36,"操作说明",Color.clear,Fog,14))OpenMenuPage(4);
+            if(Tap(x+186,y+620,130,36,"动画展示 · 测试",Color.clear,Gold,14)){OpenMenuPage(5);RebuildShowcaseSubject();}
             if(status!="")ShadowLabel(x,y+515,455,status,14,Gold);
             return;
         }

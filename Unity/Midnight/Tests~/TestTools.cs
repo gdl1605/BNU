@@ -85,6 +85,14 @@ namespace Bnu {
     Ensure(cur.z>tz+1.2f,"AI stuck on tree trunk: z="+cur.z+" vs "+tz);
     break;
    }
+   // Verify 3x wild critters, 21:30 forced teleport off East Gate back to spawn, and 3x monster sea (216/wave)
+   Ensure(crowd.Count(x=>x.wild)>=40,"3x wild critters "+crowd.Count(x=>x.wild));
+   Ensure(SwarmSize==216,"3x swarm size");
+   Restart();
+   me.pos=Doors[5];me.grace=0;
+   SkipTo(Round.Night);Simulate(.05f);
+   Ensure(Match.IsNight&&Vector3.Distance(me.pos,Spawn)<2.5f&&me.grace>=4.5f,"21:30 teleport to spawn "+me.pos);
+   Ensure(pendingBeasts+CountEnemies()>=200,"21:30 monster sea "+pendingBeasts+"/"+CountEnemies());
    Debug.Log("BNU GAMEPLAY PASS");
    Restart();
   }
