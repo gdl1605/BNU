@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>京师异闻录 · 失联录像</title><style>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>京师异闻录 · 失联录像</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='11' fill='%23101413'/%3E%3Cpath fill='%23dbb378' d='M28 9h8v6q13 2 13 15v8l5 8H10l5-8v-8q0-13 13-15zM25 49h14a7 7 0 0 1-14 0'/%3E%3Ccircle fill='%23c3442b' cx='51' cy='12' r='6'/%3E%3C/svg%3E"><style>
 :root{--ink:#c3d1c2;--red:#ff735e;--ash:#92a198;--mono:Consolas,"Courier New",monospace;--kai:"STKaiti","KaiTi",serif}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;touch-action:none;background:#010505;color:var(--ink);font:15px/1.55 "Microsoft YaHei",sans-serif;user-select:none}
 [hidden]{display:none!important}canvas,.full{position:fixed;inset:0;width:100%;height:100%}
@@ -53,24 +53,86 @@ article label{display:flex;align-items:center;gap:13px;font-size:14px;margin:22p
 @media(max-width:800px){.top,.bottom{font-size:11px}.cam{font-size:11px}.rec{margin-right:6px}#bindings{display:none}#goal{font-size:16px;top:14%;width:82%}#caption{font-size:16px;bottom:27%}#power,#count{font-size:12px}#warning,#miss{font-size:11px}#bar{width:92px}.guide{font-size:12px}.flavor{font-size:15px}.mainBtn{min-width:175px;font-size:18px}.opts{font-size:13px}}
 @media(max-width:580px){h1{font-size:15vw}.seal{font-size:13px}#startPanel{top:55%;left:6%}#menu{background:linear-gradient(0deg,#020405fa,transparent)}.flavor{margin:4vh 0}.opts{gap:3px}.bottom .gray{font-size:11px}.corner{width:16px;height:16px}article{padding:22px}.top .cam span:last-child{display:none}#goal{top:16%}#caption{bottom:28%;padding:6px 10px;max-width:92vw}#streak i{width:16px}.mobile.phoneUp #touch,.mobile.phoneUp #goal,.mobile.phoneUp #caption{display:none}}
 @media(max-height:540px){.flavor,#menu .bottom{display:none}.kicker{margin-bottom:18px}h1{font-size:62px}#goal{top:4%;width:48%;font-size:15px}#caption{font-size:14px;bottom:9%;max-width:46%}#pad,#items{bottom:9%}#bindings{display:none}}
+
+:root{--red:#ee735e;--bone:#ede5d3;--ash:#a6aba4;--kai:"STKaiti","KaiTi",serif}
+#air:after{background:repeating-linear-gradient(0deg,#04040312 0 1px,transparent 1px 4px)}
+#menu{background:linear-gradient(90deg,#030607f5 0%,#06090be6 17%,#06090b77 39%,transparent 68%),linear-gradient(0deg,#040707af,transparent 36%);color:var(--bone)}
+#menu .top,#menu .bottom{left:6.5%;right:6.5%}#menu .top{top:6.5%}#menu .bottom{bottom:5.5%}
+#menu .cam{color:#cbcfc3;font-size:13px}
+#menu .rec{letter-spacing:.16em}
+#menu button{outline:none;color:#bdbfb6}
+#menu .top button,#menu .bottom button{font-size:13px}
+#menu button:hover,#menu button:focus-visible{color:#fff9e5;background:transparent}
+#startPanel{left:8%;top:49%;transform:translateY(-49%)}
+.tape{display:flex;align-items:center;gap:12px;font:13px var(--mono);letter-spacing:.32em;color:#c6b5a1}
+.tape span{color:#a88c78;font-size:12px}.tape i{width:23px;height:14px;background:repeating-linear-gradient(118deg,#b34a39 0 3px,transparent 4px 6px)}
+h1{font:clamp(60px,min(8.2vw,15vh),170px)/1.25 "STXingkai","KaiTi",serif;letter-spacing:-.08em;margin:1.6vh 0 0 -.05em;filter:url(#distress);color:#ebe4d4;text-shadow:1px 2px #8a3128,-1px -1px #37626691}
+.kicker{font-size:clamp(15px,1.36vw,24px);margin-top:.5vh;color:#d37663;letter-spacing:.49em}
+.kicker:before{width:30px;background:#d36654}
+nav{display:grid;gap:2px;margin-top:6vh;width:clamp(276px,27vw,460px)}
+#startPanel button{display:flex;align-items:center;text-align:left;position:relative;height:clamp(38px,6.3vh,70px);padding:0 7px;font:clamp(17px,1.55vw,27px) var(--kai);letter-spacing:.23em;color:#afb2a9;transition:transform .19s ease}
+#startPanel button b{font:12px var(--mono);letter-spacing:.06em;margin-right:20px;color:#767d78}
+#startPanel button small{font:12px var(--mono);margin-left:19px;letter-spacing:.06em;color:#9c9e96}
+#startPanel button:before{content:'';width:21px;position:absolute;height:2px;left:-26px;background:#ec644a;opacity:0;box-shadow:0 0 10px #cf3d3080}
+#startPanel button:is(:focus-visible,:hover),nav:not(:has(:focus-visible,:hover)) #play{transform:translateX(12px);background:linear-gradient(90deg,#8d2a1f55,#a5382711 60%,transparent);color:#fff1d4}
+#startPanel button:is(:focus-visible,:hover):before,nav:not(:has(:focus-visible,:hover)) #play:before{opacity:1}
+#startPanel button:is(:focus-visible,:hover) b,nav:not(:has(:focus-visible,:hover)) #play b{color:#ff8c73}
+.receiver{position:absolute;right:7.2%;bottom:17%;color:#e4d5bd;text-align:right;letter-spacing:.08em;font:15px var(--kai);text-shadow:0 2px 4px #000}
+.receiver small{font:12px var(--mono);color:#c9b9aa;letter-spacing:.14em}
+.receiver em{font:16px var(--mono);letter-spacing:.09em;color:#cb7964}
+.wave{display:flex;align-items:center;gap:2px;margin:11px 0;height:29px;opacity:.84}.wave i{width:1px;background:#e7987c}
+#san{width:130px;text-align:right;margin:14px 0 0 auto;color:#e1d7b6;font:13px var(--mono);letter-spacing:.13em}
+#san.low{color:#fe8972}#san>div{height:4px;margin-top:5px;background:#77766e55;mask:repeating-linear-gradient(90deg,black 0 11px,transparent 11px 13px)}
+#sanLine{display:block;height:100%;background:currentColor;transition:width .35s}
+#notice{position:absolute;left:4%;bottom:19%;padding:10px 23px 11px 14px;border-left:2px solid #c07356;background:linear-gradient(90deg,#071015ec,#081014aa 75%,transparent);max-width:45%;font:16px/1.5 var(--kai);color:#eee7d1}
+#notice small{font:12px var(--mono);color:#afbaa9;letter-spacing:.07em}
+#notice small:before{content:'✉　';color:#f39276}
+#notice div{margin-top:6px}#shock{z-index:3;pointer-events:none;box-shadow:inset 0 0 25vh 8vh #190202d9;background:repeating-linear-gradient(#08000022 1px,transparent 2px 6px)}
+#shock.soft{background:#101111;box-shadow:inset 0 0 30vh #1e0606}
+svg[hidden]{display:none}#splat{position:absolute;pointer-events:none;top:20%;left:60%;width:min(24vw,240px);z-index:2;animation:drip 2.7s both;opacity:.8;filter:blur(1px)}
+@keyframes drip{0%{transform:scale(.12)}6%{transform:scale(1.1)}65%{opacity:.9}100%{transform:translateY(15%) scaleY(1.24);opacity:0}}
+#goal{font-size:clamp(16px,1.45vw,21px);color:#ece8da}
+.guide{border:0;border-bottom:1px solid currentColor;background:linear-gradient(0deg,#080e11c2,transparent);padding:7px 10px;letter-spacing:.09em}
+#cut{background:radial-gradient(ellipse,#121715,#020405 71%)}
+.slate{width:min(640px,91vw);text-align:left;padding:3vh 4vw;border-left:1px solid #924335}
+#cut h2{font-size:clamp(26px,3.3vw,50px);color:var(--bone)}
+aside{font:16px var(--kai);margin-top:3vh;color:#deb99e}
+#panel{background:linear-gradient(125deg,#141b1bf7,#070b0bf2);border-top-color:#a95a46}
+#panel h2{color:var(--bone)}
+.bubble{margin:8px 0 15px;display:grid;justify-items:start}.bubble small{opacity:.74;margin-bottom:4px}.bubble div{padding:8px 13px;background:#23302e}.bubble.sent{justify-items:end}.sent div{background:#364940}.bubble.alert div{color:#ffb097;background:#402822}
+#phoneKeys{display:none}.mobile #phoneKeys{display:flex;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);pointer-events:auto;gap:5px}
+#phoneKeys button{font-size:12px;padding:8px;background:#172323b5;border:1px solid #839388;white-space:nowrap}
+.phoneUp #touch{display:none}
+@media(max-width:770px){#menu .top,#menu .bottom{left:6%;right:6%}#san{width:90px;margin-top:7px}#goal{top:17%}#notice{max-width:57%;bottom:36%;font-size:14px}.receiver{display:none}#menu .cam{font-size:11px}#bindings{white-space:normal}}
+@media(max-width:600px){#startPanel{left:10%;top:52%}#menu{background:linear-gradient(0deg,#030706f7,#0307069a 45%,transparent 85%)}h1{font-size:16.4vw}#menu .bottom button{font-size:10px;padding:4px}#menu .bottom .gray{font-size:10px;max-width:55%;line-height:1.7}.slate{padding:20px}nav{margin-top:4vh}#notice{bottom:39%;font-size:13px}#startPanel button{height:5.8vh}#goal{font-size:15px}}
+@media(max-height:540px){.tape,.receiver,#menu .bottom{display:none}#startPanel{top:55%}#startPanel h1{font-size:13vh}.kicker{font-size:14px}nav{margin-top:2vh}#startPanel button{height:10vh;font-size:17px}#goal{top:4%}#notice{bottom:29%}}
 </style>
 <body><svg style="position:absolute;width:0;height:0"><filter id="distress" x="-10%" width="120%" y="-20%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".022 .49" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="full" id="loading">正在读取失联录像……</div><div class="full" id="air"><b class="corner tl"></b><b class="corner tr"></b><b class="corner bl"></b><b class="corner br"></b></div>
-<div id="menu" class="full"><div class="top"><div class="cam"><span class="rec">REC</span><span>CAM 03　 /　 京师广场</span></div><button id="sound">声音　开</button></div>
-<div id="startPanel"><h1>京师异闻录<span class="seal">失联</span></h1><div class="kicker">卷一　木铎无声</div>
-<div class="flavor">00:13　夜巡记录<br>你停下了。脚步声又响了两次。</div>
-<button class="mainBtn" id="play">开始夜巡</button>
-<div class="opts"><button id="book">异闻图鉴　<span id="tally"></span></button><i></i><button id="help">操作与设置</button></div></div>
-<div class="bottom"><span class="gray">虚构校园怪谈　 /　 建议佩戴耳机</span><button id="about">制作与来源</button></div></div>
+<div id="menu" class="full">
+<div class="top"><div class="cam"><span class="rec">REC</span><span>海淀校区　/　京师广场</span></div><button id="sound">声音　开</button></div>
+<div id="startPanel">
+<div class="tape"><i></i>失联录像　<span>NO.  0 3</span></div>
+<h1>京师异闻录</h1><div class="kicker">第一夜　木铎无声</div>
+<nav>
+<button id="play"><b>01</b>开始夜巡</button>
+<button id="direct"><b>02</b>跳过练习</button>
+<button id="book"><b>03</b>异闻图鉴<small id="tally"></small></button>
+<button id="help"><b>04</b>操作与设置</button>
+</nav></div>
+<div class="receiver"><small>414　/　未接来电</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><em>00:13</em>　牛牛</div>
+<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 0.4</button></div></div>
+<div id="shock" class="full" hidden></div>
+<div id="splat" hidden><svg viewBox="0 0 200 200"><path fill="#b9b59a" d="M97 82Q84 56 63 62T78 81L24 64 70 88Q38 97 69 101T97 143L104 103Q127 133 126 104L175 115 128 91Q155 50 114 78L130 9 102 74Z"/><path fill="#534e36" d="M85 83Q90 72 110 84T96 102Q73 90 85 83Z"/><g fill="#d6d4bb"><circle cx="49" cy="128" r="7"/><circle cx="154" cy="49" r="4"/><circle cx="98" cy="168" r="5"/><circle cx="23" cy="62" r="4"/></g></svg></div>
 <div id="hud" class="full" hidden><div class="top"><div><div id="count"></div><div id="streak"></div><div id="miss"></div></div>
-<div><div id="power"><span id="battery"><i id="juice"></i></span><span id="batteryLabel"></span></div><div class="red" id="warning"></div></div></div>
+<div><div id="power"><span id="battery"><i id="juice"></i></span><span id="batteryLabel"></span></div><div id="san"><span id="sanNum"></span><div><i id="sanLine"></i></div></div><div class="red" id="warning"></div></div></div>
 <div id="goal"></div><div id="aim"></div><div id="target0" class="guide"></div><div id="target1" class="guide"></div>
 <div class="bottom"><div><div class="cam" id="position">CAM 03</div><div id="bar"><div id="stamina"></div></div></div><span class="cam" id="clock"></span></div>
 <div id="caption"></div><div id="bindings"></div>
-<div id="touch"><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
+<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older">↑</button><button id="newer">↓</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
 <div id="items"><button id="mobileTorch">手电</button><button id="mobilePhone">手机</button><button data-code="ShiftLeft">跑</button><button id="mobilePause">暂停</button></div></div></div>
 <div id="cut" class="full" hidden></div><div id="modal" class="full" hidden><article id="panel"></article></div>
-<script type="module" src="assets/viewer-72CUGQNU.js"></script></body></html>
+<script type="module" src="assets/viewer-CMCPJRYB.js"></script></body></html>
 
 <!--
 The MIT License
