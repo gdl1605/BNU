@@ -21,15 +21,29 @@ Shader "Jingshi/Field"
             float3 c=_Color.rgb;
             float3 light=c*.18;
             if (_Mode==1) {
-                // Slabs, wet stone and a streak of sunset across the plaza.
                 float2 uv=p.xz*.80;
-                float2 grid=abs(frac(uv-.5)-.5)/max(fwidth(uv),.001);
-                float joint=1.-saturate(min(grid.x,grid.y));
-                float grain=hash(floor(p.xz*52));
-                float puddle=smoothstep(.05,.85,sin(p.x*.74+p.z*.12)*.42+.5*cos(p.z*.41+p.x*.9)+.35);
-                float sun=saturate(dot(normalize(-i.viewDir.xz),normalize(float2(.57,1))));
-                c*=.86+.10*hash(floor(uv))+.07*grain-.22*joint;
-                light+=float3(.08,.13,.16)*puddle+float3(1,.46,.16)*pow(sun,26)*(.12+puddle*.38)*(.65+.35*grain);
+                float2 footprint=max(fwidth(uv),.0001);
+                float2 grid=abs(frac(uv-.5)-.5)/footprint;
+                float joint=(1.-smoothstep(.0,1.1,min(grid.x,grid.y))) * (1.-smoothstep(.18,.72,max(footprint.x,footprint.y)));
+                float2 q=p.xz;
+                float2 direction=-i.viewDir.xz;
+                direction*=rsqrt(max(dot(direction,direction),.00001));
+                float sheen=pow(saturate(dot(direction,normalize(float2(.57,1)))),21.);
+                float2 f=max(fwidth(q),.0001);
+                float2 lane=abs(frac(q*.10+.5)-.5)*10.;
+                float2 lanePaint=1.-smoothstep(.022,.022+f,lane);
+                float band=1.-smoothstep(.04,.04+f.x,abs(abs(q.x)-12.));
+                float radius=length(q);
+                float ringAA=max(fwidth(radius),.0001);
+                float circle=1.-smoothstep(.075,.075+ringAA,abs(radius-11.6));
+                circle+=1.-smoothstep(.029,.029+ringAA,abs(radius-10.8));
+                float garden=step(20.5,abs(q.x))*step(abs(q.x),31.5)*step(-31.,q.y)*step(q.y,79.);
+                float3 stone=c*(.88+.085*hash(floor(uv))-.20*joint);
+                stone=lerp(stone,float3(.18,.29,.23),garden);
+                stone=lerp(stone,float3(.23,.32,.37),max(lanePaint.x,lanePaint.y)*.57*(1.-garden));
+                c=lerp(stone,float3(.76,.60,.38),saturate(circle+band*step(.51,frac(q.y/7.)))*.85);
+                float puddle=smoothstep(.05,.85,sin(q.x*.74+q.y*.12)*.42+.5*cos(q.y*.41+q.x*.9)+.35);
+                light=c*.19+(1.-garden)*puddle*(float3(.047,.090,.095)+float3(.28,.127,.055)*sheen);
             }
             if (_Mode==2) {
                 // Warm, independently lit window bays on all four facades.

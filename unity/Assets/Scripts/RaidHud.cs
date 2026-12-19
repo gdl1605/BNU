@@ -16,6 +16,13 @@ namespace Jingshi
         readonly Color white=new Color(.985f,.98f,.945f);
         readonly Color ink=new Color(.018f,.045f,.063f);
 
+        static void Turn(float angle,Vector2 anchor)
+        {
+            // Keep pivots in the same logical pixel space as the 1280-wide HUD.
+            var p=new Vector3(anchor.x,anchor.y,0);
+            GUI.matrix=GUI.matrix*Matrix4x4.Translate(p)*Matrix4x4.Rotate(Quaternion.Euler(0,0,angle))*Matrix4x4.Translate(-p);
+        }
+
         void Fill(float x,float y,float w,float h,Color color)
         {
             GUI.color=color; GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture); GUI.color=Color.white;
@@ -67,7 +74,7 @@ namespace Jingshi
                 else if (mode==ScreenMode.Lobby) Lobby(); else Loadout();
                 return;
             }
-            if (mode==ScreenMode.Action) { Hud();return; }
+            if (mode==ScreenMode.Action) { Hud();if(round.SearchActive) SearchHud();return; }
             Fill(0,0,width,height,new Color(0,.035f,.06f,.72f));
             float x=width/2-300,y=height/2-238;
             if (mode==ScreenMode.Map)
@@ -88,7 +95,7 @@ namespace Jingshi
             if (mode==ScreenMode.Paused)
             {
                 Text(x+38,y+29,500,64,"行动暂停",36,white,true);
-                Text(x+38,y+117,540,176,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\nM 地图与背包     Esc 暂停\n\nC 定向闪避     F 扫描干扰     绿色区内按住 E 撤离",18,muted);
+                Text(x+38,y+117,540,176,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\n空格 跳跃      1 主武器     3 切刀     M 地图     Esc 暂停\n\nC 定向闪避     F 扫描干扰     绿色区内按住 E 撤离",18,muted);
                 SettingsRow(x+38,y+300);
                 if (Button(x+38,y+375,250,56,"继续行动",true)) SetMode(ScreenMode.Action);
                 if (Button(x+308,y+375,250,56,"放弃本局物资")) {round.Result=Outcome.Abandoned;Finish();}
@@ -114,7 +121,7 @@ namespace Jingshi
             float x=width*.064f,y=height*.285f;
             Text(x,28,510,46,"BNU    /    平行校园",22,white,true);
             Text(width-380,32,300,40,"仓库余额    "+profile.credits,20,gold,true,TextAnchor.MiddleRight);
-            Text(x,y,700,32,"///   J I N G S H I    /    0 2    暮 色 交 锋",15,orange,true);
+            Text(x,y,700,32,"///   J I N G S H I    /    0 3    暗 夜 回 声",15,orange,true);
             Text(x-4,y+35,700,115,"京师回收线",82,white,true);
             Text(x,y+162,620,36,"京师广场     /     回声核心争夺     /     "+Clock(rules.duration),20,white,true);
             if (Button(x,y+224,208,62,"搜打撤    〉〉",true)) {StartRound();return;}
@@ -126,8 +133,8 @@ namespace Jingshi
             var op=Array.Find(rules.operators,o=>o.id==profile.operatorId);
             var gun=Array.Find(rules.guns,g=>g.id==profile.gun);
             Text(x,y+357,650,39,op.name+"   ·   "+op.role+"      /      "+gun.name,18,white);
-            Text(x,height-70,960,47,"WASD 移动     E 搜索与撤离     C 闪避     F 扫描     M 地图     P 暂停",16,muted);
-            Text(width-375,height-70,295,47,"UNITY     /     SECTOR 02",15,muted,true,TextAnchor.MiddleRight);
+            Text(x,height-70,960,47,"空格 跳跃     1 主武器     3 切刀     E 搜索与撤离     F 扫描     C 闪避",16,muted);
+            Text(width-375,height-70,295,47,"UNITY     /     SECTOR 03",15,muted,true,TextAnchor.MiddleRight);
         }
 
         void SettingsRow(float x,float y)
@@ -146,57 +153,11 @@ namespace Jingshi
             Fill(x,y,736,556,panel);
             Fill(x,y,736,3,orange);
             Text(x+35,y+27,640,58,"行动指南",32,white,true);
-            Text(x+35,y+95,675,98,"WASD 移动，Shift 冲刺，鼠标转向，左键或空格射击，右键瞄准。\nR 换弹，Q 治疗，C 沿移动方向闪避。M 打开地图，P 暂停。\nF 扫描全场，干扰 19 米内的敌机并清除附近的来袭弹。",18,white);
-            Text(x+35,y+218,665,86,"按住 E 搜箱。带着物资到绿色 A 区或 B 区，按住 E 四秒完成撤离。\n紫色核心价值 2000，拾取后会引来两架追击机。\n击落三架敌机并成功撤离可获得额外 600 回收币。",18,gold);
+            Text(x+35,y+95,675,98,"WASD 移动，空格跳跃，Shift 冲刺，左键射击，右键瞄准。\n1 切枪，3 切刀，滚轮切换。刀的左键横斩，右键重刺。\nR 换弹，Q 治疗，C 闪避，F 扫描干扰，M 地图，P 暂停。",18,white);
+            Text(x+35,y+218,665,86,"长按 E 搜箱，逐格扫描，点击收取或持续按 E 自动收取。\n核心价值 2000，取得后触发追击。到 A 或 B 区按住 E 四秒撤离。\n击落三架敌机并成功撤离可获得额外 600 回收币。",18,gold);
             Text(x+35,y+324,660,35,"木铎竞技场设有人机与同屏双人对战，双方自动瞄准。",17,cyan);
             SettingsRow(x+35,y+380);
             if (Button(x+35,y+464,190,52,"返回大厅",true)) showingHelp=false;
-        }
-
-        void Loadout()
-        {
-            Fill(0,0,width,height,new Color(0,.04f,.065f,.7f));
-            float x=(width-1132)/2,y=(height-630)/2;
-            Fill(x,y,1132,630,panel);Fill(x,y,1132,3,orange);
-            Text(x+32,y+20,430,50,"战备仓库",32,white,true);
-            Text(x+715,y+25,380,43,"回收币    "+profile.credits,21,gold,true,TextAnchor.MiddleRight);
-            string[] titles={"选择角色","选择武器","永久升级"};
-            for(int i=0;i<3;i++) Text(x+32+i*364,y+81,340,30,titles[i],16,orange,true);
-            for(int i=0;i<rules.operators.Length;i++)
-            {
-                var o=rules.operators[i];
-                if (Card(x+32,y+127+i*67,o.name+"   /   "+o.role,o.trait,o.color,profile.operatorId==o.id)) profile.operatorId=o.id;
-            }
-            for(int i=0;i<rules.guns.Length;i++)
-            {
-                var g=rules.guns[i];
-                string info=(g.pellets>1?g.damage+"×"+g.pellets:g.damage.ToString())+" 伤害    "+g.size+" 发    "+g.zoom+"× 瞄准";
-                if (Card(x+396,y+127+i*67,g.name,info,g.color,profile.gun==g.id)) profile.gun=g.id;
-            }
-            for(int i=0;i<rules.upgrades.Length;i++)
-            {
-                var u=rules.upgrades[i];
-                bool owned=profile.Owns(u.id);
-                if (Card(x+760,y+127+i*67,u.name+"     "+(owned?"已装配":u.price+" 币"),u.effect,"#ffba58",owned))
-                {
-                    profile.Buy(u);Store();
-                }
-            }
-            Text(x+760,y+354,330,106,"累计行动     "+profile.runs+"\n成功撤离     "+profile.escapes+"\n最高收益     "+profile.best,17,muted);
-            if (Button(x+32,y+544,219,52,"返回大厅")) {Store();SetMode(ScreenMode.Lobby);}
-            if (Button(x+760,y+544,340,52,"开始行动",true)) StartRound();
-        }
-
-        bool Card(float x,float y,string title,string detail,string color,bool active)
-        {
-            var rect=new Rect(x,y,340,59);
-            var tint=RaidView.ColorOf(color);
-            Fill(x,y,340,59,active?Color.Lerp(panel,tint,.24f):rect.Contains(Event.current.mousePosition)?new Color(.14f,.23f,.27f):new Color(.08f,.14f,.18f));
-            Fill(x,y,4,59,tint);
-            Text(x+16,y+5,310,26,title,17,white,true);
-            Text(x+16,y+30,312,23,detail,14,muted);
-            if (active) Text(x+257,y+4,68,25,"已选",13,tint,true,TextAnchor.MiddleRight);
-            return GUI.Button(rect,GUIContent.none,GUIStyle.none);
         }
 
         void Hud()
@@ -205,43 +166,46 @@ namespace Jingshi
             Radar(25,25,150);
             DrawInstruments(cx,cy);
             Fill(width-157,25,132,41,panel);Center(width-157,25,132,41,Clock(round.TimeLeft),22,white);
-            if (round.NoticeTime>0)
+            if (round.NoticeTime>0 && !round.SearchActive)
             {
                 Fill(cx-219,88,438,34,backdrop);
                 Center(cx-219,88,438,34,round.Notice,17,gold);
             }
-            foreach (var c in round.Chests)
+            if(!round.SearchActive)
             {
-                if(c.open || c==round.Near) continue;
-                float dist=Vector3.Distance(c.position,round.Eye);
-                if (c.core) Mark(c.position+Vector3.up*5,"核心 "+Mathf.RoundToInt(dist)+" m",violet);
-                else if(dist<26)
-                    Mark(c.position+Vector3.up*2.6f,c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",c.loot.pool=="rare"?gold:orange);
-                else if(round.Scan>0 && c.loot.pool=="rare") Ping(c.position,gold);
-            }
-            foreach (var b in round.Bots)
-            {
-                if (b.hp<=0) continue;
-                if (b.alert || b.jam>0)
-                    Mark(b.position+Vector3.up*1.45f,(b.jam>0?"干扰 ":b.alert && b.timer<.6f?"锁定 ":b.spec.id=="hunter"?"追击 ":"")+b.hp+" HP",b.jam>0?cyan:b.spec.id=="hunter"?violet:new Color(1,.43f,.25f));
-                else if(round.Scan>0) Ping(b.position,orange);
-            }
-            if (round.Bag.Count>0 && round.Zone==null)
-                foreach (var e in field.exits) Mark(e.position+Vector3.up*9,e.id+"   "+Mathf.RoundToInt(Vector3.Distance(e.position,round.Eye))+" m",mint);
-            var c1=round.Target!=null?orange:white;
-            float gap=round.Aiming?7:11+round.Recoil*7;
-            for(int i=-1;i<=1;i+=2)
-            {
-                Fill(cx+i*gap-4,cy-1,8,2,c1); Fill(cx-1,cy+i*gap-4,2,8,c1);
-            }
-            Fill(cx-1.5f,cy-1.5f,3,3,c1);
-            if (round.Near!=null || round.Zone!=null)
-            {
-                string prompt=round.Zone==null?(round.Near.core?"按住 E 取核心 · 触发追击":"按住 E 搜索"):round.Bag.Count==0?"携带物资后撤离":
-                    "按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒";
-                Fill(cx-130,height*.74f,260,53,panel);
-                Center(cx-130,height*.74f,260,45,prompt,19,white);
-                Fill(cx-130,height*.74f+49,260*round.Progress,4,orange);
+                foreach (var c in round.Chests)
+                {
+                    if(c.open || c==round.Near) continue;
+                    float dist=Vector3.Distance(c.position,round.Eye);
+                    if (c.core && !round.HasCore) Mark(c.position+Vector3.up*5,"核心 "+Mathf.RoundToInt(dist)+" m",violet);
+                    else if(dist<26)
+                        Mark(c.position+Vector3.up*2.6f,c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",c.loot.pool=="rare"?gold:orange);
+                    else if(round.Scan>0 && c.loot.pool=="rare") Ping(c.position,gold);
+                }
+                foreach (var b in round.Bots)
+                {
+                    if (b.hp<=0) continue;
+                    if (b.alert || b.jam>0)
+                        Mark(b.position+Vector3.up*1.45f,(b.jam>0?"干扰 ":b.alert && b.timer<.6f?"锁定 ":b.spec.id=="hunter"?"追击 ":"")+b.hp+" HP",b.jam>0?cyan:b.spec.id=="hunter"?violet:new Color(1,.43f,.25f));
+                    else if(round.Scan>0) Ping(b.position,orange);
+                }
+                if (round.Bag.Count>0 && round.Zone==null)
+                    foreach (var e in field.exits) Mark(e.position+Vector3.up*9,e.id+"   "+Mathf.RoundToInt(Vector3.Distance(e.position,round.Eye))+" m",mint);
+                var c1=round.Target!=null?orange:round.Aiming?mint:white;
+                float gap=round.Aiming?7:round.Blade?14:11+round.Recoil*7;
+                for(int i=-1;i<=1;i+=2)
+                {
+                    Fill(cx+i*gap-4,cy-1,8,2,c1); Fill(cx-1,cy+i*gap-4,2,8,c1);
+                }
+                Fill(cx-1.5f,cy-1.5f,3,3,c1);
+                if (round.Grounded && (round.Near!=null || round.Zone!=null))
+                {
+                    string prompt=round.Zone==null?(round.Near.core && !round.HasCore?"按住 E 扫描核心箱":"按住 E 扫描物资"):round.Bag.Count==0?"携带物资后撤离":
+                        "按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒";
+                    Fill(cx-130,height*.74f,260,53,panel);
+                    Center(cx-130,height*.74f,260,45,prompt,19,white);
+                    Fill(cx-130,height*.74f+49,260*round.Progress,4,orange);
+                }
             }
             Fill(25,height-127,277,102,panel);
             Text(40,height-122,142,37,round.Role.name+"    "+round.Hp+" HP",17,white,true);
@@ -250,10 +214,19 @@ namespace Jingshi
             Fill(41,height-80,244f*round.Hp/round.MaxHp,5,mint);
             Text(40,height-68,252,34,"背包   "+round.Bag.Count+" / "+round.Capacity+"       价值   "+round.Value,17,gold);
             Fill(width-268,height-127,243,102,panel);
-            Text(width-254,height-121,214,37,round.Weapon.name,16,white,true,TextAnchor.MiddleRight);
-            Text(width-254,height-86,214,47,round.Reload>0?"换弹中  "+round.Reload.ToString("0.0"):round.Ammo+" / "+round.Reserve,28,white,true,TextAnchor.MiddleRight);
+            if(round.Blade)
+            {
+                Text(width-254,height-121,214,37,"折光   /   战术刀",18,orange,true,TextAnchor.MiddleRight);
+                Text(width-254,height-81,214,36,"左键 横斩   /   右键 重刺",16,white,true,TextAnchor.MiddleRight);
+                Fill(width-248,height-43,207*(1-round.CutTime/round.CutDuration),3,orange);
+            }
+            else
+            {
+                Text(width-254,height-121,214,37,round.Weapon.name,16,white,true,TextAnchor.MiddleRight);
+                Text(width-254,height-86,214,47,round.Reload>0?"换弹中  "+round.Reload.ToString("0.0"):round.Ammo+" / "+round.Reserve,28,round.Ammo==0?orange:white,true,TextAnchor.MiddleRight);
+            }
             Fill(cx-253,height-47,506,30,backdrop);
-            Center(cx-253,height-47,506,30,"Shift 冲刺     R 换弹     E 交互     M 地图     P 暂停",14,white);
+            Center(cx-253,height-47,506,30,"空格 跳跃   1 枪   3 刀   R 换弹   E 交互   M 地图   P 暂停",14,white);
             if(round.Reload>0)
             {
                 Fill(cx-78,cy+59,156,5,slate);
@@ -270,21 +243,21 @@ namespace Jingshi
             bool carrying=round.Bag.Count>0;
             var to=(carrying?nearest.position:round.Core.position)-round.Eye;
             float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
-            string tag=round.Zone!=null && carrying?"已进入 "+round.Zone.name:
+            string tag=round.SearchActive?"正在搜箱   /   按 Tab 离开":round.Zone!=null && carrying?"已进入 "+round.Zone.name:
                 carrying?"撤离 "+nearest.id+"   /   "+Mathf.RoundToInt(to.magnitude)+" m":"搜寻橙色物资箱";
             Fill(cx-179,21,358,55,panel);
             Center(cx-150,25,300,26,tag,17,white);
             Fill(cx-143,62,286,2,slate);
             for(int j=-6;j<=6;j++) Fill(cx+23*j,58,1,8,muted);
             Fill(cx+Mathf.Clamp(bearing,-90,90)*1.53f-4,56,8,12,carrying?mint:violet);
-            if (carrying)
+            if (carrying && round.Zone==null && !round.SearchActive)
             {
                 string dir=Mathf.Abs(bearing)<15?"前方":Mathf.Abs(bearing)>150?"后方":bearing>0?"向右":"向左";
                 Text(cx+105,24,70,28,dir,13,mint,true);
             }
             Fill(25,202,220,63,panel);
-            Text(37,206,199,27,round.HasCore?"核心已入包   +2000":"核心   /   "+round.Site.name,15,violet,true);
-            Text(37,233,195,25,"击落   "+Math.Min(3,round.Kills)+" / 3     撤离赏金  +600",14,round.Bonus>0?gold:muted);
+            Text(37,206,199,27,round.HasCore?"核心已入包   +"+rules.contract.value:"核心   /   "+round.Site.name,15,violet,true);
+            Text(37,233,195,25,"击落   "+Math.Min(rules.contract.bountyKills,round.Kills)+" / "+rules.contract.bountyKills+"     撤离赏金  +"+rules.contract.bounty,14,round.Bonus>0?gold:muted);
             float y=height-100;
             Ability(cx-135,y,"C   闪避",round.DashCooldown,rules.mobility.dashCooldown,orange);
             Ability(cx+6,y,"F   扫描",round.ScanCooldown,rules.mobility.scanCooldown,cyan);
@@ -297,14 +270,14 @@ namespace Jingshi
             if(round.ThreatTime>0)
             {
                 var mat=GUI.matrix;
-                GUIUtility.RotateAroundPivot(round.ThreatAngle-round.Yaw,new Vector2(cx,cy));
+                Turn(round.ThreatAngle-round.Yaw,new Vector2(cx,cy));
                 Fill(cx-29,cy-118,58,6,new Color(1,.22f,.12f,round.ThreatTime));
                 GUI.matrix=mat;
             }
             if(round.HitTime>0)
             {
                 var mat=GUI.matrix;
-                GUIUtility.RotateAroundPivot(45,new Vector2(cx,cy));
+                Turn(45,new Vector2(cx,cy));
                 var color=round.Destroyed?orange:white;
                 for(int s=-1;s<=1;s+=2)
                 {
@@ -313,7 +286,7 @@ namespace Jingshi
                 }
                 GUI.matrix=mat;
                 var p=cam.WorldToScreenPoint(round.HitPoint);
-                if(p.z>0) Text(p.x/scale+32,height-p.y/scale-65+round.HitTime*60,138,32,
+                if(p.z>0) Text(Mathf.Clamp(p.x/scale+32,21,width-160),Mathf.Clamp(height-p.y/scale-65+round.HitTime*60,137,height-151),138,32,
                     (round.Destroyed?"击落  ":"")+round.HitDamage,20,color,true);
             }
         }
@@ -331,7 +304,7 @@ namespace Jingshi
             if(p.z<=0)return;
             float x=p.x/scale,y=height-p.y/scale;
             var mat=GUI.matrix;
-            GUIUtility.RotateAroundPivot(45,new Vector2(x,y));
+            Turn(45,new Vector2(x,y));
             Fill(x-5,y-5,10,10,tint);
             Fill(x-3,y-3,6,6,ink);
             GUI.matrix=mat;
@@ -340,11 +313,13 @@ namespace Jingshi
         void Mark(Vector3 pos,string title,Color color)
         {
             var p=cam.WorldToScreenPoint(pos);
-            if (p.z<0) return;
+            if (p.z<=0) return;
             if(p.x<0 || p.x>Screen.width) return;
             float x=Mathf.Clamp(p.x/scale-49,6,width-104),y=height-p.y/scale-12;
             if(color==mint)y=Mathf.Min(height/2-86,y);
             if(color==violet)y=Mathf.Min(height/2-121,y);
+            if(y<78 || y>height-136 || (x<243 && y<272)) return;
+            if(Mathf.Abs(x+49-width*.5f)<63 && Mathf.Abs(y+12-height*.5f)<42) y=height*.5f-72;
             Fill(x,y,98,24,panel);Center(x,y,98,24,title,14,color);
         }
 
@@ -362,9 +337,9 @@ namespace Jingshi
             foreach (var chest in round.Chests)
                 if(!chest.open)
                 {
-                    float size=chest.core?3.5f:2;
+                    float size=chest.core && !round.HasCore?3.5f:2;
                     Fill(X(chest.position.x)-size*k,Y(chest.position.z)-size*k,size*2*k,size*2*k,
-                        chest.core?violet:chest.loot.pool=="rare"?gold:orange);
+                        chest.core && !round.HasCore?violet:chest.loot.pool=="rare"?gold:orange);
                 }
             foreach (var b in round.Bots)
                 if (b.hp>0 && (b.alert || round.Scan>0)) Fill(X(b.position.x)-2*k,Y(b.position.z)-2*k,4*k,4*k,b.jam>0?cyan:Color.red);

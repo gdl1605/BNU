@@ -61,7 +61,7 @@ export async function unityPlayer(url,mode) {
   },fraction=>{
     percent(.8+.2*fraction);
     $('deploy').textContent='启动中  '+Math.round(80+fraction*20)+'%';
-    status.textContent=arena?'蓝方 WASD + F / G　·　橙方方向键 + K / L':'C 闪避　·　F 扫描　·　按住 E 搜索或撤离';
+    status.textContent=arena?'蓝方 WASD + F / G　·　橙方方向键 + K / L':'空格跳跃　·　1 主武器　·　3 切刀　·　按住 E 搜箱';
   });
   lobby.hidden=true;
   field.focus();
