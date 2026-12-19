@@ -106,3 +106,13 @@ aside{font:16px var(--kai);margin-top:3vh;color:#deb99e}
 @media(max-width:770px){#menu .top,#menu .bottom{left:6%;right:6%}#san{width:90px;margin-top:7px}#goal{top:17%}#notice{max-width:57%;bottom:36%;font-size:14px}.receiver{display:none}#menu .cam{font-size:11px}#bindings{white-space:normal}}
 @media(max-width:600px){#startPanel{left:10%;top:52%}#menu{background:linear-gradient(0deg,#030706f7,#0307069a 45%,transparent 85%)}h1{font-size:16.4vw}#menu .bottom button{font-size:10px;padding:4px}#menu .bottom .gray{font-size:10px;max-width:55%;line-height:1.7}.slate{padding:20px}nav{margin-top:4vh}#notice{bottom:39%;font-size:13px}#startPanel button{height:5.8vh}#goal{font-size:15px}}
 @media(max-height:540px){.tape,.receiver,#menu .bottom{display:none}#startPanel{top:55%}#startPanel h1{font-size:13vh}.kicker{font-size:14px}nav{margin-top:2vh}#startPanel button{height:10vh;font-size:17px}#goal{top:4%}#notice{bottom:29%}}
+#modal:has(#tape){background:linear-gradient(90deg,#040606fa 4%,#050808eb 30%,#04060726 81%);backdrop-filter:none;place-items:center start;padding-left:8vw}
+#panel:has(#tape){width:min(515px,92vw);background:none;box-shadow:none;border:0;padding:12px 18px 12px 4px}
+#tape h2{letter-spacing:.13em;font-size:clamp(28px,3.8vw,45px);margin:13px 0 20px;color:#eae1c9}
+#tape p{color:#c5cbc4;line-height:1.8;margin:14px 0;font-size:16px;text-shadow:0 2px 8px black}
+#tape time{font:13px var(--mono);letter-spacing:.05em;color:#cf745c;padding-right:16px}
+#tape em{font-style:normal;color:#fff4d9}
+#tape blockquote{border-left:2px solid #a75440;margin:23px 0;padding:0 17px;font:18px/1.6 var(--kai);color:#ffddb8}
+#tape small{display:block;color:#aaa99c;font-size:14px;padding-top:6px}
+#panel #done:last-child{margin-bottom:4px}
+@media(max-width:700px),(max-height:610px){#modal:has(#tape){background:#030709dc;padding-left:5vw}#tape p{font-size:14px;margin:10px 0}#tape blockquote{font-size:16px;margin:14px 0}#tape h2{margin:6px 0}}

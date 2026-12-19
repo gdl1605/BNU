@@ -2,6 +2,7 @@ import sceneData from './scene.json';
 import poses from './hands.json';
 import {MeshoptDecoder as decoder} from 'meshoptimizer';
 import {plazaWalls} from './engine.js';
+import {atmosphere} from './beam.js';
 import {haunt} from './haunt.js';
 import {lunge} from './actor.js';
 import {setDress} from './set.js';
@@ -40,12 +41,12 @@ const sky=mesh(new T.SphereGeometry(230,48,32),new T.ShaderMaterial({
  col*=1.-edge*.63;
  float disc=1.-smoothstep(.060,.062,dist);
  col=mix(col,light*(.88+.27*fbm(d.xy*85.))*(1.-.65*edge),disc);
- col=mix(vec3(.014,.038,.041),col,smoothstep(-.02,.21,h));
+ col=mix(vec3(.008,.018,.026),col,smoothstep(-.02,.21,h));
  gl_FragColor=vec4(col*dimming,1.);
  #include <colorspace_fragment>
  }`}));
 const payload={...sceneData,...poses};
-const objs={},layout=payload.layout;
+const objs={},layout=payload.layout,windows={value:1};
 await decoder.ready;
 await Promise.all(Object.entries(payload).map(async([k,row])=>{
  if(k==='layout')return;
@@ -63,10 +64,16 @@ await Promise.all(Object.entries(payload).map(async([k,row])=>{
  }
  g.setIndex(new T.BufferAttribute(index,1));g.setAttribute('position',new T.BufferAttribute(p,3));
  g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('color',new T.BufferAttribute(c,3,true));
- const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:k==='bell'?25:9,specular:k==='bell'?0x977653:0x121820});
+ const surface={vertexColors:true,side:T.DoubleSide};
+ const mat=k==='bell'?new T.MeshLambertMaterial(surface):
+  new T.MeshPhongMaterial({...surface,shininess:9,specular:0x111519});
  if(k.endsWith('glass')){
-  mat.emissive.setHex(0x0d181e);
-  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.38,.205,.061)*step(.38,vColor.r);')}
+  mat.emissive.setHex(0x080d11);
+  mat.onBeforeCompile=s=>{
+   s.uniforms.gridPower=windows;
+   s.fragmentShader='uniform float gridPower;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n totalEmissiveRadiance+=gridPower*vec3(.178,.091,.034)*step(.38,vColor.r);')
+  }
  }
  if(xf){
   const batch=new T.InstancedMesh(g,mat,xf.length);
@@ -78,9 +85,9 @@ const renderHands=await viewmodel(renderer,objs.rig);const bx=-44.4,bz=-11.6;
 const bell=objs.bell;bell.geometry.translate(-bx,-6.8,-bz);bell.position.set(bx,6.8,bz);
 const twin=bell.clone();twin.position.z-=8;scene.add(twin);
 const light=(color,p,range,x,y,z)=>{const o=new T.PointLight(color,p,range,1.65);o.position.set(x,y,z);scene.add(o);return o};
-const key=light(0xffb675,36,20,-39.1,3.4,bz);
-const edge=light(0x8fded4,46,24,-49,11,-9);
-const torch=new T.SpotLight(0xffefd1,230,49,.29,.55,1.72);
+const key=light(0xbdd3e3,12,20,-39.1,3.4,bz);
+const edge=light(0xafcedc,34,24,-49,11,-9);
+const torch=new T.SpotLight(0xf0f6ff,108,52,.394,.35,1.28);
 scene.add(torch,torch.target);
 const tex=(size,fn)=>{
  const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');fn(ctx,size);
@@ -93,40 +100,40 @@ async function dressPlaza(layout){
  objs.banner.material.map=flag;objs.banner.material.emissiveMap=flag;objs.banner.material.emissive.setHex(0x555555);
  for(const pine of [true,false]){
  const leafTex=tex(256,(ctx)=>{
-  ctx.translate(128,128);
+  ctx.translate(128,166);
   function twig(x,y,angle,len,level){
    const ex=x+Math.cos(angle)*len,ey=y+Math.sin(angle)*len;
-   ctx.beginPath();ctx.lineWidth=.85+level*.61;ctx.strokeStyle='#847c68';ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+   ctx.beginPath();ctx.lineWidth=1.15+level*.65;ctx.strokeStyle='#847c68';ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
    if(level>0){
     for(let j=0;j<4;j++){
      const v=.28+j*.24;
      twig(x+(ex-x)*v,y+(ey-y)*v,angle+(j%2?1:-1)*(.28+rand()*.79),len*(.6+rand()*.36),level-1)
     }
    }else{
-    const n=pine?19:9;
+    const n=pine?17:7;
     for(let j=0;j<n;j++){
      const f=j/n;
      const a=angle+(j%2?1:-1)*(.21+rand()*1.03);
      const l=pine?8+rand()*5:7+rand()*6;
      ctx.fillStyle='hsl(83,9%,'+(47+rand()*47)+'%)';ctx.beginPath();
-     ctx.ellipse(x+(ex-x)*f+Math.cos(a)*l*.74,y+(ey-y)*f+Math.sin(a)*l*.74,l,pine?1.3:4.8,a,0,6.29);ctx.fill()
+     ctx.ellipse(x+(ex-x)*f+Math.cos(a)*l*.74,y+(ey-y)*f+Math.sin(a)*l*.74,l,pine?1.18:3.2,a,0,6.29);ctx.fill()
     }
    }
   }
-  for(let j=0;j<6;j++)twig(0,0,j*1.047+rand()*.37,41+rand()*6,2)
+  for(let j=0;j<(pine?5:4);j++)twig(0,0,-2.74+j*.63+rand()*.28,42+rand()*7,2)
  });
  const parts=layout.foliage.filter(f=>f.pine===pine);
  const g=new T.PlaneGeometry(1,1);
- const mat=new T.MeshLambertMaterial({map:leafTex,side:T.DoubleSide,alphaTest:.47});
+ const mat=new T.MeshLambertMaterial({map:leafTex,side:T.DoubleSide,alphaTest:.29,alphaToCoverage:true});
  const batch=new T.InstancedMesh(g,mat,parts.reduce((sum,p)=>sum+p.transforms.length*p.points.length/3,0));
  let ix=0;const o=new T.Object3D(),matrix=new T.Matrix4(),point=v(),tint=new T.Color();
  for(const p of parts)for(const xf of p.transforms){
   matrix.fromArray(xf);
   for(let j=0;j<p.points.length;j+=3){
    o.position.copy(point.fromArray(p.points,j).applyMatrix4(matrix));
-   const s=(p.id==='canopy'?.54:.78)*(.58+.89*rand());
-   o.scale.set(s,s*.87,1);
-   o.rotation.set(rand()*3,rand()*6.29,rand()*6.29);
+   const s=(p.id==='canopy'?.60:.74)*(.58+.89*rand());
+   o.scale.set(s,s*(pine?.88:1.05),1);
+   o.rotation.set((rand()-.5)*2.5,rand()*6.29,(rand()-.5)*2.5);
    o.updateMatrix();batch.setMatrixAt(ix,o.matrix);
    const c=p.rgb;tint.setRGB(.041+c[0]*.39,.064+c[1]*.43,.046+c[2]*.62).multiplyScalar(.54+rand()*.51);
    batch.setColorAt(ix++,tint)
@@ -165,17 +172,17 @@ for(const [x,z] of layout.lights){
   hood.scale.set(1.33,.59,1.26);
   flares.push(glow(hood.position.x,4.09,z,4.1,0xffbb6d,.77))
  }
- const reflection=mesh(new T.PlaneGeometry(12,14),new T.MeshBasicMaterial({map:glowMap,transparent:true,depthWrite:false,color:0xffb476,opacity:.29,blending:T.AdditiveBlending}),x,.052,z);reflection.rotation.x=-Math.PI/2;
+ const reflection=mesh(new T.PlaneGeometry(12,14),new T.MeshBasicMaterial({map:glowMap,transparent:true,depthWrite:false,color:0xffb476,opacity:.16,blending:T.AdditiveBlending}),x,.052,z);reflection.rotation.x=-Math.PI/2;
  lamps.push({reflection,glass,flares,x,z});
 }
 const localLights=Array.from({length:4},()=>light(0xffbc72,19,14,0,4,0));
 const spill=light(0xc5dbeb,165,47,0,6,-86);
 const mast=light(0xffdeb8,60,28,0,6,-28);
-const haunting=haunt(scene,mesh,tex,glowMap),scare=lunge(renderer);
+const haunting=haunt(scene,mesh,tex,glowMap,layout),scare=lunge(renderer);
 const {hunter,photo,crowd,update}=setDress(scene,rand,mesh,tex,glow,glowMap,ground,obstacles);
-const motes=new T.BufferGeometry();
-motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1050},()=>[-53+rand()*42,.14+rand()*10,-32+rand()*44]).flat(),3));
-const dust=new T.Points(motes,new T.PointsMaterial({size:.04,transparent:true,opacity:.45,color:0xffe0ab,depthWrite:false,map:glowMap}));scene.add(dust);
+// Keep the player's near-field scatter out of the separate rear camera.
+camera.layers.enable(1);
+const air=atmosphere(scene,torch,tex,rand);
 let mode=-1;
 function event(id){
  mode=id;bell.visible=id!==0;twin.visible=id===1;
@@ -190,10 +197,11 @@ function draw(t,menu,flashlight,state={},dt=.033){
  const level=menu?0:state.level||0,blackout=level>=3;
  const tint=blackout?.13:level===2?.44:level===1?.66:1;
  const sanity=menu?1:state.san/100;
- hemi.intensity=.66*tint;moonLight.intensity=1.15*tint;
- key.intensity=39*tint;edge.intensity=56*tint;mast.intensity=75*tint;spill.intensity=650*tint;
- scene.fog.density=blackout?.024:.00685+level*.00348;
- scene.fog.color.setHex(blackout?0x120f16:level===2?0x25212a:level===1?0x1c2c34:0x213539);
+ hemi.intensity=(menu?.43:.29)*tint;moonLight.intensity=(menu?.87:.58)*tint;
+ key.intensity=(menu?18:6.5)*tint;edge.intensity=38*tint;mast.intensity=33*tint;spill.intensity=265*tint;
+ windows.value=blackout?0:tint;
+ scene.fog.density=blackout?.028:.01045+level*.00375;
+ scene.fog.color.setHex(blackout?0x120f16:level===2?0x25212a:level===1?0x18212b:0x14202b);
  const nearest=[];
  lamps.forEach(({flares,glass,x,z,reflection},i)=>{
  const active=!blackout&&(!level||i===1||i===7||i===15||i===23||level===1&&i%2===0);
@@ -201,19 +209,19 @@ function draw(t,menu,flashlight,state={},dt=.033){
  const blood=mode===4;
  glass.color.setHex(!active?0x161719:blood?0xff2b17:0xffefc3).multiplyScalar(active?pulse:1);
  for(const sp of flares){
- sp.visible=active;sp.material.opacity=pulse*.80;sp.material.color.setHex(blood?0xff1104:0xffbb6d)
+ sp.visible=active;sp.material.opacity=pulse*.68;sp.material.color.setHex(blood?0xff1104:0xffbb6d)
  }
  reflection.visible=active;reflection.material.color.setHex(blood?0xd71a0d:0xf2b980);
  if(active)nearest.push({x,z,pulse,d:(camera.position.x-x)**2+(camera.position.z-z)**2})
  });
  nearest.sort((a,b)=>a.d-b.d);
  localLights.forEach((o,i)=>{
-  const m=nearest[i];o.intensity=m?m.pulse*24:0;
+  const m=nearest[i];o.intensity=m?m.pulse*11:0;
   if(m)o.position.set(m.x,3.98,m.z);o.color.setHex(mode===4?0xff1d0d:0xffbe7d)
  });
  haunting(t,menu,state,camera);
  update(t,menu,state);
- sky.material.uniforms.dimming.value=blackout?.25:.78+.22*sanity;
+ sky.material.uniforms.dimming.value=blackout?.21:.52+.25*sanity;
  
  if(menu){
  camera.position.set(-27,1.64,2.95);
@@ -223,11 +231,11 @@ function draw(t,menu,flashlight,state={},dt=.033){
  sky.material.uniforms.time.value=t;
  sky.material.uniforms.moon.value.copy(menu?v(-.84,vertical?.96:.66,-.65):v(-.81,.60,-.61)).normalize();
  if(mode===7)bell.rotation.y=t*1.22;
- dust.position.set(.66*Math.cos(t*.2),.22*Math.sin(t*.37),.46*Math.sin(t*.2));
- torch.visible=flashlight&&!menu;
- torch.position.copy(camera.position).add(v(.18,-.18,0).applyQuaternion(camera.quaternion));
+ torch.position.copy(camera.position).add(v(.18,-.16,0).applyQuaternion(camera.quaternion));
  torch.target.position.copy(camera.position).add(camera.getWorldDirection(v()).multiplyScalar(12));
- torch.intensity=(blackout?645:242)*(sanity<.38&&!state.freeze&&Math.sin(t*3.1)>.76?.7+.28*Math.cos(t*15):1);torch.angle=blackout?.36:.29;
+ const strength=flashlight&&!menu?(sanity<.38&&!state.freeze&&Math.sin(t*3.1)>.76?.84+.14*Math.cos(t*15):1):0;
+ torch.intensity=(blackout?159:114)*strength;
+ air(t,camera.position,strength,level);
  if(state.takePhoto){state.photo=photo(renderer,camera.position,camera.rotation.y);state.takePhoto=false}
  
  renderer.render(scene,camera);if(!menu){if(state.jump>0)scare(t,state.jump);else renderHands(state,t,dt)}

@@ -36,6 +36,11 @@ export function setDress(scene,rand,mesh,tex,glow,glowMap,ground,obstacles){
  const crowd=[];
  for(let i=0;i<5;i++){let e=actor(scene,true);e.root.position.set(-39.7-i*1.33,0,-20.9-i*.42);e.root.rotation.y=.64;e.pose(.4*i,0,0,true);crowd.push(e.root)}
  const image=document.createElement('canvas');image.width=548;image.height=300;
+ const target=new T.WebGLRenderTarget(548,300);
+ target.texture.colorSpace=T.SRGBColorSpace;
+ const buffer=new Uint8Array(548*300*4);
+ const still=document.createElement('canvas');still.width=548;still.height=300;
+ const scratch=still.getContext('2d'),frame=scratch.createImageData(548,300);
  function photo(renderer,pos,yaw){
  const c=new T.PerspectiveCamera(46,548/300,.05,160);
  dummy.root.position.set(pos.x,0,pos.z);dummy.root.rotation.y=yaw+Math.PI;
@@ -43,9 +48,21 @@ export function setDress(scene,rand,mesh,tex,glow,glowMap,ground,obstacles){
  c.position.set(pos.x+Math.sin(yaw)*4.8,2.29,pos.z+Math.cos(yaw)*4.8);c.lookAt(pos.x,1.3,pos.z);
  const ctx=image.getContext('2d');ctx.filter='grayscale(1) brightness(1.55) contrast(1.14)';
  const was=hunter.root.visible;hunter.root.visible=false;
- renderer.render(scene,c);
- ctx.drawImage(renderer.domElement,0,0,548,300);ctx.filter='none';ctx.font='20px Consolas';ctx.fillStyle='#d5ddc5';ctx.fillText('CAM 03     00:12:48',16,272);
- dummy.root.visible=false;hunter.root.visible=was;return image
+ // The rear camera must never present a frame to the player's canvas.
+ const old=renderer.getRenderTarget();
+ try{
+  renderer.setRenderTarget(target);
+  renderer.render(scene,c);
+  renderer.readRenderTargetPixels(target,0,0,548,300,buffer);
+ }finally{
+  renderer.setRenderTarget(old);
+  dummy.root.visible=false;hunter.root.visible=was
+ }
+ const stride=548*4;
+ for(let i=0;i<300;i++)frame.data.set(buffer.subarray(i*stride,(i+1)*stride),(299-i)*stride);
+ scratch.putImageData(frame,0,0);
+ ctx.drawImage(still,0,0);ctx.filter='none';ctx.font='20px Consolas';ctx.fillStyle='#d5ddc5';ctx.fillText('CAM 03     00:12:48',16,272);
+ return image
  }
  return {hunter,photo,crowd,update(t,menu,s){
  shadow.visible=hunter.root.visible&&!menu;
