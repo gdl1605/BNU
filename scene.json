@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "71fdf97011d1049b3fbef409ad0b200a23c8f932",
+  "commit": "d26287569e1fdb6e7ce42d09e004200715a90559",
   "project": "main",
   "projects": {
     "horror": {
@@ -6252,8 +6252,12 @@
     "siguniang-goat": {
       "title": "模拟山羊 · 四姑娘山",
       "path": "p/siguniang-goat/"
+    },
+    "crow-dash": {
+      "title": "快跑鸦！",
+      "path": "p/crow-dash/"
     }
   },
-  "run": 116,
+  "run": 124,
   "attempt": 1
 }
