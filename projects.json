@@ -73,5 +73,10 @@
     "title": "模拟山羊 · 四姑娘山",
     "branch": "project/siguniang-goat",
     "owner": "chenruixuecrx"
+  },
+  "crow-dash": {
+    "title": "快跑鸦！",
+    "branch": "project/crow-dash",
+    "owner": "coderLuckyM"
   }
 }
