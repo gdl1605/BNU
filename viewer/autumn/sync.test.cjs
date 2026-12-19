@@ -89,3 +89,15 @@ test('room validation, safe text, recent eight events', () => {
   assert.deepEqual(send(1,'say',{nonce:'once',text:'你好'}),a);
   assert.equal(send(2,'say',{nonce:'once',text:'你好'}).events.at(-1).text,'同学2 · 你好');
 });
+test('室内位置跟随本人，携带外观、方向和步行动画，出门清空', () => {
+ const {send}=setup();
+ const indoor={name:'dorm',zone:'d8',x:80,y:110,dir:'right',frame:3};
+ send(1,null,{}, {style:143,indoor});
+ const peer=send(2).players[0];
+ assert.equal(peer.style,143);
+ assert.deepEqual(peer.indoor,indoor);
+ assert.equal(send(1).players[0].indoor,null);
+ assert.equal(send(1,null,{}, {indoor:{name:'x'}}).players[0].indoor,null);
+ const bad=send(1,null,{}, {indoor:{...indoor,x:Infinity,zone:'<d8>',frame:100}}).players[0].indoor;
+ assert.deepEqual(bad,{...indoor,x:184,zone:'d8',frame:0});
+});
