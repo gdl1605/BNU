@@ -12,7 +12,7 @@
   <div class="vignette" aria-hidden="true"></div>
   <header class="topbar">
     <a class="brand" href="./" aria-label="早八快跑首页"><span class="brand-icon">8<span>↗</span></span><span class="brand-name">早八！快跑。<small>BNU MORNING RUSH</small></span></a>
-    <div class="edition"><span class="status-dot"></span>校园特别版 <span class="slash">/</span> VOL. 03</div>
+    <div class="edition"><span class="status-dot"></span>校园特别版 <span class="slash">/</span> VOL. 02</div>
     <nav class="top-actions" aria-label="游戏设置"><button id="sound" class="icon-button" aria-label="开启游戏音效" title="音效 M">♪<span class="mute-line"></span></button><button id="help" class="icon-button" aria-label="查看玩法和素材说明">?</button><button id="pause" class="icon-button" aria-label="暂停游戏" title="暂停 P">Ⅱ</button></nav>
   </header>
   <main id="intro" class="intro-panel">
@@ -25,56 +25,10 @@
       <button data-level="rush" aria-pressed="true">踩点挑战 <b>50s</b></button>
     </div>
     <button id="start" class="start-button"><span>冲！去上课</span><span class="button-arrow">↗</span></button>
-    <button id="duel-open" class="start-button"><span><b>1v1</b> 双人 PK</span><span>实时分屏 ↗</span></button>
     <button id="garage" class="garage-button"><svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 14V8l3-6h14l3 6v6H2ZM2 8h20M4 14v3m16-3v3M5 11h3m8 0h3"/></svg> 课可以等，先去停车场 <span>→</span></button>
     <div class="intro-footer"><span class="key-mini">SPACE</span> 跳跃 <span class="key-mini">← →</span> 变道 <span class="key-mini">↓</span> 滑铲</div>
     <p id="load-note" class="load-note">正在唤醒校园…</p>
   </main>
-  <dialog id="duel-lobby" aria-labelledby="lobby-title">
-    <button id="duel-close" class="dialog-close" aria-label="关闭双人赛">×</button>
-    <div class="eyebrow"><span class="tiny-arrow">↗</span> SKYDIVE · 1 VS 1</div>
-    <h2 id="lobby-title">早八双人赛</h2>
-    <p class="duel-lede">18 道关卡，选路线抢高分。两人同时出发，分屏看对手。</p>
-    <div id="duel-options">
-      <button class="start-button" id="host-duel">邀请另一台电脑 <span>↗</span></button>
-      <button class="secondary-button" id="local-duel">同屏开赛 ・ WASD 对方向键</button>
-    </div>
-    <div id="duel-link" hidden>
-      <p id="link-step"></p>
-      <div class="duel-field">
-        <input id="duel-code" aria-label="联机信息" readonly>
-        <button id="duel-copy">复制</button>
-      </div>
-      <div id="duel-reply">
-        <label for="answer-code">对方的回执码</label>
-        <div class="duel-field">
-          <input id="answer-code" placeholder="在这里粘贴回执码" autocomplete="off" spellcheck="false">
-          <button id="connect-duel">连接</button>
-        </div>
-      </div>
-    </div>
-    <div id="duel-status" role="status"></div>
-    <button id="begin-duel" class="start-button" hidden>两人就位，开始比赛 <span>↗</span></button>
-    <div class="duel-rules">
-      <div><b>← →</b> 每关最多换一条道。前方两关同时可见。</div>
-      <div><b>↑ 跳箱　↓ 滑杆</b>　提前按键，过关前 0.45 秒锁定。避开封路。</div>
-      <div><b>+3 / +5</b> 过关得分。独占或同道先选对加 2 分。连击每次多 1 分，最高加 3 分。撞击后连击清零。</div>
-    </div>
-  </dialog>
-  <section id="duel-play" hidden aria-label="双人赛">
-    <div class="race-bar"><button id="duel-exit">退出</button><span id="race-stage"></span><b id="race-time"></b></div>
-    <div id="race-panes"></div>
-    <div id="duel-count" hidden></div>
-  </section>
-  <div id="duel-end" class="modal" hidden>
-    <section class="modal-card">
-      <div class="eyebrow">MORNING RUSH　/　1 VS 1</div>
-      <h2 id="duel-winner"></h2>
-      <div id="duel-scores"></div>
-      <button id="duel-rematch" class="start-button">再来一局 <span>↗</span></button>
-      <button id="duel-home" class="secondary-button">返回首页</button>
-    </section>
-  </div>
   <section id="hud" class="hud hidden" aria-label="游戏状态">
     <div class="time-card"><span class="label">距离上课</span><strong id="remaining">01:30</strong><span id="clock">07:58:30</span></div>
     <div class="score-card"><span class="coin-symbol">✦</span><strong id="coins">000</strong><span class="score-divider"></span><span id="lives" aria-label="剩余三次机会">♥ ♥ ♥</span></div>
@@ -91,7 +45,7 @@
   <div class="bottom-note"><span>CAMPUS STREETS, BIG ADVENTURES.</span><span id="best">今日还没迟到过</span></div>
   <div id="touch-controls" class="touch-controls hidden"><button data-action="left" aria-label="向左变道或转向">←</button><button data-action="slide" aria-label="滑铲或倒车">↓</button><button data-action="jump" aria-label="跳跃或加速">↑</button><button data-action="right" aria-label="向右变道或转向">→</button><button data-action="brake" aria-label="手刹">刹</button><button data-action="interact" aria-label="进入或离开停车场">E</button></div>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div id="modal-kicker" class="eyebrow">TAKE A BREATH</div><h2 id="modal-title">歇口气？</h2><p id="modal-copy"></p><div id="result-stats" class="result-stats"></div><button id="resume" class="start-button">继续冲！ <span>↗</span></button><button id="restart" class="secondary-button">重新开始</button><button id="home" class="text-button">返回首页</button></div></div>
-  <dialog id="guide"><button id="close-guide" class="dialog-close" aria-label="关闭说明">×</button><span class="eyebrow">THE SURVIVAL GUIDE</span><h2>早八求生指南</h2><p>普通档 90 秒，踩点挑战 50 秒。沿校园道路抵达图书馆。撞到障碍会掉一颗心，三颗心耗尽或超过 08:00 就迟到。</p><dl><dt>← → / A D</dt><dd>切换跑道</dd><dt>空格 / ↑ / W</dt><dd>跳过路障和鸟屎</dd><dt>↓ / S</dt><dd>滑过横杆</dd><dt>E</dt><dd>进入停车场或返回跑道</dd><dt>P / Esc</dt><dd>暂停，切换页面也会自动暂停</dd><dt>M</dt><dd>切换合成音效</dd></dl><p>挑战档逐段加速，撞一次额外罚时 1.5 秒。跟随金币穿过双道封锁。整排木箱必须跳，整排横杆必须滑，注意提前出现的箭头提示。咖啡让你加速，磁铁帮你捡币，护盾抵挡一次碰撞。乌鸦会提前留下红色落点，赶紧变道或跳开。</p><h3>停车场特别行动</h3><p>W / ↑ 加速，S / ↓ 倒车，A D / ← → 转向，空格手刹。收集 8 枚金币后驶入青色车位完成挑战。E 返回跑道，赶课计时在停车场暂停。踩点挑战在首次开车后计时，40 秒内完成奖励 50 金币，超时仍可获得 25 金币。</p><h3>关于这片校园</h3><!-- finish-landmark --><p>路线与建筑位置来自项目内的校园地图。美术是原创程序化简模，尺度为游戏作了适配，停车场玩法为虚构。路线不是校园交通建议。双人 PK 可在同一台电脑分屏，也可在两台电脑之间直连。</p><p class="credits">校园布局参考 Xiang-Sanshan《风过木铎》v2.0.0，CC BY 4.0。<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md" target="_blank" rel="noopener">查看来源说明 ↗</a> Three.js 遵循 MIT 许可。角色、车辆、道具及界面为本版本新建。本游戏与 Temple Run、GTA 无官方关联。</p></dialog>
+  <dialog id="guide"><button id="close-guide" class="dialog-close" aria-label="关闭说明">×</button><span class="eyebrow">THE SURVIVAL GUIDE</span><h2>早八求生指南</h2><p>普通档 90 秒，踩点挑战 50 秒。沿校园道路抵达图书馆。撞到障碍会掉一颗心，三颗心耗尽或超过 08:00 就迟到。</p><dl><dt>← → / A D</dt><dd>切换跑道</dd><dt>空格 / ↑ / W</dt><dd>跳过路障和鸟屎</dd><dt>↓ / S</dt><dd>滑过横杆</dd><dt>E</dt><dd>进入停车场或返回跑道</dd><dt>P / Esc</dt><dd>暂停，切换页面也会自动暂停</dd><dt>M</dt><dd>切换合成音效</dd></dl><p>挑战档逐段加速，撞一次额外罚时 1.5 秒。跟随金币穿过双道封锁。整排木箱必须跳，整排横杆必须滑，注意提前出现的箭头提示。咖啡让你加速，磁铁帮你捡币，护盾抵挡一次碰撞。乌鸦会提前留下红色落点，赶紧变道或跳开。</p><h3>停车场特别行动</h3><p>W / ↑ 加速，S / ↓ 倒车，A D / ← → 转向，空格手刹。收集 8 枚金币后驶入青色车位完成挑战。E 返回跑道，赶课计时在停车场暂停。踩点挑战在首次开车后计时，40 秒内完成奖励 50 金币，超时仍可获得 25 金币。</p><h3>关于这片校园</h3><!-- finish-landmark --><p>路线与建筑位置来自项目内的校园地图。美术是原创程序化简模，尺度为游戏作了适配，停车场玩法为虚构。路线不是校园交通建议。本版不含真实车辆、行人伤害或联机。</p><p class="credits">校园布局参考 Xiang-Sanshan《风过木铎》v2.0.0，CC BY 4.0。<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md" target="_blank" rel="noopener">查看来源说明 ↗</a> Three.js 遵循 MIT 许可。角色、车辆、道具及界面为本版本新建。本游戏与 Temple Run、GTA 无官方关联。</p></dialog>
   <noscript>请启用 JavaScript 以游玩校园跑酷。</noscript>
   <script type="module" src="./main.js"></script>
 </body>
