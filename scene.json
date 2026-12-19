@@ -1,7 +1,7 @@
 {
   "project": "morning-rush",
   "title": "早八！快跑",
-  "viewer": "assets/viewer-WS2GJKZW.js",
+  "viewer": "assets/viewer-RIYAP4UE.js",
   "modules": [
     {
       "id": "v2/library",
@@ -33,8 +33,8 @@
       "rotation_z": 0
     }
   ],
-  "commit": "7af9ca74dd88d9446194328963a7b0fb654b0b25",
-  "run": 64,
+  "commit": "e1552acdd4ff2df84251fc421bd20f0543264985",
+  "run": 68,
   "attempt": 1,
   "campus": {
     "shots": [
