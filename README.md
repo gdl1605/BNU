@@ -10,7 +10,7 @@
 | 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `#78.1` | 2026-12-19 16:31 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `#31.1` | 2026-12-19 14:20 | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `#44.1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
-| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `#88.1` | 2026-12-19 16:43 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
+| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `#93.1` | 2026-12-19 16:47 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
 | 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `#55.1` | 2026-12-19 15:19 | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
 | 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `#51.1` | 2026-12-19 15:16 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `#68.1` | 2026-12-19 16:22 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
