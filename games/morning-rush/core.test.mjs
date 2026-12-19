@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROUTE,ROUTE_NODES,LANES,TIME_LIMIT,MODES,PARK,parkingReward,buildRoute,sampleRoute,createState,makeCourse,advance,changeLane,jump,slide,impact,createCar,stepCar,formatClock} from './core.mjs';
+import { courseFor, distanceAt, newMatch, resolveGate, select, FINISH } from './duel.mjs';
 const running=()=>Object.assign(createState(),{phase:'running'});
 test('route follows named campus streets and has a continuous unit tangent',()=>{assert.ok(ROUTE.length>680&&ROUTE.length<800);assert.deepEqual(ROUTE.points[0],ROUTE_NODES[0]);assert.deepEqual(ROUTE.points.at(-1),ROUTE_NODES.at(-1));for(let d=0;d<ROUTE.length;d+=.5){const p=sampleRoute(d),q=sampleRoute(d+.1);assert.ok(Math.abs(Math.hypot(p.dx,p.dy)-1)<1e-7);assert.ok(Math.hypot(p.x-q.x,p.y-q.y)<.101);}assert.equal(sampleRoute(-5).x,ROUTE_NODES[0][0]);assert.equal(sampleRoute(10000).y,356);});
 test('generation is deterministic, bounded, and includes each requested mechanic',()=>{const a=makeCourse(),b=makeCourse();assert.deepEqual(a,b);assert.ok(a.every(x=>x.d>=0&&x.d<ROUTE.length&&Math.abs(x.lane)<=1));assert.equal(new Set(a.map(x=>x.id)).size,a.length);for(const type of ['coin','crow','hurdle','bar','magnet','shield','coffee'])assert.ok(a.some(x=>x.type===type));assert.notDeepEqual(makeCourse(12),makeCourse(13));});
@@ -85,4 +86,42 @@ test('rush is winnable without a shield or coffee at 20, 30 and 60 fps, and with
 test('only rush pays double for parking within 40 seconds',()=>{
   assert.equal(parkingReward(40,'rush'),50);assert.equal(parkingReward(40.01,'rush'),25);
   assert.equal(parkingReward(20,'normal'),25);
+});
+
+
+test('PK: each gate is reachable from the previous lane, including the sealed section', () => {
+  const rows = courseFor(501);
+  assert.equal(rows.length, 18);
+  for (const r of rows) {
+    assert.equal(distanceAt(rows, r.time), r.d);
+    for (let from = 0; from < 3; from++) {
+      assert.ok(r.lanes.some((l, i) => Math.abs(i - from) <= 1 && l.action !== 'blocked'));
+    }
+  }
+  assert.equal(distanceAt(rows, rows.at(-1).time + FINISH), ROUTE.length);
+  const match = newMatch(501);
+  const p = match.players[0];
+  select(match, 0, 'left');
+  resolveGate(match, rows[0]);
+  select(match, 0, 'right');
+  select(match, 0, 'right');
+  assert.equal(p.lane, 1);
+});
+
+test('PK: contested lane, split rewards, collision and recovery score independently', () => {
+  const match = newMatch(19);
+  const [a,b] = match.players;
+  const gate = {lanes:[{action:'slide',value:3},{action:'jump',value:5},{action:'blocked',value:0}]};
+  select(match,0, 'jump'); select(match,1, 'jump');
+  resolveGate(match,gate);
+  assert.deepEqual([a.score,b.score], [7,5]);
+  select(match,0,'left'); select(match,0,'slide'); select(match,1,'jump');
+  resolveGate(match,gate);
+  assert.deepEqual([a.score,b.score], [13,13]);
+  select(match,0,'slide'); select(match,1,'right'); select(match,1,'jump');
+  resolveGate(match,gate);
+  assert.deepEqual([a.score,b.score,b.combo,b.misses], [20,13,0,1]);
+  select(match,1,'left'); select(match,1,'jump');
+  resolveGate(match,gate);
+  assert.deepEqual([a.score,b.score,a.misses], [20,20,1]);
 });
