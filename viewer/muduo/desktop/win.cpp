@@ -1,5 +1,6 @@
 // Minimal Win64 host. Linked against ordinary system DLL import libraries.
 // Linux cross-build uses the x86-64 Microsoft ABI and UTF-16 wchar_t.
+#include "mixer.h"
 using H = void*;
 using U = unsigned;
 using B = unsigned char;
@@ -47,6 +48,12 @@ SYS(kernel32,int,CloseHandle,(H))
 SYS(kernel32,int,MoveFileExW,(CW,CW,U))
 SYS(kernel32,int,DeleteFileW,(CW))
 SYS(kernel32,void,Sleep,(U))
+SYS(kernel32,H,CreateEventW,(H,int,int,CW))
+SYS(kernel32,int,SetEvent,(H))
+SYS(kernel32,H,CreateThread,(H,Size,U(*)(H),H,U,U*))
+SYS(kernel32,U,WaitForSingleObject,(H,U))
+SYS(kernel32,void,AcquireSRWLockExclusive,(H*))
+SYS(kernel32,void,ReleaseSRWLockExclusive,(H*))
 SYS(kernel32,int,QueryPerformanceCounter,(L*))
 SYS(kernel32,int,QueryPerformanceFrequency,(L*))
 SYS(shell32,int,SHGetFolderPathW,(H,int,H,U,W*))
@@ -92,7 +99,14 @@ SYS(gdi32,int,SetStretchBltMode,(H,int))
 SYS(gdi32,int,SetBrushOrgEx,(H,int,int,Point*))
 SYS(gdi32,int,StretchDIBits,(H,int,int,int,int,int,int,int,int,const void*,const Bitmap*,U,U))
 SYS(gdi32,int,PatBlt,(H,int,int,int,int,U))
-SYS(winmm,int,PlaySoundW,(CW,H,U))
+SYS(winmm,U,waveOutOpen,(H*,U,const void*,A,A,U))
+SYS(winmm,U,waveOutPrepareHeader,(H,H,U))
+SYS(winmm,U,waveOutUnprepareHeader,(H,H,U))
+SYS(winmm,U,waveOutWrite,(H,H,U))
+SYS(winmm,U,waveOutPause,(H))
+SYS(winmm,U,waveOutRestart,(H))
+SYS(winmm,U,waveOutReset,(H))
+SYS(winmm,U,waveOutClose,(H))
 SYS(winmm,U,timeBeginPeriod,(U))
 SYS(winmm,U,timeEndPeriod,(U))
 SYS(opengl32,H,wglCreateContext,(H))
@@ -163,7 +177,7 @@ int abs(int i) { return i<0 ? -i : i; }
 
 static constexpr int WIDTH=1280, HEIGHT=720;
 static constexpr U OVERLAPPED=0xcf0000, POPUP=0x80000000u, VISIBLE=0x10000000;
-static constexpr CW TITLE=L"木铎疑声 · 第十三个座位  |  3D Demo v2";
+static constexpr CW TITLE=L"木铎疑声 · 第十三个座位  |  3D Demo v5";
 static constexpr CW CLASS=L"Nightwalk3Dv1";
 static H window;
 static U exitCode;
@@ -175,7 +189,7 @@ struct MinMaxInfo { Point reserved,maxSize,maxPosition,minTrack,maxTrack; };
 static Point click;
 static U pixels[WIDTH*HEIGHT];
 static const Bitmap dib={sizeof(Bitmap),WIDTH,-HEIGHT,1,32,0,sizeof(pixels),0,0,0,0};
-static W modulePath[32768],savePath[300],tempPath[300],newPath[300],newTemp[300];
+static W modulePath[32768],savePath[300],tempPath[300],newPath[300],newTemp[300],oldSeatPath[300],trialSeatPath[300];
 
 static bool append(W* dst,U capacity,U n,CW name) {
     while(*name && n+1<capacity) dst[n++]=*name++;
@@ -193,9 +207,11 @@ static void initPaths() {
     n=0; while(savePath[n] && n<260) ++n;
     if(!n || n>=240) {savePath[0]=0;return;}
     memcpy(tempPath,savePath,2*n);
+    memcpy(oldSeatPath,savePath,2*n);memcpy(trialSeatPath,savePath,2*n);
+    append(oldSeatPath,300,n,L"\\Nightwalk3Dv2.dat");append(trialSeatPath,300,n,L"\\Nightwalk3Dv4Trial.dat");
     memcpy(newPath,savePath,2*n);memcpy(newTemp,savePath,2*n);
-    append(newPath,300,n,L"\\Nightwalk3Dv2.dat");
-    append(newTemp,300,n,L"\\Nightwalk3Dv2.tmp");
+    append(newPath,300,n,L"\\Nightwalk3Dv5.dat");
+    append(newTemp,300,n,L"\\Nightwalk3Dv5.tmp");
     append(savePath,300,n,L"\\Nightwalk3Dv1.dat");
     append(tempPath,300,n,L"\\Nightwalk3Dv1.tmp");
 }
@@ -215,7 +231,8 @@ extern "C" int host_assets(void* dst,int n) {
     running=false;
     return 0;
 }
-extern "C" int host_load(void* dst,int n) { return readExact(n==76?savePath:newPath,dst,n); }
+extern "C" int host_load(void* dst,int n) { if(n==76)return readExact(savePath,dst,n);
+    return readExact(newPath,dst,n)||readExact(trialSeatPath,dst,n)||readExact(oldSeatPath,dst,n); }
 extern "C" int host_save(const void* src,int n) {
     CW path=n==76?savePath:newPath, tmp=n==76?tempPath:newTemp;
     if(!*path || !*tmp || !src || n<=0) return 0;
@@ -229,8 +246,93 @@ extern "C" int host_save(const void* src,int n) {
     return 0;
 }
 extern "C" void host_quit() { running=false; }
+// Four 11.6 ms buffers decouple audio from frame time. WAVE_MAPPER
+// signals an auto-reset event when data is consumed. Only the worker writes
+// to the device, and a zero-initialized SRW lock guards the mixer.
+namespace output {
+struct Format {
+    unsigned short tag,channels;
+    U hz,bytes;
+    unsigned short block,bits,extra;
+} __attribute__((packed));
+struct Header {
+    short *data;
+    U bytes,recorded;
+    A user;
+    U flags,loops;
+    H next;
+    A reserved;
+};
+static_assert(sizeof(Format)==18 && sizeof(Header)==48);
+constexpr U count=4,frames=256;
+static Header queue[count];
+static short pcm[count][frames*2];
+static H device,event,thread,lock;
+static bool stopping,paused;
+static U prepared;
+static nwAudio::Mixer mixer{};
+static U pump(H){
+    U i=0;
+    while(WaitForSingleObject(event,~0u)==0){
+        AcquireSRWLockExclusive(&lock);
+        if(stopping){ReleaseSRWLockExclusive(&lock);break;}
+        for(U n=0;n<count && !(queue[i].flags&0x10);++n){ // WHDR_INQUEUE
+            mixer.render(pcm[i],frames);
+            if(waveOutWrite(device,&queue[i],sizeof(Header)))break;
+            i=(i+1)%count;
+        }
+        ReleaseSRWLockExclusive(&lock);
+    }
+    return 0;
+}
+static void close(){
+    if(thread){
+        AcquireSRWLockExclusive(&lock);
+        stopping=true;
+        ReleaseSRWLockExclusive(&lock);
+        SetEvent(event);
+        WaitForSingleObject(thread,~0u);
+        CloseHandle(thread);thread=nullptr;
+    }
+    if(device){
+        waveOutReset(device);
+        while(prepared)waveOutUnprepareHeader(device,&queue[--prepared],sizeof(Header));
+        waveOutClose(device);device=nullptr;
+    }
+    if(event){CloseHandle(event);event=nullptr;}
+}
+static void open(){
+    const Format fmt={1,2,nwAudio::rate,nwAudio::rate*4,4,16,0};
+    event=CreateEventW(nullptr,0,0,nullptr);
+    if(!event)return;
+    if(waveOutOpen(&device,~0u,&fmt,A(event),0,0x50000)){ // CALLBACK_EVENT
+        device=nullptr;close();return;
+    }
+    for(U i=0;i<count;++i){
+        queue[i].data=pcm[i];queue[i].bytes=sizeof(pcm[i]);
+        if(waveOutPrepareHeader(device,&queue[i],sizeof(Header))){close();return;}
+        ++prepared;
+    }
+    thread=CreateThread(nullptr,0,pump,nullptr,0,nullptr);
+    if(thread)SetEvent(event);else close();
+}
+static void pause(bool value){
+    if(!device || paused==value)return;
+    paused=value;
+    if(paused)waveOutPause(device);else waveOutRestart(device);
+}
+}
 extern "C" void host_sound(const void* wav) {
-    PlaySoundW((CW)wav,nullptr,wav?15u:0u); // async / no default / memory / loop
+    if(!output::device)return;
+    AcquireSRWLockExclusive(&output::lock);
+    output::mixer.music(wav);
+    ReleaseSRWLockExclusive(&output::lock);
+}
+extern "C" void host_fx(const void* wav,int loop) {
+    if(!output::device)return;
+    AcquireSRWLockExclusive(&output::lock);
+    output::mixer.effect(wav,loop);
+    ReleaseSRWLockExclusive(&output::lock);
 }
 
 // Dedicated invisible CS_OWNDC window for WGL. The game renders to its own
@@ -486,6 +588,7 @@ extern "C" void WinMainCRTStartup() {
         MessageBoxW(nullptr,L"无法创建游戏窗口。",TITLE,0x10);
         ExitProcess(1);return;
     }
+    output::open();
     game_init();
     if(running) ShowWindow(window,5);
     L freq=0;QueryPerformanceFrequency(&freq);
@@ -498,7 +601,8 @@ extern "C" void WinMainCRTStartup() {
             else {TranslateMessage(&msg);DispatchMessageW(&msg);}
         }
         if(!running) break;
-        if(!active || IsIconic(window)) {unlockMouse();Sleep(32);prev=counter();continue;}
+        if(!active || IsIconic(window)) {output::pause(true);unlockMouse();Sleep(32);prev=counter();continue;}
+        output::pause(false);
         if(reacquire && GetForegroundWindow()==window){
             // Restore held movement on Alt+Tab, never fabricate a button press.
             for(B k:movement)
@@ -527,7 +631,7 @@ extern "C" void WinMainCRTStartup() {
     }
     unlockMouse();shutdownGL();
     if(timer) timeEndPeriod(1);
-    host_sound(nullptr);
+    output::close();
     if(window) DestroyWindow(window);
     ExitProcess(exitCode);
 }

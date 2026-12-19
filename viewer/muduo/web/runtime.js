@@ -1,5 +1,5 @@
 import { glBridge } from './webgl-bridge.js';
-const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v1', SAVE='bnu.muduo-echo.seat.save.v2';
+const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v1', SAVE='bnu.muduo-echo.seat.save.v5';
 const storageSlot=n=>n===76?LEGACY:SAVE;
 const $=id=>document.getElementById(id);
 const dec=new TextDecoder();
@@ -38,68 +38,137 @@ function compositor(gl,worldTexture) {
   };
 }
 function audioEngine(ctx){
-  let current=0,node=null,gain=null;
-  const tracks=new Map();
-  return (source,buffer)=>{
-    current++;
-    if(node){
-      const t=ctx.currentTime;
-      gain.gain.cancelScheduledValues(t);
-      gain.gain.setValueAtTime(gain.gain.value,t);
-      gain.gain.linearRampToValueAtTime(0,t+.25);
-      node.stop(t+.27);node=null;
+  let music=null,grove=null;
+  const cache=new Map(),live=new Set(),shots=new Set();
+  // Like mixer.h, consume our fixed 44-byte PCM header directly. Grabbing the
+  // samples synchronously also keeps an earlier decode from undoing a mute.
+  function read(source,buffer,cacheable){
+    if(cache.has(source))return cache.get(source);
+    const header=new DataView(buffer,source,44);
+    const rate=header.getUint32(24,true),frames=header.getUint32(40,true)/4;
+    if(rate!==22050||header.getUint16(22,true)!==2||header.getUint16(34,true)!==16||
+       !Number.isInteger(frames)||!frames||frames>rate*120||source+44+frames*4>buffer.byteLength)return;
+    const pcm=new Int16Array(buffer,source+44,frames*2),wav=ctx.createBuffer(2,frames,rate);
+    for(let c=0;c<2;c++){
+      const out=wav.getChannelData(c);
+      for(let i=0;i<frames;i++)out[i]=pcm[2*i+c]/32768;
     }
-    if(!source||!ctx)return;
-    const take=current;
-    const size=new DataView(buffer,source+4,4).getUint32(0,true)+8;
-    // The short comparison tape changes at each edit. Cache only full-length music.
-    const track=tracks.get(source)??ctx.decodeAudioData(buffer.slice(source,source+size));
-    if(size>1500000)tracks.set(source,track);
-    track.then(wav=>{
-      if(take!==current)return;
-      node=ctx.createBufferSource();node.buffer=wav;node.loop=wav.duration>12;
-      gain=ctx.createGain();gain.gain.setValueAtTime(node.loop?0:1,ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(1,ctx.currentTime+.32);
-      node.connect(gain);gain.connect(ctx.destination);node.start();
-    }).catch(()=>{});
+    // The short comparison tape changes on every edit.
+    if(cacheable||frames>12*rate)cache.set(source,wav);
+    return wav;
+  }
+  function stop(voice,fade=false){
+    if(!voice||!live.has(voice))return;
+    const {node,gain}=voice,t=ctx.currentTime;
+    if(fade){
+      const level=gain.gain.value;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(level,t);
+      gain.gain.linearRampToValueAtTime(0,t+.37);
+      node.stop(t+.38);
+      return;
+    }
+    node.onended=null;
+    node.stop();node.disconnect();gain.disconnect();
+    live.delete(voice);shots.delete(voice);
+  }
+  function play(source,wav,loop){
+    const node=ctx.createBufferSource(),gain=ctx.createGain(),start=ctx.currentTime;
+    const voice={node,gain,source,start};
+    node.buffer=wav;node.loop=loop;
+    if(loop){
+      gain.gain.setValueAtTime(0,start);
+      gain.gain.linearRampToValueAtTime(1,start+.37);
+    }
+    node.connect(gain);gain.connect(ctx.destination);
+    node.onended=()=>{
+      node.disconnect();gain.disconnect();
+      live.delete(voice);shots.delete(voice);
+    };
+    live.add(voice);node.start();
+    return voice;
+  }
+  return {
+    score(source,buffer){
+      if(!ctx)return;
+      if(!source){
+        for(const voice of live)stop(voice);
+        music=grove=null;
+        return;
+      }
+      const wav=read(source,buffer,false);
+      if(!wav)return;
+      stop(music,true);
+      music=play(source,wav,wav.duration>12);
+    },
+    effect(source,loop,buffer){
+      if(!ctx)return;
+      if(loop){
+        if((grove?.source??0)===source)return;
+        stop(grove,true);
+        grove=null;
+      }else{
+        if(!source)return;
+        for(const shot of shots)if(shot.source===source&&ctx.currentTime-shot.start<.0625)return;
+        if(shots.size>=4)stop(shots.values().next().value);
+      }
+      if(!source)return;
+      const wav=read(source,buffer,true);
+      if(!wav)return;
+      const voice=play(source,wav,!!loop);
+      if(loop)grove=voice;
+      else shots.add(voice);
+    }
   };
 }
 
-export function hasSave(){
-  try{
-    const b=JSON.parse(localStorage.getItem(SAVE));
-    return Array.isArray(b)&&b.length===48&&new DataView(Uint8Array.from(b).buffer).getUint32(0,true)===0x53454132;
-  }catch{return false;}
+// Read older installations without replacing those checkpoints on first run.
+function savedBytes(n){
+  const slots=n===76?[LEGACY]:[SAVE,'bnu.muduo-echo.seat.save.v4-trial','bnu.muduo-echo.seat.save.v2'];
+  for(const slot of slots){
+    try{
+      const b=JSON.parse(localStorage.getItem(slot));
+      if(!Array.isArray(b)||b.length!==n||!b.every(v=>Number.isInteger(v)&&v>=0&&v<=255))continue;
+      const data=Uint8Array.from(b);
+      if(new DataView(data.buffer).getUint32(0,true)===(n===76?0x4e573301:0x53454132))return data;
+    }catch{}
+  }
+  return null;
 }
+export function hasSave(){return !!savedBytes(48);}
 
 export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFail){
   const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,preserveDrawingBuffer:false});
   if(!gl)throw Error('浏览器未启用 WebGL 2，请开启硬件加速或下载桌面版。');
   const play=$('play'),touch=$('touch');
-  let x,bytes,dx=0,dy=0,capture=false,playing=false,ending=false;
+  let x,bytes,dx=0,dy=0,capture=false,playing=false,ending=false,roaming=false,revisit=false,replayBytes=null;
   const bridge=glBridge(gl,()=>x.memory),sound=audioEngine(ctx);
   const inputs={
     ...bridge,sinf:Math.sin,cosf:Math.cos,sqrtf:Math.sqrt,fabsf:Math.abs,floorf:Math.floor,atan2f:Math.atan2,
     host_dx:()=>dx,host_dy:()=>dy,
     host_assets:(ptr,n)=>Number(ptr===x.data()&&n===meta.assets.size),
     host_load(ptr,n){
-      try{
-        const b=JSON.parse(localStorage.getItem(storageSlot(n)));
-        if(!Array.isArray(b)||b.length!==n)return 0;
-        bytes.set(b,ptr);return 1;
-      }catch{return 0;}
+      const data=revisit&&n===48?replayBytes:savedBytes(n);
+      if(!data)return 0;
+      bytes.set(data,ptr);return 1;
     },
     host_save(ptr,n){
+      if(revisit&&n===48){
+        replayBytes=bytes.slice(ptr,ptr+n);
+        try{localStorage.setItem(SAVE+'.revisit',JSON.stringify(Array.from(replayBytes)));return 1;}catch{return 0;}
+      }
       try{localStorage.setItem(storageSlot(n),JSON.stringify(Array.from(bytes.subarray(ptr,ptr+n))));return 1;}catch{return 0;}
     },
     host_quit:()=>{ending=true;},
     host_gl_error:ptr=>{throw Error('三维渲染初始化失败。'+dec.decode(bytes.subarray(ptr,bytes.indexOf(0,ptr))).slice(0,160));},
     host_capture(v){
+      if((v===2)!==roaming){roaming=v===2;play.classList.toggle('roam',roaming);}
       if(!!v===capture)return;
       capture=!!v;touch.hidden=!capture;play.classList.toggle('explore',capture);
       if(!capture&&document.pointerLockElement===canvas)document.exitPointerLock();
     },
-    host_sound:p=>sound(p,x.memory.buffer),
+    host_sound:p=>sound.score(p,x.memory.buffer),
+    host_fx:(p,loop)=>sound.effect(p,loop,x.memory.buffer),
   };
   const {instance}=await WebAssembly.instantiate(wasm,{env:inputs});
   x=instance.exports;
@@ -209,7 +278,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     playing=false;ending=false;cancelAnimationFrame(requestId);reset();
     if(capture)inputs.host_capture(0);
     if(document.fullscreenElement===play)document.exitFullscreen()?.catch(()=>{});
-    sound(0);ctx?.suspend();onClose();
+    sound.score(0);ctx?.suspend();onClose();
   }
   function draw(ts){
     if(!playing)return;
@@ -238,8 +307,11 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else play.requestFullscreen?.()?.catch(()=>{});};
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();close();onFail(Error('显卡连接中断，请刷新页面以恢复调查。'));});
   let first=true;
-  return (tour,legacy=false)=>{
-    if(!first)x.start();
+  return (tour,legacy=false,chapterOne=false)=>{
+    // A return to the first chapter starts from the role selection screen
+    // and owns a separate slot. Reentering normal play restores the case.
+    revisit=chapterOne;replayBytes=null;
+    if(!first||chapterOne)x.start();
     mx=my=-1;
     first=false;last=0;playing=true;dirty=true;seat=!legacy;
     play.hidden=false;canvas.focus({preventScroll:true});ctx?.resume();

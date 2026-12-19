@@ -1,6 +1,8 @@
 // Linux x86-64 desktop port of Nightwalk. No SDL development headers needed.
 // g++ -std=c++17 -O2 game.cpp linux.cpp -l:libSDL2-2.0.so.0 -ldl -o Nightwalk
+#define NIGHTWALK_SDL
 #include "headless.cpp"
+#include "mixer.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstdint>
@@ -17,7 +19,6 @@ static_assert(sizeof(unsigned)==4 && sizeof(void*)==8);
 struct Window;
 struct Renderer;
 struct Texture;
-struct RWops;
 struct Rect { int x,y,w,h; };
 struct AudioSpec {
     int freq;
@@ -80,9 +81,6 @@ void SDL_CloseAudioDevice(U32);
 void SDL_LockAudioDevice(U32);
 void SDL_UnlockAudioDevice(U32);
 void SDL_PauseAudioDevice(U32,int);
-RWops *SDL_RWFromConstMem(const void*,int);
-AudioSpec *SDL_LoadWAV_RW(RWops*,int,AudioSpec*,Byte**,U32*);
-void SDL_FreeWAV(Byte*);
 void game_init();
 void game_frame(unsigned*,unsigned,int,int,Byte*,Byte*);
 }
@@ -96,7 +94,7 @@ static void showError(const char *msg){
     if(driver&&std::strcmp(driver,"dummy")&&std::strcmp(driver,"offscreen"))
         SDL_ShowSimpleMessageBox(0x10,"木铎疑声 · 新馆门口见  |  3D",msg,inputWindow);
 }
-static char dataPath[PATH_MAX], savePath[PATH_MAX], newPath[PATH_MAX];
+static char dataPath[PATH_MAX], savePath[PATH_MAX], newPath[PATH_MAX], oldSeatPath[PATH_MAX], trialSeatPath[PATH_MAX];
 static bool readExact(const char *name,void *dst,int n) {
     if(!name[0] || !dst || n<=0) return false;
     FILE *fp = std::fopen(name,"rb");
@@ -112,7 +110,8 @@ extern "C" int host_assets(void *dst,int bytes) {
     exitCode=1;
     return 0;
 }
-extern "C" int host_load(void *dst,int bytes) { return readExact(bytes==76?savePath:newPath,dst,bytes); }
+extern "C" int host_load(void *dst,int bytes) { if(bytes==76)return readExact(savePath,dst,bytes);
+    return readExact(newPath,dst,bytes)||readExact(trialSeatPath,dst,bytes)||readExact(oldSeatPath,dst,bytes); }
 extern "C" int host_save(const void *src,int n) {
     const char *path=n==76?savePath:newPath;
     if(!path[0] || !src || n<=0) return 0;
@@ -130,41 +129,22 @@ extern "C" int host_save(const void *src,int n) {
 }
 extern "C" void host_quit() { running=false; }
 
-static U32 device, length, offset;
-static Byte *samples;
+static U32 device;
+static nwAudio::Mixer mixer{};
 static void loopAudio(void*,Byte *dst,int n) {
-    if(!samples || !length) { std::memset(dst,0,n); return; }
-    while(n>0) {
-        U32 step = U32(n)<length-offset ? U32(n) : length-offset;
-        std::memcpy(dst,samples+offset,step);
-        dst+=step;
-        n-=int(step);
-        offset=(offset+step)%length;
-    }
+    mixer.render(reinterpret_cast<short*>(dst),n/4);
 }
 extern "C" void host_sound(const void *wav) {
-    if(!device) return;
-    Byte *decoded=nullptr;
-    U32 count=0;
-    if(wav) {
-        U32 len;
-        std::memcpy(&len,static_cast<const Byte*>(wav)+4,4);
-        if(len>INT_MAX-8 || len<36) return;
-        AudioSpec format{};
-        auto *rw=SDL_RWFromConstMem(wav,int(len+8));
-        if(!rw || !SDL_LoadWAV_RW(rw,1,&format,&decoded,&count)) return;
-        if(format.format!=0x8010 || format.channels!=2 || format.freq!=22050 || !count) {
-            SDL_FreeWAV(decoded);
-            return;
-        }
-    }
+    if(!device)return;
     SDL_LockAudioDevice(device);
-    Byte *prev=samples;
-    samples=decoded;
-    length=count;
-    offset=0;
+    mixer.music(wav);
     SDL_UnlockAudioDevice(device);
-    if(prev) SDL_FreeWAV(prev);
+}
+extern "C" void host_fx(const void *wav,int loop) {
+    if(!device)return;
+    SDL_LockAudioDevice(device);
+    mixer.effect(wav,loop);
+    SDL_UnlockAudioDevice(device);
 }
 
 // SDL relative motion must be released before focus changes or the window closes.
@@ -243,7 +223,9 @@ static void locate(char *dst,char *dir,const char *file) {
 int main() {
     if(SDL_Init(0x20)) { std::fprintf(stderr,"Video: %s\n",SDL_GetError()); return 1; }
     locate(dataPath,SDL_GetBasePath(),"assets.nw");
-    locate(newPath,SDL_GetPrefPath("Nightwalk","3Dv2"),"seat.dat");
+    locate(oldSeatPath,SDL_GetPrefPath("Nightwalk","3Dv2"),"seat.dat");
+    locate(trialSeatPath,SDL_GetPrefPath("Nightwalk","3Dv4-Trial"),"seat.dat");
+    locate(newPath,SDL_GetPrefPath("Nightwalk","3Dv5"),"seat.dat");
     locate(savePath,SDL_GetPrefPath("Nightwalk","3Dv1"),"save.dat");
     Rect desk{};
     int w=W,h=H;
@@ -252,7 +234,7 @@ int main() {
         w=smaller.w;h=smaller.h;
     }
     const int center=0x2fff0000;
-    Window *win=SDL_CreateWindow("木铎疑声 · 第十三个座位  |  3D Demo v2",center,center,w,h,0x24);
+    Window *win=SDL_CreateWindow("木铎疑声 · 第十三个座位  |  3D Demo v5",center,center,w,h,0x24);
     if(win) SDL_SetWindowMinimumSize(win,640,360);
     SDL_SetHint("SDL_RENDER_SCALE_QUALITY","linear");
     // Keep SDL presentation on the CPU, or its renderer could replace the
@@ -263,7 +245,7 @@ int main() {
     SDL_SetTextureBlendMode(tex,0);
     if(!SDL_InitSubSystem(0x10)) {
         AudioSpec want{};
-        want.freq=22050; want.format=0x8010; want.channels=2;
+        want.freq=nwAudio::rate; want.format=0x8010; want.channels=2;
         want.samples=512; want.callback=loopAudio;
         device=SDL_OpenAudioDevice(nullptr,0,&want,nullptr,0);
         if(device) SDL_PauseAudioDevice(device,0);
@@ -383,7 +365,6 @@ int main() {
     inputWindow=nullptr;
     nwEgl::release();
     if(device) SDL_CloseAudioDevice(device);
-    if(samples) SDL_FreeWAV(samples);
     SDL_DestroyTexture(tex);
     SDL_DestroyRenderer(r);
     SDL_DestroyWindow(win);

@@ -157,5 +157,96 @@ def save(name,a,db):
         assert np.max(np.abs(pcm))<.89
         print('%5s  %2.1f seconds   rms %.1f dBFS   peak %.2f dBFS   loop boundary %.6f'%(name,len(samples)/SR,20*np.log10(np.sqrt(np.mean(pcm*pcm))),20*np.log10(np.max(np.abs(pcm))),np.max(np.abs(pcm[0]-pcm[-1]))))
 
+def knock(a,at,level,pitch=1,pan=0):
+    # Irregularly spaced modes of a tiny wooden catch. The first contact
+    # has more high-frequency energy than its damped rebounds.
+    t=secs(.145)
+    x=noise(len(t),340,5400)*.38*np.exp(-550*t)
+    for hz,weight,loss in ((285,.55,45),(601,1,62),(1120,.54,82),(2280,.2,143),(3420,.11,208)):
+        x+=weight*np.sin(tau*hz*pitch*t)*np.exp(-loss*t)
+    mix(a,at,fade(x,.0006,.02),level,pan)
+
+def brush(a,at,d,level,pan,high):
+    # Drag across grain with a varying contact area and tiny fibre catches.
+    t=secs(d)
+    grain=np.interp(t,np.linspace(0,d,round(d*106)+2),rng.uniform(.23,1.18,round(d*106)+2))
+    body=noise(len(t),175,925)
+    edge=noise(len(t),1230,high)
+    x=body*.56+edge*grain*(.95-.4*t/d)
+    mix(a,at,fade(x,.23*d,.42*d),level,pan)
+    for _ in range(round(52*d)):
+        u=rng.uniform(.08,.81)
+        tt=secs(rng.uniform(.006,.018))
+        tick=fade(noise(len(tt),1560,high)*np.exp(-tt*116),.0006,.005)
+        mix(a,at+d*u,tick,level*rng.uniform(.22,1.1),pan)
+
+def paper():
+    a=np.zeros((round(.44*SR),2))
+    brush(a,.003,.114,.46,-.34,6500)
+    brush(a,.061,.185,.76,-.12,7100)
+    brush(a,.165,.147,.62,.29,5480)
+    # Flexing sheet changes curvature, springs flat, then settles.
+    for at,d,hz,gain,p in ((.061,.095,348,.66,-.2),(.158,.12,203,.85,.1),(.277,.13,136,.89,.27)):
+        t=secs(d)
+        x=noise(len(t),hz,2.1*hz)*np.exp(-32*t)
+        mix(a,at,fade(x,.002,.025),gain,p)
+    brush(a,.269,.094,.56,.25,4200)
+    save('page',a,-33)
+    a=np.zeros((round(.55*SR),2))
+    brush(a,.004,.104,.55,-.12,4200)
+    brush(a,.072,.248,.6,.02,3690)
+    brush(a,.199,.224,.78,.18,3300)
+    brush(a,.335,.133,.53,.25,3000)
+    knock(a,.384,1.22,.72,.23)
+    save('file',a,-33.5)
+
+def confirmations():
+    a=np.zeros((round(.25*SR),2))
+    knock(a,.002,.56,1.35,-.11)
+    knock(a,.055,1,.91,.04)
+    knock(a,.094,.16,.94,.04)
+    save('latch',a,-35)
+    for done,duration in ((False,.41),(True,1.24)):
+        a=np.zeros((round(SR*duration),2))
+        knock(a,.002,1,.89 if done else 1.21,-.08)
+        # Felted bell tones share the score's D and A. A single partial
+        # answers the alignment click, with a longer ring at deduction.
+        for at,f,level,pan in ([(.044,440,.37,-.12),(.202,587.33,.32,.16)] if done else [(.024,880,.23,.09)]):
+            t=secs(duration-at)
+            tone=sum(v*np.sin(tau*f*m*t)*np.exp(-r*t*(1 if done else 2.4))
+                     for m,v,r in ((1,1,4.8),(2.016,.25,10),(2.73,.12,14)))
+            mix(a,at,fade(tone,.007,.13),level,pan)
+        save('deduce' if done else 'align',a,-33 if done else -36)
+
+def grove():
+    # A 29-second loop against the 36-second walk score shifts the
+    # placement of rustles and distant bird calls on each repeat.
+    a=track(29)
+    air(a,.19,.048,0)
+    for at,pan in ((.7,-.64),(5.7,.71),(12.8,-.43),(17.3,.48),(25.9,-.78)):
+        d=rng.uniform(1.6,3.7)
+        t=secs(d)
+        breeze=fade(noise(len(t),420,2360),d*.37,d*.58)
+        mix(a,at,breeze,.21,pan)
+        for _ in range(52):
+            u=rng.uniform(0,1)
+            t=secs(rng.uniform(.031,.19))
+            leaf=fade(noise(len(t),rng.uniform(840,1970),rng.uniform(3400,6840)),.012,.04)
+            mix(a,at+u*d,leaf,.094*np.sin(np.pi*u),pan+rng.uniform(-.18,.18))
+    for at,pan,pitch,level in ((3.73,.54,1,.32),(14.63,-.68,.77,.19),(22.35,.37,.93,.21)):
+        for delta,d,notes in ((0,.139,[2160,2630,2690,2350,1810]),(.226,.106,[2010,2240,2130,1640])):
+            t=secs(d)
+            pitchCurve=np.interp(t,np.linspace(0,d,len(notes)),notes)*pitch
+            phase=tau*np.cumsum(pitchCurve+14*np.sin(tau*37*t))/SR
+            voice=np.sin(phase)+.068*np.sin(2*phase)+.045*noise(len(t),1480,4400)
+            mix(a,at+delta,fade(voice,.043,.069),level,pan)
+    room(a,1.13,.44)
+    save('grove',a,-44)
+
+def foley():
+    global rng
+    rng=np.random.default_rng(195505)
+    paper(); confirmations(); grove()
+
 if __name__=='__main__':
-    score(); walk(); score(True); test()
+    score(); walk(); score(True); test(); foley()

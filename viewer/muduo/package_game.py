@@ -65,7 +65,7 @@ def stage(root, assets, scene):
             parts.append(_stage_data(assets, block))
         size = source.tell()
     wasm_path = _stage_data(assets, wasm)
-    scene["game"] = {"title": "木铎疑声", "version": "v3", "size": size,
+    scene["game"] = {"title": "木铎疑声", "version": "v5", "size": size,
                      "sha256": digest.hexdigest(), "parts": parts,
                      "wasm": wasm_path, "wasmSha256": hashlib.sha256(wasm).hexdigest(),
                      "assets": game_data}

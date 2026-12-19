@@ -2,7 +2,7 @@ from pathlib import Path
 import os,hashlib,zipfile
 os.chdir(Path(__file__).resolve().parent)
 def store(name, files,root):
- dest=Path('..')/('木铎疑声-3D-Demo-v3'+name+'.zip')
+ dest=Path('..')/('木铎疑声-3D-Demo-v5'+name+'.zip')
  with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
   for p in files:z.write(p,root+'/'+str(p))
  with zipfile.ZipFile(dest) as z:
@@ -20,8 +20,9 @@ with open('场景清单.tsv','w',encoding='utf-8-sig') as f:
  for p in model+plates:
   data=p.read_bytes()
   print(p,len(data),hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest(),hashlib.sha256(data).hexdigest(),sep='\t',file=f)
-store('',common+['Nightwalk.exe','Nightwalk','assets.nw'],'Nightwalk-3D-v3')
-files=common+['hand.ttf','ink.ttf','letter.ttf','classroom.py','contact.cpp','folder.h','seat.h','seat-story.h','desk.h','seat_props.py','print-19.png','seat_replay.cpp','README.md','case.json','game.cpp','linux.cpp','win.cpp','win-icon.cpp','windows-build.sh','buildmap.py','pack.py','campus_assets.py','plan.h','album.h','map.h','evidence.h','script.h','test_sdl.cpp','capture.cpp','replay.cpp','release.py','field.h','walk.h','render.h','shaders.h','glfunc.def','headless.cpp','views.cpp','buildworld.py','stations.py','landmarks.py','decode.py','foliage.py','textures.py','navigation.py','navhelper.cpp','trunk_nav.py','routes.cpp','requirements.txt','asset_idx.h','build.sh']
+store('',common+['Nightwalk.exe','Nightwalk','assets.nw'],'Nightwalk-3D-v5')
+files=common+['hand.ttf','ink.ttf','letter.ttf','classroom.py','contact.cpp','folder.h','hand.h','archive.h','chapter.h','propMotion.h','mixer.h','seat.h','seat-story.h','desk.h','seat_props.py','print-19.png','seat_replay.cpp','README.md','case.json','game.cpp','linux.cpp','win.cpp','win-icon.cpp','windows-build.sh','buildmap.py','pack.py','campus_assets.py','plan.h','album.h','map.h','evidence.h','script.h','test_sdl.cpp','capture.cpp','replay.cpp','release.py','field.h','walk.h','render.h','shaders.h','glfunc.def','headless.cpp','views.cpp','buildworld.py','stations.py','landmarks.py','decode.py','foliage.py','textures.py','navigation.py','navhelper.cpp','trunk_nav.py','routes.cpp','requirements.txt','asset_idx.h','build.sh']
+files+=sorted(Path('hands').glob('*.png'))
 files+=sorted(Path('sound').glob('*.wav'))+['sound/make.py']
 files+=sorted(Path('meshopt').glob('*.cpp'))+['meshopt/meshoptimizer.h','meshopt/LICENSE.md']
 files+=model+plates

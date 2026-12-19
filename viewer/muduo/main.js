@@ -1,22 +1,45 @@
 import {prepare,hasSave} from './web/runtime.js';
 const $=id=>document.getElementById(id);
 const msg=$('msg'),progress=document.querySelector('progress'),enter=$('enter'),tour=$('tour'),download=$('download'),legacy=$('legacy');
-const idle=msg.textContent;
-let sceneTask,archiveTask,game,context,waiting=false;
+const home=$('home'),play=$('play'),world=$('world'),detail=$('detail'),percent=$('percent');
+const chapterOne=$('chapterOne');
+const buttons={play:enter,tour,legacy,download,revisit:chapterOne};
+let sceneTask,archiveTask,game,context,waiting=false,origin;
 function signal(value,str){
-  msg.textContent=str;
-  progress.hidden=value==null;
-  if(value!=null)progress.value=value;
+  if(msg.textContent!==str)msg.textContent=str;
+  progress.hidden=percent.hidden=value==null;
+  if(value!=null){
+    progress.value=value;
+    percent.textContent=Math.floor(value)+'%';
+  }
+}
+function refreshSave(){
+  const saved=hasSave();
+  const chapterLink=window.location?.hash==='#chapter1';
+  enter.textContent=saved?'继续调查':'开始调查';
+  chapterOne.hidden=!!waiting||(!saved&&!chapterLink);
+  chapterOne.textContent=saved?'重玩第一章':'单独体验第一章';
+  const first=saved&&!chapterLink&&waiting!=='revisit';
+  $('chapter').textContent=first?'海淀校园':'第一章';
+  $('chapterTitle').textContent=first?'校史展前夜':'第十七格';
+  return saved;
 }
 function busy(which){
-  waiting=!!which;
-  enter.disabled=tour.disabled=download.disabled=legacy.disabled=waiting;
-  enter.textContent=which==='play'?'正在入场':hasSave()?'继续调查':'开始调查';
-  $('inscription').hidden=which!=='play'||!!game||hasSave();
+  waiting=which;
+  for(const button of Object.values(buttons))button.disabled=!!waiting;
+  $('actions').hidden=!!waiting;
+  const saved=refreshSave();
+  const quote=!game&&(which==='revisit'||which==='play'&&!saved);
+  $('inscription').hidden=!quote;
+  $('hook').hidden=quote;
+}
+function ready(message=''){
+  busy(false);signal(null,message);
+  if(!detail.open)(origin?.hidden?enter:origin)?.focus({preventScroll:true});
 }
 function fail(error){
   console.error(error);
-  busy(false);signal(null,error.message||'加载中断，请重试。');
+  ready(error.message||'加载中断，请重试。');
 }
 async function fetchJSON(url,policy='default'){
   let error;
@@ -69,11 +92,11 @@ async function fetchArchive(meta){
         offset+=block.length;
         pending.delete(next++);
       }
-      if(waiting)signal(86*loaded/meta.size,'读取京师校园　'+(loaded/1048576).toFixed(1)+' / '+(meta.size/1048576).toFixed(1)+' MiB');
+      if(waiting)signal(86*loaded/meta.size,waiting==='download'?'下载桌面版':'载入海淀校园');
     }
   }
   try{await Promise.all(Array.from({length:4},worker));}finally{stopped=true;}
-  if(waiting)signal(88,'核对模型与案件版本');
+  if(waiting)signal(88,'校验文件');
   if(offset!==meta.size)throw Error('资源读取不完整，请重试。');
   return verify(archive,meta.sha256);
 }
@@ -81,16 +104,19 @@ function archive(meta){
   return archiveTask??=(fetchArchive(meta).catch(e=>{archiveTask=null;throw e;}));
 }
 function closeGame(){
-  $('home').hidden=false;$('play').hidden=true;busy(false);signal(null,idle);
+  home.hidden=false;play.hidden=true;ready();
 }
 async function action(which){
   if(waiting)return;
+  origin=buttons[which];
   busy(which);
-  signal(1,which==='download'?'准备桌面版':'正在打开案卷');
+  const loading={download:'准备桌面版',tour:'前往京师广场',legacy:'打开旧案',revisit:'展开第十七格',play:hasSave()?'读取调查进度':'打开信封'};
+  signal(0,loading[which]);
   try{
+    if(!window.crypto?.subtle)throw Error('请通过 HTTPS 或 localhost 打开游戏，以便校验文件。');
     if(which!=='download'){
       try{context??=new AudioContext();context.resume().catch(()=>{});}catch{}
-      if(!window.WebAssembly||!window.DecompressionStream||!$('world').getContext('webgl2',{alpha:false,depth:false,antialias:false})){
+      if(!window.WebAssembly||!window.DecompressionStream||!world.getContext('webgl2',{alpha:false,depth:false,antialias:false})){
         throw Error('在线游玩需要 WebGL 2 和现代浏览器。可下载桌面版继续调查。');
       }
     }
@@ -99,33 +125,57 @@ async function action(which){
       const bytes=await archive(meta);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
       const link=document.createElement('a');
-      link.download='木铎疑声-3D-Demo-v3.zip';link.href=url;
+      link.download='木铎疑声-3D-Demo-v5.zip';link.href=url;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);
-      busy(false);signal(null,'请完整解压。Windows 启动 Nightwalk.exe，Linux 启动 Nightwalk。');
+      ready('完整解压后，Windows 启动 Nightwalk.exe，Linux 启动 Nightwalk。');
       return;
     }
     if(!game){
       const [zip,wasm]=await Promise.all([archive(meta),data(meta.wasm).then(b=>verify(b,meta.wasmSha256))]);
-      signal(91,'正在展开校园与案卷');
-      game=await prepare($('world'),zip,meta,wasm,context,signal,closeGame,fail);
+      signal(91,'展开场景');
+      game=await prepare(world,zip,meta,wasm,context,signal,closeGame,fail);
       archiveTask=null;
     }
     $('deduce').hidden=which!=='legacy';
     $('journal').hidden=which==='legacy';
-    $('detail').close?.();
-    busy(false);
-    game(which==='tour',which==='legacy');
-    $('home').hidden=true;
+    detail.close?.();
+    game(which==='tour',which==='legacy',which==='revisit');
+    home.hidden=true;
+    busy(false);signal(null,'');
   }catch(e){fail(e);}
 }
-enter.onclick=()=>action('play');tour.onclick=()=>action('tour');download.onclick=()=>action('download');
-legacy.onclick=()=>action('legacy');
-window.addEventListener('keydown',e=>{
-  if($('home').hidden||$('detail').open||e.repeat||e.target.tagName==='BUTTON'||e.ctrlKey||e.altKey||e.metaKey)return;
-  if(e.key==='Enter'||e.key.toLowerCase()==='g'){e.preventDefault();action(e.key==='Enter'?'play':'tour');}
-});
+for(const [which,button] of Object.entries(buttons))button.onclick=()=>action(which);
 for(const b of ['help','credits'])$(b).onclick=()=>{
-  $('how').hidden=b!=='help';$('about').hidden=b==='help';$('detail').showModal();
+  $('how').hidden=b!=='help';$('about').hidden=b==='help';detail.showModal();
 };
+window.addEventListener('keydown',e=>{
+  if(home.hidden||detail.open||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
+  const key=e.key.toLowerCase();
+  if(key==='enter'&&e.target.tagName==='BUTTON')return;
+  if(key==='h'){$('help').click();return;}
+  const which={enter:'play',g:'tour',l:'legacy'}[key];
+  if(which){e.preventDefault();action(which);}
+});
+// Tab belongs to the game's archive. Shift+Tab reaches the browser controls.
+play.addEventListener('keydown',e=>{
+  const back=$('back'),full=$('fullscreen');
+  if(e.target===world&&e.key==='Tab'&&e.shiftKey){
+    e.preventDefault();e.stopPropagation();back.focus();return;
+  }
+  if(e.target!==back&&e.target!==full)return;
+  e.stopPropagation();
+  if(e.key==='Escape'||e.key==='Tab'){
+    e.preventDefault();
+    if(e.key==='Escape'||full.hidden||e.target===(e.shiftKey?back:full))world.focus();
+    else (e.shiftKey?back:full).focus();
+  }
+});
+document.addEventListener('fullscreenchange',()=>{
+  $('fullscreen').textContent=document.fullscreenElement===play?'退出全屏':'全屏';
+});
+if(!play.requestFullscreen)$('fullscreen').hidden=true;
+for(const event of ['storage','pageshow','hashchange']){
+  window.addEventListener(event,()=>{if(!waiting&&!home.hidden)refreshSave();});
+}
 busy(false);
-getScene().catch(fail);
+getScene().catch(error=>{if(!waiting)fail(error);});
