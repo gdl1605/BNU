@@ -1,4 +1,5 @@
-import { playGiggle } from './yellow/giggle.js'
+import frogLaugh from '../audio/frog-laugh.wav'
+import { voiceDelay } from './laughTiming.js'
 
 // Two stereo loops keep the shower independent of frame rate and pointer speed.
 function waterLoop(ctx, splashes) {
@@ -47,6 +48,7 @@ function waterLoop(ctx, splashes) {
 
 export function createAudio() {
   let ctx, stream, splash, friction
+  let recording, generation = 0
   let enabled = true, spraying = false, impact = 0, lastPop = -1
   let rubbing = '', speed = -1, nextAccent = 0
   const voices = new Set()
@@ -75,10 +77,15 @@ export function createAudio() {
       if (!ctx) {
         const Audio = globalThis.AudioContext || globalThis.webkitAudioContext
         if (!Audio) return
-        ctx = new Audio()
+        // Match the soundtrack's native sample rate where the device permits.
+        try { ctx = new Audio({sampleRate:44100}) }
+        catch { ctx = new Audio() }
       }
       if (ctx.state !== 'running') ctx.resume().catch(() => {})
       if (!stream) {
+        // The WAV is bundled with the game. Decode it once at the first
+        // gesture, well before the last rinse. Decoding detaches its input.
+        recording = ctx.decodeAudioData(frogLaugh.slice().buffer).catch(() => null)
         stream = loop(waterLoop(ctx, false))
         splash = loop(waterLoop(ctx, true))
         mix()
@@ -169,6 +176,7 @@ export function createAudio() {
   }
 
   function hush() {
+    generation++
     scrub('water', false, 0)
     for (const voice of voices) voice.stop()
     voices.clear()
@@ -210,13 +218,25 @@ export function createAudio() {
     const notes = [523.25, 659.25, 783.99, 1046.50]
     notes.forEach((hz, i) => {
       const start = now + i * 0.112
-      tone(start, hz, hz, i === 3 ? 1 : 0.6, 0.125 * level)
+      // End the frog's chime before the recording starts.
+      tone(start, hz, hz, i === 3 && !quiet ? 1 : 0.6, 0.125 * level)
       tone(start, hz * 2.01, hz * 2, 0.22, 0.021 * level)
     })
   }
 
-  function laugh() {
-    if (enabled && stream) playGiggle(ctx, voices, ctx.currentTime)
+  async function laugh() {
+    if (!enabled || !stream) return
+    const ticket = generation
+    const start = ctx.currentTime + voiceDelay
+    const buffer = await recording
+    if (!buffer || ticket !== generation || !enabled) return
+    const voice = ctx.createBufferSource()
+    voice.buffer = buffer
+    // A single uninterrupted take, at the original level and speed.
+    voice.connect(ctx.destination)
+    voices.add(voice)
+    voice.onended = () => voices.delete(voice)
+    voice.start(start)
   }
 
   function setEnabled(on) {
