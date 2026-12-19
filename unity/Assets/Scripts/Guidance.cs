@@ -4,15 +4,35 @@ using UnityEngine;
 
 namespace Jingshi
 {
-    // A one-metre walkable grid. Reverse the route from the destination so walking off the line
-    // only needs a new local trace. Mark the grid again when a solid crate lands or disappears.
     public sealed partial class Round
     {
-        public readonly List<Vector3> Route=new List<Vector3>();
-        public Vector3 Destination;
+        readonly CampusRoute guide;
+        public List<Vector3> Route=>guide.Route;
+        public Vector3 Destination=>guide.Destination;
         public bool Returning=>Bag.Count>0;
         public bool AtExit=>Returning && Zone!=null;
         public Color PathColor;
+        public void Direct(Vector3 dest,Color tint)
+        {
+            PathColor=tint;
+            guide.Direct(Eye,dest);
+        }
+        public Vector3 FirstTurn()=>guide.FirstTurn();
+    }
+
+    // A one-metre walkable grid. Reverse the route from the destination so walking off the line
+    // only needs a new local trace. Mark the grid again when a solid crate lands or disappears.
+    sealed class CampusRoute
+    {
+        readonly FieldData map;
+        readonly List<Bounds> walls;
+        public readonly List<Vector3> Route=new List<Vector3>();
+        public Vector3 Destination;
+
+        public CampusRoute(FieldData map,List<Bounds> walls)
+        {
+            this.map=map;this.walls=walls;
+        }
         int[] links,queue;
         int cols,rows,originX,originZ,wallCount;
         Vector3 routeStart;
@@ -94,10 +114,9 @@ namespace Jingshi
             return true;
         }
 
-        public void Direct(Vector3 dest,Color tint)
+        public void Direct(Vector3 from,Vector3 dest)
         {
-            var from=Eye;from.y=dest.y=0;
-            PathColor=tint;
+            from.y=dest.y=0;
             bool change=!routeReady || (Destination-dest).sqrMagnitude>.01f || wallCount!=walls.Count;
             if(change){Destination=dest;Flood(dest);routeReady=true;}
             if(!change && (routeStart-from).sqrMagnitude<.36f && Route.Count>0)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Jingshi
@@ -13,6 +14,15 @@ namespace Jingshi
         float footDistance, previousReload, nextBreath, nextExtractBeat;
         float nextEnemySound, nextHitSound, nextAlertSound, nextScanSound, nextLockSound;
         int footSide;
+        float nextRivalAlert;
+        Round rivalAudioRound;
+        sealed class RivalVoice
+        {
+            public AudioSource rifle,boots;
+            public float recoil,gait,stepDistance;
+            public int burst,step;
+        }
+        readonly Dictionary<Rival,RivalVoice> rivalVoices=new Dictionary<Rival,RivalVoice>();
 
         static float Tone(float hz,float t) => Mathf.Sin(6.2831853f*hz*t);
         static float Envelope(float t,float attack,float decay) => Mathf.Min(1,t/attack)*Mathf.Exp(-t*decay);
@@ -29,6 +39,7 @@ namespace Jingshi
             if(id=="shot") {if(now<nextEnemySound)return;nextEnemySound=now+.065f;}
             if(id=="hit") {if(now<nextHitSound)return;nextHitSound=now+.045f;}
             if(id=="lock") {if(now<nextLockSound)return;nextLockSound=now+.42f;}
+            if(id=="rivalAlert") {if(now<nextRivalAlert)return;nextRivalAlert=now+1.10f;}
             if(id=="alert") {if(now<nextAlertSound)return;nextAlertSound=now+.75f;}
             if(id=="tick" || id=="scan") {if(now<nextScanSound)return;nextScanSound=now+.065f;}
             string model=mode==ScreenMode.Arena?"duel":round!=null?round.Weapon.model:"pulse";
@@ -47,7 +58,7 @@ namespace Jingshi
         {
             bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR";
             float seconds=gun?(model=="sniper"?.48f:model=="scatter"?.37f:model=="rail"?.39f:.23f):
-                enemy?.24f:foot?.19f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
+                enemy?.24f:foot?.19f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
                 id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:.19f;
@@ -90,6 +101,29 @@ namespace Jingshi
                 }
                 else switch(id)
                 {
+                    case "rivalShot":
+                        // A dry rifle bark and short case ping distinguish people from electronic drones.
+                        float rifleBass=model=="heavy"?81:128;
+                        v=(Tone(rifleBass,t)*.18f+Tone(rifleBass*2.13f,t)*.055f+low*.34f)*Envelope(t,.0008f,30);
+                        v+=(n*.29f+air*.047f)*Envelope(t,.00035f,240);
+                        v+=Click(t,.037f,1720,.045f)+Click(t,.092f,3110,.021f);
+                        if(t>.033f)v+=low*Envelope(t-.033f,.004f,34)*.12f;
+                        break;
+                    case "rivalStep":
+                        float bootPitch=model=="heavy"?72:101;
+                        v=(Tone(bootPitch,t)*.10f+low*.30f)*Envelope(t,.002f,33);
+                        if(t>.019f)v+=(n*.020f+soft*.27f)*Envelope(t-.019f,.013f,35);
+                        v+=Click(t,.057f,612,.024f)+Click(t,.092f,911,.012f);
+                        break;
+                    case "rivalAlert":
+                        // A low radio double chirp marks a nearby human combatant.
+                        v=Chime(t,0,330,.059f)+Chime(t,.13f,440,.051f);
+                        v+=low*Envelope(t,.001f,65)*.09f;
+                        break;
+                    case "rivalDown":
+                        v=Click(t,0,385,.060f)+Chime(t,.025f,622,.052f)+Chime(t,.145f,831,.047f);
+                        v+=low*Envelope(t,.002f,25)*.09f;
+                        break;
                     case "rain":
                         // Filtered rain bed with irregular small taps, gently looped at a quiet boundary.
                         float fade=Mathf.Min(1,Mathf.Min(t,seconds-t)*9);
@@ -227,6 +261,7 @@ namespace Jingshi
                 if(!audible && rainSpeaker.volume<.001f && rainSpeaker.isPlaying)rainSpeaker.Stop();
             }
             UpdateExtractionRotor(audible,quiet);
+            UpdateRivalAudio(audible);
             if(!audible && footSpeaker!=null && footSpeaker.isPlaying)footSpeaker.Stop();
             if(!active)
             {
@@ -301,8 +336,105 @@ namespace Jingshi
             if(target==0 && rotorSpeaker.volume<.001f && rotorSpeaker.isPlaying)rotorSpeaker.Stop();
         }
 
+        AudioSource RivalSource()
+        {
+            var source=cam.gameObject.AddComponent<AudioSource>();
+            source.playOnAwake=false;
+            source.spatialBlend=0;
+            source.dopplerLevel=0;
+            source.priority=160;
+            return source;
+        }
+
+        AudioClip RivalClip(string id,bool heavy)
+        {
+            string key=id+(heavy?"/heavy":"/light");
+            if(!clips.TryGetValue(key,out var clip))
+            {
+                clip=MakeSound(id,heavy?"heavy":"light");
+                clips.Add(key,clip);
+            }
+            return clip;
+        }
+
+        void ClearRivalAudio()
+        {
+            foreach(var voice in rivalVoices.Values)
+            {
+                if(voice.rifle!=null){voice.rifle.Stop();Destroy(voice.rifle);}
+                if(voice.boots!=null){voice.boots.Stop();Destroy(voice.boots);}
+            }
+            rivalVoices.Clear();
+            rivalAudioRound=null;
+        }
+
+        void UpdateRivalAudio(bool audible)
+        {
+            if(round!=rivalAudioRound)
+            {
+                ClearRivalAudio();
+                rivalAudioRound=round;
+            }
+            if(round==null)return;
+            foreach(var rival in round.Rivals)
+            {
+                if(!rivalVoices.TryGetValue(rival,out var voice))
+                {
+                    voice=new RivalVoice {gait=rival.gait,burst=rival.burst};
+                    rivalVoices.Add(rival,voice);
+                }
+                bool fired=rival.recoil>.45f && (rival.recoil>voice.recoil+.045f || rival.burst<voice.burst);
+                float travelled=Mathf.Max(0,rival.gait-voice.gait);
+                voice.recoil=rival.recoil;voice.gait=rival.gait;voice.burst=rival.burst;
+                if(!audible || !rival.Active)
+                {
+                    if(voice.rifle!=null){voice.rifle.mute=true;voice.rifle.Stop();}
+                    if(voice.boots!=null){voice.boots.mute=true;voice.boots.Stop();}
+                    voice.stepDistance=0;
+                    continue;
+                }
+                var relative=rival.Chest-round.Eye;
+                float distance=relative.magnitude;
+                float pan=distance>.01f?Mathf.Clamp(Vector3.Dot(cam.transform.right,relative/distance)*.86f,-.86f,.86f):0;
+                float behind=Vector3.Dot(cam.transform.forward,relative)<0?.87f:1;
+                float shotGain=(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((distance-4)/93)))*behind;
+                if(voice.rifle!=null)
+                {
+                    voice.rifle.mute=false;voice.rifle.panStereo=pan;
+                    voice.rifle.volume=.84f*shotGain;
+                }
+                if(fired && distance<97)
+                {
+                    if(voice.rifle==null)voice.rifle=RivalSource();
+                    voice.rifle.mute=false;voice.rifle.panStereo=pan;
+                    voice.rifle.volume=.84f*shotGain;
+                    voice.rifle.pitch=rival.Heavy?.94f:1.025f;
+                    voice.rifle.PlayOneShot(RivalClip("rivalShot",rival.Heavy));
+                }
+                float bootGain=(1-Mathf.SmoothStep(0,1,Mathf.Clamp01((distance-2)/22)))*behind;
+                bootGain*=Mathf.Lerp(1,.25f,Mathf.Clamp01(rival.crouch));
+                if(voice.boots!=null)
+                {
+                    voice.boots.mute=false;voice.boots.panStereo=pan;
+                    voice.boots.volume=bootGain*.72f;
+                }
+                // Accumulation uses travelled metres. Standing still and turning produce no footsteps.
+                if(distance>=24 || travelled>.95f) {voice.stepDistance=0;continue;}
+                voice.stepDistance+=travelled;
+                float stride=rival.Heavy?1.55f:1.38f;
+                if(voice.stepDistance<stride)continue;
+                voice.stepDistance%=stride;
+                if(voice.boots==null)voice.boots=RivalSource();
+                voice.boots.mute=false;voice.boots.panStereo=pan;
+                voice.boots.volume=bootGain*.72f;
+                voice.boots.pitch=1+.035f*Mathf.Sin(++voice.step*1.71f);
+                voice.boots.PlayOneShot(RivalClip("rivalStep",rival.Heavy));
+            }
+        }
+
         void DisposeAudio()
         {
+            ClearRivalAudio();
             if(rotorSpeaker!=null){rotorSpeaker.Stop();Destroy(rotorSpeaker);}
             if(rainSpeaker!=null){rainSpeaker.Stop();Destroy(rainSpeaker);}
             if(footSpeaker!=null){footSpeaker.Stop();Destroy(footSpeaker);}

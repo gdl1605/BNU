@@ -148,7 +148,7 @@ namespace Jingshi
         {
             Fill(0,0,width,height,new Color(.008f,.023f,.034f,.96f));
             float x=(width-1200)*.5f,y=(height-672)*.5f;
-            Text(x,y,700,28,"战备中心   /   破晓突围",14,orange,true);
+            Text(x,y,700,28,"战备中心   /   狭路相逢",14,orange,true);
             Text(x,y+29,640,57,"准备下一次撤离",32,white,true);
             Text(x+882,y+31,318,42,"回收币    "+profile.credits,23,gold,true,TextAnchor.MiddleRight);
             Fill(x,y+89,1200,1,new Color(.3f,.45f,.5f,.5f));

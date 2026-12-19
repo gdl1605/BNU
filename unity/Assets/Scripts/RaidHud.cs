@@ -103,7 +103,7 @@ namespace Jingshi
                 round.Result==Outcome.Abandoned?"放弃行动":"行动失败";
             Text(x+38,y+20,524,49,(win?"EXTRACTED":"MISSION ENDED")+(round.HighRisk?"     /     高危合约":"     /     标准行动"),16,orange,true);
             Text(x+38,y+64,524,60,msg,38,white,true);
-            Text(x+38,y+136,524,57,"行动用时    "+Clock(round.Clock)+"      击落    "+round.Kills+"      弱点命中    "+round.PrecisionHits,19,muted);
+            Text(x+38,y+136,524,57,"用时  "+Clock(round.Clock)+"     击落  "+round.Kills+"     击败对手  "+round.RivalKills+"     弱点  "+round.PrecisionHits,17,muted);
             Text(x+38,y+195,524,58,win?"回收币    +"+round.Payout:"物资损失    "+round.Value,25,gold,true);
             Text(x+38,y+243,524,34,(round.HasCore?"核心   ":"")+(round.HasAirdropCargo?"空投   ":"")+"物资 "+round.Value+"     赏金 "+(win?round.Bonus:0)+(win && round.HighRisk?"     ×1.6":""),16,round.HasCore?violet:muted);
             Text(x+38,y+278,524,58,"仓库余额    "+profile.credits+"      累计撤离    "+profile.escapes+" / "+profile.runs,18,muted);
@@ -186,11 +186,12 @@ namespace Jingshi
                 }
                 if (!round.Aiming && !round.AtExit && (waypoint!=null || round.Returning))
                     Ping(round.Destination+Vector3.up*2.2f,round.PathColor);
+                DrawRivals(cx,cy);
                 Incoming(cx,cy);
                 if (round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     string prompt=round.AtExit?"按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒":
-                        round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
+                        round.Near.rivalPack?"按住 E 搜背包":round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
                     var tint=round.AtExit?mint:orange;
                     Fill(cx-125,height*.73f,250,50,panel);
                     Center(cx-125,height*.73f,250,48,prompt,20,white);
@@ -239,7 +240,7 @@ namespace Jingshi
                 float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
                 var tint=round.AtExit?mint:round.PathColor;
                 bool atCase=round.Near!=null && !round.Returning && waypoint==null;
-                string title=round.AtExit?"已进入撤离区":atCase?"发现物资箱":objective;
+                string title=round.AtExit?"已进入撤离区":atCase?(round.Near.rivalPack?"发现对手背包":"发现物资箱"):objective;
                 string hint=Mathf.Abs(bearing)<19?"向前":Mathf.Abs(bearing)>152?"转身":bearing>0?"向右":"向左";
                 Fill(cx-171,22,342,48,backdrop);
                 Fill(cx-171,22,4,48,tint);
@@ -296,7 +297,7 @@ namespace Jingshi
                 GUI.matrix=mat;
                 var p=cam.WorldToScreenPoint(round.HitPoint);
                 if(p.z>0) Text(Mathf.Clamp(p.x/scale+32,21,width-160),Mathf.Clamp(height-p.y/scale-65+round.HitTime*60,137,height-151),138,32,
-                    (round.Critical?"弱点  ":round.Destroyed?"击落  ":"")+round.HitDamage,20,color,true);
+                    (round.Critical?"弱点  ":round.Destroyed?(round.RivalHit?"击败  ":"击落  "):"")+round.HitDamage,20,color,true);
             }
         }
 

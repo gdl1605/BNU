@@ -67,7 +67,10 @@ namespace Jingshi
 
         void Melee(float dt,Command input,Vector3 forward)
         {
-            Target=Reach(forward,CutTime>0?HeavyCut:input.aim);
+            bool heavy=CutTime>0?HeavyCut:input.aim;
+            Target=Reach(forward,heavy);
+            RivalTarget=ReachRival(forward,heavy,Target!=null?Vector3.Distance(Eye,Target.position):heavy?3.9f:3.25f);
+            if(RivalTarget!=null)Target=null;
             if(CutTime<=0 && DrawTime<=0 && (input.fire || input.aim))
             {
                 HeavyCut=input.aim;
@@ -79,7 +82,8 @@ namespace Jingshi
             CutTime=Mathf.Max(0,CutTime-dt);
             if(contactDone || CutTime>CutDuration*.61f) return;
             contactDone=true;
-            if(Target!=null) Strike(Target,HeavyCut?175:94);
+            if(RivalTarget!=null) StrikeRival(RivalTarget,HeavyCut?175:94,RivalTarget.Chest);
+            else if(Target!=null) Strike(Target,HeavyCut?175:94);
             else
             {
                 float distance=WallDistance(Eye,forward,2.15f);

@@ -38,6 +38,7 @@ namespace Jingshi
         public void OpenSearch(Cache cache)
         {
             if(cache==null || cache.open) return;
+            cache.playerClaimed=true;
             SearchCache=cache; NoticeTime=0; Progress=0;searchDone=false;searchDoneTime=0;
             SearchFeedback="自动收取中，移动可随时离开";
             SearchGlow=SearchTransferPulse=0;SearchRevealedIndex=-1;
@@ -56,7 +57,7 @@ namespace Jingshi
                 var extras=Array.FindAll(rules.items,i=>i.pool=="rare" && i.id!=cache.loot.id);
                 var b=new SearchSlot{item=cache.airdrop && extras.Length>0?extras[UnityEngine.Random.Range(0,extras.Length)].Copy(true):salvage[UnityEngine.Random.Range(0,salvage.Length)]};
                 var medical=new SearchSlot{kits=cache.supplies==null?0:cache.supplies.kits};medical.empty=medical.kits==0;
-                if(cache.core || cache.loot.pool=="rare" || cache.airdrop) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
+                if(cache.core || cache.loot.pool=="rare" || cache.airdrop || cache.rivalPack) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
                 else {slots.Add(a);slots.Add(main);slots.Add(medical);slots.Add(b);}
                 float t=.15f;
                 foreach(var s in slots)

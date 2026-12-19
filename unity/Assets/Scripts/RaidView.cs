@@ -15,6 +15,7 @@ namespace Jingshi
         float lower;
         Material lens;
         readonly List<GameObject> chests=new List<GameObject>();
+        readonly List<RivalActor> rivals=new List<RivalActor>();
         readonly List<GameObject> bots=new List<GameObject>();
         readonly List<GameObject> bolts=new List<GameObject>();
         readonly List<Transform[]> rotors=new List<Transform[]>();
@@ -50,6 +51,8 @@ namespace Jingshi
             gaze=r.Facing;
             r.Impact=(point,n)=>Fragments(field.transform,point,Orange,n);
             foreach (var b in r.Bots) bots.Add(Drone(b));
+            SetupRivalFx(field.transform);
+            foreach(var rival in r.Rivals)rivals.Add(new RivalActor(field.transform,rival.Heavy));
             hands=new GameObject("View model");
             hands.transform.SetParent(camera.transform,false);
             gun=Group(hands.transform,r.Weapon.name);
@@ -132,11 +135,18 @@ namespace Jingshi
 
         GameObject Chest(Cache c)
         {
-            var t=Group(field.transform,"物资箱");
+            var t=Group(field.transform,c.rivalPack?"对手背包":"物资箱");
             t.localPosition=c.position;
             string color=c.core?"#e690ff":c.airdrop?"#fa903a":c.loot.pool=="rare"?"#ffdc63":Orange;
             Transform signal=Group(t,"物资信标");
             locators.Add(signal.gameObject);
+            if(c.rivalPack)
+            {
+                var bag=Prop("rival","pack",t);
+                if(bag!=null)bag.FieldBag(t);
+                Ring(signal,Vector3.up*.039f,.54f,Orange,12,.035f);
+                return t.gameObject;
+            }
             if (c.core || c.airdrop)
             {
                 Ring(signal,Vector3.up*.06f,1.74f,color,24,.07f);
@@ -239,6 +249,14 @@ namespace Jingshi
                 foreach(var blade in rotors[i]) blade.localRotation=Quaternion.Euler(0,r.Clock*(b.jam>0?18:1040),0);
                 eyes[i].localScale=Vector3.one*(b.flash>0?.44f:b.alert && b.timer<.6f?.33f:.246f);
             }
+            for(int i=0;i<r.Rivals.Count;i++)
+            {
+                var other=r.Rivals[i];var actor=rivals[i];
+                bool present=other.mode!=RivalMode.Gone && other.down<1;
+                actor.Show(present);
+                if(present) actor.Pose(other.feet,other.yaw,other.gait,other.speed,other.crouch,other.aim,other.recoil,other.hit,other.down);
+                RivalFrameFx(i,other,actor.Muzzle,dt);
+            }
             while (chests.Count<r.Chests.Count) chests.Add(Chest(r.Chests[chests.Count]));
             for (int i=0;i<chests.Count;i++)
             {
@@ -277,6 +295,8 @@ namespace Jingshi
             Object.Destroy(dusk);
             Object.Destroy(arrowMesh);Object.Destroy(directionLight);
             if(lens) Object.Destroy(lens);
+            ReleaseRivalFx();
+            foreach(var actor in rivals)actor.Dispose();
             rig.Dispose();bladeRig.Dispose();
             foreach(var model in props) model.Dispose();
             Object.Destroy(hands);
