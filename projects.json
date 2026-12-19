@@ -19,6 +19,11 @@
     "branch": "project/extraction",
     "owner": "gdl1605"
   },
+  "crow": {
+    "title": "模拟乌鸦：BNU",
+    "branch": "project/crow",
+    "owner": "chenruixuecrx"
+  },
   "skydive": {
     "title": "Skydive 2048",
     "branch": "project/skydive",
