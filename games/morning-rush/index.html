@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#edf1df"><title>早八！快跑。 · BNU MORNING RUSH</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23dc563a'/%3E%3Ctext x='12' y='47' font-family='sans-serif' font-weight='900' font-size='44' fill='%23f8f6e7'%3E8%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+</head>
+<body>
+  <canvas id="scene" aria-label="校园街道上的三维跑酷游戏"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="早八快跑首页"><span class="brand-icon">8<span>↗</span></span><span class="brand-name">早八！快跑。<small>BNU MORNING RUSH</small></span></a>
+    <div class="edition"><span class="status-dot"></span>校园特别版 <span class="slash">/</span> VOL. 02</div>
+    <nav class="top-actions" aria-label="游戏设置"><button id="sound" class="icon-button" aria-label="开启游戏音效" title="音效 M">♪<span class="mute-line"></span></button><button id="help" class="icon-button" aria-label="查看玩法和素材说明">?</button><button id="pause" class="icon-button" aria-label="暂停游戏" title="暂停 P">Ⅱ</button></nav>
+  </header>
+  <main id="intro" class="intro-panel">
+    <div class="eyebrow"><span class="tiny-arrow">↗</span> 北京师范大学 · 海淀校园</div>
+    <div class="intro-clock"><time id="wake">07:59:10</time> <span>第一节课 · 08:00</span></div>
+    <h1>早八！<br><span>快跑。</span><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 80 80 15M22 15H80V73"/></svg></h1>
+    <p class="intro-copy">闹钟响了五遍。快从学八跑到图书馆！<br><span id="rule">双道封锁，整排跳滑，撞一次罚时 1.5 秒。</span></p>
+    <div class="difficulty" role="group" aria-label="跑酷难度">
+      <button data-level="normal" aria-pressed="false">普通 <b>90s</b></button>
+      <button data-level="rush" aria-pressed="true">踩点挑战 <b>50s</b></button>
+    </div>
+    <button id="start" class="start-button"><span>冲！去上课</span><span class="button-arrow">↗</span></button>
+    <button id="garage" class="garage-button"><svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 14V8l3-6h14l3 6v6H2ZM2 8h20M4 14v3m16-3v3M5 11h3m8 0h3"/></svg> 课可以等，先去停车场 <span>→</span></button>
+    <div class="intro-footer"><span class="key-mini">SPACE</span> 跳跃 <span class="key-mini">← →</span> 变道 <span class="key-mini">↓</span> 滑铲</div>
+    <p id="load-note" class="load-note">正在唤醒校园…</p>
+  </main>
+  <section id="hud" class="hud hidden" aria-label="游戏状态">
+    <div class="time-card"><span class="label">距离上课</span><strong id="remaining">01:30</strong><span id="clock">07:58:30</span></div>
+    <div class="score-card"><span class="coin-symbol">✦</span><strong id="coins">000</strong><span class="score-divider"></span><span id="lives" aria-label="剩余三次机会">♥ ♥ ♥</span></div>
+    <div class="progress-track"><div id="progress-bar"></div></div>
+    <div class="course-stations"><span>学八宿舍</span><span>京师路</span><span>图书馆 ↗</span></div>
+  </section>
+  <div id="street-sign" class="street-sign"><span class="sign-arrow">↗</span><div><strong id="street-name">学八学九之间</strong><small id="street-sub">下一站 · 立身路</small></div></div>
+  <div id="cue" class="hidden" aria-hidden="true"></div>
+  <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+  <div id="powers" class="powers"></div>
+  <aside id="minimap-wrap" class="minimap-wrap"><div class="map-heading"><span>你的早八路线</span><span>↗ N</span></div><canvas id="minimap" width="360" height="252" aria-label="学八到图书馆的校园路线地图"></canvas><div class="map-footer"><span class="status-dot"></span><span id="map-status">学八 → 立身路 → 京师路 → 图书馆</span></div></aside>
+  <div id="speedometer" class="speedometer hidden"><strong id="speed">0</strong><span id="speed-unit">KM/H</span><div id="mode-label">赶课模式</div></div>
+  <footer id="controls" class="controls hidden"><span><kbd>←</kbd><kbd>→</kbd> 变道</span><span><kbd>SPACE</kbd> 跳跃</span><span><kbd>↓</kbd> 滑铲</span><span><kbd>E</kbd> 停车场</span><span><kbd>P</kbd> 暂停</span></footer>
+  <div class="bottom-note"><span>CAMPUS STREETS, BIG ADVENTURES.</span><span id="best">今日还没迟到过</span></div>
+  <div id="touch-controls" class="touch-controls hidden"><button data-action="left" aria-label="向左变道或转向">←</button><button data-action="slide" aria-label="滑铲或倒车">↓</button><button data-action="jump" aria-label="跳跃或加速">↑</button><button data-action="right" aria-label="向右变道或转向">→</button><button data-action="brake" aria-label="手刹">刹</button><button data-action="interact" aria-label="进入或离开停车场">E</button></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div id="modal-kicker" class="eyebrow">TAKE A BREATH</div><h2 id="modal-title">歇口气？</h2><p id="modal-copy"></p><div id="result-stats" class="result-stats"></div><button id="resume" class="start-button">继续冲！ <span>↗</span></button><button id="restart" class="secondary-button">重新开始</button><button id="home" class="text-button">返回首页</button></div></div>
+  <dialog id="guide"><button id="close-guide" class="dialog-close" aria-label="关闭说明">×</button><span class="eyebrow">THE SURVIVAL GUIDE</span><h2>早八求生指南</h2><p>普通档 90 秒，踩点挑战 50 秒。沿校园道路抵达图书馆。撞到障碍会掉一颗心，三颗心耗尽或超过 08:00 就迟到。</p><dl><dt>← → / A D</dt><dd>切换跑道</dd><dt>空格 / ↑ / W</dt><dd>跳过路障和鸟屎</dd><dt>↓ / S</dt><dd>滑过横杆</dd><dt>E</dt><dd>进入停车场或返回跑道</dd><dt>P / Esc</dt><dd>暂停，切换页面也会自动暂停</dd><dt>M</dt><dd>切换合成音效</dd></dl><p>挑战档逐段加速，撞一次额外罚时 1.5 秒。跟随金币穿过双道封锁。整排木箱必须跳，整排横杆必须滑，注意提前出现的箭头提示。咖啡让你加速，磁铁帮你捡币，护盾抵挡一次碰撞。乌鸦会提前留下红色落点，赶紧变道或跳开。</p><h3>停车场特别行动</h3><p>W / ↑ 加速，S / ↓ 倒车，A D / ← → 转向，空格手刹。收集 8 枚金币后驶入青色车位完成挑战。E 返回跑道，赶课计时在停车场暂停。踩点挑战在首次开车后计时，40 秒内完成奖励 50 金币，超时仍可获得 25 金币。</p><h3>关于这片校园</h3><!-- finish-landmark --><p>路线与建筑位置来自项目内的校园地图。美术是原创程序化简模，尺度为游戏作了适配，停车场玩法为虚构。路线不是校园交通建议。本版不含真实车辆、行人伤害或联机。</p><p class="credits">校园布局参考 Xiang-Sanshan《风过木铎》v2.0.0，CC BY 4.0。<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md" target="_blank" rel="noopener">查看来源说明 ↗</a> Three.js 遵循 MIT 许可。角色、车辆、道具及界面为本版本新建。本游戏与 Temple Run、GTA 无官方关联。</p></dialog>
+  <noscript>请启用 JavaScript 以游玩校园跑酷。</noscript>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
