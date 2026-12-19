@@ -4,122 +4,173 @@ namespace Jingshi
 {
     public sealed partial class RaidGame
     {
-        readonly Color cyan=new Color(.29f,.91f,1);
-        readonly Color violet=new Color(.91f,.61f,1);
-        readonly Color slate=new Color(.1f,.155f,.19f);
-        readonly Color backdrop=new Color(.01f,.035f,.056f,.79f);
+        // Shared palette fields are also consumed by the extraction HUD.
+        readonly Color cyan=new Color(.49f,.78f,.86f);
+        readonly Color violet=new Color(.79f,.66f,.91f);
+        readonly Color slate=new Color(.105f,.145f,.17f);
+        readonly Color backdrop=new Color(.025f,.039f,.048f,.80f);
 
-        void IconDuel(float x, float y, Color tint, int side)
+        void IconDuel(float x,float y,Color tint,int side)
         {
-            var m=GUI.matrix;
-            Turn(side*8,new Vector2(x,y));
-            Fill(x-35,y-8,70,21,ink);
-            Fill(x-24,y-14,48,18,tint);
-            Fill(x-9,y-1,18,17,ink);
-            Fill(x-5,y+4,10,5,white);
-            for (int i=-1;i<=1;i+=2)
+            Color fine=new Color(tint.r,tint.g,tint.b,.65f);
+            FrameLine(x-15,y-10,30,20,fine);
+            Stroke(x-7,y-3,x+7,y+3,1,fine);
+            Stroke(x-7,y+3,x+7,y-3,1,fine);
+            foreach(int s in new[]{-1,1})foreach(int e in new[]{-1,1})
             {
-                Fill(x+i*51-19,y-3,38,6,ink);
-                Fill(x+i*63-8,y-11,16,20,tint);
-                Fill(x+i*63-23,y-15,46,4,white);
-                Fill(x+i*21-3,y+11,6,11,tint);
+                Stroke(x+s*13,y+e*6,x+s*28,y+e*15,2,fine);
+                FrameLine(x+s*28-8,y+e*15-3,16,6,fine);
             }
-            GUI.matrix=m;
+            Fill(x-3,y-2,6,4,tint);
         }
-
+        void DuelControls(float x,float y,bool second)
+        {
+            Keycap(x,y,second?64:58,second?"方向键":"WASD");
+            Text(x+70,y-1,39,25,"移动",14,muted);
+            Keycap(x+116,y,25,second?"K":"F");
+            Text(x+150,y-1,38,25,"射击",14,muted);
+            Keycap(x+200,y,25,second?"L":"G");
+            Text(x+234,y-1,41,25,"闪避",14,muted);
+        }
         void ArenaMenu()
         {
             GUI.DrawTexture(new Rect(0,0,width,height),coverArt,ScaleMode.ScaleAndCrop);
             Fill(0,0,width,height,backdrop);
-            float x=width*.5f-496, y=height*.5f-280;
-            Text(x,y,570,29,"///    DRONE  DUEL      /      01",16,orange,true);
-            Text(x,y+33,700,78,"木铎竞技场",53,white,true);
-            Text(x+610,y+72,380,30,"战绩    "+profile.duels+" 场      蓝方胜场    "+profile.blueWins,17,muted,true,TextAnchor.MiddleRight);
-            Text(x,y+118,980,38,"自动瞄准对手。横移躲避弹道，松开射击散热。抢金色核心，恢复 20 生命并强化火力。",20,white);
-            for(int i=0;i<2;i++)
+            float x=(width-1096)*.5f,y=(height-576)*.5f;
+            Text(x,y,640,57,"木铎竞技场",42,white,true);
+            Text(x,y+66,690,31,"自动瞄准对手。利用掩体和闪避，控制射击热量。",17,muted);
+            Text(x+834,y+10,122,25,"累计对战",13,muted);
+            Text(x+966,y+10,130,25,"蓝方胜场",13,muted,false,TextAnchor.MiddleRight);
+            Text(x+834,y+36,122,42,profile.duels.ToString(),28,white,true);
+            Text(x+966,y+36,130,42,profile.blueWins.ToString(),28,white,true,TextAnchor.MiddleRight);
+            Rule(x,y+119,1096);
+            for(int modeIndex=0;modeIndex<2;modeIndex++)
             {
-                float bx=x+i*506, by=y+182;
-                var tint=i==0?cyan:orange;
-                var area=new Rect(bx,by,486,250);
-                bool hover=area.Contains(Event.current.mousePosition);
-                Fill(bx,by,486,250,hover?Color.Lerp(panel,tint,.16f):panel);
-                Fill(bx,by,486,4,tint);
-                Text(bx+26,by+22,240,26,i==0?"01   /   VS   AI":"02   /   LOCAL   PVP",15,tint,true);
-                Text(bx+25,by+56,360,54,i==0?"人机挑战":"同屏双人",34,white,true);
-                IconDuel(bx+380,by+66,tint,i==0?1:-1);
-                Text(bx+26,by+120,425,36,"蓝方     WASD 移动      F 射击      G 闪避",18,cyan,true);
-                Text(bx+26,by+156,425,36,i==0?"橙方     AI 自动追踪，寻找空隙反击":"橙方     方向键移动      K 射击      L 闪避",18,orange,true);
-                Text(bx+26,by+202,430,34,"按 "+(i+1)+" 或点击开始                 〉〉",17,white,true);
-                if (GUI.Button(area,GUIContent.none,GUIStyle.none)) {StartDuel(i==0);return;}
+                bool solo=modeIndex==0;
+                float bx=x+modeIndex*560,by=y+146;
+                var tint=solo?cyan:orange;
+                var rect=new Rect(bx,by,536,286);
+                bool hover=rect.Contains(Event.current.mousePosition);
+                SurfaceBox(bx,by,536,286,hover);
+                if(hover)FrameLine(bx,by,536,286,new Color(white.r,white.g,white.b,.22f));
+                Keycap(bx+25,by+29,27,solo?"1":"2");
+                Text(bx+65,by+17,352,47,solo?"人机挑战":"同屏双人",28,white,true);
+                IconDuel(bx+476,by+42,tint,solo?1:-1);
+                Text(bx+25,by+70,485,29,solo?"电脑控制橙方，独自练习走位与控温。":"两人共用一台电脑，使用同一套键盘。",15,muted);
+                Text(bx+25,by+115,48,25,"蓝方",14,cyan,true);
+                DuelControls(bx+83,by+116,false);
+                Text(bx+25,by+159,48,25,"橙方",14,orange,true);
+                if(solo)Text(bx+83,by+159,397,26,"自动追踪    避开弹道    争夺核心",14,muted);
+                else DuelControls(bx+83,by+160,true);
+                bool start=Button(bx+24,by+218,488,47,solo?"开始挑战":"开始同屏对战",solo);
+                if(start || GUI.Button(new Rect(bx,by,536,207),GUIContent.none,GUIStyle.none))
+                    {StartDuel(solo);return;}
             }
-            Text(x,y+455,990,32,"每局 45 秒，率先赢得两局的一方获胜。超时按剩余生命判定，平局加赛。双方使用相同装备。",17,muted);
-            if (Button(x,y+507,182,46,"返回大厅")) SetMode(ScreenMode.Lobby);
+            Text(x,y+456,197,27,"每局 45 秒",16,white,true);
+            Text(x+233,y+456,199,27,"先赢两局获胜",16,white,true);
+            Text(x+490,y+456,606,27,"拾取核心  +20 生命    火力强化 4 秒",15,gold,false,TextAnchor.MiddleRight);
+            Text(x,y+488,1096,25,"超时比较剩余生命，平局加赛。松开射击可加快散热。",14,muted);
+            if(Button(x,y+536,178,40,"返回大厅")){SetMode(ScreenMode.Lobby);return;}
+            Text(x+215,y+543,300,24,"Esc  返回大厅",13,muted);
         }
-
         void PilotHud(Duel.Pilot p)
         {
             bool left=p.team==0;
             Color tint=left?cyan:orange;
-            float x=left?28:width-392,y=19;
-            Fill(x,y,364,94,panel);
-            Fill(x,y,5,94,tint);
-            Text(x+20,y+3,207,34,left?"蓝方   /   P1":duel.Solo?"橙方   /   AI":"橙方   /   P2",20,tint,true);
-            Text(x+212,y+3,134,34,p.hp+"  HP",20,white,true,TextAnchor.MiddleRight);
-            Fill(x+20,y+40,325,9,slate);
-            Fill(x+20,y+40,325*p.hp/100f,9,p.hit>0?white:tint);
-            Fill(x+20,y+54,325,4,slate);
-            Fill(x+20,y+54,325*Mathf.Clamp01(p.heat),4,p.overheat>0?Color.red:gold);
-            string stat=p.overheat>0?"过热 "+p.overheat.ToString("0.0")+" s":
-                p.power>0?"超频 "+p.power.ToString("0.0")+" s":"武器就绪";
-            Text(x+20,y+61,165,28,stat,15,p.overheat>0||p.power>0?gold:muted,true);
-            Text(x+194,y+61,151,28,p.shift>0?"闪避 "+p.shift.ToString("0.0")+" s":"闪避就绪",15,
-                p.shift>0?muted:tint,true,TextAnchor.MiddleRight);
-            var pos=cam.WorldToScreenPoint(new Vector3(p.pos.x,2.0f,p.pos.y));
-            float px=pos.x/scale,py=height-pos.y/scale-13;
-            Fill(px-24,py-1,48,7,ink);
-            Fill(px-23,py,46*p.hp/100f,5,tint);
+            float x=left?30:width-326,y=22;
+            SurfaceBox(x,y,296,79);
+            Fill(x+14,y+15,3,11,tint);
+            Text(x+25,y+6,170,25,left?"蓝方":duel.Solo?"橙方 · 电脑":"橙方",15,tint,true);
+            Text(x+201,y+3,79,32,p.hp.ToString(),24,p.hp<=25?orange:white,true,TextAnchor.MiddleRight);
+            Fill(x+15,y+36,265,4,new Color(.61f,.69f,.72f,.16f));
+            Fill(x+15,y+36,265*Mathf.Clamp01(p.hp/100f),4,p.hit>0?white:tint);
+            Fill(x+15,y+44,265,2,new Color(.61f,.69f,.72f,.10f));
+            Fill(x+15,y+44,265*Mathf.Clamp01(p.heat),2,p.overheat>0?orange:gold);
+            string state=p.overheat>0?"过热  "+p.overheat.ToString("0.0")+" 秒":
+                p.power>0?"强化  "+p.power.ToString("0.0")+" 秒":"武器就绪";
+            Text(x+15,y+51,155,21,state,13,p.overheat>0||p.power>0?gold:muted);
+            Text(x+165,y+51,115,21,p.shift>0?"闪避  "+p.shift.ToString("0.0")+" 秒":"闪避就绪",13,
+                p.shift>0?muted:tint,false,TextAnchor.MiddleRight);
+            var point=cam.WorldToScreenPoint(new Vector3(p.pos.x,2f,p.pos.y));
+            if(point.z>0 && p.hp>0)
+            {
+                float px=point.x/scale,py=height-point.y/scale-8;
+                Fill(px-22,py,44,3,new Color(.03f,.06f,.07f,.68f));
+                Fill(px-22,py,44*Mathf.Clamp01(p.hp/100f),3,tint);
+            }
         }
-
+        void DuelRoundScore(float cx,float y)
+        {
+            SurfaceBox(cx-115,y,230,78);
+            Text(cx-98,y+6,49,37,duel.Players[0].wins.ToString(),28,cyan,true,TextAnchor.MiddleCenter);
+            Text(cx+49,y+6,49,37,duel.Players[1].wins.ToString(),28,orange,true,TextAnchor.MiddleCenter);
+            Text(cx-54,y+5,108,36,Clock(duel.TimeLeft),25,duel.TimeLeft<=10?orange:white,true,TextAnchor.MiddleCenter);
+            Text(cx-94,y+45,188,23,"第 "+duel.Number+" 局   ·   两胜制",13,muted,false,TextAnchor.MiddleCenter);
+        }
+        void DuelOverlay(bool pause)
+        {
+            float cx=width*.5f,cy=height*.5f,x=cx-312,y=cy-211;
+            Fill(0,0,width,height,new Color(.017f,.027f,.033f,.68f));
+            SurfaceBox(x,y,624,422,true);
+            Text(x+32,y+24,560,25,"木铎竞技场  ·  "+(duel.Solo?"人机挑战":"同屏双人"),14,muted);
+            Text(x+32,y+66,560,51,pause?"对战暂停":duel.Winner==0?"蓝方获胜":"橙方获胜",35,white,true);
+            string note=pause?"继续后回到当前回合。":duel.Solo?(duel.Winner==0?"本次挑战完成。":"本次挑战结束。"):
+                "本场对战结束。";
+            Text(x+32,y+121,560,26,note,16,muted);
+            Rule(x+32,y+166,560);
+            for(int i=0;i<2;i++)
+            {
+                float sx=x+32+i*284;
+                Text(sx,y+187,200,24,i==0?"蓝方":duel.Solo?"橙方 · 电脑":"橙方",15,i==0?cyan:orange);
+                Text(sx,y+220,196,47,duel.Players[i].wins.ToString(),34,white,true);
+                Text(sx+61,y+234,122,25,"赢得回合",14,muted);
+                if(!pause && duel.Winner==i)
+                    Text(sx+182,y+188,93,24,"胜方",13,mint,true,TextAnchor.MiddleRight);
+            }
+            Rule(x+32,y+289,560);
+            if(Button(x+32,y+314,274,51,pause?"继续对战":"再战一场",true))
+            {
+                if(pause)SetMode(ScreenMode.Arena);else StartDuel(duel.Solo);
+                return;
+            }
+            if(Button(x+320,y+314,272,51,"返回竞技场")){SetMode(ScreenMode.ArenaMenu);return;}
+            Text(x+32,y+378,560,23,pause?"P 或 Esc  继续对战":"双方使用相同装备",13,muted,false,TextAnchor.MiddleCenter);
+        }
         void ArenaHud()
         {
-            float cx=width/2,cy=height/2;
-            PilotHud(duel.Players[0]); PilotHud(duel.Players[1]);
-            Fill(cx-151,19,302,81,panel);
-            Center(cx-140,27,59,51,duel.Players[0].wins.ToString(),38,cyan);
-            Center(cx+81,27,59,51,duel.Players[1].wins.ToString(),38,orange);
-            Center(cx-70,22,140,42,Clock(duel.TimeLeft),29,duel.TimeLeft<=10?orange:white);
-            Center(cx-112,62,224,28,"第  "+duel.Number+"  局     /     两胜制",14,muted);
-            Fill(0,height-55,width,55,panel);
-            Text(38,height-52,455,48,"WASD 移动     F 连射     G 闪避",17,cyan,true);
-            Text(width-527,height-52,489,48,duel.Solo?"AI   /   橙方":"方向键移动     K 连射     L 闪避",17,orange,true,TextAnchor.MiddleRight);
-            Center(cx-200,height-52,400,48,"P   暂停     /     松开射击散热",16,muted);
-            if (duel.CalloutTime>0)
+            float cx=width*.5f,cy=height*.5f;
+            PilotHud(duel.Players[0]);PilotHud(duel.Players[1]);DuelRoundScore(cx,22);
+            if(mode==ScreenMode.ArenaPause || mode==ScreenMode.ArenaResult)
+                {DuelOverlay(mode==ScreenMode.ArenaPause);return;}
+            Fill(0,height-58,width,58,new Color(.035f,.05f,.059f,.74f));
+            DuelControls(30,height-38,false);
+            if(duel.Solo)Text(width-310,height-39,280,26,"橙方由电脑控制",14,muted,false,TextAnchor.MiddleRight);
+            else DuelControls(width-307,height-38,true);
+            string core=duel.CoreTime<=0?"争夺场中核心":"核心 "+Mathf.CeilToInt(duel.CoreTime)+" 秒后出现";
+            Text(cx-162,height-57,324,25,core,13,duel.CoreTime<=0?gold:muted,false,TextAnchor.MiddleCenter);
+            Keycap(cx-49,height-31,24,"P");
+            Text(cx-17,height-33,82,27,"暂停",14,muted);
+            if(GUI.Button(new Rect(cx-66,height-33,132,30),GUIContent.none,GUIStyle.none))
+                {SetMode(ScreenMode.ArenaPause);return;}
+            if(duel.CalloutTime>0)
             {
-                Fill(cx-184,108,368,34,panel);
-                Center(cx-180,108,360,34,duel.Callout,16,gold);
-            }
-            if (mode==ScreenMode.ArenaPause || mode==ScreenMode.ArenaResult)
-            {
-                bool pause=mode==ScreenMode.ArenaPause;
-                Fill(0,0,width,height,backdrop);
-                float x=cx-306,y=cy-160;
-                Fill(x,y,612,320,panel); Fill(x,y,612,4,pause?gold:duel.Winner==0?cyan:orange);
-                Center(x,y+22,612,34,"木铎竞技场    /    "+(duel.Solo?"人机挑战":"同屏双人"),17,muted);
-                Center(x,y+64,612,69,pause?"对战暂停":duel.Winner==0?"蓝方获胜":"橙方获胜",43,white);
-                Center(x,y+141,612,48,duel.Players[0].wins+"   :   "+duel.Players[1].wins,35,gold);
-                if (Button(x+30,y+226,266,58,pause?"继续对战":"再战一场",true))
-                {
-                    if (pause) SetMode(ScreenMode.Arena); else StartDuel(duel.Solo);
-                    return;
-                }
-                if (Button(x+315,y+226,266,58,"返回竞技场")) SetMode(ScreenMode.ArenaMenu);
-                return;
+                SurfaceBox(cx-219,113,438,32);
+                Text(cx-207,114,414,29,duel.Callout,15,gold,false,TextAnchor.MiddleCenter);
             }
             if(duel.Ready>0 || duel.Intermission>0)
             {
-                string text=duel.Ready>0?"准备     "+Mathf.CeilToInt(duel.Ready):duel.Winner==0?"蓝方得分":duel.Winner==1?"橙方得分":"平局加赛";
-                Fill(cx-165,cy-45,330,90,backdrop);
-                Center(cx-160,cy-40,320,80,text,37,white);
+                float x=cx-148,y=cy-63;
+                SurfaceBox(x,y,296,126,true);
+                if(duel.Ready>0)
+                {
+                    Text(x+20,y+17,256,26,"即将开始",15,muted,false,TextAnchor.MiddleCenter);
+                    Text(x+20,y+49,256,52,Mathf.CeilToInt(duel.Ready).ToString(),34,white,true,TextAnchor.MiddleCenter);
+                }
+                else
+                {
+                    Text(x+16,y+20,264,34,duel.Winner==0?"蓝方赢下本局":duel.Winner==1?"橙方赢下本局":"平局加赛",23,white,true,TextAnchor.MiddleCenter);
+                    Text(x+20,y+67,256,31,duel.Players[0].wins+"  :  "+duel.Players[1].wins,24,duel.Winner==0?cyan:duel.Winner==1?orange:muted,true,TextAnchor.MiddleCenter);
+                }
             }
         }
     }

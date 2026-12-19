@@ -28,72 +28,106 @@ namespace Jingshi
         }
         bool FrontLink(float x,float y,float w,string text,bool active=false)
         {
-            var rect=new Rect(x,y,w,44);
+            var rect=new Rect(x,y,w,42);
             bool hover=rect.Contains(Event.current.mousePosition);
-            Text(x,y,w,44,text,16,active?white:hover?frontBlue:muted,active,TextAnchor.MiddleCenter);
-            if(active)Fill(x+16,y+42,w-32,2,orange);
+            if(hover)Fill(x,y,w,42,new Color(.83f,.88f,.90f,.08f));
+            Text(x,y,w,42,text,16,active?orange:hover?white:muted,active,TextAnchor.MiddleCenter);
             return GUI.Button(rect,GUIContent.none,GUIStyle.none);
         }
-        void Lobby()
+
+        void Brand(float x,float y)
         {
-            FrontGradient(.94f);
-            if(showingMore){MoreOptions();return;}
-            float x=width*.064f,y=height*.20f;
-            Text(x,25,400,42,"BNU  /  平行校园",21,white,true);
-            if(FrontLink(width-x-145,24,145,"灵敏度与设置")){showingHelp=true;return;}
-            Fill(x,y+8,32,2,orange);
-            Text(x+45,y-6,480,32,"09    战地改装",16,orange,true);
-            Text(x-5,y+35,680,111,"京师回收线",80,white,true);
-            Text(x,y+151,590,42,"搜到物资，活着撤离。",26,white,true);
-            string[] steps={"沿橙色箭头找箱，按住 E 搜索","左键迎击，或绕开对手","沿绿色箭头进圈，按住 E 4 秒"};
-            Color[] tints={orange,muted,mint};
             for(int i=0;i<3;i++)
             {
-                float sy=y+216+i*41;
-                Text(x,sy,30,32,(i+1).ToString("00"),14,tints[i],true);
-                Text(x+39,sy,510,32,steps[i],18,i==0?white:tints[i]);
+                float top=y+11+(i==1?-5:0);
+                Stroke(x+2+i*8,y+31,x+10+i*8,top,4,orange);
             }
-            var deploy=new Rect(x,y+365,340,70);
-            bool hover=deploy.Contains(Event.current.mousePosition);
-            Fill(deploy.x,deploy.y,deploy.width,deploy.height,hover?gold:orange);
-            Text(x+25,y+371,235,56,"开始行动",27,ink,true);
-            Text(x+254,y+372,65,55,"回车",14,new Color(.08f,.15f,.16f),false,TextAnchor.MiddleCenter);
-            if(GUI.Button(deploy,GUIContent.none,GUIStyle.none)){StartRound();return;}
-            if(hardRaid)Text(x,y+442,450,25,"高危合约已开启    ·    03:00    ·    收益 ×1.6",13,frontRed);
-            var more=new Rect(x,y+475,210,42);
-            bool moreHover=more.Contains(Event.current.mousePosition);
-            Text(x,more.y,210,42,"装备与更多   ＋",16,moreHover?white:muted);
-            if(GUI.Button(more,GUIContent.none,GUIStyle.none))showingMore=true;
-            if(showingMore) MoreOptions();
+            Text(x+40,y-2,80,42,"BNU",21,white,true);
+            Fill(x+102,y+10,1,19,fineLine);
+            Text(x+119,y-1,200,42,"平行校园",15,muted);
         }
+
+        void Lobby()
+        {
+            FrontGradient(.96f);
+            float x=width*.067f,y=height*.5f-212;
+            if(showingMore){MoreOptions();return;}
+            Brand(x,29);
+            var settings=new Rect(width-x-115,26,116,42);
+            bool over=settings.Contains(Event.current.mousePosition);
+            Fill(settings.x,settings.y,116,42,new Color(.02f,.054f,.07f,over?.93f:.70f));
+            FrameLine(settings.x,settings.y,116,42,over?muted:fineLine);
+            for(int i=0;i<2;i++)
+            {
+                float lineY=settings.y+17+8*i;
+                Fill(settings.x+18,lineY,19,1.5f,white);
+                Fill(settings.x+21+8*i,lineY-2.5f,4,6,white);
+            }
+            Text(settings.x+50,25,65,42,"设置",16,white);
+            if(GUI.Button(settings,GUIContent.none,GUIStyle.none)){OpenSettings();return;}
+
+            Fill(x,y+13,25,2,orange);
+            Text(x+37,y-1,455,28,hardRaid?"京师广场    /    高危合约    ·    03:00":"京师广场    /    标准行动    ·    04:00",15,hardRaid?frontRed:orange,true);
+            Text(x-5,y+33,620,101,"京师回收线",75,white,true);
+            Text(x,y+149,540,40,"搜集物资，活着撤离。",23,white);
+            float guide=y+213;
+            for(int i=0;i<2;i++)
+            {
+                var c=i==0?orange:mint;
+                float gy=guide+37*i;
+                var matrix=GUI.matrix;
+                Turn(45,new Vector2(x+6,gy+14));
+                FrameLine(x+1,gy+9,10,10,c);
+                Fill(x+4,gy+12,4,4,c);GUI.matrix=matrix;
+                Text(x+26,gy-1,440,29,i==0?"沿橙色指引找箱，按住 E 搜索":"抵达绿色撤离区，按住 E 四秒",16,muted);
+            }
+            var deploy=new Rect(x,y+325,334,62);
+            bool hover=deploy.Contains(Event.current.mousePosition);
+            Fill(x,deploy.y,334,62,hover?new Color(1,.71f,.46f):orange);
+            Text(x+23,deploy.y-1,224,62,hardRaid?"进入高危行动":"开始行动",22,ink,true);
+            float arrow=x+289+(hover?4:0),mid=deploy.center.y;
+            Fill(arrow-11,mid-1,24,2,ink);
+            Stroke(arrow+4,mid-8,arrow+13,mid,2,ink);Stroke(arrow+4,mid+8,arrow+13,mid,2,ink);
+            if(GUI.Button(deploy,GUIContent.none,GUIStyle.none)){StartRound();return;}
+            if(FrontLink(x-10,y+403,122,"战备仓库")){SetMode(ScreenMode.Loadout);return;}
+            Fill(x+124,y+415,1,18,fineLine);
+            if(FrontLink(x+137,y+403,114,"更多玩法")){showingMore=true;return;}
+
+            var op=Array.Find(rules.operators,o=>o.id==profile.operatorId);
+            var weapon=Array.Find(rules.guns,g=>g.id==profile.gun);
+            Rule(x,height-83,364);
+            Text(x,height-69,370,31,op.name+"    /    "+weapon.name,14,muted);
+            Text(x+345,height-69,216,31,profile.credits.ToString("N0")+"  回收币",14,gold);
+        }
+
         void MoreOptions()
         {
-            Fill(0,0,width,height,new Color(.005f,.014f,.02f,.88f));
-            float x=width*.5f-330,y=height*.5f-286;
-            Fill(x,y,660,572,new Color(.023f,.055f,.075f,.98f));
-            Fill(x,y,660,2,orange);
-            Text(x+30,y+20,600,46,"装备与更多",30,white,true);
-            Text(x+30,y+79,600,27,"回收币    "+profile.credits+"       累计撤离    "+profile.escapes,16,gold,true);
-            var op=Array.Find(rules.operators,o=>o.id==profile.operatorId);
-            var gun=Array.Find(rules.guns,g=>g.id==profile.gun);
-            Text(x+30,y+112,600,27,"当前配装    "+op.name+" · "+op.role+"   /   "+gun.name,15,muted);
-            Fill(x+30,y+154,600,1,new Color(.3f,.45f,.5f,.38f));
-            if(Button(x+30,y+176,600,53,"更换角色与装备"))
-                {showingMore=false;SetMode(ScreenMode.Loadout);return;}
-            if(Button(x+30,y+239,600,46,"操作与设置"))
-                {showingMore=false;showingHelp=true;return;}
-            if(Button(x+30,y+295,600,46,"木铎竞技场   /   人机与同屏双人"))
-                {showingMore=false;SetMode(ScreenMode.ArenaMenu);return;}
-            float ty=y+363;
-            var toggle=new Rect(x+30,ty,600,75);
-            Fill(toggle.x,toggle.y,toggle.width,toggle.height,new Color(.035f,.078f,.098f));
-            Text(x+47,ty+5,430,31,"高危合约",18,white,true);
-            Text(x+47,ty+38,500,27,"03:00    ·    更强敌机    ·    收益 ×1.6",14,muted);
-            Text(x+517,ty+6,95,31,hardRaid?"已开启":"开启",16,hardRaid?frontRed:muted,true,TextAnchor.MiddleRight);
-            if(GUI.Button(toggle,GUIContent.none,GUIStyle.none)){hardRaid=!hardRaid;}
-            if(Button(x+30,y+474,600,54,"返回",true)){showingMore=false;return;}
-            Text(x+30,y+533,600,25,"Esc 返回行动大厅",13,muted,false,TextAnchor.MiddleCenter);
+            Fill(0,0,width,height,new Color(.013f,.035f,.050f,.52f));
+            float x=width*.067f,y=height*.5f-218;
+            Brand(x,29);
+            Text(x-1,y-4,510,61,"更多玩法",40,white,true);
+            Text(x,y+69,550,32,"选择行动方式",16,muted);
+            float list=y+130;
+            for(int i=0;i<2;i++)
+            {
+                var rect=new Rect(x,list+i*110,490,96);
+                bool over=rect.Contains(Event.current.mousePosition);
+                SurfaceBox(rect.x,rect.y,rect.width,rect.height,over);
+                if(over)FrameLine(rect.x,rect.y,rect.width,rect.height,orange);
+                Text(x+23,rect.y+12,320,38,i==0?"高危合约":"木铎竞技场",21,white,true);
+                Text(x+23,rect.y+50,363,31,i==0?"三分钟限时，巡逻增强，回收收益 ×1.6":"练习对战，或与身边的好友同屏交手",15,muted);
+                Text(x+379,rect.y+25,86,39,i==0?hardRaid?"已开启":"开启":"进入",16,i==0&&hardRaid?mint:orange,true,TextAnchor.MiddleRight);
+                if(GUI.Button(rect,GUIContent.none,GUIStyle.none))
+                {
+                    showingMore=false;
+                    if(i==0)hardRaid=!hardRaid;
+                    else SetMode(ScreenMode.ArenaMenu);
+                    return;
+                }
+            }
+            if(Button(x,y+389,182,46,"返回大厅")){showingMore=false;return;}
         }
+
         void EnsureStudioTextures()
         {
             if(studioGradient)return;

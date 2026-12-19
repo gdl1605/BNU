@@ -143,6 +143,34 @@ namespace Jingshi
             }
         }
 
+        int tmSelected;
+
+        void TmCase(Vector2 p,float size,Color tint)
+        {
+            float w=size,h=size*.75f;
+            FrameLine(p.x-w*.5f,p.y-h*.5f,w,h,tint);
+            Fill(p.x-1,p.y-1,2,3,tint);
+            Fill(p.x-w*.32f,p.y-h*.5f-2,w*.64f,2,tint);
+        }
+        void TmArrow(Vector2 p,float yaw,float size,Color tint)
+        {
+            float a=yaw*Mathf.Deg2Rad;
+            var f=new Vector2(Mathf.Sin(a),-Mathf.Cos(a));
+            var r=new Vector2(-f.y,f.x);
+            MapLine(p-f*size*.5f-r*size*.5f,p+f*size,size>7?2:1.5f,tint);
+            MapLine(p-f*size*.5f+r*size*.5f,p+f*size,size>7?2:1.5f,tint);
+            MapLine(p-f*size*.5f-r*size*.5f,p-f*size*.28f+r*size*.5f,1,tint);
+        }
+        void TmLegend(float x,float y,string title,Color tint,int symbol)
+        {
+            var p=new Vector2(x+8,y+11);
+            if(symbol==0)TmCase(p,12,tint);
+            else if(symbol==1)ArchiveMapIcon(p,13,tint);
+            else if(symbol==2)MapRing(p,6,tint,12);
+            else RivalPersonIcon(p,10,tint);
+            Text(x+24,y,106,23,title,13,muted);
+        }
+
         void Radar(float left,float top,float pixels)
         {
             bool large=pixels>240;
@@ -151,145 +179,199 @@ namespace Jingshi
             float Y(float z)=>top+(93-z)*k;
             Vector2 Pos(Vector3 world)=>new Vector2(X(world.x),Y(world.z));
             var bounds=new Rect(left,top,pixels,136*k);
-            Fill(left,top,pixels,136*k,new Color(.018f,.047f,.062f,.92f));
-            Fill(X(-53),Y(87),106*k,123*k,new Color(.079f,.144f,.17f));
+            SurfaceBox(left,top,pixels,136*k);
+            var site=new Color(.098f,.122f,.130f,.88f);
+            Fill(X(-53),Y(87),106*k,123*k,site);
             foreach(float stripe in new[]{-31.5f,20.5f})
-                Fill(X(stripe),Y(79),11*k,110*k,new Color(.095f,.208f,.185f));
-            var grid=new Color(.47f,.73f,.73f,.13f);
+                Fill(X(stripe),Y(79),11*k,110*k,new Color(.13f,.18f,.16f,.5f));
+            var grid=new Color(.64f,.72f,.73f,large?.075f:.045f);
             for(int i=0;i<=10;i++)Fill(X(-50+10*i),Y(87),1,k*123,grid);
             for(int i=-3;i<=8;i++)Fill(X(-53),Y(i*10),106*k,1,grid);
-            if(large)
-            {
-                MapRing(Pos(Vector3.zero),11.2f*k,grid,32);
-                Center(X(-18),Y(93),36*k,23,"北   /   前主楼",13,muted);
-                Text(X(-51),Y(24),120,25,"木铎",13,muted,true);
-                Center(X(-23),Y(-28),46*k,22,"京师广场",13,muted);
-            }
             foreach(var b in field.cover)
             {
                 if(b.type=="tree")continue;
-                Fill(X(b.x-b.w/2),Y(b.z+b.d/2),Mathf.Max(1,b.w*k),Mathf.Max(1,b.d*k),new Color(.28f,.38f,.415f));
+                float x=X(b.x-b.w/2),y=Y(b.z+b.d/2),w=Mathf.Max(1,b.w*k),h=Mathf.Max(1,b.d*k);
+                var tone=b.type=="archive"?new Color(.30f,.29f,.23f,.78f):new Color(.25f,.29f,.30f,.82f);
+                Fill(x,y,w,h,tone);
+                if(large && w>4 && h>4)FrameLine(x,y,w,h,new Color(.52f,.57f,.58f,.25f));
+            }
+            if(large)
+            {
+                MapRing(Pos(Vector3.zero),11.2f*k,grid,40);
+                Text(left+14,top+8,110,24,"京师广场",15,white,true);
+                Text(left+pixels-92,top+8,77,24,"北",13,muted,false,TextAnchor.MiddleRight);
+                Stroke(left+pixels-39,top+16,left+pixels-39,top+29,1,muted);
+                Stroke(left+pixels-42,top+19,left+pixels-39,top+16,1,muted);
+                Stroke(left+pixels-36,top+19,left+pixels-39,top+16,1,muted);
+                Text(X(-51),Y(25),100,24,"木铎",13,muted);
+                Text(X(-17),Y(88),150,24,"前主楼",13,muted);
             }
             var player=Pos(round.Eye);
             if(round.Route.Count>1)
             {
                 var color=round.PathColor;
                 for(int i=1;i<round.Route.Count;i++)
-                    MapLine(Pos(round.Route[i-1]),Pos(round.Route[i]),large?2f:1.4f,new Color(color.r,color.g,color.b,.95f));
-                MapRing(Pos(round.Destination),large?14:7,color,large?20:10);
+                {
+                    var from=Pos(round.Route[i-1]);var to=Pos(round.Route[i]);
+                    MapLine(from,to,large?5:3,new Color(.02f,.03f,.035f,.7f));
+                    MapLine(from,to,large?1.7f:1.3f,new Color(color.r,color.g,color.b,.85f));
+                    if(large && (to-from).sqrMagnitude>1300)
+                    {
+                        var dir=to-from;
+                        TmArrow(Vector2.Lerp(from,to,.54f),Mathf.Atan2(dir.x,-dir.y)*Mathf.Rad2Deg,4,color);
+                    }
+                }
+                MapRing(Pos(round.Destination),large?12:6,color,large?24:12);
             }
             foreach(var c in round.Chests)
             {
-                if(c.open||c.airdrop || c.archive || (!large && c!=guidedCache && round.Scan<=0))continue;
-                bool isCore=c.core&&!round.HasCore;
-                float size=large?(isCore?12:8):(isCore?7:4);
+                if(c.open || c.airdrop || c.archive || (!large && c!=guidedCache && round.Scan<=0))continue;
+                bool core=c.core&&!round.HasCore;
                 var p=Pos(c.position);
-                if(c.roof){RivalCargoIcon(p,large?11:7,cyan);continue;}
-                if(c.rivalPack){RivalCargoIcon(p,large?14:8,gold);continue;}
-                var tint=isCore?violet:c.drop?muted:c.loot.pool=="rare"?gold:orange;
-                var m=GUI.matrix;
-                if(isCore)Turn(45,p);
-                Fill(p.x-size/2,p.y-size/2,size,size,tint);GUI.matrix=m;
+                if(c.roof){TmCase(p,large?10:5,cyan);continue;}
+                if(c.rivalPack){RivalCargoIcon(p,large?11:6,gold);continue;}
+                var tint=core?violet:c.drop?muted:c.loot.pool=="rare"?gold:orange;
+                if(core)
+                {
+                    var matrix=GUI.matrix;Turn(45,p);
+                    FrameLine(p.x-(large?5:3),p.y-(large?5:3),large?10:6,large?10:6,tint);
+                    GUI.matrix=matrix;
+                }
+                else TmCase(p,large?9:4,tint);
             }
             if(round.Archive!=null && (large || guidedCache==round.Archive ||
                 waypoint!=null && waypoint.source==round.Archive || round.InArchive))
             {
                 var p=Pos(round.Archive.position);
                 var tint=ArchiveAvailable?gold:muted;
-                ArchiveMapIcon(p,large?19:9,tint);
+                ArchiveMapIcon(p,large?17:8,tint);
                 if(large)
                 {
-                    string title=ArchiveAvailable?"档案馆 · 密匣":"档案馆 · 已回收";
-                    Fill(p.x-141,p.y-12,123,24,ink);
-                    Text(p.x-137,p.y-12,115,24,title,13,tint,true,TextAnchor.MiddleRight);
+                    Fill(p.x-127,p.y-12,110,24,new Color(.05f,.07f,.075f,.88f));
+                    Text(p.x-121,p.y-12,99,24,ArchiveAvailable?"档案馆密匣":"档案馆已回收",13,tint,false,TextAnchor.MiddleRight);
                 }
             }
             if(round.DropAvailable && (large||round.Scan>0||waypoint!=null && waypoint.drop))
             {
-                var drop=Pos(round.DropPoint);
-                MapRing(drop,large?10:5,gold,12);
-                Fill(drop.x-2,drop.y-2,4,4,gold);
-                if(large) Center(drop.x-33,drop.y+11,66,19,round.DropIn>0?Mathf.CeilToInt(round.DropIn)+" s":"空投",13,gold);
+                var p=Pos(round.DropPoint);
+                MapRing(p,large?10:5,gold,16);TmCase(p,large?10:4,gold);
+                if(large)Text(p.x-29,p.y+12,80,21,round.DropIn>0?Mathf.CeilToInt(round.DropIn)+" 秒":"空投",13,gold);
             }
             foreach(var b in round.Bots)
                 if(b.hp>0 && (b.alert || round.Scan>0))
                 {
-                    var p=Pos(b.position); float w=large?9:5;
-                    Fill(p.x-w/2,p.y-w/2,w,w,b.jam>0?cyan:frontRed);
+                    var p=Pos(b.position);float w=large?7:4;
+                    FrameLine(p.x-w/2,p.y-w/2,w,w,b.jam>0?cyan:frontRed);
                 }
             foreach(var exit in field.exits)
             {
-                if(!large && exit!=guidedExit) continue;
+                if(!large && exit!=guidedExit)continue;
                 var p=Pos(exit.position);
-                if(large)MapRing(p,k*rules.exitRadius,mint);
-                Fill(p.x-8,p.y-9,16,18,ink);Center(p.x-14,p.y-13,28,26,exit.id,large?19:15,mint);
+                if(large)MapRing(p,k*rules.exitRadius,new Color(mint.r,mint.g,mint.b,.45f),24);
+                Fill(p.x-10,p.y-12,20,24,new Color(.05f,.09f,.085f,.95f));
+                Text(p.x-10,p.y-12,20,24,exit.id,large?18:14,mint,true,TextAnchor.MiddleCenter);
             }
             RivalRadar(large,Pos,k);
-            float radius=large?10:5;
-            float yaw=round.Yaw*Mathf.Deg2Rad;
-            var forward=new Vector2(Mathf.Sin(yaw),-Mathf.Cos(yaw));
-            var lateral=new Vector2(-forward.y,forward.x);
-            MapLine(player-lateral*radius,player+forward*radius*1.6f,large?3:2,white);
-            MapLine(player+lateral*radius,player+forward*radius*1.6f,large?3:2,white);
-            Fill(player.x-2,player.y-2,4,4,white);
-            if(large)
+            MapRing(player,large?12:7,new Color(white.r,white.g,white.b,.16f),24);
+            TmArrow(player,round.Yaw,large?8:5,white);
+            if(!large)
             {
-                var e=Event.current;
-                if(e.type==EventType.MouseDown && bounds.Contains(e.mousePosition))
+                Text(left+pixels-22,top+2,16,20,"北",11,muted,false,TextAnchor.MiddleCenter);
+                if(GUI.Button(bounds,GUIContent.none,GUIStyle.none))SetMode(ScreenMode.Map);
+                return;
+            }
+            var e=Event.current;
+            if(e.type==EventType.MouseDown && bounds.Contains(e.mousePosition))
+            {
+                if(e.button==1)waypoint=null;
+                if(e.button==0)
                 {
-                    if(e.button==1)waypoint=null;
-                    if(e.button==0)
-                    {
-                        var archive=round.Archive==null?Vector2.zero:Pos(round.Archive.position);
-                        var archiveLabel=new Rect(archive.x-141,archive.y-14,155,28);
-                        if(ArchiveAvailable && archiveLabel.Contains(e.mousePosition))
-                        {
-                            waypoint=CasePin(round.Archive);
-                            PlayTone("ping");
-                        }
-                        else ChoosePoint(new Vector3(Mathf.Clamp((e.mousePosition.x-left)/k-60,-53,53),0,
-                            Mathf.Clamp(93-(e.mousePosition.y-top)/k,-36,87)));
-                    }
-                    UpdateWaypoint();e.Use();
+                    var archive=round.Archive==null?Vector2.zero:Pos(round.Archive.position);
+                    if(ArchiveAvailable && new Rect(archive.x-127,archive.y-14,141,28).Contains(e.mousePosition))
+                    {waypoint=CasePin(round.Archive);PlayTone("ping");}
+                    else ChoosePoint(new Vector3(Mathf.Clamp((e.mousePosition.x-left)/k-60,-53,53),0,
+                        Mathf.Clamp(93-(e.mousePosition.y-top)/k,-36,87)));
                 }
+                UpdateWaypoint();e.Use();
             }
         }
 
         void TacticalMap()
         {
-            float x=width*.5f-495,y=height*.5f-322;
-            Fill(x,y,990,644,panel);Fill(x,y,990,3,cyan);
-            Text(x+26,y+14,430,39,"京师广场    /    行动地图",22,white,true);
-            Text(x+560,y+18,395,35,"单击标记    ·    T 追踪    ·    右键取消",15,muted,false,TextAnchor.MiddleRight);
-            Radar(x+24,y+62,486);
-            x+=540;
-            Text(x,y+60,420,36,objective+"      "+Range(round.Destination)+" 米",20,round.PathColor,true);
-            bool trackingArchive=ArchiveAvailable && (guidedCache==round.Archive || waypoint!=null && waypoint.source==round.Archive);
-            if(trackingArchive)
+            float left=width*.5f-564,top=height*.5f-332;
+            Text(left,top,420,51,"行动地图",34,white,true);
+            Text(left+190,top+10,400,31,"京师广场    ·    "+Clock(round.TimeLeft),15,muted);
+            Keycap(left+1033,top+12,30,"M");
+            Text(left+1075,top+9,55,29,"返回",14,muted);
+            if(GUI.Button(new Rect(left+1027,top+4,103,42),GUIContent.none,GUIStyle.none))
+                SetMode(ScreenMode.Action);
+
+            float mapX=left,mapY=top+65,mapW=578,mapH=590;
+            SurfaceBox(mapX,mapY,mapW,mapH);
+            Radar(mapX+62,mapY+15,454);
+            Rule(mapX+20,mapY+mapH-55,mapW-40);
+            TmLegend(mapX+23,mapY+mapH-43,"物资",orange,0);
+            TmLegend(mapX+151,mapY+mapH-43,"密匣",gold,1);
+            TmLegend(mapX+279,mapY+mapH-43,"撤离",mint,2);
+            TmLegend(mapX+407,mapY+mapH-43,"对手",frontRed,3);
+
+            float x=left+600,y=mapY,w=528;
+            SurfaceBox(x,y,w,145);
+            Text(x+23,y+12,300,27,"当前路线",14,muted);
+            Text(x+23,y+43,365,38,objective,25,white,true);
+            Text(x+w-122,y+39,98,44,Range(round.Destination)+" 米",26,round.PathColor,true,TextAnchor.MiddleRight);
+            var source=waypoint!=null?waypoint.source:guidedCache;
+            string detail=source!=null && source.archive?"西门进入密匣，北门前往撤离区":round.Returning?"在绿色灯圈内按住 E 四秒":"靠近物资箱，按住 E 开始搜索";
+            Text(x+23,y+90,w-46,27,detail,15,muted);
+            Keycap(x+23,y+119,24,"T");Text(x+56,y+115,237,27,"切换追踪",13,muted);
+            if(waypoint!=null)
             {
-                Text(x,y+101,420,30,"京师手稿    /    价值 "+round.Archive.loot.value,16,gold,true);
-                Text(x,y+137,420,30,"西门、北门可进入。开柜后从北门前往 A 区。",15,muted);
+                var clear=new Rect(x+w-145,y+114,123,26);
+                Text(clear.x,clear.y,clear.width,clear.height,"清除标记",13,muted,false,TextAnchor.MiddleRight);
+                if(GUI.Button(clear,GUIContent.none,GUIStyle.none)){waypoint=null;UpdateWaypoint();}
             }
-            else
+
+            float by=y+160;
+            SurfaceBox(x,by,w,332);
+            Text(x+23,by+11,240,33,"随身背包",21,white,true);
+            Text(x+w-145,by+13,120,29,round.Bag.Count+" / "+round.Capacity+" 格",17,muted,false,TextAnchor.MiddleRight);
+            Rule(x+23,by+51,w-46);
+            tmSelected=Mathf.Clamp(tmSelected,0,Mathf.Max(0,round.Bag.Count-1));
+            for(int i=0;i<round.Bag.Count;i++)
             {
-                Text(x,y+101,420,30,round.HasCore?"回声核心已入包":"紫色   /   核心在"+round.Site.name,15,violet);
-                Text(x,y+137,420,30,round.DropAvailable?"金色   /   空投  "+round.LandingZone.name+(round.DropIn>0?" · "+Mathf.CeilToInt(round.DropIn)+" 秒":""):"绿色   /   A、B 撤离区",15,round.DropAvailable?gold:mint);
+                var item=round.Bag[i];int col=i%2,row=i/2;
+                float bx=x+23+col*246,iy=by+64+row*37;
+                bool selected=i==tmSelected;
+                var rect=new Rect(bx,iy,235,33);
+                if(selected)Fill(rect.x,rect.y,rect.width,rect.height,new Color(.26f,.29f,.28f,.72f));
+                else if(rect.Contains(Event.current.mousePosition))Fill(rect.x,rect.y,rect.width,rect.height,new Color(.2f,.23f,.24f,.6f));
+                var tint=item.value>=700?gold:white;
+                Fill(bx+3,iy+11,2,14,item.value>=700?gold:slate);
+                Text(bx+14,iy,156,33,item.name,15,tint);
+                Text(bx+166,iy,57,33,item.value.ToString(),15,selected?gold:muted,false,TextAnchor.MiddleRight);
+                if(GUI.Button(rect,GUIContent.none,GUIStyle.none))tmSelected=i;
             }
-            Fill(x,y+184,417,1,slate);
-            Text(x,y+198,420,34,"背包    "+round.Bag.Count+" / "+round.Capacity+"     ·     备弹 "+round.Reserve+"     治疗 "+round.Kits,17,white,true);
-            int i=0;
-            foreach(var item in round.Bag)
+            if(round.Bag.Count==0)
             {
-                var at=y+236+(i++)*24;
-                Text(x+4,at,286,24,(item.airdrop?"空投   /   ":"")+item.name,15,item.value>=700?gold:white);
-                Text(x+276,at,138,24,item.value.ToString(),15,gold,true,TextAnchor.MiddleRight);
+                TmCase(new Vector2(x+47,by+105),25,new Color(muted.r,muted.g,muted.b,.43f));
+                Text(x+80,by+74,400,34,"背包空闲",19,white);
+                Text(x+80,by+109,400,29,"跟随橙色路线搜索附近物资",15,muted);
             }
-            if(i==0) Text(x+4,y+246,412,39,trackingArchive?"按住 E 开锁。手稿入包会触发警报。":"靠近目标按住 E 搜索。按 T 可追踪档案馆。",15,muted);
-            Fill(x,y+484,418,1,slate);
-            Text(x,y+492,415,26,"巡逻机击落   "+round.Kills+" / "+rules.contract.bountyKills+"      赏金   "+round.Bonus,15,muted);
-            Text(x,y+520,210,33,"预计结算   "+round.Payout,21,gold,true);
-            Text(x+180,y+520,234,33,round.HighRisk?"高危合约 ×1.6":"标准行动",15,muted,true,TextAnchor.MiddleRight);
-            if(Button(x,y+564,417,54,"继续行动     /     M",true))SetMode(ScreenMode.Action);
+            Rule(x+23,by+256,w-46);
+            if(round.Bag.Count>0)
+            {
+                var selected=round.Bag[tmSelected];
+                string origin=selected.airdrop?"来自空投":round.Archive!=null && selected==round.Archive.loot?"校史手稿":selected==round.Core.loot?"回声核心":"回收物资";
+                Text(x+23,by+265,265,27,origin,14,muted);
+                Text(x+w-196,by+263,172,29,"价值  "+selected.value,17,gold,true,TextAnchor.MiddleRight);
+            }
+            Text(x+23,by+301,w-46,24,"备弹 "+round.Reserve+"    ·    治疗剂 "+round.Kits,14,muted);
+
+            float py=by+347;
+            SurfaceBox(x,py,w,83,true);
+            Text(x+23,py+11,250,26,"预计撤离收益",14,muted);
+            Text(x+23,py+35,246,36,round.Payout.ToString("N0"),29,gold,true);
+            if(Button(x+w-207,py+18,184,48,"继续行动",true))SetMode(ScreenMode.Action);
         }
     }
 }

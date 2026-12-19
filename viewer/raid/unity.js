@@ -44,6 +44,7 @@ async function play() {
     load.querySelector('small').textContent = '蓝方 WASD + F / G　·　橙方方向键 + K / L';
   }
 
+  field.fieldMenu = installFieldPanel(field);
   const {loader,streams,bytes} = resources.player;
   let received = 0;
   const moduleAt = path => import(new URL(path,document.baseURI));
@@ -76,4 +77,102 @@ async function play() {
   field.focus();
   for (const [,url] of urls) URL.revokeObjectURL(url);
   URL.revokeObjectURL($('art').src);
+}
+
+function installFieldPanel(canvas) {
+  const panel = $('field-panel'), proceed = $('fp-continue'), leave = $('fp-leave');
+  const audio = $('fp-sound'), look = $('fp-look'), ads = $('fp-ads');
+  const tabs = [...panel.querySelectorAll('[role=tab]')];
+  const events = [];
+  let pause = false;
+  function page(active) {
+    tabs.forEach(tab => {
+      tab.setAttribute('aria-selected', String(tab === active));
+      $(tab.getAttribute('aria-controls')).hidden = tab !== active;
+    });
+  }
+  tabs.forEach((tab,index) => {
+    tab.onclick = () => page(tab);
+    tab.onkeydown = e => {
+      if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+      e.preventDefault();
+      const other = tabs[1-index];
+      page(other);
+      other.focus();
+    };
+  });
+  function update(slider, value) {
+    slider.value = value;
+    const v = Number(slider.value), text = (v/100).toFixed(2)+'×';
+    slider.style.setProperty('--at', (v-10)/2.9+'%');
+    slider.closest('.fp-setting').querySelector('output').textContent = text;
+    slider.setAttribute('aria-valuetext', text);
+  }
+  [look,ads].forEach((slider,i) => {
+    const send = () => events.push((i+1)*1000 + Number(slider.value));
+    slider.oninput = () => update(slider,slider.value);
+    slider.onchange = send;
+    for (const step of [-1,1]) {
+      const button = step<0 ? slider.previousElementSibling : slider.nextElementSibling;
+      button.onclick = () => {
+        update(slider,Number(slider.value)+step*5);
+        send();
+      };
+    }
+  });
+  $('fp-reset').onclick = () => {
+    update(look,100);update(ads,100);
+    events.push(4);
+  };
+  audio.onclick = () => {
+    audio.setAttribute('aria-checked', String(audio.getAttribute('aria-checked')==='false'));
+    events.push(3);
+  };
+  function resume() {
+    canvas.focus({preventScroll:true});
+    if(pause && !document.pointerLockElement) canvas.requestPointerLock?.()?.catch?.(()=>{});
+    events.push(1);
+  }
+  proceed.onclick = resume;
+  leave.onclick = () => events.push(2);
+  document.addEventListener('keydown', e => {
+    if(panel.hidden) return;
+    if (e.key==='Escape' || e.code==='KeyP') {
+      e.preventDefault();e.stopImmediatePropagation();
+      if(!e.repeat) resume();
+    }
+    if (e.key==='Tab') {
+      const controls = [...panel.querySelectorAll('button,input,a')].filter(el=>el.getClientRects().length);
+      const i=controls.indexOf(document.activeElement);
+      if (i<0 || (i===0 && e.shiftKey) || (i===controls.length-1 && !e.shiftKey)) {
+        e.preventDefault();
+        controls[e.shiftKey?controls.length-1:0].focus();
+      }
+    }
+  },true);
+  return {
+    present(kind, normal, scope, muted, seconds, value, hp, items) {
+      events.length = 0;
+      panel.hidden = !kind;
+      if (!kind) {
+        canvas.focus({preventScroll:true});
+        return;
+      }
+      pause = kind!==2;
+      page(tabs[0]);
+      $('fp-title').textContent = pause ? '行动暂停' : '游戏设置';
+      $('fp-mode').textContent = pause ? kind===3?'高危合约':'标准行动' : '行动大厅';
+      $('fp-stats').hidden = leave.hidden = !pause;
+      $('fp-credit').hidden = $('fp-mark').hidden = pause;
+      $('fp-time').textContent = String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+      $('fp-value').textContent = value.toLocaleString('zh-CN');
+      proceed.querySelector('span').textContent = pause ? '继续行动' : '返回大厅';
+      proceed.querySelector('path').setAttribute('d',pause?'M5 3.4 20 12 5 20.6Z':'M12 3 3 12l9 9 2-2-5.6-5.6H21v-2.8H8.4L14 5Z');
+      update(look,normal);update(ads,scope);
+      audio.setAttribute('aria-checked',String(!muted));
+      panel.tabIndex=-1;
+      panel.focus({preventScroll:true});
+    },
+    read() {return events.shift() || 0;}
+  };
 }
