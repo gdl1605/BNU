@@ -110,18 +110,11 @@ body[data-page='closed'] canvas {
   display: none;
 }
 body[data-page='closet'] #view {
-  background: radial-gradient(ellipse at 63% 44%, #827664 0%, #4c4e49 31%, #232b2b 62%, #131a1a);
-}
-body[data-page='closet'] #view {
   cursor: grab;
   touch-action: none;
 }
 body[data-page='closet'] #view:active {
   cursor: grabbing;
-}
-body[data-page='closet'] #menus:before {
-  background:
-    linear-gradient(90deg, #121d1af0, transparent 45%), linear-gradient(0deg, #121715d4, transparent 17%);
 }
 body[data-page='result'] #menus:before,
 body[data-page='arena'] #menus:before {
@@ -242,8 +235,7 @@ nav {
   justify-items: start;
   gap: 0.25vh;
 }
-nav button,
-.choice {
+nav button {
   font: normal 1.34em var(--serif);
   letter-spacing: 0.135em;
   position: relative;
@@ -254,26 +246,22 @@ nav button,
     transform 0.23s,
     color 0.23s;
 }
-nav button svg,
-.choice svg {
+nav button svg {
   position: absolute;
   right: 100%;
   opacity: 0;
   transform: rotate(-17deg) translate(-6px);
   transition: 0.25s;
 }
-nav button.active,
-.choice.active {
+nav button.active {
   color: var(--sun);
   transform: translateX(0.78em);
 }
-nav button.active svg,
-.choice.active svg {
+nav button.active svg {
   opacity: 1;
   transform: rotate(-11deg);
 }
-nav button.active:after,
-.choice.active:after {
+nav button.active:after {
   content: '';
   position: absolute;
   left: 100%;
@@ -332,54 +320,6 @@ h2 {
   left: 6%;
   top: 5%;
   font-size: 0.89em;
-}
-.choice {
-  display: flex;
-  font-size: 1.14em;
-  min-height: 6.2vh;
-}
-.wardrobe {
-  width: 26%;
-  left: 7.8%;
-}
-.wardrobe .choice {
-  margin-top: 0.5em;
-}
-.look {
-  margin-top: 2.4em;
-  display: flex;
-  align-items: center;
-  gap: 0.8em;
-  font-size: 0.84em;
-}
-.look button {
-  border-bottom: 1px solid #f1ebdd44;
-  padding-bottom: 0.38em;
-}
-.look .chosen {
-  color: var(--sun);
-  border-color: var(--gold);
-}
-.anim {
-  margin-top: 1.65em;
-  font: normal 1.05em var(--serif);
-  padding: 0.56em 0;
-  letter-spacing: 0.13em;
-}
-.label {
-  position: absolute;
-  right: 5.3%;
-  top: 7%;
-  text-align: right;
-  color: #e2d0a8;
-  font: 0.86em var(--serif);
-  letter-spacing: 0.22em;
-}
-.label span {
-  font: italic 1.9em var(--numerals);
-  display: block;
-  letter-spacing: 0.04em;
-  margin-top: 0.21em;
 }
 .settings {
   display: grid;
@@ -527,5 +467,408 @@ h2 {
   }
   .keys {
     gap: 0.75em;
+  }
+}
+/* Wardrobe — an open catalogue alongside the live turntable. */
+body[data-page='closet'] #view {
+  background: radial-gradient(ellipse at 67% 42%, #867d6d, #50534d 30%, #293130 58%, #111c19 90%);
+}
+body[data-page='closet'] #menus:before {
+  background:
+    linear-gradient(90deg, #0c1714ce, #11201f82 31%, transparent 54%),
+    linear-gradient(0deg, #101513e6, transparent 16%);
+}
+body[data-page='closet'] .screen {
+  animation: none;
+}
+body[data-page='closet'] .back {
+  left: 5.4%;
+  top: 4.4%;
+  font-size: 0.84em;
+}
+.wardrobe {
+  position: absolute;
+  left: 6.1%;
+  top: 49.8%;
+  transform: translateY(-50%);
+  width: calc(31 * var(--u));
+  font-size: calc(1.19 * var(--u));
+}
+.wardrobe .kicker {
+  font-size: 0.81em;
+  letter-spacing: 0.28em;
+  gap: 0.8em;
+}
+.wardrobe .kicker svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.wardrobe .kicker:before {
+  display: none;
+}
+.wardrobe .kicker:after {
+  content: '';
+  height: 1px;
+  width: 5em;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+.wardrobe h2 {
+  font-size: 3.15em;
+  line-height: 1.15;
+  letter-spacing: 0.065em;
+  margin: 0.25em 0 0.59em -0.06em;
+}
+.wardrobe button,
+.inspect button,
+.outfit-name button {
+  padding: 0;
+  transition:
+    color 0.18s,
+    opacity 0.18s;
+  white-space: nowrap;
+}
+.categories,
+.tailor,
+.inspect,
+.outfit-name button {
+  display: flex;
+  align-items: center;
+}
+.categories,
+.tailor {
+  justify-content: space-between;
+}
+.categories {
+  border-bottom: 1px solid #dcca9c57;
+  color: #e5e3d9;
+}
+.categories button {
+  position: relative;
+  letter-spacing: 0.08em;
+  padding: 0.55em 0.2em 0.78em;
+}
+.categories button[aria-pressed='true'] {
+  color: #f3dca7;
+}
+.categories button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: #e0c187;
+}
+.categories button[aria-pressed='true']:before {
+  content: '';
+  position: absolute;
+  width: 0.34em;
+  height: 0.34em;
+  bottom: -0.18em;
+  left: calc(50% - 0.17em);
+  transform: rotate(45deg);
+  background: #f8da9f;
+}
+.collection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+  height: 19.8em;
+  column-gap: 0.85em;
+  row-gap: 1.18em;
+  padding: 1.58em 0 1.1em;
+}
+.piece {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.62em;
+  align-items: center;
+}
+.piece-name {
+  font: 1.01em/1.25 var(--serif);
+  letter-spacing: 0.09em;
+}
+.specimen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.84em;
+  height: 5.84em;
+  border-radius: 50%;
+  border: 1px solid #ead4a367;
+  isolation: isolate;
+  background: radial-gradient(circle at 47% 59%, #a6a092a6 0, #706e6357 63%, #95876c3b);
+  transition:
+    border-color 0.23s,
+    transform 0.23s,
+    background-color 0.23s;
+}
+.specimen canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.piece:hover .specimen {
+  border-color: #ffe8ba;
+  transform: translateY(-0.16em);
+}
+.piece[aria-pressed='true'] {
+  color: #ffe4ad;
+}
+.piece[aria-pressed='true'] .specimen {
+  border-color: #ffe4ad;
+  outline: 1px solid #ddbe81;
+  outline-offset: 0.18em;
+  background-color: #93784c82;
+}
+.specimen i {
+  position: absolute;
+  right: -0.09em;
+  bottom: 0.12em;
+  display: grid;
+  place-items: center;
+  background: var(--sun);
+  color: #223129;
+  width: 1.35em;
+  height: 1.35em;
+  border-radius: 50%;
+  border: 1px solid #fff1cd;
+}
+.mark {
+  height: 1.24em;
+  width: 1.24em;
+  color: var(--sun);
+}
+.mark.check {
+  height: 0.87em;
+  width: 0.87em;
+  color: inherit;
+  stroke-width: 3;
+}
+.mark.none {
+  width: 2em;
+  height: 2em;
+  stroke-width: 1.1;
+  color: #ebdfcc;
+}
+.no-outfits {
+  grid-area: 1 / 1 / -1 / -1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.85em;
+}
+.no-outfits .mark {
+  width: 2.6em;
+  height: 2.6em;
+  stroke-width: 1.1;
+}
+.no-outfits p {
+  font: 1.2em var(--serif);
+}
+.no-outfits small,
+.closet-note {
+  color: #dfcda8;
+  letter-spacing: 0.06em;
+}
+.closet-note {
+  position: absolute;
+  top: calc(100% + 1.25em);
+  font-size: 0.82em;
+}
+.tailor {
+  border-top: 1px solid #dcca9c57;
+  padding-top: 1.14em;
+  font-size: 0.95em;
+  letter-spacing: 0.05em;
+}
+.tailor button {
+  gap: 0.46em;
+}
+.tailor button:disabled {
+  opacity: 0.44;
+  cursor: default;
+  color: var(--paper);
+}
+.tailor .dice {
+  stroke-width: 2;
+}
+.outfit-name {
+  position: absolute;
+  top: 4.4%;
+  right: 4.6%;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  color: #ead5ad;
+  text-shadow: 0 0.06em 0.35em #17181270;
+}
+.outfit-name small {
+  font: 0.78em var(--serif);
+  letter-spacing: 0.24em;
+}
+.outfit-name strong {
+  display: block;
+  font: 1.28em var(--script);
+  letter-spacing: 0.05em;
+  color: var(--paper);
+}
+.outfit-name button {
+  font-size: 0.85em;
+  gap: 0.53em;
+  margin-left: auto;
+  border-left: 1px solid #d7be8f8a;
+  padding-left: 1.2em;
+}
+.outfit-name button[aria-pressed='true'] .heart {
+  fill: #b24847;
+  color: #ffcdac;
+}
+.inspect {
+  position: absolute;
+  bottom: 11.4%;
+  left: 68%;
+  transform: translateX(-50%);
+  gap: 1.28em;
+  font-size: 0.83em;
+  text-shadow: 0 1px 4px #121a13;
+  white-space: nowrap;
+  background: linear-gradient(90deg, transparent, #14201cba 12%, #14201cba 88%, transparent);
+  padding: 0.9em 3.7em;
+}
+.inspect button {
+  gap: 0.4em;
+  position: relative;
+}
+.inspect button[aria-pressed='true'] {
+  color: #ffe3a5;
+}
+.inspect button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -0.47em;
+  height: 1px;
+  left: 0;
+  right: 0;
+  background: var(--sun);
+}
+.inspect i {
+  height: 1.05em;
+  border-left: 1px solid #d7be8f8a;
+}
+.inspect svg {
+  height: 1.2em;
+  width: 1.2em;
+}
+body[data-page='closet'] .bottom {
+  left: 5.5%;
+  right: 4.6%;
+  bottom: 4.1%;
+}
+body[data-page='closet'] .season {
+  color: #f9e6be;
+  letter-spacing: 0.11em;
+}
+body[data-page='closet'] .season:hover {
+  color: white;
+}
+@media (max-aspect-ratio: 13/10) and (min-aspect-ratio: 94/100) {
+  .wardrobe {
+    left: 4.3%;
+    width: 35vw;
+    font-size: 1.35vw;
+  }
+  .inspect {
+    font-size: 1.32vw;
+    bottom: 15%;
+  }
+  .outfit-name,
+  .bottom,
+  body[data-page='closet'] .back {
+    font-size: 1.36vw;
+  }
+}
+@media (max-aspect-ratio: 94/100) {
+  body[data-page='closet'] #view {
+    background: radial-gradient(ellipse at 50% 24%, #847866, #353e3b 34%, #121e1a 61%);
+  }
+  body[data-page='closet'] #menus:before {
+    background: linear-gradient(0deg, #11201e 10%, #121e19cc 47%, transparent 60%);
+  }
+  body[data-page='closet'] .back {
+    font-size: clamp(11px, 2.6vw, 16px);
+    top: 2.8%;
+    left: 4%;
+  }
+  body[data-page='closet'] .back kbd {
+    display: none;
+  }
+  .outfit-name {
+    display: block;
+    font-size: 2.8vw;
+    right: 4%;
+    top: 2.6%;
+  }
+  .outfit-name strong {
+    font-size: 1.18em;
+    margin-bottom: 0.48em;
+  }
+  .outfit-name button {
+    font-size: 0.94em;
+    border: none;
+    padding: 0;
+  }
+  .outfit-name small,
+  .wardrobe .kicker,
+  body[data-page='closet'] .keys {
+    display: none;
+  }
+  .inspect {
+    font-size: min(2.94vw, 1.7vh);
+    bottom: auto;
+    top: 42.2%;
+    left: 50%;
+    gap: 1.04em;
+  }
+  .wardrobe {
+    left: 50%;
+    top: 70%;
+    transform: translate(-50%, -50%);
+    width: min(89vw, 54vh);
+    font-size: min(3.35vw, 1.82vh);
+  }
+  .wardrobe h2 {
+    font-size: 1.7em;
+    margin: 0 0 0.27em;
+  }
+  .collection {
+    height: 14.6em;
+    padding: 0.84em 0;
+    gap: 0.64em;
+  }
+  .piece {
+    gap: 0.4em;
+  }
+  .specimen {
+    width: 4.5em;
+    height: 4.5em;
+  }
+  .piece-name {
+    font-size: 0.96em;
+  }
+  .tailor {
+    padding-top: 0.68em;
+  }
+  .closet-note {
+    top: calc(100% + 0.7em);
+    font-size: 0.8em;
+  }
+  body[data-page='closet'] .bottom {
+    justify-content: center;
+    bottom: 2.1%;
+    font-size: min(3.08vw, 1.82vh);
   }
 }

@@ -11,6 +11,7 @@ import { journal, variables } from './theme.js'
 import { vehicle } from './vehicle.js'
 import { competition } from './race.js'
 import { menu, settings } from './menu.js'
+import { wardrobe, presetId } from './wardrobe.js'
 import { bird, action, fly, cameraFollow } from './flight.js'
 
 const boot = document.querySelector('#boot'),
@@ -69,10 +70,11 @@ async function start() {
   }
   variables()
   journal(game)
-  game.skin = localStorage.getItem('bnu.skin') === 'classic' ? 'classic' : 'winter'
+  game.wardrobe = wardrobe()
+  game.skin = presetId(game.wardrobe.current) || 'custom'
   game.quality = game.settings.quality
   effects.setVolume(game.settings.volume / 100)
-  model.setSkin(game.skin)
+  model.setSkin(game.wardrobe.current)
   const bombs = (game.bombs = bombard(game))
   const bag = (game.bag = inventory(game))
   bag.spawn('bun', -3, 7.39)
@@ -183,6 +185,7 @@ async function start() {
   function render(dt) {
     if (game.page !== 'play') {
       effects.tick(b, false, true)
+      if (game.page === 'closet') ui.fitting.draw()
       ui.view.draw(dt)
       overlay()
       shadow = -1

@@ -1,4 +1,5 @@
 import { rules } from './rules.js'
+import { festive } from './wardrobe.js'
 import { paths, colors, serif, sans, numerals, script } from './theme.js'
 import { Vector3, Box3 } from 'three'
 const { paper, gold, ink, pine, red } = colors
@@ -110,7 +111,7 @@ export function hud(game, places) {
     if (game.portrait) c.drawImage(game.portrait, x - 38, y - 38, 76, 76)
     else icon('bird', x, y, 49, paper)
     c.restore()
-    if (game.skin === 'winter') {
+    if (festive(game.wardrobe.current)) {
       icon('leaf', x - 31, y + 24, 18, pine, -1.45)
       for (const [i, j] of [
         [-26, 29],

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { festive } from './wardrobe.js'
 import { maps, random } from './character/maps.js'
 import { part, surface, sweep, TAU } from './character/surface.js'
 import { bird } from './flight.js'
@@ -217,13 +218,13 @@ export function exhibit(game) {
       band.material.color.setHex(
         [0xc84547, 0xe9b866, 0x518c8a][game.race.records.indexOf(game.race.winner) - 1],
       )
-    model.setSkin(band.visible ? 'classic' : game.skin)
+    model.setSkin(band.visible ? 'classic' : game.wardrobe.current)
     model.pose(avatar, 1, view.time)
     last = -1
   }
   function leave() {
     band.visible = false
-    model.setSkin(game.skin)
+    model.setSkin(game.wardrobe.current)
     if (model.dress) {
       model.dress.hat.scale.x = 1
       model.dress.hat.rotation.z = -0.12
@@ -237,7 +238,7 @@ export function exhibit(game) {
     const page = game.page,
       closet = page === 'closet',
       won = page === 'result'
-    const winter = model.skin === 'winter'
+    const winter = festive(model.look)
     const ratio = innerWidth / innerHeight
     view.time += dt
     const t = view.time
@@ -284,10 +285,13 @@ export function exhibit(game) {
     avatar.perched = !avatar.air && !won && !closet
     avatar.p.y = avatar.air ? 0.055 : avatar.perched ? 0.009 : 0
     const h = { full: 0.193, face: 0.274, feet: 0.051, wing: 0.17 }[view.focus]
-    const dist = { full: 1.03, face: 0.459, feet: 0.36, wing: 0.59 }[view.focus] / view.zoom
+    const dist = { full: 1.125, face: 0.53, feet: 0.36, wing: 0.65 }[view.focus] / view.zoom
     const mobile = ratio < 1.24
-    const center = closet ? (view.fly ? 0.573 : 0.618) : won ? 0.694 : 0.707
-    const d = (closet ? dist * (view.fly ? 1.75 : 1) : won ? 1.25 : 1.195) * Math.max(1, 1.42 / ratio)
+    const stacked = closet && ratio < 0.94
+    const center = closet ? (stacked ? 0.5 : 0.68) : won ? 0.694 : 0.707
+    const extent = view.fly ? (stacked ? 0.94 : 1.77) : 1
+    const fit = stacked ? Math.max(2.14, 1.2 / ratio) : Math.max(1, 1.56 / ratio)
+    const d = closet ? dist * extent * fit : (won ? 1.25 : 1.195) * Math.max(1, 1.42 / ratio)
     const height = closet ? h : 0.177
     const pitch = closet ? view.pitch : 0.086
     const pivot =
@@ -300,7 +304,7 @@ export function exhibit(game) {
       innerWidth,
       innerHeight,
       innerWidth * (0.5 - center),
-      innerHeight * (mobile ? -0.025 : 0),
+      innerHeight * (stacked ? 0.245 : closet ? 0.032 : mobile ? -0.025 : 0),
       innerWidth,
       innerHeight,
     )

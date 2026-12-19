@@ -260,11 +260,12 @@ export function winter(rig) {
   let wind = 0,
     swing = 0,
     velocity = 0
-  function show(visible) {
-    hat.visible = collar.visible = visible
+  function show(cap, scarf = cap) {
+    hat.visible = cap
+    collar.visible = scarf
   }
   function tick(b, dt, t, air, flap, phase, lash) {
-    if (!hat.visible) return
+    if (!hat.visible && !collar.visible) return
     const speed = Math.min(1, b.v.length() / 9),
       beat = sin(phase) * flap
     const target = b.bank * 0.91 + 0.19 * beat + 0.23 * sin(t * 12) * speed

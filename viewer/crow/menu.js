@@ -1,3 +1,5 @@
+import { closet } from './closet.js'
+import { lookName } from './wardrobe.js'
 import * as T from 'three'
 import { svg, missions } from './theme.js'
 import { exhibit } from './exhibit.js'
@@ -32,6 +34,7 @@ export function settings() {
 export function menu(game, effects) {
   const host = document.getElementById('menus'),
     view = exhibit(game),
+    fitting = closet(game, view),
     canvas = game.renderer.domElement
   let started = false,
     chosen = 0,
@@ -47,7 +50,7 @@ export function menu(game, effects) {
       host.replaceChildren()
       return
     }
-    const season = skin === 'winter' ? '冬青与初雪' : '墨羽常服'
+    const season = lookName(game.wardrobe.current)
     let body = ''
     const foot = (left, right = '') =>
       `<footer class="bottom"><div class="keys">${left}</div>${right}</footer>`
@@ -64,24 +67,7 @@ export function menu(game, effects) {
           `<button class="season" data-to="closet">${svg('feather', 19)}${season}</button>`,
         )
     }
-    if (page === 'closet') {
-      body =
-        back +
-        `<section class="panel wardrobe">
-    <div class="kicker">羽 色 图 鉴</div><h2>乌鸦衣帽间</h2>
-    ${['classic', 'winter'].map((k, i) => `<button class="choice ${skin === k ? 'active' : ''}" data-skin="${k}">${svg('feather')}${i ? '圣诞限定' : '墨羽常服'}</button>`).join('')}
-    <div class="look">${Object.entries({ full: '全身', face: '眼喙', wing: '飞羽', feet: '脚爪' })
-      .map(([k, v]) => `<button data-focus="${k}" class="${view.focus === k ? 'chosen' : ''}">${v}</button>`)
-      .join('')}</div>
-    <button class="anim" data-to="motion">${svg('bird')}${view.fly ? '收翼栖息' : '展翅预览'}</button>
-    <button class="anim" data-to="caw">　鸣叫</button>
-    </section>
-    <div class="label">当前装扮<span>№ 0${skin === 'winter' ? 2 : 1}</span></div>` +
-        foot(
-          '<span>拖动旋转</span><span>滚轮缩放</span><span><kbd>空格</kbd>切换动作</span>',
-          `<button class="season" data-to="play">穿戴并进入校园　→</button>`,
-        )
-    }
+    if (page === 'closet') body = back + fitting.markup()
     if (page === 'arena') {
       body =
         back +
@@ -125,7 +111,18 @@ export function menu(game, effects) {
       body =
         back +
         `<section class="panel"><div class="kicker">今天就飞到这里</div><h2>退出游戏？</h2><p class="desc">保留装扮、设置和手册记录，结束本局。</p>${action('quit', '退出游戏')}${action('home', '再逛一会')}</section>`
+    const active =
+      host.contains(document.activeElement) && document.activeElement.matches(':focus-visible')
+        ? document.activeElement
+        : null
     host.innerHTML = '<div class="screen">' + body + '</div>'
+    if (page === 'closet') {
+      fitting.mount(host)
+      if (active) {
+        const [key, value] = Object.entries(active.dataset)[0] || []
+        if (key) host.querySelector(`[data-${key}="${value}"]`)?.focus({ preventScroll: true })
+      }
+    }
   }
   function open(page) {
     if (page === 'back') page = previous
@@ -149,6 +146,7 @@ export function menu(game, effects) {
       location.replace('?closed')
       return
     }
+    if (page === 'closet') fitting.reset()
     if (page === 'book') previous = game.page
     game.keys.clear()
     game.paused = false
@@ -178,15 +176,9 @@ export function menu(game, effects) {
     const btn = e.target.closest('button')
     if (!btn) return
     effects.unlock()
-    const { to, skin, focus } = btn.dataset
-    if (to) open(to)
-    if (skin) {
-      game.skin = skin
-      game.model.setSkin(skin)
-      localStorage.setItem('bnu.skin', skin)
-      game.sound('take')
-      draw()
-    }
+    const { to, focus } = btn.dataset
+    if (to) return open(to)
+    if (game.page === 'closet' && fitting.choose(btn)) return draw()
     if (focus) {
       view.focus = focus
       view.zoom = 1
@@ -245,10 +237,13 @@ export function menu(game, effects) {
       if (code === 'ArrowUp' || code === 'KeyW') highlight(chosen - 1)
       if (code === 'Enter' || code === 'Space') open(listing[chosen][0])
     } else if (game.page === 'closet' && code === 'Space') open('motion')
-    else if (game.page === 'arena' && code === 'Enter') open('join')
+    else if (game.page === 'closet' && code === 'Enter') {
+      if (host.contains(document.activeElement)) document.activeElement.click()
+      else open('play')
+    } else if (game.page === 'arena' && code === 'Enter') open('join')
     return true
   }
   game.finish = () => open('result')
-  open('home')
-  return { open, key, view }
+  open(location.hash === '#closet' ? 'closet' : 'home')
+  return { open, key, view, fitting }
 }
