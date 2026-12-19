@@ -17,7 +17,8 @@ namespace Jingshi
         public Vector3 home, position;
         public DroneSpec spec;
         public bool alert;
-        public float timer = 1.9f, phase, flash;
+        public float timer = 1.9f, phase, flash, jam, volley;
+        public int burst;
         public int hp;
     }
 
@@ -26,7 +27,7 @@ namespace Jingshi
         public Vector3 position;
         public Item loot;
         public Pool supplies;
-        public bool open, drop;
+        public bool open, drop, core;
     }
 
     public class Bolt
@@ -61,6 +62,20 @@ namespace Jingshi
         public float NoticeTime;
         public Action<string> Sound;
         public Action<Vector3> Beam;
+        public Action<Vector3,int> Impact;
+        public readonly CoreSite Site;
+        public readonly Cache Core;
+        public bool HasCore => Core.open;
+        public int Bonus => Kills>=rules.contract.bountyKills?rules.contract.bounty:0;
+        public int Payout => Value+Bonus;
+        public float ScanCooldown, Scan, DashCooldown, Dash, HitTime, ThreatTime, ThreatAngle;
+        public int HitDamage;
+        public bool Destroyed;
+        public Vector3 HitPoint;
+        Vector3 dashDirection;
+        public float Clock => rules.duration-TimeLeft;
+        public float DashFraction => Dash/rules.mobility.dashSeconds;
+        public float ScanFraction => Scan/rules.mobility.scanSeconds;
         float cooldown;
         public float ReloadSeconds => Weapon.reload * Role.reload;
         public Quaternion Facing => Quaternion.Euler(-Pitch, Yaw, 0);
@@ -82,9 +97,18 @@ namespace Jingshi
             Yaw = map.spawn.yaw * Mathf.Rad2Deg;
             Pitch = map.spawn.pitch * Mathf.Rad2Deg;
             foreach (var s in map.cover) walls.Add(new Bounds(s.Center, s.Size));
+            Site=map.coreSites[UnityEngine.Random.Range(0,map.coreSites.Length)];
             foreach (var c in map.caches)
             {
-                SpawnLoot(c.position, c.pool, false);
+                if (c.id==Site.id)
+                {
+                    var offer=rules.contract;
+                    Core=new Cache {position=c.position,core=true,
+                        loot=new Item{id=offer.id,name=offer.name,value=offer.value,pool=offer.id},
+                        supplies=Array.Find(rules.pools,p=>p.id==offer.id)};
+                    Chests.Add(Core);
+                }
+                else SpawnLoot(c.position, c.pool, false);
                 walls.Add(new Bounds(c.position + Vector3.up * (map.cacheSize.h*.5f), map.cacheSize.Size));
             }
             foreach (var p in map.patrols)
@@ -137,6 +161,34 @@ namespace Jingshi
             p=q;
         }
 
+        public void Burst(Vector2 input)
+        {
+            if (DashCooldown>0) return;
+            var dir=input.sqrMagnitude>.01f?input.normalized:Vector2.up;
+            dashDirection=Quaternion.Euler(0,Yaw,0)*new Vector3(dir.x,0,dir.y);
+            Dash=rules.mobility.dashSeconds;
+            DashCooldown=rules.mobility.dashCooldown;
+            Sound?.Invoke("dash");
+        }
+
+        public void Pulse()
+        {
+            if (ScanCooldown>0) return;
+            var skill=rules.mobility;
+            ScanCooldown=skill.scanCooldown;
+            Scan=skill.scanSeconds;
+            int count=0;
+            foreach(var b in Bots)
+            {
+                if(b.hp<=0 || FlatDistance(b.position,Eye)>skill.jamRadius) continue;
+                b.jam=skill.jamSeconds; b.timer=.85f; b.burst=0;
+                count++;
+            }
+            Bolts.RemoveAll(b=>FlatDistance(b.position,Eye)<skill.jamRadius);
+            Sound?.Invoke("pulse");
+            Tell("全域扫描   /   干扰 "+count+" 架   /   核心"+(HasCore?"已回收":"在"+Site.name));
+        }
+
         public void Heal()
         {
             if (Kits==0 || Hp==MaxHp) return;
@@ -185,8 +237,16 @@ namespace Jingshi
                 }
                 var bot=Aim(direction,out float distance);
                 if (i==0) Beam?.Invoke(Eye+direction*distance);
-                if (bot==null) continue;
+                if (bot==null) {
+                    if (distance<Weapon.range && i==0) Impact?.Invoke(Eye+direction*distance,3);
+                    continue;
+                }
+                HitPoint=bot.position;
+                HitDamage=HitTime>.26f?HitDamage+Weapon.damage:Weapon.damage;
+                HitTime=.36f;
                 bot.hp-=Weapon.damage;
+                Destroyed=bot.hp<=0;
+                Impact?.Invoke(bot.position,Destroyed?26:5);
                 bot.alert=true; bot.flash=.14f;
                 if (bot.hp>0) { Sound?.Invoke("hit"); continue; }
                 Kills++;
@@ -204,24 +264,36 @@ namespace Jingshi
             float t=(rules.duration-TimeLeft)*.68f+b.phase;
             b.position.y=b.spec.altitude+.35f*Mathf.Sin(t*1.8f);
             b.flash-=dt;
+            if(b.jam>0) {b.jam=Mathf.Max(0,b.jam-dt);return;}
+            bool hunter=b.spec.id=="hunter";
             var aim=Eye-b.position;
             float distance=aim.magnitude;
-            bool sees=distance<(b.alert?35:23) && WallDistance(b.position,aim.normalized,distance)>=distance;
+            bool sees=distance<(hunter?75:b.alert?35:23) && WallDistance(b.position,aim.normalized,distance)>=distance;
             if (sees && !b.alert) Sound?.Invoke("alert");
             b.alert=sees;
             if (!sees)
             {
-                var target=b.home+new Vector3(3.3f*Mathf.Sin(t),0,-1.8f*Mathf.Cos(t));
+                b.burst=0;
+                var target=hunter?Eye:b.home+new Vector3(3.3f*Mathf.Sin(t),0,-1.8f*Mathf.Cos(t));
                 target.y=b.position.y;
                 Move(ref b.position,Vector3.ClampMagnitude(target-b.position,dt*2.5f));
-                b.timer=1.9f;
+                b.timer=hunter?1.05f:1.9f;
                 return;
             }
-            if (distance>12) Move(ref b.position,aim.normalized*(dt*2.3f));
-            b.timer-=dt;
-            if (b.timer>0) return;
-            b.timer=b.spec.interval;
-            Bolts.Add(new Bolt { position=b.position,direction=(Eye-b.position).normalized,spec=b.spec });
+            if (distance>12) Move(ref b.position,aim.normalized*(dt*(hunter?7.2f:2.3f)));
+            else Move(ref b.position,Vector3.Cross(aim.normalized,Vector3.up)*(dt*Mathf.Sin(t*2f)*(hunter?3.6f:1.6f)));
+            b.timer-=dt; b.volley-=dt;
+            if (b.timer<=0)
+            {
+                b.timer=b.spec.interval;
+                b.burst=b.spec.id=="heavy"?3:1;
+                b.volley=0;
+            }
+            if (b.burst==0 || b.volley>0) return;
+            b.burst--; b.volley=.14f;
+            var direction=(Eye-b.position).normalized;
+            if(b.spec.id=="heavy") direction=Quaternion.Euler(0,(1-b.burst)*7,0)*direction;
+            Bolts.Add(new Bolt { position=b.position,direction=direction,spec=b.spec });
             Sound?.Invoke("shot");
         }
 
@@ -252,7 +324,15 @@ namespace Jingshi
             if (Bag.Count>Capacity) Bag.RemoveAt(Capacity);
             Reserve+=Weapon.size*Near.supplies.magazines;
             Kits+=Near.supplies.kits;
-            Tell("发现 "+Near.loot.name+"   ·   背包价值 "+Value);
+            if(Near.core)
+            {
+                var hunter=Array.Find(rules.drones,d=>d.id=="hunter");
+                foreach(var pos in Site.guards)
+                    Bots.Add(new Bot {home=pos,position=pos,spec=hunter,hp=hunter.hp,timer=1.7f});
+                Tell("核心入包   /   两架追击机已出动");
+                Sound?.Invoke("alert");
+            }
+            else Tell("发现 "+Near.loot.name+"   ·   背包价值 "+Value);
             Sound?.Invoke("loot");
             Near=null;
         }
@@ -261,7 +341,9 @@ namespace Jingshi
         {
             TimeLeft-=dt;
             if (TimeLeft<=0) { Result=Outcome.Timeout;return; }
-            NoticeTime-=dt; cooldown-=dt;
+            NoticeTime-=dt; cooldown-=dt; HitTime-=dt; ThreatTime-=dt;
+            ScanCooldown=Mathf.Max(0,ScanCooldown-dt); Scan=Mathf.Max(0,Scan-dt);
+            DashCooldown=Mathf.Max(0,DashCooldown-dt);
             Hurt=Mathf.Max(0,Hurt-dt*1.65f);
             Recoil=Mathf.Max(0,Recoil-dt*7);
             if (Reload>0)
@@ -273,9 +355,11 @@ namespace Jingshi
                     Ammo+=n; Reserve-=n;
                 }
             }
-            Aiming=input.aim && Reload<=0;
+            Aiming=input.aim && Reload<=0 && Dash<=0;
             var delta=Quaternion.Euler(0,Yaw,0)*new Vector3(input.move.x,0,input.move.y);
             delta=Vector3.ClampMagnitude(delta,1)*((input.run?9.2f:Aiming?3.7f:5.8f)*Role.move*dt);
+            if (Dash>0) delta=dashDirection*(rules.mobility.dashSpeed*Mathf.Min(dt,Dash));
+            Dash=Mathf.Max(0,Dash-dt);
             Move(ref Eye,delta); Steps+=delta.magnitude*1.65f;
             foreach (var b in Bots) Patrol(b,dt);
             var front=Facing*Vector3.forward;
@@ -290,6 +374,8 @@ namespace Jingshi
                 b.position+=b.direction*step;
                 if ((b.position-Eye).sqrMagnitude<.64f)
                 {
+                    if (Dash>0) { Bolts.RemoveAt(i);continue; }
+                    ThreatTime=.85f; ThreatAngle=Mathf.Atan2(-b.direction.x,-b.direction.z)*Mathf.Rad2Deg;
                     Hp=Math.Max(0,Hp-b.spec.damage);
                     Hurt=1; Sound?.Invoke("damage");
                     Bolts.RemoveAt(i);

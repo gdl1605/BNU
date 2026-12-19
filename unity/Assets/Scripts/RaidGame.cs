@@ -5,7 +5,10 @@ namespace Jingshi
 {
     public sealed partial class RaidGame : MonoBehaviour
     {
-        enum ScreenMode { Lobby, Loadout, Action, Map, Paused, Results }
+        enum ScreenMode { Lobby, Loadout, Action, Map, Paused, Results, ArenaMenu, Arena, ArenaPause, ArenaResult }
+        Duel duel;
+        DuelView arena;
+        bool showingHelp;
         const string SaveKey="Jingshi.Profile.1";
         ScreenMode mode;
         Profile profile;
@@ -25,40 +28,45 @@ namespace Jingshi
             cam=new GameObject("回收员视角").AddComponent<Camera>();
             cam.nearClipPlane=.06f;
             cam.farClipPlane=420;
-            cam.backgroundColor=new Color(.56f,.66f,.72f);
+            cam.backgroundColor=new Color(.70f,.61f,.52f);
             cam.clearFlags=CameraClearFlags.SolidColor;
             cam.gameObject.AddComponent<AudioListener>();
             speaker=cam.gameObject.AddComponent<AudioSource>();
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight=new Color(.56f,.62f,.72f);
+            RenderSettings.ambientLight=new Color(.43f,.52f,.64f);
             RenderSettings.fog=true;
             RenderSettings.fogColor=cam.backgroundColor;
             RenderSettings.fogMode=FogMode.ExponentialSquared;
-            RenderSettings.fogDensity=.005f;
+            RenderSettings.fogDensity=.0049f;
             var sun=new GameObject("夕照").AddComponent<Light>();
             sun.type=LightType.Directional;
-            sun.color=new Color(1,.78f,.53f);
-            sun.intensity=1.36f;
+            sun.color=new Color(1,.75f,.53f);
+            sun.intensity=1.11f;
             sun.shadows=LightShadows.Soft;
             sun.transform.rotation=Quaternion.Euler(29,-124,0);
             RenderSettings.sun=sun;
             coverArt=Resources.Load<Texture2D>("cover");
             QualitySettings.vSyncCount=1;
-            SetMode(ScreenMode.Lobby);
+            if(profile.sensitivity<=0) profile.sensitivity=1;
+            SetMode(Application.absoluteURL.Contains("mode=arena")?ScreenMode.ArenaMenu:ScreenMode.Lobby);
         }
 
         void PlayTone(string id)
         {
+            if (profile.muted) return;
             if (!clips.TryGetValue(id,out var clip))
             {
                 int hz=id=="fire"?180:id=="kill"?99:id=="loot"?840:id=="damage"?68:id=="alert"?520:320;
-                int count=id=="loot"||id=="kill"?7000:2700;
+                bool wash=id=="pulse"||id=="dash";
+                if(wash) hz=id=="pulse"?640:175;
+                int count=wash?10500:id=="loot"||id=="kill"?7000:2700;
                 var samples=new float[count];
                 for (int i=0;i<count;i++)
                 {
                     float t=i/(float)count;
-                    float f=hz*(id=="loot"?1+t*.22f:1-t*.34f);
-                    samples[i]=.16f*Mathf.Sin(2*Mathf.PI*i*f/24000f)*Mathf.Exp(-4*t);
+                    float f=hz*(id=="loot"||id=="pulse"?1+t*.45f:1-t*.45f);
+                    float noise=id=="fire"||id=="damage"||id=="dash"?UnityEngine.Random.Range(-.14f,.14f):0;
+                    samples[i]=(.16f*Mathf.Sin(2*Mathf.PI*i*f/24000f)+noise)*Mathf.Exp(-5*t);
                 }
                 clip=AudioClip.Create(id,count,1,24000,false);
                 clip.SetData(samples,0);
@@ -75,6 +83,11 @@ namespace Jingshi
 
         void SetMode(ScreenMode next)
         {
+            if (next==ScreenMode.Lobby || next==ScreenMode.ArenaMenu || next==ScreenMode.Loadout)
+            {
+                view?.Dispose(); view=null; round=null;
+                arena?.Dispose(); arena=null; duel=null;
+            }
             mode=next;
             bool playing=mode==ScreenMode.Action;
             Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;
@@ -98,18 +111,72 @@ namespace Jingshi
             SetMode(ScreenMode.Results);
         }
 
+        void StartDuel(bool solo)
+        {
+            arena?.Dispose();
+            duel=new Duel(solo) { Sound=PlayTone };
+            arena=new DuelView(cam,duel);
+            SetMode(ScreenMode.Arena);
+        }
+
+        void DuelInput()
+        {
+            var blue=new Duel.InputState {
+                move=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S)),
+                fire=Input.GetKey(KeyCode.F)||Input.GetMouseButton(0)||Input.GetKey(KeyCode.Space),
+                dash=Input.GetKeyDown(KeyCode.G)||Input.GetKeyDown(KeyCode.LeftShift)||Input.GetMouseButtonDown(1)
+            };
+            var red=new Duel.InputState {
+                move=new Vector2(Key(KeyCode.RightArrow)-Key(KeyCode.LeftArrow),Key(KeyCode.UpArrow)-Key(KeyCode.DownArrow)),
+                fire=Input.GetKey(KeyCode.K), dash=Input.GetKeyDown(KeyCode.L)
+            };
+            float dt=Time.deltaTime;
+            while (dt>0 && !duel.Finished)
+            {
+                float step=Mathf.Min(dt,1f/90);
+                duel.Step(step,blue,red);
+                blue.dash=red.dash=false;
+                dt-=step;
+            }
+            arena.Frame(duel,Time.deltaTime);
+            if (!duel.Finished) return;
+            profile.duels++;
+            if (duel.Winner==0) profile.blueWins++;
+            else if (duel.Solo) profile.cpuWins++;
+            else profile.redWins++;
+            Store();
+            SetMode(ScreenMode.ArenaResult);
+        }
+
         void OnApplicationFocus(bool focused)
         {
             if (!focused && mode==ScreenMode.Action) SetMode(ScreenMode.Paused);
+            if (!focused && mode==ScreenMode.Arena) SetMode(ScreenMode.ArenaPause);
         }
 
         void Update()
         {
             bool pause=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
             bool map=Input.GetKeyDown(KeyCode.M)||Input.GetKeyDown(KeyCode.Tab);
+            if (showingHelp) {if (pause) showingHelp=false;return;}
+            if (mode==ScreenMode.Arena)
+            {
+                if (pause) SetMode(ScreenMode.ArenaPause);
+                else DuelInput();
+                return;
+            }
+            if(mode==ScreenMode.ArenaPause && pause) {SetMode(ScreenMode.Arena);return;}
+            if(mode==ScreenMode.ArenaMenu)
+            {
+                if(pause) SetMode(ScreenMode.Lobby);
+                else if(Input.GetKeyDown(KeyCode.Alpha1)) StartDuel(true);
+                else if(Input.GetKeyDown(KeyCode.Alpha2)) StartDuel(false);
+                return;
+            }
             if (mode!=ScreenMode.Action)
             {
-                if (mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.Return)) StartRound();
+                if(mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.B)) SetMode(ScreenMode.ArenaMenu);
+                else if (mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.Return)) StartRound();
                 else if (mode==ScreenMode.Map && (pause||map)) SetMode(ScreenMode.Action);
                 else if (mode==ScreenMode.Paused && pause) SetMode(ScreenMode.Action);
                 else if ((mode==ScreenMode.Loadout||mode==ScreenMode.Results)&&pause) SetMode(ScreenMode.Lobby);
@@ -121,11 +188,13 @@ namespace Jingshi
             var input=new Command {
                 move=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S)),
                 run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),
-                aim=Input.GetMouseButton(1),fire=Input.GetMouseButton(0)||Input.GetKey(KeyCode.Space),
+                aim=Input.GetMouseButton(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.Space),
                 use=Input.GetKey(KeyCode.E)
             };
+            if(Input.GetKeyDown(KeyCode.C)) round.Burst(input.move);
+            if(Input.GetKeyDown(KeyCode.F)) round.Pulse();
             float dt=Time.deltaTime;
-            float sensitivity=1.3f/(input.aim?round.Weapon.zoom:1);
+            float sensitivity=1.3f*profile.sensitivity/(input.aim?round.Weapon.zoom:1);
             round.Yaw+=Input.GetAxisRaw("Mouse X")*sensitivity+dt*104*(Key(KeyCode.RightArrow)-Key(KeyCode.LeftArrow));
             round.Pitch=Mathf.Clamp(round.Pitch+Input.GetAxisRaw("Mouse Y")*sensitivity+
                 dt*75*(Key(KeyCode.UpArrow)-Key(KeyCode.DownArrow)),-78,78);
