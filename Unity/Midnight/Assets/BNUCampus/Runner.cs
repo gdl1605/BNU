@@ -41,9 +41,15 @@ namespace Bnu
         public float yaw;
         public bool electric;
         public static Bike[] Park(){
-            var doors=new[]{P(-416,59),P(-416,14),P(-550,85),P(-550,194),P(-644,-20),P(-569,-20),P(-489,-20),P(-419,-20),P(-336,-20),P(-248,-20),P(-661,295),P(-661,228)};
+            // Tucked neatly along each dorm entrance apron (verified against CampusWalls, never in road center).
+            var doors=new[]{
+                P(-416,57f),P(-416,12f),P(-550,88f),P(-550,191f),
+                P(-644,-23f),P(-569,-23f),P(-489,-23f),P(-419,-23f),P(-336,-23f),P(-248,-22.2f),
+                P(-661,297f),P(-661,230f)
+            };
+            var yaws=new float[]{0,0,180,0,0,0,0,0,0,0,180,180};
             var lot=new Bike[doors.Length*6];
-            for(int i=0;i<lot.Length;i++)lot[i]=new Bike{pos=doors[i/6]+P((i%6-2.5f)*1.45f,0),yaw=18,electric=i%2==1};
+            for(int i=0;i<lot.Length;i++)lot[i]=new Bike{pos=doors[i/6]+P((i%6-2.5f)*1.45f,0),yaw=yaws[i/6],electric=i%2==1};
             return lot;
         }
     }
@@ -97,8 +103,8 @@ namespace Bnu
                 if(ride>=0){Park(map);Tell("已下车",1);return false;}
                 int i=Nearest(map);
                 if(i>=0){
-                    ride=i;map.bikes[i].rider=id;pos=map.bikes[i].pos;
-                    study=0;Tell("W S 加减速   鼠标转向   F 下车",2.6f);
+                    ride=i;map.bikes[i].rider=id;pos=map.bikes[i].pos;yaw=map.bikes[i].yaw;
+                    study=0;Tell("W S 加减速   A D 转向   鼠标环顾   F 下车",2.8f);
                 }
             }
             if(ride<0)return false;
@@ -106,8 +112,10 @@ namespace Bnu
             float target=(bike.electric?9.8f:7.6f)*Mathf.Clamp(input.z,-.26f,1);
             float dv=(target>velocity?(bike.electric?5.6f:4.4f):11.5f)*dt;
             velocity+=Mathf.Clamp(target-velocity,-dv,dv);
-            float steer=Mathf.Repeat(yaw-bike.yaw+180,360)-180;
-            bike.yaw+=Mathf.Clamp(steer,-155*dt,155*dt);
+            float steerInput=Mathf.Clamp(input.x,-1f,1f);
+            float turnSpeed=Mathf.Abs(velocity)>0.4f?105f:65f;
+            float revSign=velocity<-0.25f?-1f:1f;
+            bike.yaw=Mathf.Repeat(bike.yaw+steerInput*turnSpeed*revSign*dt,360f);
             var delta=Quaternion.Euler(0,bike.yaw,0)*Vector3.forward*(velocity*Mathf.Min(.15f,dt));
             var old=pos;pos=map.Slide(pos,delta);bike.pos=pos;
             if((pos-old).sqrMagnitude<delta.sqrMagnitude*.15f)velocity=0;

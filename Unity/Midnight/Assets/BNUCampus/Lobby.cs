@@ -162,7 +162,7 @@ namespace Bnu {
             return;
         }
         if(page==4){
-            string[] keys={"WASD    移动          Shift    冲刺       Space    跳跃","E     听课、拾取、救人或撤离","F     骑车或下车，鼠标转向","Tab     课表与技能","1  2  3     切换装备      C     喝咖啡","左键    攻击 / 抛粉笔    右键    投书","Q     数学分析        R     图书馆换书","F9    复制邀请        F10    退出房间"};
+            string[] keys={"WASD    移动          Shift    冲刺       Space    跳跃","E     听课、拾取、救人或撤离","F     骑车或下车，AD 转向，鼠标环顾","Tab     课表与技能        M     缩放校园大地图","1  2  3     切换装备      C     喝咖啡","左键    攻击 / 抛粉笔    右键    投书","Q     数学分析        R     图书馆换书","F9    复制邀请        F10    退出房间"};
             for(int i=0;i<keys.Length;i++)ShadowLabel(x,y+174+42*i,436,keys[i],17,White);
             Label(x,y+529,405,"视角灵敏度    "+mouseSens.ToString("0.00"),15,Fog);
             mouseSens=GUI.HorizontalSlider(new Rect(x,y+572,308,20),mouseSens,.35f,2.4f);return;

@@ -30,11 +30,11 @@ function writeInt(n) { const b = Buffer.alloc(4); b.writeInt32LE(n, 0); fs.write
 const LAYERS = [
   'square', 'hall', 'district', 'gate', 'library', 'ground', 'street', 'roads',
   'homes', 'north', 'south', 'science', 'academy', 'bell', 'details', 'stadium',
-  'peony', 'plants', 'life', 'canopy', 'trees', 'court'
+  'peony', 'plants', 'life', 'canopy', 'trees', 'court', 'garden'
 ];
 
-// Playable bounds + surrounding skyline margin (Unity X east, Z north)
-const MIN_X = -760, MAX_X = 225, MIN_Z = -105, MAX_Z = 380;
+// Full GitHub campus/v2 bounds (Unity X east, Z north) covering South Yard through North Campus & Garden
+const MIN_X = -760, MAX_X = 225, MIN_Z = -275, MAX_Z = 845;
 
 const TYPES = {
   5120: [1, 'getInt8'], 5121: [1, 'getUint8'],

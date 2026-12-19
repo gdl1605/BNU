@@ -158,17 +158,19 @@ namespace Bnu
             if(wantKind!=rideRigKind){
                 if(rideRig)Destroy(rideRig);
                 rideRigKind=wantKind;
-                if(wantKind>=0)rideRig=CharacterRig.BuildRideRig(Map,wantKind==1,Map.View.transform);
+                // Anchor handlebars in world space (not under camera) so looking up/around never lifts the bars into the sky.
+                if(wantKind>=0)rideRig=CharacterRig.BuildRideRig(Map,wantKind==1,transform);
             }
             if(rideRig){
                 rideRig.SetActive(riding);
                 if(riding){
                     var bike=Map.bikes[me.ride];
-                    float steer=Mathf.Clamp(Mathf.DeltaAngle(bike.yaw,me.yaw),-32f,32f);
+                    float steer=Mathf.Clamp(me.input.x,-1f,1f)*22f;
                     float spd=Mathf.Abs(me.velocity);
                     float ped=bike.electric?Mathf.Sin(time*14f)*Mathf.Clamp01(spd/8f)*.004f:Mathf.Sin(time*(4f+spd*.9f))*Mathf.Clamp01(spd/4f)*.010f;
-                    rideRig.transform.localPosition=new Vector3(0,-.27f+ped,.45f);
-                    rideRig.transform.localRotation=Quaternion.Euler(8f-Mathf.Clamp(me.pitch,-22f,18f)*.22f,steer*.52f,-steer*.28f);
+                    var fwd=Quaternion.Euler(0f,bike.yaw,0f)*Vector3.forward;
+                    rideRig.transform.position=me.pos+Vector3.up*(1.22f+ped)+fwd*.44f;
+                    rideRig.transform.rotation=Quaternion.Euler(6f,bike.yaw+steer*.72f,-steer*.35f);
                 }
             }
         }

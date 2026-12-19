@@ -9,7 +9,7 @@ const campusDir = args[0] || 'D:/BNU校园共建/BNU-midnight-git/campus/v2';
 const outFile = args[1] || 'D:/BNU游戏/Assets/BNUCampus/Resources/BNUFoliage.bytes';
 const meshoptPath = args[2] || 'D:/BNU校园共建/BNU-Unity-Share/node_modules/meshoptimizer/meshopt_decoder.mjs';
 
-const MIN_X = -755, MAX_X = 220, MIN_Z = -95, MAX_Z = 375;
+const MIN_X = -755, MAX_X = 220, MIN_Z = -270, MAX_Z = 840;
 const TYPES = {
   5120: [1, 'getInt8'], 5121: [1, 'getUint8'],
   5122: [2, 'getInt16'], 5123: [2, 'getUint16'],

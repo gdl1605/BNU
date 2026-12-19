@@ -322,30 +322,11 @@ namespace Bnu
         }
 #endif
         void Boundaries(){
-            // Simplified collision footprints, shared by first person and NPC navigation.
-            Wall(-161,-37,-68,24);Wall(67,-43,141,36);
-            Wall(-159,62,-70,84);Wall(-159,58,-145,62);Wall(-83,58,-70,62);Wall(70,69,159,91);Wall(70,65,83,69);Wall(144,65,159,69);
-            Wall(-155,175,-69,195);Wall(69,175,155,195);
-            Wall(-162,96,-138,160);Wall(138,96,162,160);Wall(67,134,85,158);
-            Wall(-46,127,46,152);Wall(-46,92,-31,127);Wall(31,92,46,127);
-            Wall(-50,153,50,203);Wall(-51,234,51,300);Wall(-51,302,51,351);
-            Wall(-177,242,-74,273);Wall(-178,285,-73,340);
-            Wall(70,206,136,224);Wall(76,233,148,257);
-            Wall(72,272,94,326);Wall(94,260,130,290);
-            Wall(131,252,155,336);Wall(77,326,151,343);
-            Wall(151,235,168,346);
-            Wall(-679,-44,-204,-24);Wall(-345,-2,-204,57);Wall(-464,38,-368,54);Wall(-464,29,-446,63);Wall(-386,29,-368,63);
-            Wall(-464,-8,-368,9);Wall(-464,-16,-446,18);Wall(-386,-16,-368,18);Wall(-599,87,-499,190);Wall(-687,89,-628,190);
-            Wall(-689,-15,-660,60);Wall(-580,-14,-489,64);Wall(-653,-10,-589,60);
-            Wall(-259,225,-221,305);Wall(-339,304,-259,365);
-            Wall(-475,99,-357,170);Wall(-696,234,-630,253);Wall(-696,301,-630,319);Wall(-696,219,-681,234);Wall(-696,283,-681,301);
-            Wall(-4,26,4,33);Wall(-49,5,-39,19);Wall(-7,58,7,71);
+            // Building footprints are baked directly from campus/v2 GLBs into CampusWalls (1m grid).
         }
-        void Wall(float x,float z,float x2,float z2)=>Walls.Add(Rect.MinMaxRect(x-.5f,z-.5f,x2+.5f,z2+.5f));
         public bool Free(Vector3 p){
-            if(p.x < -738 || p.x>169 || p.z < -39 || p.z>365) return false;
-            var v=new Vector2(p.x,p.z);
-            foreach(var r in Walls)if(r.Contains(v))return false;
+            if(p.x < -738 || p.x > 174 || p.z < -54 || p.z > 816) return false;
+            if(CampusWalls.Solid(p.x, p.z)) return false;
             var tr=CampusTrunks.Data;
             for(int i=0;i<tr.Length;i+=3){
                 float dx=p.x-tr[i],dz=p.z-tr[i+1];
@@ -362,12 +343,12 @@ namespace Bnu
             for(int i=1;i<n;i++)if(!Free(Vector3.Lerp(a,b,i/(float)n)))return false;
             return true;
         }
-        // Reuse a 2 m grid for short-lived routes. Avoids a dependency on baked NavMesh assets.
-        const int W=454,H=202;
+        // Reuse a 2 m grid across full BNU Haidian campus for short-lived routes.
+        const int W=456,H=436;
         readonly int[] prev=new int[W*H],queue=new int[W*H];
         bool[] open;
-        static Vector3 Point(int i)=>P(i%W*2-738,i/W*2-38);
-        static int Id(Vector3 p)=>Mathf.Clamp(Mathf.RoundToInt((p.z+38)/2),0,H-1)*W+Mathf.Clamp(Mathf.RoundToInt((p.x+738)/2),0,W-1);
+        static Vector3 Point(int i)=>P(i%W*2-738,i/W*2-54);
+        static int Id(Vector3 p)=>Mathf.Clamp(Mathf.RoundToInt((p.z+54)/2),0,H-1)*W+Mathf.Clamp(Mathf.RoundToInt((p.x+738)/2),0,W-1);
         static readonly int[] step={1,W,-1,-W};
         public List<Vector3> Route(Vector3 a,Vector3 b){
             if(open==null){open=new bool[W*H];for(int i=0;i<open.Length;i++)open[i]=Free(Point(i));}

@@ -99,7 +99,7 @@ namespace Bnu {
         if(me.ride>=0){
             var bike=Map.bikes[me.ride];
             int kmh=Mathf.RoundToInt(Mathf.Abs(me.velocity)*3.6f);
-            Center(612,(bike.electric?"电动车":"自行车")+"  "+kmh+" km/h    W S 加减速    F 下车",15,White);
+            Center(612,(bike.electric?"电动车":"自行车")+"  "+kmh+" km/h    W S 加减速    A D 转向    鼠标环顾    F 下车",15,White);
             return;
         }
         int id=me.Nearest(Map);

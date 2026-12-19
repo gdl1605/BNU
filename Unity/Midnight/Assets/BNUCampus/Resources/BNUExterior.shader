@@ -183,12 +183,13 @@ Shader "Campus/Exteriors" {
       float hash = frac(sin(dot(bay, float2(12.9898, 78.233))) * 43758.5453);
       float tintH = frac(sin(dot(bay, float2(39.346, 11.135))) * 19283.17);
       if (isDorm) {
-        // Dormitories (学1-学18/兰蕙/新松/留学生公寓): ~76% rooms warmly lit in evening
-        float on = smoothstep(0.20, 0.28, hash);
+        // Dormitories (学1-学18/兰蕙/新松/留学生公寓): ~51% rooms warmly lit (~1/3 fewer than before)
+        float on = smoothstep(0.45, 0.53, hash);
         half3 warmLamp = lerp(half3(1.00h, 0.64h, 0.27h), half3(1.00h, 0.85h, 0.58h), tintH);
-        lit += warmLamp * on * (0.48h + 0.54h * hash);
+        lit += warmLamp * on * (0.46h + 0.52h * hash);
       } else {
-        lit += half3(1.0h, 0.59h, 0.245h) * smoothstep(0.48, 0.56, hash) * (0.18h + 0.50h * hash);
+        // Academic/office buildings: ~32% rooms warmly lit (~1/3 fewer than before)
+        lit += half3(1.0h, 0.59h, 0.245h) * smoothstep(0.64, 0.72, hash) * (0.18h + 0.50h * hash);
       }
     }
     // Subtle moonlit surface readability across campus plazas and roads (no fake mid-road lamp pools).
