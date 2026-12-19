@@ -3,12 +3,15 @@ import argparse
 from datetime import datetime
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from time import sleep
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
+from uuid import uuid4
 
 import projects as routes
 from access import maintenance, policy, require_authority
@@ -63,6 +66,26 @@ def plan():
     print('只推送当前分支已提交的内容，工作区改动保留在本地。')
 
 
+def with_project_link(readme, project, url, repo):
+    before, start, rest = readme.partition('<!-- bnu:online-projects -->\n\n')
+    table, end, after = rest.partition('\n\n<!-- /bnu:online-projects -->')
+    if not start or not end:
+        raise ValueError('主线 README 缺少在线入口表标记')
+    title = project.title.replace('\n', ' ').replace('|', r'\|')
+    address = urlsplit(url)
+    branch_url = f'https://github.com/{repo}/tree/{project.branch}'
+    row = (f'| {title} | [{address.netloc}{address.path}]({url}) | `{project.key}` | '
+           f'[`{project.branch}`]({branch_url}) |')
+    lines = table.splitlines()
+    for i, line in enumerate(lines):
+        if f' | `{project.key}` | [`' in line:
+            lines[i] = row
+            break
+    else:
+        lines.append(row)
+    return before + start + '\n'.join(lines) + end + after
+
+
 class GitHub:
     def __init__(self):
         if 'origin' not in git('remote').splitlines():
@@ -91,6 +114,45 @@ class GitHub:
         pages = self.api(f'pulls/{number}/files?per_page=100', '--paginate', '--slurp')
         return {f[key] for page in pages for f in page
                 for key in ('filename', 'previous_filename') if key in f}
+
+    def site_url(self, project, canonical=False):
+        base = None if canonical else os.environ.get('BNU_SITE_URL')
+        if not base:
+            base = self.gh('variable', 'get', 'BNU_SITE_URL')
+        return base.rstrip('/') + '/' + project.path
+
+    def sync_readme(self, project, verified_url=None):
+        routes.fetch('main')
+        project = routes.lookup(routes.registry(), project.key)
+        url = self.site_url(project, canonical=True)
+        if verified_url != url:
+            inspect_site(url, project=project.key)
+        readme = git('show', 'origin/main:README.md')
+        if with_project_link(readme, project, url, self.repo) == readme:
+            print('README · 正式入口已登记', url)
+            return
+
+        # The project worktree may contain work from another owner or uncommitted files.
+        with TemporaryDirectory(prefix='bnu-readme-') as temp:
+            worktree = Path(temp) / 'repo'
+            git('worktree', 'add', '--detach', str(worktree), 'origin/main')
+            try:
+                def in_main(*args):
+                    subprocess.run(args, cwd=worktree, check=True)
+
+                name = f'link-{project.key}-{uuid4().hex[:8]}'
+                in_main('bash', 'tools/ship.sh', '--start', 'main', name)
+                path = worktree / 'README.md'
+                original = path.read_text(encoding='utf-8')
+                updated = with_project_link(original, project, url, self.repo)
+                if updated == original:
+                    print('README · 正式入口已登记', url)
+                    return
+                path.write_text(updated, encoding='utf-8')
+                in_main('git', 'commit', '-m', f'更新 README 正式入口：{project.key}', '--', 'README.md')
+                in_main('bash', 'tools/ship.sh')
+            finally:
+                git('worktree', 'remove', '--force', str(worktree))
 
     def open_pr(self, body, issue):
         branch = git('branch', '--show-current')
@@ -218,6 +280,9 @@ class GitHub:
         if not any(map(affects_site, self.pr_paths(number))):
             print('MERGED · 仅 Git 合并')
             return True
+        return self.publication(project, sha, wait)
+
+    def publication(self, project, sha, wait):
         while True:
             runs = json.loads(self.gh('run','list','--workflow','deploy.yml','--branch',project.branch,
                                       '--commit',sha,'--json','databaseId,status,conclusion,url'))
@@ -239,14 +304,11 @@ class GitHub:
                 elapsed = datetime.fromisoformat(job['completed_at']) - datetime.fromisoformat(job['started_at'])
                 duration = f'{elapsed.total_seconds():.0f} s'
             print(job['name'], job.get('conclusion') or job['status'], duration)
-        url = os.environ.get('BNU_SITE_URL')
-        if not url:
-            try:
-                url = self.gh('variable','get','BNU_SITE_URL')
-            except subprocess.CalledProcessError:
-                print('站点地址需要由仓库变量或当前终端的 BNU_SITE_URL 提供。')
-                return False
-        url = url.rstrip('/') + '/' + project.path
+        try:
+            url = self.site_url(project)
+        except subprocess.CalledProcessError:
+            print('站点地址需要由仓库变量或当前终端的 BNU_SITE_URL 提供。')
+            return False
         print('成品分支', project.site, '· 站点', url)
         published = any(j['name'] == 'deploy' and j['conclusion'] == 'success' for j in jobs)
         previous = None
@@ -262,18 +324,21 @@ class GitHub:
                 sleep(8)
                 continue
             if actual == sha:
-                return True
+                break
             if actual != previous and re.fullmatch('[a-f0-9]{40}', actual):
                 relation = self.api(f'compare/{sha}...{actual}?per_page=1')['status']
                 if relation == 'ahead':
                     print('SUPERSEDED · 线上已有后续提交，本次合并位于其历史中')
-                    return True
+                    break
             if not (wait and published):
                 print('本次合并', sha, '· 当前线上', actual)
                 return False
             previous = actual
-            print('静态包已推送，等待生产机同步。Ctrl+C 后可用 --status', number, '查询。')
+            print('静态包已推送，等待生产机同步。')
             sleep(8)
+        if wait and project.key != 'main':
+            self.sync_readme(project, verified_url=url)
+        return True
 
 
 def main():
@@ -285,6 +350,7 @@ def main():
     mode.add_argument('--register', nargs=3, metavar=('ID','TITLE','OWNER'),
                       help='从 main 创建注册任务，写入项目编号、标题与负责人')
     mode.add_argument('--init', metavar='ID', help='在注册合入后首次建立并推送项目归属分支')
+    mode.add_argument('--sync-readme', metavar='ID', help='核对现有正式入口并同步到 main 的 README')
     mode.add_argument('--demo', action='store_true', help='构建当前工作区并在本机启动 Demo')
     mode.add_argument('--plan', action='store_true', help='只读本地 Git 差异和部署范围')
     mode.add_argument('--merge', type=int, metavar='N', help='仅合并已有 PR 并跟踪结果')
@@ -293,7 +359,7 @@ def main():
     p.add_argument('--body-file', help='新 PR 的正文文件')
     p.add_argument('--issue', type=int, metavar='N', help='将本分支的 PR 关联到认领 Issue，合并后关闭')
     args = p.parse_args()
-    if args.issue is not None and (args.start or args.register or args.init or args.list):
+    if args.issue is not None and (args.start or args.register or args.init or args.sync_readme or args.list):
         p.error('--issue 用于交付已完成的任务')
     if args.head and args.merge is None:
         p.error('--head 与 --merge 同用')
@@ -312,11 +378,17 @@ def main():
         return
     if args.register:
         return routes.register(*args.register)
-    if args.init:
-        return routes.initialize(routes.lookup(routes.registry(), args.init))
     if args.start:
         return routes.start(routes.lookup(routes.registry(), args.start[0]), args.start[1])
     gh = GitHub()
+    if args.init:
+        project = routes.lookup(routes.registry(), args.init)
+        routes.initialize(project)
+        if not gh.publication(project, git('rev-parse', 'HEAD'), True):
+            raise SystemExit(2)
+        return
+    if args.sync_readme:
+        return gh.sync_readme(routes.lookup(routes.registry(), args.sync_readme))
     if args.status is not None:
         gh.receipt(gh.pr(args.status), False)
         return
