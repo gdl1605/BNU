@@ -29,6 +29,20 @@ def present(ref):
                           stdout=subprocess.DEVNULL, cwd=ROOT).returncode == 0
 
 
+def demo():
+    from functools import partial
+    from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+    subprocess.run([sys.executable, '-B', 'tools/build.py'], check=True)
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / 'dist'))
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+        print(f'本机 Demo · http://127.0.0.1:{server.server_port}/ · Ctrl+C 结束预览')
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def plan():
     print(git('status', '--short', '--branch'))
     if not present('HEAD'):
@@ -271,6 +285,7 @@ def main():
     mode.add_argument('--register', nargs=3, metavar=('ID','TITLE','OWNER'),
                       help='从 main 创建注册任务，写入项目编号、标题与负责人')
     mode.add_argument('--init', metavar='ID', help='在注册合入后首次建立并推送项目归属分支')
+    mode.add_argument('--demo', action='store_true', help='构建当前工作区并在本机启动 Demo')
     mode.add_argument('--plan', action='store_true', help='只读本地 Git 差异和部署范围')
     mode.add_argument('--merge', type=int, metavar='N', help='仅合并已有 PR 并跟踪结果')
     mode.add_argument('--status', type=int, metavar='N', help='只读查询 PR 和线上生效状态')
@@ -282,8 +297,11 @@ def main():
         p.error('--issue 用于交付已完成的任务')
     if args.head and args.merge is None:
         p.error('--head 与 --merge 同用')
-    if args.issue is not None and (args.plan or args.status is not None or args.merge is not None or args.issue < 1):
+    if args.issue is not None and (args.demo or args.plan or args.status is not None or args.merge is not None or args.issue < 1):
         p.error('--issue 使用正整数，搭配当前分支的一键交付')
+    if args.demo:
+        demo()
+        return
     if args.plan:
         plan()
         return
