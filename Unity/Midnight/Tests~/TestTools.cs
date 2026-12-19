@@ -66,13 +66,17 @@ namespace Bnu {
    for(int s=0;s<10;s++){me.cooldown=0;me.input=new Command{buttons=Command.Hit|Command.Throw|Command.Look};EquipAndAttack(me);}
    Ensure(me.aiming&&targetBeast.health==0&&me.critterMag==5,"critter 1s TTK + 1.5-kill mag");
    me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
-   Ensure(me.critterReload>1.0f,"critter squish reload start");
-   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter squish reload finish");
-   // Verify wild critter size (> player), active aggro, and 3-hit lethal damage (34*3=102>=100)
+   Ensure(me.critterReload>1.0f,"critter reload start");
+   me.critterKind=0;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
+   Ensure(me.toast.Contains("弹脑袋瓜"),"frog head-flick reload toast");
+   me.critterKind=2;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
+   Ensure(me.toast.Contains("挤压"),"dog squish reload toast");
+   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");
+   // Verify wild critter size (> player), active aggro, attack animation trigger, and 3-hit lethal damage (34*3=102>=100)
    var wcAggro=crowd.First(x=>x.wild&&x.health>0);
    Ensure(wcAggro.size>=1.15f,"wild critter larger than player "+wcAggro.size);
    me.health=100;me.grace=0;me.pos=wcAggro.pos+P(0,-1.0f);
-   TickCrowd(.05f);Ensure(me.health==66,"wild critter 1st hit "+me.health);
+   TickCrowd(.05f);Ensure(me.health==66&&wcAggro.attackTimer>0f,"wild critter 1st hit + attack anim "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==32,"wild critter 2nd hit "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==0,"wild critter 3-hit kill "+me.health);
    // Verify AI SteerMove navigates cleanly around a real tree trunk without getting stuck

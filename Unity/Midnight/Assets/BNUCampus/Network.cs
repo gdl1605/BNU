@@ -272,7 +272,9 @@ namespace Bnu
             foreach(var npc in crowd){
                 w.Write(npc.id);V(w,npc.pos);w.Write(npc.body.transform.eulerAngles.y);
                 w.Write(npc.size);w.Write(npc.frozenUntil);w.Write(npc.rooted);
-                w.Write((byte)(npc.wild?(6+Mathf.Clamp(npc.critterKind,0,3)):npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
+                byte kindByte=(byte)(npc.wild?(6+Mathf.Clamp(npc.critterKind,0,3)):npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank);
+                if((npc.monster||npc.wild)&&npc.attackTimer>0f)kindByte|=128;
+                w.Write(kindByte);
             }
             w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
             w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
@@ -403,7 +405,7 @@ namespace Bnu
             me.critterKind=r.ReadInt32();me.critterMag=r.ReadInt32();me.critterReload=r.ReadSingle();me.aiming=r.ReadBoolean();
             for(int i=Count(r,1200);i>0;i--){
                 int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
-                bool rooted=r.ReadBoolean();int kind=r.ReadByte();
+                bool rooted=r.ReadBoolean();byte rawKind=r.ReadByte();bool attacking=(rawKind&128)!=0;int kind=rawKind&127;
                 if(!replicas.TryGetValue(id,out var a)){
                     if(kind>=6&&kind<=9){
                         a=SpawnWalker(pos,Gold,true,ActorRole.Beast,kind-6);
@@ -417,6 +419,7 @@ namespace Bnu
                     a.body.transform.localScale=Vector3.one*size;
                 }
                 a.style=stamp;a.pos=pos;a.frozenUntil=frozen;a.rooted=rooted;
+                if(attacking)TriggerMonsterAttack(a);
                 a.body.transform.rotation=Quaternion.Euler(0,rot,0);
             }
             for(int i=crowd.Count-1;i>=0;i--){
@@ -443,8 +446,9 @@ namespace Bnu
         }
         void RenderReplica(float dt){
             foreach(var a in crowd){
+                if(a.monster||a.wild)UpdateMonsterAttackPose(a,dt);
                 var t=a.body.transform;
-                var y=a.monster?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
+                var y=(a.monster||a.wild)&&a.attackTimer<=0f?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
                 t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
                 float speed=a.monster?1:Mathf.Clamp01(Vector3.Distance(t.position,a.pos)*10);
                 float angle=30*Mathf.Sin(time*10+a.phase)*speed;

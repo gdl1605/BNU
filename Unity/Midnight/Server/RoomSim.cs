@@ -47,7 +47,7 @@ namespace MidnightServer
             public bool student, monster, warden, wild, rooted, patrol, back, library;
             public Rank rank;
             public int room, point, id, health = 100, critterKind = -1, detourSign = 1;
-            public float size = 1f, stride, phase, speed, frozenUntil, birth, stuckTimer;
+            public float size = 1f, stride, phase, speed, frozenUntil, birth, stuckTimer, attackTimer;
             public Walker next;
             public List<Vector3> road;
             public bool HasRoute => road != null;
@@ -487,7 +487,7 @@ namespace MidnightServer
                 bool wantsReload = input.Has(Next) && p.critterMag < Runner.CritterMagSize && p.critterReload <= 0f;
                 if (wantsReload || (input.Has(Hit) && p.critterMag <= 0 && p.critterReload <= 0f))
                 {
-                    p.critterReload = Runner.CritterReloadTime; p.aiming = false; p.Tell("挤压换弹中…", 1.1f);
+                    p.critterReload = Runner.CritterReloadTime; p.aiming = false; p.Tell(p.critterKind == 2 ? "挤压换弹中…" : "弹脑袋瓜换弹中…", 1.1f);
                     return;
                 }
                 p.aiming = p.critterReload <= 0f && input.Has(Throw);
@@ -844,7 +844,7 @@ namespace MidnightServer
         {
             if (reserve.Count == 0) return SpawnWalker(p, true);
             var a = reserve.Pop(); a.health = 100; a.id = ++entityId;
-            a.pos = a.home = p; a.phase = RandRange(0, 6.28f); a.birth = TimeSeconds; a.frozenUntil = 0; a.next = null;
+            a.pos = a.home = p; a.phase = RandRange(0, 6.28f); a.birth = TimeSeconds; a.frozenUntil = 0; a.attackTimer = 0f; a.next = null;
             crowd.Add(a);
             return a;
         }
@@ -948,13 +948,17 @@ namespace MidnightServer
                 }
                 if (a.frozenUntil > TimeSeconds)
                 {
+                    a.attackTimer = 0f;
                     continue;
                 }
-                Runner focus = null; float dist = 13;
+                if (a.attackTimer > 0f) a.attackTimer = Mathf.Max(0f, a.attackTimer - dt);
+                Runner focus = null, nearTarget = null; float dist = 13, nearDist = 2.45f;
                 foreach (var p in Players)
                 {
+                    if (!p.Walking) continue;
                     float range = Vector3.Distance(a.pos, p.pos);
-                    if (p.Walking && p.grace <= 0 && range < dist && Map.Clear(a.pos, p.pos)) { focus = p; dist = range; }
+                    if (range < nearDist && Map.Clear(a.pos, p.pos)) { nearTarget = p; nearDist = range; }
+                    if (p.grace <= 0 && range < dist && Map.Clear(a.pos, p.pos)) { focus = p; dist = range; }
                 }
                 bool active = focus != null;
                 Vector3 target; float speed;
@@ -966,19 +970,27 @@ namespace MidnightServer
                     {
                         target = focus.pos;
                         speed = isDog ? 4.0f : 3.4f;
+                        if (dist < 2.25f && a.attackTimer <= 0.06f) a.attackTimer = isDog ? 0.78f : 1.28f;
                         if (dist < 1.75f) { Damage(focus, 34); focus.grace = 1.25f; }
                     }
                     else
                     {
+                        if (nearTarget != null && nearDist < 2.25f && a.attackTimer <= 0.06f) a.attackTimer = isDog ? 0.78f : 1.28f;
                         float angle = TimeSeconds * .42f + a.phase;
                         target = a.home + P(Mathf.Sin(angle) * 6.5f, Mathf.Cos(angle * .8f) * 5.5f);
                         speed = isDog ? 1.9f : 1.6f;
                     }
-                    var wv = Vector3.ClampMagnitude(target - a.pos, speed * dt);
+                    float moveMul = a.attackTimer > 0f ? (isDog ? 0.55f : 0.35f) : 1f;
+                    var wv = Vector3.ClampMagnitude(target - a.pos, speed * moveMul * dt);
                     Vector3 prevP = a.pos;
                     a.pos = Map.SteerMove(a.pos, wv, ref a.detourSign);
                     Vector3 moved = a.pos - prevP;
-                    if (moved.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(moved.x, moved.z) * Mathf.Rad2Deg;
+                    if (a.attackTimer > 0f && (focus != null || nearTarget != null))
+                    {
+                        var f = (focus ?? nearTarget).pos - a.pos;
+                        if (f.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg;
+                    }
+                    else if (moved.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(moved.x, moved.z) * Mathf.Rad2Deg;
                     continue;
                 }
                 if (a.HasRoute)
@@ -1012,11 +1024,13 @@ namespace MidnightServer
                         if (dist < 1.32f && !a.warden) { focus.study = 0; focus.Park(Map); focus.round.Catch(a.rank); }
                     }
                 }
+                if (a.monster && ((active && dist < 2.35f) || (nearTarget != null && nearDist < 2.25f)) && a.attackTimer <= 0.06f)
+                    a.attackTimer = a.critterKind == 2 ? 0.78f : 1.28f;
                 if (active && (a.monster || a.warden) && dist < 1.75f)
                 {
                     Damage(focus, a.monster ? 34 : 18); focus.grace = 1.25f;
                 }
-                var desired = a.monster ? SwarmVelocity(a, target - a.pos) * dt : Vector3.ClampMagnitude(target - a.pos, speed * dt);
+                var desired = a.monster ? SwarmVelocity(a, target - a.pos) * (a.attackTimer > 0f ? (a.critterKind == 2 ? 0.55f : 0.35f) : 1f) * dt : Vector3.ClampMagnitude(target - a.pos, speed * dt);
                 Vector3 oldPos = a.pos;
                 a.pos = Map.SteerMove(a.pos, desired, ref a.detourSign);
                 var v = a.pos - oldPos;
@@ -1071,7 +1085,9 @@ namespace MidnightServer
                 var npc = crowd[i];
                 w.Write(npc.id); V(w, npc.pos); w.Write(npc.yaw);
                 w.Write(npc.size); w.Write(npc.frozenUntil); w.Write(npc.rooted);
-                w.Write((byte)(npc.wild ? (6 + Math.Clamp(npc.critterKind, 0, 3)) : npc.monster ? 5 : npc.student ? 4 : npc.warden ? 3 : (int)npc.rank));
+                byte kindByte = (byte)(npc.wild ? (6 + Math.Clamp(npc.critterKind, 0, 3)) : npc.monster ? 5 : npc.student ? 4 : npc.warden ? 3 : (int)npc.rank);
+                if ((npc.monster || npc.wild) && npc.attackTimer > 0f) kindByte |= 128;
+                w.Write(kindByte);
             }
             int lootCount = Math.Min(loot.Count, 700);
             w.Write(lootCount);

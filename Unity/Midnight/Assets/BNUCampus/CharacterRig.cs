@@ -9,6 +9,7 @@ namespace Bnu
     public struct RigJoints
     {
         public Transform leftLeg, rightLeg, kneeL, kneeR, leftArm, rightArm, elbowL, elbowR, torso, head, tail;
+        public Renderer meshRenderer;
     }
 
     static class CharacterRig
@@ -85,13 +86,14 @@ namespace Bnu
         }
 
         // First-person held miniature critter (奶蛙/奶狗/奶鼠): left hand holds front legs, right hand holds hind legs.
-        public static GameObject BuildHeldCritter(Campus map, int kind, Transform camParent, out Transform bodyPivot, out Transform handL, out Transform handR)
+        public static GameObject BuildHeldCritter(Campus map, int kind, Transform camParent, out Transform bodyPivot, out Transform handL, out Transform handR, out Renderer meshRenderer)
         {
             var root = new GameObject("HeldCritter_" + kind);
             root.transform.SetParent(camParent, false);
 
             bodyPivot = new GameObject("CritterBody").transform;
             bodyPivot.SetParent(root.transform, false);
+            meshRenderer = null;
             bool dog = kind == 2;
             float sc = dog ? 0.21f : kind == 3 ? 0.185f : 0.175f;
             if (Students.GetNaiwaVisual(kind, out var nm, out var nmat))
@@ -100,7 +102,9 @@ namespace Bnu
                 meshGo.transform.SetParent(bodyPivot, false);
                 meshGo.transform.localScale = Vector3.one * sc;
                 meshGo.AddComponent<MeshFilter>().sharedMesh = nm;
-                meshGo.AddComponent<MeshRenderer>().sharedMaterial = nmat;
+                var mr = meshGo.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = nmat;
+                meshRenderer = mr;
             }
             else
             {
