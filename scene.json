@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "4fea6c909c8b43abcd24146e8cc3b6ef8460fc74",
+  "commit": "71fdf97011d1049b3fbef409ad0b200a23c8f932",
   "project": "main",
   "projects": {
     "horror": {
@@ -6248,8 +6248,12 @@
     "naiwa-bath": {
       "title": "奶蛙洗澡 · 泡泡浴场",
       "path": "p/naiwa-bath/"
+    },
+    "siguniang-goat": {
+      "title": "模拟山羊 · 四姑娘山",
+      "path": "p/siguniang-goat/"
     }
   },
-  "run": 114,
+  "run": 116,
   "attempt": 1
 }
