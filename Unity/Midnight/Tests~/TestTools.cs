@@ -30,7 +30,11 @@ namespace Bnu {
    me.cooldown=0;EquipAndAttack(me);Ensure(a.health==0,"pen two");TickCrowd(.01f);
    var b=SpawnWalker(P(0,43),Color.red);me.cooldown=0;EquipAndAttack(me);
    Ensure(b.rooted&&b.frozenUntil>time,"bind");
-   me.ammo=2;me.weapon=Item.Chalk;me.cooldown=0;EquipAndAttack(me);Ensure(!b.rooted&&me.ammo==1&&b.health==100,"stun");
+   me.grace=0;me.pos=P(0,42.5f);TickCrowd(.05f);Ensure(me.Walking,"rooted must not catch");
+   me.pos=P(0,41);me.input.x=me.input.z=0;me.input.buttons=Command.Jump;me.Move(.01f,Map);
+   float peak=0;for(int ji=0;ji<60;ji++){me.input.buttons=0;me.Move(.01f,Map);if(me.jumpY>peak)peak=me.jumpY;}
+   Ensure(peak>=.28f&&peak<=.32f&&me.jumpY==0,"jump 30cm "+peak);
+   me.pos=P(0,41);me.ammo=2;me.weapon=Item.Chalk;me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);StepChalks(.2f);Ensure(!b.rooted&&me.ammo==1&&b.health==100,"stun");
    me.weapon=Item.Book;me.bookOwned=true;me.cooldown=0;me.input.buttons=Command.Throw;EquipAndAttack(me);
    Ensure(me.ranged&&me.cooldown>1,"book throw");
    me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);Ensure(!me.ranged,"book melee");

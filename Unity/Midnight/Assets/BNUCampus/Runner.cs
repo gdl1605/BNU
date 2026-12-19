@@ -10,13 +10,14 @@ namespace Bnu
         public float x,z,yaw,pitch;
         public int buttons;
         public const int Run=1, Study=2, Use=4, Next=8, Cast=16, Hit=32, Throw=64,
-            One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096;
+            One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096, Jump=8192;
         public bool Has(int flag)=>(buttons&flag)!=0;
         public void ClearEdges()=>buttons&=Run|Study|Hit|Throw|Look;
 #if !MIDNIGHT_SERVER
         public static Command FromKeys(float yaw,float pitch){
             int b=0;
             if(Input.GetKeyDown(KeyCode.F))b|=Ride;
+            if(Input.GetKeyDown(KeyCode.Space))b|=Jump;
             if(Input.GetKey(KeyCode.LeftShift))b|=Run;
             if(Input.GetKey(KeyCode.E))b|=Study;
             if(Input.GetKeyDown(KeyCode.E))b|=Use;
@@ -76,7 +77,7 @@ namespace Bnu
             Tell("学会 "+Round.Skills[(int)round.Subject]+"   ·   粉笔 +24");
         }
         public int ride=-1;
-        public float velocity;
+        public float velocity,jumpY,jumpVy;
         public void Park(Campus map){
             if(ride<0)return;
             var cycle=map.bikes[ride];
@@ -114,7 +115,15 @@ namespace Bnu
             return true;
         }
         public void Move(float dt,Campus world){
-            if(Cycle(world,dt))return;
+            if(Cycle(world,dt)){jumpY=0;jumpVy=0;return;}
+            float step=Mathf.Min(.15f,dt);
+            // Space jump: exact 30 cm apex (v0^2 / (2*g) = 2.6833^2 / 24 = 0.30m)
+            if(input.Has(Command.Jump)&&jumpY<=0.001f){jumpVy=2.6833f;}
+            if(jumpY>0f||jumpVy>0f){
+                jumpY+=jumpVy*step;
+                jumpVy-=12f*step;
+                if(jumpY<=0f){jumpY=0f;jumpVy=0f;}
+            }
             var v=Vector3.ClampMagnitude(P(input.x,input.z),1);
             bool moving=v.sqrMagnitude>.04f;
             bool wantsRun=moving&&input.Has(Command.Run);

@@ -247,7 +247,7 @@ namespace Bnu
         static void ReceiveKeys(Runner p,BinaryReader r){
             if(r.ReadInt32()!=Version)throw new InvalidDataException();
             var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
-            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink|Command.Ride);
+            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink|Command.Ride|Command.Jump);
             p.input=cmd;
         }
         void WriteSnapshot(BinaryWriter w,Runner self){
@@ -255,7 +255,7 @@ namespace Bnu
             w.Write(Match.Seconds);w.Write(time);w.Write(Wave);w.Write(nextWave);
             w.Write(players.Count);
             foreach(var p in players){
-                w.Write(p.id);V(w,p.pos);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
+                w.Write(p.id);V(w,p.pos);w.Write(p.jumpY);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
             }
             foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a=self;var m=a.round;
@@ -378,7 +378,7 @@ namespace Bnu
             for(int i=Count(r,18);i>0;i--){
                 int id=Count(r,17);var p=players.Find(q=>q.id==id);
                 if(p==null){p=new Runner(id,seed,teamCount);players.Add(p);}
-                p.frame=stamp;p.pos=V(r);float angle=r.ReadSingle();
+                p.frame=stamp;p.pos=V(r);p.jumpY=r.ReadSingle();float angle=r.ReadSingle();
                 if(id==mine){if(me!=p)p.yaw=angle;me=p;}else p.yaw=angle;
                 p.round.Restore(seconds,(Mode)Count(r,6),0,0,0,0);p.health=r.ReadSingle();p.serial=r.ReadInt32();
             }

@@ -10,7 +10,66 @@ static class Students {
  static Material cloth;
  static Mesh[] naiwaMeshes;
  static Material[] naiwaMats;
+ static Mesh[] humanMeshes;
+ static Material[] humanMats;
+ static Vector3[,] humanJoints;
+ static Material armbandMat;
  static int NaiwaIndex(ActorRole role)=>role==ActorRole.Beast?0:role==ActorRole.BeastPink?1:role==ActorRole.BeastDog?2:role==ActorRole.BeastMouse?3:-1;
+ static int HumanIndex(ActorRole role)=>role==ActorRole.PlayerAlly?0:role==ActorRole.PlayerEnemy?1:role==ActorRole.Student?2:role==ActorRole.Monitor?3:role==ActorRole.Assistant?4:5;
+ static void EnsureHumans(){
+    if(humanMeshes!=null)return;
+    humanMeshes=new Mesh[6];
+    humanMats=new Material[6];
+    humanJoints=new Vector3[6,10];
+    var asset=Resources.Load<TextAsset>("BNUHumans");
+    var sh=Resources.Load<Shader>("CampusHuman")??Shader.Find("Standard");
+    if(!asset||asset.bytes==null||asset.bytes.Length<8)return;
+    using(var ms=new MemoryStream(asset.bytes,false))
+    using(var gz=new GZipStream(ms,CompressionMode.Decompress))
+    using(var br=new BinaryReader(gz)){
+        if(br.ReadUInt32()!=0x314D5548u)return; // "HUM1"
+        int count=br.ReadInt32();
+        for(int k=0;k<count&&k<6;k++){
+            int vc=br.ReadInt32(),ic=br.ReadInt32(),jpgLen=br.ReadInt32();
+            for(int j=0;j<10;j++)humanJoints[k,j]=new Vector3(br.ReadSingle(),br.ReadSingle(),br.ReadSingle());
+            var verts=new Vector3[vc];
+            var norms=new Vector3[vc];
+            var uvs=new Vector2[vc];
+            var bw=new BoneWeight[vc];
+            const float invP=1f/4000f,invN=1f/32767f,invU=1f/65535f,invW=1f/255f;
+            for(int i=0;i<vc;i++){
+                verts[i]=new Vector3(br.ReadInt16()*invP,br.ReadInt16()*invP,br.ReadInt16()*invP);
+                norms[i]=new Vector3(br.ReadInt16()*invN,br.ReadInt16()*invN,br.ReadInt16()*invN);
+                uvs[i]=new Vector2(br.ReadUInt16()*invU,br.ReadUInt16()*invU);
+                byte b0=br.ReadByte(),b1=br.ReadByte(),w0b=br.ReadByte();br.ReadByte();
+                float w0=w0b*invW;
+                bw[i]=new BoneWeight{boneIndex0=b0,weight0=w0,boneIndex1=b1,weight1=1f-w0};
+            }
+            var inds=new int[ic];
+            for(int i=0;i<ic;i++)inds[i]=br.ReadUInt16();
+            byte[] jpg=br.ReadBytes(jpgLen);
+            var tex=new Texture2D(2,2,TextureFormat.RGB24,true);
+            tex.LoadImage(jpg,true);
+            tex.wrapMode=TextureWrapMode.Clamp;
+            var mat=new Material(sh){mainTexture=tex};
+            var m=new Mesh{name="ValidHuman "+k};
+            m.vertices=verts;m.normals=norms;m.uv=uvs;m.boneWeights=bw;
+            m.SetTriangles(inds,0,true);
+            // Compute exact bindposes matching our 10-bone RigJoints hierarchy (Spine fixed at y=0.89 rest)
+            var bp=new Matrix4x4[10];
+            Vector3 spineP=new Vector3(0,.89f,0);
+            for(int j=0;j<10;j++){
+                Vector3 wp=j==0?spineP:humanJoints[k,j];
+                bp[j]=Matrix4x4.Translate(-wp);
+            }
+            m.bindposes=bp;
+            m.RecalculateBounds();
+            m.UploadMeshData(true);
+            humanMeshes[k]=m;
+            humanMats[k]=mat;
+        }
+    }
+ }
  static void EnsureNaiwa(){
     if(naiwaMeshes!=null)return;
     naiwaMeshes=new Mesh[4];
@@ -78,6 +137,41 @@ static class Students {
             var armL=Joint(body,"Shoulder L",-.42f,.05f);var armR=Joint(body,"Shoulder R",.42f,.05f);
             return new RigJoints{torso=body,head=head,leftLeg=legL,rightLeg=legR,kneeL=Joint(legL,"Knee",0,-.2f),kneeR=Joint(legR,"Knee",0,-.2f),leftArm=armL,rightArm=armR,elbowL=Joint(armL,"Elbow",0,-.2f),elbowR=Joint(armR,"Elbow",0,-.2f)};
         }
+    }
+    int hi=HumanIndex(role);
+    EnsureHumans();
+    if(humanMeshes!=null&&humanMeshes[hi]){
+        Vector3 sp=new Vector3(0,.89f,0);
+        var spine=Joint(root,"Spine",sp.x,sp.y,sp.z);
+        Vector3 jHead=humanJoints[hi,1]-sp;
+        Vector3 jHipL=humanJoints[hi,2],jHipR=humanJoints[hi,3];
+        Vector3 jKneeL=humanJoints[hi,4]-jHipL,jKneeR=humanJoints[hi,5]-jHipR;
+        Vector3 jArmL=humanJoints[hi,6]-sp,jArmR=humanJoints[hi,7]-sp;
+        Vector3 jElbL=humanJoints[hi,8]-humanJoints[hi,6],jElbR=humanJoints[hi,9]-humanJoints[hi,7];
+        var head=Joint(spine,"Head",jHead.x,jHead.y,jHead.z);
+        var hipL=Joint(root,"Hip L",jHipL.x,jHipL.y,jHipL.z);
+        var hipR=Joint(root,"Hip R",jHipR.x,jHipR.y,jHipR.z);
+        var kneeL=Joint(hipL,"Knee",jKneeL.x,jKneeL.y,jKneeL.z);
+        var kneeR=Joint(hipR,"Knee",jKneeR.x,jKneeR.y,jKneeR.z);
+        var armL=Joint(spine,"Shoulder L",jArmL.x,jArmL.y,jArmL.z);
+        var armR=Joint(spine,"Shoulder R",jArmR.x,jArmR.y,jArmR.z);
+        var elbL=Joint(armL,"Elbow",jElbL.x,jElbL.y,jElbL.z);
+        var elbR=Joint(armR,"Elbow",jElbR.x,jElbR.y,jElbR.z);
+        Transform[] hbones={spine,head,hipL,hipR,kneeL,kneeR,armL,armR,elbL,elbR};
+        var hskin=root.gameObject.AddComponent<SkinnedMeshRenderer>();
+        hskin.sharedMesh=humanMeshes[hi];hskin.bones=hbones;hskin.rootBone=root;hskin.sharedMaterial=humanMats[hi];
+        hskin.localBounds=new Bounds(Vector3.up*.9f,new Vector3(1.6f,2.2f,1.6f));
+        if(role==ActorRole.Monitor){
+            if(!armbandMat){armbandMat=new Material(Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard"));armbandMat.color=new Color(.88f,.16f,.12f);}
+            var band=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.Destroy(band.GetComponent<Collider>());
+            band.layer=root.gameObject.layer;
+            band.transform.SetParent(armL,false);
+            band.transform.localPosition=jElbL*.45f;
+            band.transform.localScale=new Vector3(.115f,.055f,.115f);
+            band.GetComponent<Renderer>().sharedMaterial=armbandMat;
+        }
+        return new RigJoints{torso=spine,head=head,leftLeg=hipL,rightLeg=hipR,kneeL=kneeL,kneeR=kneeR,leftArm=armL,rightArm=armR,elbowL=elbL,elbowR=elbR};
     }
     var t=Joint(root,"Spine",0,.89f);
     Transform[] bones={t,Joint(t,"Head",0,.60f),Joint(root,"Hip L",-.103f,.857f),Joint(root,"Hip R",.103f,.857f),null,null,
