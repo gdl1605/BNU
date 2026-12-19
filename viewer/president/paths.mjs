@@ -22,6 +22,22 @@ function house(x,z,w,d){
  for(const s of [-1,1])post(x+s*3.53,z+d/2+2.4,.31)
 }
 
+// Match the open approaches to the perimeter in world.mjs. The walker
+// already stops at the outside kerb; these solids constrain the camera arm.
+function fence(side,vertical,limits,gaps){
+ let a=limits[0]
+ for(const t of [...gaps,null]){
+   const b=t===null?limits[1]:t-(t===0?12:8.2)
+   if(vertical)block(side,(a+b)/2,1.2,b-a)
+   else block((a+b)/2,side,b-a,1.2)
+   if(t!==null)a=2*t-b
+ }
+}
+for(const x of [-193,194])fence(x,true,[-139,170],[-54,38,110])
+fence(-157,false,[-176,177],[-48,48])
+fence(187,false,[-176,177],[-48,0,48])
+for(const x of [-9.4,9.4])block(x,187,2.35,2.35)
+
 // Footprints of the imported models, sampled at ground storey height. Keep
 // the steps accessible and the western courtyard of the science block open.
 block(0,-6.5,63,39.2)

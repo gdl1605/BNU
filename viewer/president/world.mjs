@@ -23,7 +23,7 @@ export async function landscape(world){
    dummy.updateMatrix()
    const m=dummy.matrix.clone()
    if(kind==='box'){
-     if(['#92bd70','#a8be80','#c7cb72',lawn,'#558840','#6b9d54'].includes(c))lawns.push(arr.length)
+     if(['#92bd70','#acbfaa','#a8be80','#c7cb72',lawn,'#558840','#6b9d54'].includes(c))lawns.push(arr.length)
      if(c==='#b0bab2'||(h===.58&&c===white))roofs.push(arr.length)
      if((c===glass||c==='#386079'||c==='#488397'||c==='#548595')&&h>=2)panes.push(m)
      if(c==='#fff2b5'||c==='#fff3b7')lamps.push(m)
@@ -58,15 +58,16 @@ export async function landscape(world){
    for(let i=0;i<n;i++)tree(x+i*dx+random()*.7,z+i*dz+random()*.7,r*(.78+random()*.4),aut)
  }
  // Roadways, paved edges and pedestrian crossings
- pad(0,0,2100,2100,'#92bd70',-.04)
+ pad(0,0,2100,2100,'#acbfaa',-.14)
+ pad(.5,15,387,344,'#92bd70',-.04)
  function road(x,z,len,w,v=false){
    const grid=(off,along,width,depth,hue,h)=>pad(x+(v?off:along),z+(v?along:off),v?width:depth,v?depth:width,hue,h)
    grid(0,0,w+4,len,'#e6dabc',.04);grid(0,0,w,len,'#899696',.08)
    for(const dir of [-1,1])grid(dir*(w/2-.45),0,.22,len,'#fff4d4',.105)
    for(let i=2;i<len;i+=8)grid(0,i-len*.5,.24,4,'#f4eacf',.117)
  }
- for(const x of [-185,-48,48,186]) road(x,0,1150,9,true)
- for(const z of [-148,-54,38,110,179])road(0,z,1148,9)
+ for(const x of [-185,-48,48,186]) road(x,15,452,9,true)
+ for(const z of [-148,-54,38,110,179])road(.5,z,501,9)
  for(const x of [-185,-48,48,186])for(const z of [-148,-54,38,110,179]){
    pad(x,z,13,13,'#899696',.14)
    for(let i=-3;i<=3;i++)for(const dir of [-1,1]){
@@ -86,6 +87,7 @@ export async function landscape(world){
  }
  function car(x,z,r,long=false){
    const hue=long?'#e7a53b':pick(['#d44829','#f7efe4','#6baaba','#ead24c','#f6faf1','#294c69','#357695'])
+   if(Math.abs(x)>242)return
    const d=long?9:4.6
    const unit=(c,dx,y,dz,w,h,l)=>box(c,x+dx*Math.cos(r)+dz*Math.sin(r),y,z+dz*Math.cos(r)-dx*Math.sin(r),w,h,l,r)
    unit(hue,0,.88,0,2.15,1.03,d);unit('#344f5d',0,long?1.96:1.52,0,1.98,long?1.32:.7,long?d-.2:2.82)
@@ -99,7 +101,7 @@ export async function landscape(world){
  for(const z of [-148,-54,38,110,179])for(let i=-280;i<300;i+=22){
    if(Math.abs(Math.abs(i)-48)<12||Math.abs(Math.abs(i)-185)<13)continue
    if(random()>.64)car(i,z+(i%4===0?2.25:-2.25),rad,random()>.90)
-   if(Math.abs(i)>22)lamp(i,z+5.45)
+   if(Math.abs(i)>22&&Math.abs(i)<244)lamp(i,z+5.45)
  }
  for(const x of [-185,-48,48,186])for(const z of [-117,-83,-32,12,58,89,138,161]){
    if(random()>.35)car(x+pick([2.08,-2.08]),z,0,random()>.92)
@@ -150,18 +152,8 @@ export async function landscape(world){
    for(let i=1;i<=3;i++)box('#d4c6b2',x,.24+i*.13,face+2.8-i*.56,9,.36+i*.22,3.3)
  }
  const tiles=['#b85233','#d06a45','#b75839','#44786e','#426781']
- // Further city blocks form a continuous background when the camera moves.
- for(let i=-6;i<=6;i++)for(let j=-10;j<=10;j++){
-   let x=i*74,z=j*44
-   if(Math.abs(x)<201&&z<209&&z>-178)continue
-   if([-148,-54,38,110,179].some(a=>Math.abs(z-a)<18))z+=z<0?-17:16
-   if(Math.abs(x)>405||Math.abs(z)>328){row(x,z,6,0,10,6);continue}
-   pad(x,z,64,34,'#a8be80')
-   if(random()>.11)house(x,z,30+random()*26,15,2+Math.floor(random()*5),pick(['#d99a74','#eed4ac','#d5c5a9','#e9b07f']),random()>.4?pick(tiles):null,2)
-   row(x-28,z+15,8.5,0,7,4.5)
-   row(x-29,z-18,0,7,5,3.8)
- }
- for(let i=-8;i<=8;i++)for(const sign of [-1,1]) row(i*41,sign*195,6,0,7,5)
+ // Original campus seed after the retired outer districts.
+ seed=2465476695
  // Main building and axis through Jingshi Square
  pad(0,-5,79,56); pad(0,26,42,14,'#dbcaae')
  for(const x of [-39,39]){
@@ -352,32 +344,139 @@ export async function landscape(world){
    box(i%2?white:'#bb422b',x,1.85,z,.9,1,.8)
    orb('#724521',x,2.66,z,.72)
  }
- for(let x of [-178,-125,27,153]){
-   const z=-173
-   house(x,z,40,18,4,'#e5bc8f',tiles[3])
- }
- // A distant neighbourhood continues beyond the more detailed playable campus.
- // Broad roof planes and tree clumps are enough at this viewing distance.
- for(let i=-12;i<=12;i++)for(let j=-14;j<=14;j++){
-   const x=i*76,z=j*63
-   if(Math.abs(x)<412&&Math.abs(z)<346)continue
-   const height=8+random()*16
-   const hue=pick(['#d8b894','#cebda7','#d8a583','#bebfae'])
-   for(const s of [-1,1]){
-     const h=height+(s+1)*2
-     box(hue,x+s*16,h/2,z,24,h,36)
-     box('#b0bab2',x+s*16,h+.42,z,25,.85,37)
+
+ // The perimeter lies beyond the four outer pavements. Leave the streets
+ // and pedestrian approaches open on both sides of each gate.
+ function wall(side,vertical,limits,entrances){
+   const piece=(c,t,y,len,h,d,offset=0)=>{
+     if(vertical)box(c,side+offset,y,t,d,h,len)
+     else box(c,t,y,side+offset,len,h,d)
    }
-   for(let n=0;n<4;n++)orb(pick(['#609950','#78aa54','#7e984c']),x-26+n*17,3,z+24,18,15,12)
+   const pillar=(t,big=false)=>{
+     const w=big?1.75:1.02,h=big?4.8:2.25
+     piece('#c9b698',t,h/2,w,h,w)
+     piece('#f5e6c9',t,h,w+.25,.29,w+.25)
+     piece('#3d615c',t,h+.25,w+.48,.26,w+.48)
+   }
+   const span=(a,b)=>{
+     if(b<=a)return
+     const mid=(a+b)/2
+     piece('#b99677',mid,.55,b-a,1.23,.64)
+     piece('#ead7b4',mid,1.23,b-a,.21,.84)
+     for(const y of [1.48,1.9])piece('#375e56',mid,y,b-a,.12,.19)
+     const n=Math.ceil((b-a)/11)
+     for(let j=0;j<=n;j++)pillar(a+(b-a)*j/n)
+   }
+   let last=limits[0]
+   for(const t of entrances){
+     const major=side===187&&t===0,gap=major?12:8.2
+     span(last,t-gap)
+     last=t+gap
+     if(major){
+       for(const sign of [-1,1]){
+         pillar(sign*9.4,true)
+         piece('#344f48',sign*9.4,.51,2.25,1.1,2.25)
+         piece('#bd684a',sign*9.4,2.8,.81,3.44,1.91)
+         piece('#fff2b5',sign*7.6,4.14,.68,.87,.68)
+         piece('#c68a42',sign*7.6,3.46,.08,.64,.08)
+       }
+       piece('#71472e',0,5.14,20.9,.65,2.5)
+       piece('#1f5752',0,5.6,23.1,.56,3.68)
+       piece('#357369',0,6.04,21.2,.42,2.34)
+       piece('#22504a',0,6.44,19.7,.44,1.33)
+       piece('#c8a65c',0,6.76,20,.2,.5)
+       piece('#efdb97',0,5.15,7.8,1.63,2.77)
+       piece('#124739',0,5.15,7.56,1.41,2.86)
+     }
+   }
+   span(last,limits[1])
  }
- for(let i=-13;i<=13;i++){
-   const p=i*63-31.5
-   if(Math.abs(p)>344)pad(0,p,1980,8,'#8b999a',.01)
+ for(const side of [-193,194])wall(side,true,[-139,170],[-54,38,110])
+ wall(-157,false,[-176,177],[-48,48])
+ wall(187,false,[-176,177],[-48,0,48])
+ pad(0,211,18,59,'#e4dac1',.036)
+
+ // A separate seeded stream keeps all campus plantings and paths intact.
+ // The two background batches have no real-time shadows or window lights.
+ geometries.city=geometries.box
+ geometries.grove=geometries.rock
+ const city=(...args)=>form('city',...args)
+ const xs=[-996,-868,-740,-612,-484,-356,-250,-185,-48,48,186,251,357,485,613,741,869,997]
+ const zs=[-946,-818,-690,-562,-434,-306,-211,-148,-54,38,110,179,241,336,464,592,720,848,976]
+ for(const x of xs){
+   if(x>=-185&&x<=186){
+     city('#a3b1ae',x,-.16,-603,7,.19,784)
+     city('#a3b1ae',x,-.16,611,7,.19,740)
+   }else city('#a3b1ae',x,-.16,0,8,.19,1992)
  }
- for(let i=-11;i<=11;i++){
-   const p=i*76-38
-   if(Math.abs(p)>405)pad(p,0,8,1930,'#8b999a',.01)
+ for(const z of zs){
+   if(z>=-148&&z<=179){
+     city('#a3b1ae',-623,-.13,z,746,.19,7)
+     city('#a3b1ae',624,-.13,z,746,.19,7)
+   }else city('#a3b1ae',0,-.13,z,1992,.19,8)
  }
+ const wallColors=['#c1cdd0','#cbd2cd','#deddd2','#ded8c7','#b8c8cf']
+ const leaves=['#819f89','#6f9482','#8ea888','#859f79','#71978a']
+ function tower(x,z,width,depth,height,close){
+   city(pick(wallColors),x,height/2-.12,z,width,height,depth)
+   city('#e0e2da',x,height,z,width+.8,.56,depth+.8)
+   if(height>18)city('#b2c1c4',x+width*.13,height+1.5,z,width*.46,3,depth*.58)
+   // Broad horizontal bands replace individual panes on background houses.
+   if(close)for(let y=3;y<height-1.6;y+=4.6)
+     city('#96aeb6',x,y,z,width+.14,1.33,depth+.14)
+   shadow(x,z,width*1.58,depth*1.78)
+ }
+ function cluster(x,z,n,scale){
+   for(let i=0;i<n;i++){
+     const X=x+(i-(n-1)*.5)*7,Z=z+random()*6-3
+     const h=(5+random()*3.2)*scale
+     city('#847d68',X,h*.33-.2,Z,.53,h*.66,.53)
+     const hue=pick(leaves),angle=random()*pi
+     form('grove',hue,X,h*.94,Z,h*1.07,h*1.16,h*1.02,angle)
+     if(Math.abs(X)<254&&Math.abs(Z-15)<229)
+       form('grove',leaves[(i+2)%leaves.length],X+h*.29,h*.8,Z+h*.17,h*.84,h*.82,h*.8,-angle)
+     shadow(X,Z,h*2.6,h*2.3)
+   }
+ }
+ for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++){
+   const x=(xs[i]+xs[i-1])/2,z=(zs[j]+zs[j-1])/2
+   if(x>-185&&x<186&&z>-148&&z<179)continue
+   const close=Math.abs(x)<370&&Math.abs(z-15)<330
+   const belt=Math.abs(x)<250&&Math.abs(z-15)<225
+   const w=xs[i]-xs[i-1],d=zs[j]-zs[j-1]
+   const gate=belt&&Math.abs(x)<1&&z>180
+   const park=gate||random()<(belt?.70:close?.42:.18)
+   if(!park){
+     const n=belt||random()<(close?.57:.39)?1:2
+     const h=8+random()*(belt?7:close?13:24)
+     for(let k=0;k<n;k++){
+       const a=x+(k-(n-1)/2)*w*.35+(random()-.5)*w*.13
+       const b=z+(random()-.5)*d*.12
+       tower(a,b,Math.min(w*.42,22+random()*13),Math.min(d*.38,17+random()*10),h*(k?.69:1),close)
+     }
+   }
+   if(belt){
+     // The gate axis remains clear, with a double line of trees either side.
+     if(gate){
+       for(const s of [-1,1])for(let k=0;k<5;k++)cluster(s*14,194+k*8,1,.97)
+     }else{
+       for(const s of [-1,1])cluster(x+(random()-.5)*w*.23,z+s*d*.335,4,.96)
+     }
+   }else if(park||random()<.75)cluster(x+(random()-.5)*w*.36,z+d*.3,3,1.24)
+ }
+
+ // The nameplate is a small duplicate of the existing campus calligraphy.
+ const plaque=new T.Mesh(new T.PlaneGeometry(7.2,1.05),title.material.clone())
+ const board=document.createElement('canvas')
+ board.width=768;board.height=128
+ const ink=board.getContext('2d')
+ ink.fillStyle='#f9d799';ink.font='bold 108px KaiTi,serif'
+ ink.textAlign='center';ink.textBaseline='middle'
+ Array.from('北京师范大学').forEach((c,i)=>ink.fillText(c,64+128*i,66))
+ plaque.material.map=new T.CanvasTexture(board)
+ plaque.material.map.colorSpace=T.SRGBColorSpace
+ plaque.position.set(0,5.15,185.55);plaque.rotation.y=pi
+ world.add(plaque)
  // Mesh batches share geometry and shadows. Trees cast soft contact shading under their canopies.
  const mat=new T.MeshLambertMaterial({flatShading:true})
  const scenery=world.userData.scenery={trees,lamps,panes,roofs,lawns,landmarks:[]}
@@ -385,7 +484,8 @@ export async function landscape(world){
    const obj=new T.InstancedMesh(geometries[k],mat,items.length)
    items.forEach(([m,c],i)=>{obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
    scenery[k]=obj
-   obj.castShadow=obj.receiveShadow=true;world.add(obj)
+   obj.castShadow=obj.receiveShadow=k!=='city'&&k!=='grove'
+   world.add(obj)
  }
  const cvs=document.createElement('canvas');cvs.width=cvs.height=64
  const ctx=cvs.getContext('2d'),g=ctx.createRadialGradient(32,32,0,32,32,32)
