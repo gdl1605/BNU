@@ -14,6 +14,16 @@ static Page page=Cover,prior=Cover;
 static bool active,hasSlot,stored=true,revealed,hint,overlayOff;
 static int sel,turn,film[3],nFilm,jpage,variant,pinnedItem=-1;
 static void openFolder();
+static void propScene(Page,Page);
+static void flipPhoto();
+static bool photoBack();
+static bool propMoving();
+static void propPoint(float,float,int&,int&);
+static void photoStudy();
+static bool pointed();
+static int reading=-1;
+static constexpr int chairFlag=4096;
+static void fx(int which){if(enabled)host_fx(raw+foley[which],0);}
 static bool available(int);
 static bool filed(int);
 static int heldArtifact();
@@ -33,6 +43,7 @@ static U roomTime;
 static float slideFrom,fromTurn;
 static int seatPos;
 static int packedStep(){
+ if(!p.station)return sel?4+sel:variant;
  if(p.station==1)return nFilm?film[0]+1+(nFilm==2?4*(film[1]+1):0):0;
  if(p.station==2)return sel?3:variant;
  if(p.station==4){
@@ -46,11 +57,13 @@ static int packedStep(){
 static bool validStep(const Progress& a){
  int q=a.beat;
  if(!q)return true;
+ if(!a.station)return q<=6;
  if(a.station==1)return q<=15&&(q%4)!=0&&q%4!=q/4;
  if(a.station==2)return q<=3;
  return a.station==4&&q<=7;
 }
 static void restoreStep(int q){
+ if(!p.station){sel=q>4?q-4:0;variant=sel?2:q;fromTurn=float(variant);}
  if(p.station==1&&q){
   film[0]=q%4-1;nFilm=1;
   if(q/4){film[1]=q/4-1;nFilm=2;}
@@ -68,11 +81,11 @@ static U started,fadeTime,turnTime,cutTime,updated;
 static S why="";
 static S const places[]={"京师广场 · 木铎","海棠园旁 · 老校钟","教七东侧 · 一二·九纪念碑","图书馆 · 研习班资料","敬文讲堂旁 · 课堂复原展","京师广场 · 木铎"};
 static S const hours[]={"14:10","14:45","15:20","16:05","16:40","17:18"};
-static S const sights[]={"铜面轮廓","钟座铭牌","碑额与楼窗","馆外档案桌","第十三把椅子","木铎西面"};
-static S const jobs[]={"核实拍摄年代","复原这卷底片","找回取景方向","比对两种笔迹","复原空椅朝向","校对最后的署名"};
+static S const sights[]={"核对铎身题字","钟座铭牌","碑额与楼窗","馆外档案桌","第十三把椅子","木铎西面"};
+static S const jobs[]={"找到相纸上的木铎","复原这卷底片","找回取景方向","比对两种笔迹","复原空椅朝向","校对最后的署名"};
 struct Site{V3 start,focus,close;float range,light,lens;};
 static constexpr Site site[]={
- {{-33.6f,1.67f,-10.55f},{-43.16f,7.35f,-11.6f},{-32.8f,2.1f,-10.95f},11.f,.98f,.40f},
+ {{-56.3f,1.67f,-10.25f},{-45.6f,7.7f,-11.6f},{-56.7f,1.96f,-10.32f},13.1f,.98f,.32f},
  {{-86.2f,1.67f,-263.5f},{-85,.91f,-269.53f},{-85.42f,1.37f,-267.76f},4.75f,.89f,.31f},
  {{-64.3f,1.67f,-251.9f},{-70.79f,1.67f,-254},{-68.2f,1.54f,-254.5f},5.0f,.81f,.37f},
  {{-4,1.67f,-312.4f},{-4,1.09f,-306.5f},{-4.4f,1.72f,-307.96f},4.2f,.68f,.46f},
@@ -111,7 +124,7 @@ static bool valid(const Progress& a){
  if(a.magic!=signature||a.role<0||a.role>3||a.station<0||a.station>5||
     a.page<Prologue||a.page>Credit||a.beat<0||(a.page==Bench?!validStep(a):a.beat>=beats(a.page))||
     a.ending<0||a.ending>1||a.muted<0||a.muted>1||a.quick<0||a.quick>1||
-    a.used<0||(!(a.used&archiveMark)&&a.used>63)||a.choice<0||(a.choice>>6)>24)return false;
+    a.used<0||(!(a.used&archiveMark)&&a.used>63)||a.choice<0||(a.choice&~(chairFlag|2047))||((a.choice&2047)>>6)>24)return false;
  int priorMask=(1<<a.station)-1;
  return (a.page<Decision||a.station==5)&&(a.page!=Prologue||a.station==0)&&
    a.seen==priorMask+(a.page>=Examine?(1<<a.station):0)&&
@@ -122,7 +135,7 @@ static void persist(){
  p.magic=signature;p.page=page;p.muted=!enabled;syncFiled();
  slot=p;
  if(page==Bench)slot.beat=packedStep();
- slot.choice=(p.choice&63)|((pinnedItem+1)<<6);
+ slot.choice=(p.choice&(63|chairFlag))|((pinnedItem+1)<<6);
  hasSlot=true;stored=host_save(&slot,sizeof slot)!=0;
 }
 static void resetWork(){
@@ -144,26 +157,30 @@ static void go(Page next,int beat=0){
   if(dolly)approach=Field::cam;
  }
  if(next==Transfer)cutTime=now;
+ if(next==Prologue&&beat==2)reading=(p.choice&chairFlag)?1:-1;
+ if(next==Deduction&&old==Bench&&p.station)fx(4);
+ propScene(old,next);
  if(next==Cover||next==Pick){filingID=-1;pinnedItem=-1;R::turnSeat(0);p={};p.quick=hasSlot?slot.quick:0;sel=0;}
  persist();
 }
 static void pauseFor(Page menu){
  persist();prior=page;page=menu;jpage=p.station;
- if(menu==Journal)openFolder();
+ if(menu==Journal){openFolder();fx(2);}
  click=false;noticeEnd=0;updated=now;
 }
 static void unpause(){
+ if(page==Journal)fx(2);
  page=prior;Field::lastFrame=0;click=false;revealed=true;
  updated=now;fadeTime=now-450;persist();
 }
 static void boot(){
- active=true;hasSlot=host_load(&slot,sizeof slot)&&valid(slot);
+ host_sound(nullptr);active=true;hasSlot=host_load(&slot,sizeof slot)&&valid(slot);
  if(hasSlot)enabled=!slot.muted;
  music=-1;Field::roam=false;Field::lastFrame=0;
  resetWork();go(Cover);
 }
 static void legacy(bool roam){
- active=false;click=false;music=-1;R::turnSeat(0);
+ host_sound(nullptr);active=false;click=false;music=-1;R::turnSeat(0);
  change(Title);Field::daylight=1;
  if(roam){Field::roam=true;Field::freeView=13;change(Explore);}
 }
@@ -175,6 +192,7 @@ static void score(){
  int song=modeHere<=Prologue?0:modeHere>=Decision&&modeHere<=Credit?2:1;
  if(!enabled){closeMusic();return;}
  if(music!=song){host_sound(raw+songs[song]);music=song;}
+ host_fx(p.station==0&&modeHere>=Prologue&&modeHere<=Deduction?raw+foley[5]:nullptr,1);
 }
 // A printed prop is embedded in the archive, not used as the 3D backdrop.
 static void printPhoto(int x,int y,int w,int h,bool caption=true){
@@ -211,7 +229,7 @@ static bool label(int x,int y,int w,S name,int key,bool on=false){
 static bool advance(){return keyhit(13)||keyhit(32)||keyhit('E')||keyhit(1);}
 static void load(){
  p=slot;enabled=!p.muted;resetWork();startAt();
- int lastPin=(p.choice>>6)-1;p.choice&=63;
+ int lastPin=((p.choice&2047)>>6)-1;p.choice&=63|chairFlag;
  // Import a v2/v3 archive by materializing all evidence reached so far.
  if(!(p.used&archiveMark)){
   p.used|=archiveMark;
@@ -221,13 +239,13 @@ static void load(){
  pinnedItem=available(lastPin)?lastPin:-1;persist();
 }
 static void introScene(){
- scene({-42,2.5f,14},{-54,5.1f,-23},.42f,.76f);
+ scene({-29.5f,1.8f,3.45f},{-48.5f,5.85f,-7.1f},.398f,.98f);
  gradient(0,0,950,H,deep,251,0,false);
  gradient(0,520,W,200,deep,0,181);
 }
 static void cover(){
  introScene();
- text(84,112,"木铎疑声",2,cream,0,5);text(85,147,"拾铎社档案",14,dim,0,2);
+ text(84,112,"木铎疑声",2,cream,0,5);text(85,147,"第一章    第十七格",14,dim,0,2);
  text(80,240,"第十三个座位",16,cream,0,3);
  text(86,305,"他们都说我们有十二个人。",2);
  text(86,344,"可我记得，最后一课有十三个人。",2);
@@ -244,7 +262,7 @@ static void cover(){
 static void pick(){
  introScene();rect(0,0,W,H,deep,129);
  text(76,78,"这张合影，为什么到了你手里？",3);
- text(78,115,"选择身份。你会以自己的方式观察现场。",14,amber);
+ text(78,115,"校史展开幕前一天    ·    京师广场",14,amber);
  int hovered=-1;
  for(int i=0;i<4;i++)if(hover(75,157+i*114,506,101))hovered=i;
  if(keyhit(38)||keyhit(37))sel=(sel+3)%4;
@@ -265,10 +283,10 @@ static void pick(){
  printPhoto(730,214,451,301);
  handPlate(focus,537,498,242,222);
  text(760,612,specialty[focus],12,cream);
- text(760,644,"这张照片里，有十二张脸。",14,dim);
+ text(760,644,"信封上只写着一个年份。",14,dim);
  if(label(75,638,110,"返回",27))go(Cover);
  text(1188,664,"1 – 4    选择身份",6,cream,2);
- if(selected>=0){p.role=selected;go(Prologue);}
+ if(selected>=0){p.role=selected;go(Prologue);fx(0);}
 }
 static void header(){
  int s=p.station;
@@ -324,6 +342,7 @@ static void observe(){
 
 static Line speech(){
  int s=p.station,b=p.beat;
+ if(pointed()&&(p.choice&chairFlag))return {"我",discovery[p.role]};
  if(page==Prologue)return prologue[p.role][b];
  if(page==Arrive)return arrival[s][b];
  if(page==Examine)return b==1?lens[s][p.role]:found[s][b/2];
@@ -332,7 +351,9 @@ static Line speech(){
 }
 static void speakNext(){
  int id=acquisitionCandidate();
- if(id>=0&&!filed(id)){acquire(id);persist();}
+ if(id>=0&&!filed(id)){acquire(id);fx(1);persist();}
+ if(page==Arrive&&!p.station&&!p.beat)fx(0);
+ if(page==Deduction&&!p.station&&!p.beat)fx(0);
  if(p.beat+1<beats(page)){go(page,p.beat+1);return;}
  switch(page){
   case Prologue:go(Arrive);break;
@@ -346,6 +367,7 @@ static void speakNext(){
 static void contextShot(int s){
  const auto &a=site[s];
  V3 aim=a.focus;
+ if(!s){scene({-55.75f,2.f,-2.5f},{-44.4f,5.6f,-11.6f},.5f,.98f);return;}
  if(s==1)aim.y=2.25f;
  if(s==3)aim={-1,5.1f,-300};
  if(s==4)aim.y=1.3f;
@@ -358,8 +380,11 @@ static void talk(){
  if(page==Deduction&&s==4){
   scene({499.75f,1.59f,-199.42f},{500,1.15f,-194.8f},.46f,1.f);header();
  }else if(page==Prologue){
-  introScene();rect(0,0,W,H,deep,64);
-  text(1224,108,"校史展筹备 · 明早开幕",14,cream,2);
+  scene({-29.5f,1.8f,3.45f},{-48.5f,5.85f,-7.1f},.398f,.98f);
+  gradient(0,0,W,170,deep,169,0);
+  rect(0,0,W,H,deep,51);
+  text(48,48,"第一章",14,amber);rect(120,31,1,20,dim,160);
+  text(142,49,"第十七格",12,light,0,2);
  }else if(page==Examine){
   V3 at=a.focus;
   if(s==4)at.y=.89f;
@@ -390,6 +415,10 @@ static void talk(){
  if(hit(1042,21,113,46)){pauseFor(Journal);return;}
  if(hit(1161,26,93,42)){pauseFor(Menu);return;}
  displayID=-1;showArtifact();if(page==Journal)return;
+ if(pointed())photoStudy();
+ if(!s&&page==Arrive&&p.beat==1&&label(488,461,162,photoBack()?"翻回正面    T":"看背面    T",'T')){
+  flipPhoto();fx(0);updated=now;
+ }
  Line line=speech();
  // Speech lives over the world. A tap during type-in completes exactly this line.
  int budget=1+int((now-started)/23);
@@ -414,6 +443,10 @@ static void talk(){
  int candidate=acquisitionCandidate();
  bool receive=revealed&&candidate>=0&&!filed(candidate);
  S next=!revealed?"显示全文":receive?"收进档案柜":!last?"继续":page==Arrive?"查看现场":page==Examine?"动手核验":page==Deduction&&s<5?places[s+1]:page==Epilogue?"封存":"继续";
+ if(pointed()&&!(p.choice&chairFlag))next="点选照片    1 / 2 / 3";
+ if(!s&&page==Arrive&&!p.beat&&revealed)next="翻到背面";
+ if(!s&&page==Deduction&&!p.beat&&revealed)next="展平折边";
+ if(pointed()&&(p.choice&chairFlag)&&revealed)next="把发现告诉小砚";
  if(receive)rect(1003,661,207,40,paper,244);
  text(1194,687,next,14,receive?ink:cream,2);
  if(revealed&&!receive)diamond(1205,680,4,amber);
@@ -421,6 +454,7 @@ static void talk(){
  if(p.beat)text(76,687,"‹   上一句",6,dim);
 
  if(take(advance())){
+  if(pointed()&&!(p.choice&chairFlag)){revealed=true;return;}
   if(!revealed){revealed=true;updated=now;}
   else speakNext();
  }
@@ -491,7 +525,7 @@ static void menu(){
   if(label(650,406,198,"重新选择",13,true))go(Pick);
  }else{
   text(640,116,"暂停调查",3,cream,1);
-  text(640,157,places[p.station],0,dim,1);
+  text(640,157,p.station?places[p.station]:"第一章    第十七格",0,dim,1);
   if(label(483,205,314,"返回现场",13,true))unpause();
   if(label(483,260,314,p.quick?"对白    /    整句显示":"对白    /    逐字显示",'D')){p.quick=!p.quick;slot.quick=p.quick;stored=host_save(&slot,sizeof slot);}
   if(label(483,315,314,enabled?"声音    /    开":"声音    /    关",'M')){enabled=!enabled;slot.muted=!enabled;stored=host_save(&slot,sizeof slot);}
@@ -507,7 +541,9 @@ static void menu(){
 static bool animating(){
  if(!active)return true;
  if((filingID>=0&&now-filedAt<600)||page==Transfer||now-updated<480||int(noticeEnd-now)>0)return true;
+ if(propMoving())return true;
  if(page==Walk)return Field::settling();
+ if(page==Bench&&!p.station&&now-turnTime<355)return true;
  if(page==Bench&&p.station==4&&sel&&(now-roomTime<1400||now-turnTime<650))return true;
  return (page==Prologue||page==Arrive||page==Examine||page==Deduction||page==Epilogue)&&!revealed;
 }
@@ -523,7 +559,7 @@ static void frame(){
  if(page>=Prologue&&page<=Credit){
   if(pinnedItem>=0&&keyhit('B')){pinnedItem=-1;persist();}
   if(pinnedItem>=0&&page==Prologue&&hit(801,26,222,42))inspectCard(pinnedItem);
-  if(pinnedItem>=0&&page!=Prologue&&page!=Decision&&page!=Credit&&
+  if(pinnedItem>=0&&(p.station||page==Walk||page==Bench)&&page!=Prologue&&page!=Decision&&page!=Credit&&
    !(page==Bench&&(p.station==0||p.station==3||p.station==5))&&
    !(page==Walk&&overlayOff)&&hit(38,98,309,228)){inspectCard(pinnedItem);}
  }
@@ -536,9 +572,9 @@ static void frame(){
   case Journal:notebook();break;case Menu:case Restart:case Guide:menu();break;
  }
  if(before==page&&page>=Prologue&&page<=Credit&&
-    !((page==Prologue||page==Arrive||page==Examine||page==Deduction)&&displayID>=0&&!filed(displayID)))pocketView();
+    !((page==Prologue||page==Arrive||page==Examine||page==Deduction)&&displayID>=0&&(!filed(displayID)||!p.station)))pocketView();
  if(before==page&&page==Bench&&slot.beat!=packedStep())persist();
- if(!active){host_capture(mode==Explore);return;}
+ if(!active){host_capture(mode==Explore?(Field::roam?2:1):0);return;}
  if(before==page&&page!=Transfer&&page!=Menu&&page!=Journal&&page!=Restart&&page!=Guide){
   int amount=int((1-smooth(fadeTime,315))*(dolly?0:page==Arrive||page==Examine?175:92));
   if(amount>0)rect(0,0,W,H,deep,amount);

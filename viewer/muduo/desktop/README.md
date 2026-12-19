@@ -1,4 +1,4 @@
-# 木铎疑声 · 第十三个座位 | 3D Demo v4 Trial
+# 木铎疑声 · 第十三个座位 | 3D Demo v5
 
 离线第一人称单人推理游戏。新案有四种可选身份，共六站。标题页按回车开始或继续，G 漫游，L 进入旧案《新馆门口见》，旧案标题页按 X 返回。操作和存档位置见 [游戏说明](游戏说明.txt)。
 
@@ -35,7 +35,7 @@ bash windows-build.sh game.cpp Nightwalk.exe
 - `navigation.py` 和 `navhelper.cpp` 从模型几何生成每格 25 cm 的步行面。`trunk_nav.py` 增加树干碰撞。`field.h` 处理相机移动与物件碰撞。X 向东、Y 向上、Z 向南，单位为米。
 - `render.h`、`glfunc.def` 和 `shaders.h` 实现 OpenGL 3.3 实例绘制、几何裁剪、两级阴影、材质和后处理。界面与案卷叠加在 1280 × 720 的画面上。
 - `folder.h` 负责证物解锁、原件、放大、对照和回看。`contact.cpp` 从当前模型离屏拍摄四张样片。`classroom.py` 只构建回忆段的教室，局部坐标与 `shaders.h` 的右窗反射对应。`hand.ttf`、`ink.ttf`、`letter.ttf` 是随附的手写字体子集，来源见 `credits/手写字体.txt`。
-- `sound/make.py` 生成配乐与拟音。`pack.py` 将音轨、校景、合影、字形、模型、贴图与步行面写入 `assets.nw`，同时生成索引 `asset_idx.h`。改动大号标题时也要检查脚本中的大字字符集。
+- `sound/make.py` 生成配乐与拟音。`mixer.h` 混合配乐、环境声和短音效。`pack.py` 将音轨、校景、合影、字形、模型、贴图与步行面写入 `assets.nw`，同时生成索引 `asset_idx.h`。改动大号标题时也要检查脚本中的大字字符集。
 
 ## 回归与画面检查
 
@@ -64,7 +64,7 @@ g++ -O2 -std=c++17 game.cpp test_sdl.cpp -l:libSDL2-2.0.so.0 -ldl -o sdlcheck
 python release.py
 ```
 
-`release.py` 在上一级目录生成 `木铎疑声-3D-Demo-v3.zip` 与 `木铎疑声-3D-Demo-v3源码.zip`，并校验解压后的每个文件。网页前端及其构建脚本保存在 BNU 仓库，网页打包流程见仓库内的 `viewer/muduo/README.md`。
+`release.py` 在上一级目录生成 `木铎疑声-3D-Demo-v5.zip` 与 `木铎疑声-3D-Demo-v5源码.zip`，并校验解压后的每个文件。网页前端及其构建脚本保存在 BNU 仓库，网页打包流程见仓库内的 `viewer/muduo/README.md`。
 
 如需录制旧案的演示，可用 FFmpeg 合成 `capture` 输出的离线画面和游戏配乐。此处的 18 fps 为视频编码帧率。
 

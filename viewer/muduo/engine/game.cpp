@@ -1,6 +1,7 @@
 // Nightwalk • first case. OpenGL desktop renderer shared by Windows, Linux and replay harness.
 #include "render.h"
 #include "asset_idx.h"
+extern "C" void host_fx(const void*,int);
 extern "C" void host_gl_error(const char*);
 #include "script.h"
 #include "evidence.h"
@@ -606,5 +607,5 @@ extern "C" void game_frame(U *bgra,U time,int x,int y,B *down,B *edges){
   case Memory:case Monday:memories();break;case Hold:silence();break;case End:end();break;
   case Notebook:notebook();break;case Pause:pauseScreen();break;case Info:info();break;case Confirm:confirm();break;
  }
- notify();audio();host_capture(mode==Explore);
+ notify();audio();host_capture(mode==Explore?(Field::roam?2:1):0);
 }

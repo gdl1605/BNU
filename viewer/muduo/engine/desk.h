@@ -37,15 +37,7 @@ static bool option(int i,S name){
  return label(68+i*386,592,371,name,49+i);
 }
 static void deskPage(int id,int x,int y,int w=550,int h=344);
-static void first(){
- scene({-55.9f,1.83f,-11.6f},{-45.6f,7.7f,-11.6f},.46f,.98f);
- deskPage(2,62,139,384,240);
- rect(62,379,384,41,deep,212);text(78,406,"点开相纸，放大铜钉和题字",0,light);
- question("信封上写着 1955。含这座纪念碑的底片，最早能在哪一年拍到？","先看轮廓，再读纪念碑上的年数。");
- if(option(0,"1    1902 年"))bad("这是建校年份。看看纪念碑为哪一年的校庆而立。");
- if(option(1,"2    1955 年"))bad("信封上的年份还要和现场比对。那年建校满一百年了吗？");
- if(option(2,"3    2002 年"))right();
-}
+#include "chapter.h"
 static void strip(){
  scene({-84.7f,2.7f,-267.5f},{-85,3.55f,-270},.365f,.86f);
  // The emulsion numbers travel with their subjects, even before sorting.
@@ -182,10 +174,10 @@ static void work(){
   case 3:manuscript();break;case 4:stage();break;case 5:signatures();break;}
  if(page!=Bench)return;
  gradient(0,0,W,105,deep,205,0);
- text(61,51,s==4&&sel?"最后一课    /    课堂复原":jobs[s],11,light);
+ text(61,51,s==4&&sel?"最后一课    /    课堂复原":s==0?(sel==0?"第十七格    /    接合取景":sel==1?"第十七格    /    查证年代":"第十七格    /    填写记录"):jobs[s],11,light);
  if(label(794,26,186,tools[p.role],'D')){
   if(hint&&!(p.choice&(1<<s)))hint=false;
-  else {hint=true;p.choice&=~(1<<s);if(!(p.used&(1<<s)))acquire(4*s+3);p.used|=1<<s;persist();}
+  else {hint=true;p.choice&=~(1<<s);if(!(p.used&(1<<s))){acquire(4*s+3);fx(1);}p.used|=1<<s;persist();}
  }
  if(label(993,26,116,"提示  H",'H')){
   hint=!(hint&&(p.choice&(1<<s)));p.choice|=1<<s;why="";
@@ -195,7 +187,7 @@ static void work(){
   bool assist=p.choice&(1<<s);
   rect(439,82,772,144,deep,250);rect(439,82,3,144,amber);
   text(467,120,assist?"小砚的提示":specialty[p.role],0,amber);
-  para(467,159,712,assist?(s==4&&sel?"坐在第一排，挪到窗光刚好从月亮上移开的位置。":hints[s]):extra[s][p.role],1,cream,30);
+  para(467,159,712,assist?(s==0&&sel?(sel==1?"图录的建校年份加上一百年，就是这座百年纪念碑最早出现在照片里的年份。":"先写你能核实的那一张，把没找到的那一格留空。"):s==4&&sel?"坐在第一排，挪到窗光刚好从月亮上移开的位置。":hints[s]):extra[s][p.role],1,cream,30);
   text(1186,119,"×",1,dim,2);
   if(hit(1127,83,84,66))hint=false;
   if(!assist&&hint){

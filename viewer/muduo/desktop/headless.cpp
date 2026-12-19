@@ -4,6 +4,11 @@
 #include <dlfcn.h>
 #include <cstdio>
 
+#ifndef NIGHTWALK_SDL
+// Standalone render and replay harnesses have no audio device.
+extern "C" void host_fx(const void*,int) {}
+#endif
+
 namespace nwEgl {
 using P=void*;
 using U=unsigned;

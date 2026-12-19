@@ -11,8 +11,8 @@ static S const names[]={
 };
 static S nameOf(int id){return id%4==3&&p.role==3?"奶奶的信":names[id];}
 static S const examineThis[]={
- "放大前排中央。十二张脸朝着哪儿？空位的椅背朝着谁？",
- "寄件人写了一个年份。它指的是拍照那天，还是照片里演的事？",
+ "两边各有几个人？看看空椅和其他椅子的前后距离。",
+ "寄件人写了一个年份。它指的是拍照那天，还是这堂课发生的那年？",
  "对着铎身看两边的收口和铜钉。题字里的“一百年”从哪一年算起？","",
  "注意表盘上的字。原钟和眼前的钟共用一个名字。","三个画面分属哪一格？找找卷边的编号和横贯两道格缝的划痕。","两次落成各对应哪一年？找找离这格底片最近的那座钟。","",
  "右上角露出两扇窗。把这张小样带回现场，挪动脚步，直到碑额横平。","店章压在封口上。最后一格曝光时，这只袋子还没有盖章。","留空一把椅子，和少来一个人，是一回事吗？","",
@@ -126,7 +126,22 @@ static void makePaper(int id){
   text(211,101,"他们都说我们有十二个人。",9,ink,0,1);
   text(215,148,"可最后一课有十三个。",9,ink,0,1);
   text(237,208,"想找到她，从木铎开始。",9,ink,0,1);
-  if(p.done&1)text(530,289,"再去找那座有两个生日的钟。",10,ink,2);
+  // A folded tip of the print hides the next address until the first
+  // finding is recorded. It opens in the hand on the next line.
+  bool closed=!p.station&&p.page==Deduction&&p.beat==0;
+  if((p.done&1)&&!closed){
+   rect(195,247,349,1,0x9e8459,97);
+   text(530,289,"再去找那座有两个生日的钟。",10,ink,2);
+  }
+  float folded=closed||!(p.done&1)?1.f:page==Deduction&&!p.station?1-smooth(started,460):0.f;
+  if(folded>0){
+   int edgeY=ph-int(80.f*folded);
+   gradient(189,edgeY-13,361,13,0x675436,0,58);
+   rect(189,edgeY,361,ph-edgeY,0xe3d4b7);
+   gradient(189,edgeY,361,10,0xfff7e9,160,0);
+   rect(190,edgeY+2,1,ph-edgeY-2,0x9f8257,126);
+   gradient(190,edgeY,360,ph-edgeY,0x8c6844,int(54*sinf(folded*3.1415926f)),2);
+  }
  }else if(id==5){
   text(37,51,"冲印索引    /    B · 06",2,ink);
   rect(0,85,550,165,0x27231e);
@@ -315,7 +330,7 @@ static void compareCurrent(){
  if(focusID<0||!available(focusID))return;
  int other=neighbor(1);
  if(other<0||other==focusID){flash("找到第二件材料后，就可以并排对照了。");return;}
- compareID=focusID;glass[0]=glass[1];choose(other);jpage=focusID/4;folderDetail=true;
+ fx(0);compareID=focusID;glass[0]=glass[1];choose(other);jpage=focusID/4;folderDetail=true;
 }
 constexpr U cabinetLight=0xf4e9d0,cabinetBrass=0xd2ba8d,cabinetDark=0x463628,linenInk=0x3b382f;
 static void loupe(int i,int id,int x){
@@ -439,7 +454,10 @@ static void transcript(){
   if(s<p.station||prior>phase){for(int i=0;i<count;i++)lines[n++]=a[i];}
   else if(prior==phase)for(int i=0;i<=p.beat&&i<count;i++)lines[n++]=a[i];
  };
- if(!s)add(Prologue,prologue[p.role],3);
+ if(!s){
+  add(Prologue,prologue[p.role],3);
+  if(p.choice&chairFlag)lines[n++]={"我",discovery[p.role]};
+ }
  add(Arrive,arrival[s],2);
  Line inspect[]={found[s][0],lens[s][p.role],found[s][1]};
  add(Examine,inspect,3);add(Deduction,solved[s],2);
@@ -507,7 +525,7 @@ static void shelf(){
   }
  }
  if(!n)text(640,274,"尚无归档实物",2,0x6c5e4c,1);
- if(selected>=0){choose(selected);folderDetail=true;logOpen=false;return;}
+ if(selected>=0){fx(0);choose(selected);folderDetail=true;logOpen=false;return;}
  if(keyhit(37)){chooseNeighbor(-1);return;}
  if(keyhit(39)){chooseNeighbor(1);return;}
  if(keyhit(38)||keyhit(40)){
@@ -516,7 +534,7 @@ static void shelf(){
   chooseNeighbor(keyhit(38)?-1:1);return;
  }
  if(focusID>=0&&filed(focusID)){
-  if(cabinetButton(60,652,182,"打开实物    Enter",13)){folderDetail=true;return;}
+  if(cabinetButton(60,652,182,"打开实物    Enter",13)){fx(0);folderDetail=true;return;}
   if(cabinetButton(254,652,172,compareID>=0?"撤下左页    F":"固定对照    F",'F',compareID>=0)){compareCurrent();return;}
  }
  text(1214,676,"点击实物细看    ·    方向键换件    ·    1–6 切换地点",0,cabinetLight,2);
@@ -559,7 +577,7 @@ static void notebook(){
  text(337,50,"已入柜",0,cabinetLight);text(405,50,number(count),0,cabinetBrass);text(430,50,"件",0,cabinetLight);
  if(logOpen||folderDetail)text(493,50,logOpen?"对话回看":"实物细看",0,cabinetBrass);
  if((folderDetail||logOpen)&&cabinetButton(683,24,175,"← 返回档案柜",0)){
-  logOpen=false;leaveTable();return;
+  fx(0);logOpen=false;leaveTable();return;
  }
  if(cabinetButton(871,24,168,logOpen?"查看实物    L":"对话回看    L",'L',logOpen)){
   logOpen=!logOpen;logPage=-1;return;

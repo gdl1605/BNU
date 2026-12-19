@@ -151,7 +151,7 @@ vec3 roomLight(vec3 n, vec3 v, vec2 st){
 vec2 envUV(vec3 d){return vec2(.633+atan(d.z,d.x)*.159155-.109,.5-asin(clamp(d.y,-1.,1.))*.31831);}
 // The four grazing lights sit in the edges of the plinth. Evaluate in
 // metres relative to the bell so the highlights move with the viewer.
-vec3 castBronze(vec3 p,vec3 n,vec3 v,float sun,float night){
+vec3 castBronze(vec3 p,vec3 n,vec3 v,float sun,float night,float plaza){
  vec2 u=p.zy+p.x*vec2(.69,-.47);
  float oxide=texture(stone,u*vec2(.28,.16)).g-.43;
  float grain=texture(stone,u.yx*.82).r-.47;
@@ -177,6 +177,45 @@ vec3 castBronze(vec3 p,vec3 n,vec3 v,float sun,float night){
  float spec=pow(max(0.,dot(n,normalize(v+L))),47.);
  vec3 env=textureLod(sky,envUV(refl),4.8-2.3*polish).rgb;
  vec3 day=alloy*alloy*diffuse+alloy*(.42*env*env*polish+.089*skyLight+.22*rim*rim+sun*1.11*spec);
+ if(plaza>0.){
+  // The front seal script is hammered out of the same mesh as its carrier.
+  // Estimate height over that curved plate (fit in metres from bell.glb)
+  // so only the raised strokes catch the brighter, less oxidised finish.
+  float y=p.y-8.5;
+  float height=p.x-1.16053+y*(.06993+.001*y)+p.z*p.z*(.12333+.01246*y);
+  float relief=abs(p.z)<.79&&p.y>6.95&&p.y<9.86?smoothstep(.011,.034,height):0.;
+  float edge=abs(C.r*255.-83.)<.5?1.:0.;
+  float worn=max(letter,max(.51*relief,.26*edge));
+  float flake=texture(stone,u*vec2(.67,.42)+.13).r-.43;
+  float tarnish=smoothstep(.061,.198,oxide+.29*flake+.21*grain)*(1.-worn);
+  vec3 copper=mix(vec3(.373,.286,.202),vec3(.205,.272,.242),tarnish);
+  copper=mix(copper,vec3(.809,.624,.359),worn);
+  copper*=clamp(1.+.48*grain+.38*oxide+.46*flake,.74,1.29);
+  float rough=clamp(.43+.34*tarnish-.21*worn+grain*.79,.25,.82);
+  float facing=clamp(dot(n,v),.0,1.);
+  float ndl=max(dot(n,L),0.);
+  float nh=max(0.,dot(n,normalize(v+L)));
+  float glint=pow(nh,156.-128.*rough);
+  float bounce=.27+.73*smoothstep(-.95,.32,n.y);
+  vec3 lighting=vec3(.32,.439,.581)*bounce+vec3(.083,.058,.037)*(1.-n.y);
+  lighting+=vec3(1.04,.827,.596)*sun*ndl;
+  // The clear sky, the dark tree line and reflected light from the stone
+  // paving form broad contiguous highlights as the player moves.
+  float upper=smoothstep(.04-.25*rough,.31+.29*rough,refl.y);
+  float paving=1.-smoothstep(-.41-.2*rough,-.08+.12*rough,refl.y);
+  vec3 outside=mix(vec3(.037,.051,.052),vec3(.356,.297,.226),paving);
+  outside=mix(outside,vec3(.409,.612,.926)+env*env*.56,upper);
+  float windows=1.-smoothstep(.079,.19+.22*rough,abs(abs(refl.z)-.517));
+  outside+=vec3(.36,.313,.244)*windows*(1.-paving)*(.95-.58*upper);
+  float fresnel=pow(1.-facing,3.);
+  vec3 direct=vec3(1.,.827,.56)*sun*ndl*(.59*spec+3.7*glint)*(1.1-rough);
+  vec3 metal=copper*copper*lighting+copper*(direct+outside*(.685-.63*rough+.48*fresnel));
+  metal+=vec3(.089,.159,.246)*fresnel*upper;
+  // On the shaded back, the gilded lettering catches reflected light from
+  // the west facade. Its small faces stay legible against the dark casting.
+  metal+=letter*vec3(.25,.154,.058)*(.46+.54*facing);
+  day=mix(day,metal,plaza);
+ }
  if(night==0.)return day;
  vec3 evening=alloy*(vec3(.021,.04,.072)+skyLight*.16+vec3(.13,.24,.36)*rim*rim*rim);
  // Spill from the footlights reaches the arch under the bell.
@@ -216,6 +255,8 @@ float lampPools(vec2 p){
  return exp(-.068*r2)+.2*exp(-.018*r2);
 }
 void main(){
+ // Keep the morning grade local to the square and fade on approach.
+ float plaza=(1.-smoothstep(26.,55.,length(eye.xz-vec2(-44.4,-11.6))))*smoothstep(.56,.94,noon);
  vec3 v=eye-P;float dist=length(v);v/=max(dist,.0001);
  vec3 n=normalize(N);vec3 base=C;
  bool leaf=kind==6;
@@ -237,6 +278,16 @@ void main(){
    vec2 u=st*vec2(1.38,1.43);
    vec2 f=abs(fract(u+.5)-.5)/max(fwidth(u),vec2(.00001));
    float grout=1.-smoothstep(.1,1.1,min(f.x,f.y));
+   if(plaza>0.&&P.y<.07){
+    // Keep the joint narrow under foreshortening. The shoulders of
+    // neighbouring stone slabs face opposite ways in the sun.
+    vec2 width=max(fwidth(u),vec2(.0001));
+    vec2 gap=fract(u+.5)-.5;
+    vec2 joint=(1.-smoothstep(vec2(0.),.91*width+.005,abs(gap)))*min(vec2(1.),.012/width);
+    float relief=dot(sign(gap)*joint,vec2(.043,.031));
+    grout=mix(grout,max(joint.x,joint.y)*1.76,plaza);
+    base*=1.+plaza*(relief+.057*(weather-.43));
+   }
    base*=1.-.16*grout*(1.-smoothstep(11.,44.,dist));
    base*=.951+.088*h12(floor(u));
   }else if(kind==8 && a.y<.1){
@@ -281,6 +332,20 @@ void main(){
  float night=1.-smoothstep(.27,.56,noon);
  vec3 ambient=vec3(.048,.081,.129)*hemi+vec3(.024,.025,.027)*(1.-n.y);
  vec3 light=mix(amb*mix(.48,1.,noon)+solar*sun*mix(.50,.93,noon),ambient,night);
+ if(plaza>0.){
+  // Separate open skylight from warm direct sun and the paving bounce.
+  vec3 skylight=vec3(.293,.387,.519)*hemi+vec3(.126,.098,.073)*(1.-n.y);
+  vec3 warm=vec3(1.189,1.033,.811)*diffuse*sun;
+  if(leaf){
+   float through=pow(max(0.,dot(-v,L)),3.);
+   float incidence=.42+.58*smoothstep(.0,.57,abs(dot(n,L)));
+   float tip=smoothstep(2.,9.4,P.y);
+   skylight*=.703+.294*tip;
+   warm*=vec3(1.1,1.024,.838)*incidence;
+   warm+=vec3(.642,.541,.251)*sun*through*(.53+.47*tip);
+  }
+  light=mix(light,skylight+warm,plaza);
+ }
  vec3 bell=P-vec3(-44.4,0.,-11.6);
  vec3 off=abs(bell);
  bool monument=off.x<1.42&&off.z<3.39&&P.y>1.59&&P.y<12.1&&kind==7;
@@ -307,6 +372,23 @@ void main(){
    light+=night*amber*(1.-a.y)*wash*(hall?1.36:.79);
   }
  }
+ if(plaza>0.&&square&&P.y<1.81){
+  // Occlusion around the stepped base and beneath the inner arch.
+  float edge=length(max(off.xz-vec2(4.77,5.99),vec2(0.)));
+  float contact=(1.-smoothstep(.0,.59,edge))*(1.-smoothstep(.01,.18,P.y));
+  float surround=(1.-smoothstep(3.,6.8,length(off.xz)))*(1.-smoothstep(.18,2.45,P.y));
+  light*=1.-plaza*(.39*contact+.15*surround);
+  vec2 bench=abs(P.xz-vec2(-34.,-2.));
+  if(P.y<.055&&all(lessThan(bench,vec2(1.68,1.02)))){
+   float feet=length(bench-vec2(.699,.19));
+   float slats=length(max(bench-vec2(.83,.206),vec2(0.)));
+   light*=1.-plaza*(.45*(1.-smoothstep(.041,.192,feet))+.22*(1.-smoothstep(.03,.56,slats)));
+  }
+  if(kind==1&&P.y<.055)light*=mix(vec3(1.),vec3(.91,.935,.974),plaza);
+  // The weathered gold poem on the reverse of the sloping stone.
+  if(kind==0&&P.x< -46.4&&P.x> -47.8&&off.z<3.9&&abs(C.r*255.-200.)<.5)
+   light+=plaza*vec3(.21,.151,.052);
+ }
  vec3 radiance=base*base*light;
  vec3 ref=reflect(-v,n);
  float facing=1.-max(dot(v,n),0.);
@@ -328,7 +410,7 @@ void main(){
    radiance+=room*night*shade*lamp*(.67+1.15*fract(9.*sw));
   }
  }else if(monument){
-  radiance=castBronze(bell,n,v,sun,night);
+  radiance=castBronze(bell,n,v,sun,night,plaza);
  }else if(kind==7){
   float spec=pow(max(0.,dot(normalize(v+L),n)),42.);
   radiance+=base*(.56*spec*sun+.17*pow(facing,3.)+.055*max(ref.y,0.))*(1.-night*.61);
@@ -338,6 +420,7 @@ void main(){
   radiance+=night*vec3(4.2,2.45,1.38);
  if(kind==9)radiance+=vec3(1.,.72,.31)*(.28+.6*(1.-noon));
  float haze=1.-exp(-.0026*max(dist-7.,0.)*(.8+.001*dist));
+ haze*=1.-.19*plaza;
  haze=mix(haze,1.,smoothstep(125.,246.,dist));
  vec3 eveningFog=mix(vec3(.048,.092,.157),vec3(.235,.382,.466),exp(-3.5*max(0.,-v.y)));
  eveningFog+=vec3(.18,.081,.035)*exp(-7.*max(0.,-v.y))*max(v.x,0.);
@@ -369,7 +452,27 @@ float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
 float fineGrain(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
 }
+float vapor(vec2 uv){
+ vec2 q=floor(uv),f=fract(uv);f=f*f*(3.-2.*f);
+ return mix(mix(fineGrain(q),fineGrain(q+vec2(1,0)),f.x),
+            mix(fineGrain(q+vec2(0,1)),fineGrain(q+vec2(1,1)),f.x),f.y);
+}
+vec3 daylightSky(vec3 ray,float h){
+ // A thin wind-swept layer high above the square. Project into the
+ // direction of the view to avoid a seam where the panorama wraps.
+ float sun=max(.0,dot(ray,vec3(.5424,.7137,.4425)));
+ float haze=exp(-3.7*h);
+ vec3 zenith=vec3(.275,.448,.676);
+ vec3 air=mix(zenith,vec3(.917,.891,.832),haze);
+ air+=vec3(.29,.219,.128)*pow(sun,5.)+vec3(.5,.49,.43)*pow(sun,24.);
+ vec2 u=ray.xz/(h+.11)*vec2(1.27,2.24)+vec2(9.18,4.72);
+ float broad=vapor(u);
+ float veil=.54*broad+.283*vapor(u*2.74+1.21*broad)+.128*vapor(u*6.61)+.049*vapor(u*17.);
+ float coverage=smoothstep(.50,.82,veil)*smoothstep(.02,.25,h);
+ return mix(air,vec3(.976,.952,.912),.365*coverage);
+}
 void main(){
+ float plaza=(1.-smoothstep(26.,55.,length(eye.xz-vec2(-44.4,-11.6))))*smoothstep(.56,.94,noon);
  vec2 pixel=vec2(1.)/vec2(textureSize(frameC,0));
  float z=texture(frameZ,uv).r;
  float night=1.-smoothstep(.27,.56,noon);
@@ -386,6 +489,7 @@ void main(){
   twilight*=.84+.31*photo;
   c=mix(mix(vec3(.59,.60,.64),vec3(.16,.225,.32),pow(h,.45)),c,noon);
   c=mix(c,twilight,night);
+  if(plaza>0.)c=mix(c,daylightSky(ray,h),plaza);
  }else{
   c=texture(frameC,uv).rgb;
   float dep=lin(z);
@@ -426,6 +530,10 @@ void main(){
  float l=clamp(lum(c),0.,1.);
  float tone=.014+.977*mix(l,smoothstep(0.,1.,l),room?.085:.16);
  c=mix(vec3(l),c,room?.94:mix(.87,.93,night))+(tone-l);
+ if(plaza>0.){
+  c=mix(vec3(l),c,1.+.123*plaza);
+  c+=plaza*(vec3(.007,-.004,-.014)*smoothstep(.3,.84,l)+vec3(-.011,.001,.015)*(1.-smoothstep(.18,.53,l)));
+ }
  c+=vec3(.018,.010,-.006)*smoothstep(.24,.86,l)*(1.-night);
  c*=1.-.069*dot(uv-.5,uv-.5)*2.;
  c+=(fineGrain(gl_FragCoord.xy)-.5)*.006*(.6+.4*(1.-abs(2.*l-1.)));

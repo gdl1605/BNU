@@ -21,7 +21,7 @@ words+=array('tagline',[d['last'],d['tag']])
 Path('script.h').write_text(words)
 import campus_assets
 chars=set(words+Path("field.h").read_text()+Path("walk.h").read_text()+Path("map.h").read_text()+Path("album.h").read_text()+json.dumps(campus_assets.shots,ensure_ascii=False)+Path('game.cpp').read_text()+Path('evidence.h').read_text()+'    !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_\u0060abcdefghijklmnopqrstuvwxyz{|}~')
-for part in ('seat.h','seat-story.h','desk.h','folder.h','hand.h','archive.h'):
+for part in ('chapter.h','propMotion.h','seat.h','seat-story.h','desk.h','folder.h','hand.h','archive.h'):
  chars.update(Path(part).read_text())
 chars=sorted(c for c in chars if ord(c)>=32)
 buf=bytearray()
@@ -32,6 +32,8 @@ def payload(bytes_):
  return str(start)
 tracks=[payload(Path('sound/'+a+'.wav').read_bytes())for a in ['title','walk','end','test']]
 defs='static const int songs[]={'+','.join(tracks)+'};\n'
+effects=[payload(Path('sound/'+a+'.wav').read_bytes()) for a in ['page','file','latch','align','deduce','grove']]
+defs+='static const int foley[]={'+','.join(effects)+'};\n'
 defs+=campus_assets.add(payload)
 # Store the original in-world print at full size as a single channel.
 negative=subprocess.check_output(['magick','print-19.png','-depth','8','gray:-'])
