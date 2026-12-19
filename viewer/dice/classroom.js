@@ -1,3 +1,5 @@
+import { stampResult } from './album.js'
+import { facilityStatus, facilityPay } from './commissions.js'
 import { nightResult, invitation, repairBoard } from './workshop.js'
 import {
   active,
@@ -127,7 +129,12 @@ export function lessonPage(g, mine) {
   }
   const bonus = bonusAt(g, p.pos),
     extra = destination(p) === p.pos ? ' · 任务加奖 90' : ''
-  const prize = `<div class="prize">${icon('badge')} 挑战成功　+${42 + bonus} 经费 · +2 学分 · ${cards[s.card].name}${extra}</div>`
+  const project = facilityStatus(g, g.turn, p.pos)
+  const feature =
+    project.owned && !project.stamped
+      ? ' · 解锁' + sites[project.dorm].name + project.title + '（在营每轮 +' + facilityPay + '）'
+      : ''
+  const prize = `<div class="prize">${icon('badge')} 挑战成功　+${42 + bonus} 经费 · +2 学分 · ${cards[s.card].name}${extra}${feature}</div>`
   return banner + prompt + board + controls + prize
 }
 export function reportPage(g, mine) {
@@ -137,9 +144,7 @@ export function reportPage(g, mine) {
     r = g.result
   if (r.venue) return nightResult(g, mine)
   const outcome = r.chain ? '跨楼任务完成' : r.pass ? '挑战成功！' : '再练一次就更好了'
-  const book = r.first
-    ? `<div class="stamp-reward">${icon('badge', 28)}<div><strong>${s.name} · 新印章</strong><small>已集齐 ${p.stamps.length} / 18 枚，每 3 枚得 1 张选点券</small></div></div>`
-    : ''
+  const book = r.first ? stampResult(g) : ''
   const next =
     p.quest === p.pos && p.ride
       ? `<div class="mission">${icon('flag', 24)}<div><b>解锁后续 · ${sites[destination(p)].name}</b>${note(s.quest + ' 下回合可以搭任务专车。')}</div></div>`

@@ -174,11 +174,11 @@ function badge(label, color, x, y, size = 15) {
       text(0, 4, label, 'white', size),
   )
 }
-export function refreshBoard(g, me = 0) {
+export function refreshBoard(g, me = 0, goal = null) {
   const p = g?.players[g.turn],
     pos = p?.pos,
     phase = g?.phase,
-    link = g?.players[me] ? destination(g.players[me]) : -1
+    link = goal?.i ?? (g?.players[me] ? destination(g.players[me]) : -1)
   document.getElementById('board').classList.toggle('routing', phase === 'route')
   let lines = ''
   sites.forEach((s, i) => {
@@ -193,14 +193,14 @@ export function refreshBoard(g, me = 0) {
     let mark = ''
     if (phase === 'route' && offset(pos, steps(g)) === i) mark = '顺行'
     if (phase === 'route' && offset(pos, -steps(g)) === i) mark = '逆行'
-    if (!mark && i === link) mark = '任务'
+    if (!mark && i === link) mark = '目标'
     dom.classList.toggle('possible', !!mark)
-    const color = mark === '任务' ? '#935194' : mark === '逆行' ? '#286c97' : '#b33d29'
+    const color = mark === '目标' ? '#754790' : mark === '逆行' ? '#286c97' : '#b33d29'
     document.getElementById('hint' + i).innerHTML = mark ? badge(mark, color, 0, -83, 16) : ''
     if (!isDorm(i)) return
     if (!b) {
       lot.innerHTML =
-        g && (mark || pos === i) ? badge(String(purchaseCost(g, i)), '#783e2b', 36, -54, 15) : ''
+        g && (mark || pos === i) ? badge(String(purchaseCost(g, i, me)), '#783e2b', 36, -54, 15) : ''
       return
     }
     lot.innerHTML = badge(

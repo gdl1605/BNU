@@ -1,4 +1,5 @@
 import { sites, isDorm, dormIndices, findSite, cards } from './board.js'
+import { opening, facilityStatus, facilityPay } from './commissions.js'
 import { circuit, maxTaps } from './pipes.js'
 import { bookVenue, venues, venueFee, stipend } from './practice.js'
 import { lessonFor, acceptsPick, solved } from './lessons.js'
@@ -15,7 +16,7 @@ import {
 export { sites, cards, findSite, isDorm, dormIndices } from './board.js'
 export { assets, holdings, connectionBonus, dues } from './dorms.js'
 
-export const version = 3
+export const version = 4
 export const colors = ['#c64932', '#2466a9', '#8551a3', '#067457']
 export const names = ['小满', '阿柚', '木木', '星野']
 export const mascots = ['橘猫', '蓝鹊', '雪兔', '棕熊']
@@ -295,11 +296,11 @@ export const festival = (g) =>
     { title: '开放课堂', text: '完成教学楼挑战额外 +50。' },
     { title: '修缮周', text: '修缮宿舍返还一半费用。' },
   ][Math.floor((g.round - 1) / 3) % 4]
-function offerPrice(g, i) {
-  const discount = festival(g).title === '新生报到' && active(g).purchases === 0 ? 40 : 0
+function offerPrice(g, i, who = g.turn) {
+  const discount = festival(g).title === '新生报到' && g.players[who].purchases === 0 ? 40 : 0
   return sites[i].cost - discount
 }
-export const purchaseCost = (g, i) => offerPrice(g, i)
+export const purchaseCost = offerPrice
 export function bonusAt(g, i) {
   const phase = festival(g).title
   if (phase === '运动会' && ['gym', 'track'].includes(sites[i].kind)) return 80
@@ -514,6 +515,8 @@ function grade(g) {
     grant(s.card)
     if (first) {
       p.stamps.push(p.pos)
+      const unlocked = opening(g, g.turn, p.pos)
+      if (unlocked) add(g, unlocked)
       if (p.stamps.length % 3 === 0) grant('ticket')
     }
     if (chain) {
@@ -644,6 +647,8 @@ export function play(g, i, seq, key, rng = Math.random) {
         p.purchases++
         g.dorms[p.pos] = { owner: g.turn, level: 1, condition: g.conditions[p.pos] }
         add(g, p.name + ' 买下' + sites[p.pos].name + '，花费 ' + -o.cash + ' 经费')
+        const unlocked = opening(g, g.turn, p.pos)
+        if (unlocked) add(g, unlocked)
         g.phase = 'manage'
       } else {
         add(g, p.name + ' 楼层值班，获得 36 经费')
@@ -693,10 +698,21 @@ function routeValue(g, r) {
   const i = r.index,
     p = active(g)
   if (r.fee) return p.waiver ? 5 : -r.fee
-  if (!isDorm(i)) return i === destination(p) ? 220 : p.stamps.includes(i) ? 90 : 110
+  const f = facilityStatus(g, g.turn, i)
+  const valueOfMatch = facilityPay * (g.limit - g.round + 1)
+  if (!isDorm(i)) {
+    if (i === destination(p)) return 220
+    if (f.owned && !f.stamped) return 110 + Math.min(valueOfMatch, 100)
+    return f.stamped ? 90 : 110
+  }
   if (r.owner === g.turn) return g.dorms[i].condition < 3 ? 85 : 35
   if (r.owner != null || p.cash < offerPrice(g, i)) return 0
-  return (g.limit - g.round + 1) * 20 + connectionBonus(g, i, g.turn) * 2 + sites[i].condition * 4
+  return (
+    (g.limit - g.round + 1) * 20 +
+    connectionBonus(g, i, g.turn) * 2 +
+    g.conditions[i] * 4 +
+    (f.stamped ? valueOfMatch : 0)
+  )
 }
 export function auto(g) {
   const p = active(g),
@@ -709,6 +725,12 @@ export function auto(g) {
         if (option) return option.key
       }
       if (p.ride && g.round % 2 === 0) return 'quest'
+      if (p.bus && g.round > 1 && g.round < g.limit) {
+        const opportunity = holdings(g, g.turn)
+          .map((i) => facilityStatus(g, g.turn, i))
+          .find((f) => !f.stamped && f.lesson !== p.pos && g.dorms[f.dorm].condition > 0)
+        if (opportunity) return 'bus' + opportunity.lesson
+      }
       if (p.bus && g.round >= 3) {
         const link = dormIndices.find(
           (i) =>

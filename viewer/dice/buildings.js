@@ -160,7 +160,7 @@ function muduo() {
     rect(-3, -19, 6, 10, '#d29335', 2)
   )
 }
-export function miniature(s) {
+export function miniature(s, grouped = false) {
   switch (s.kind) {
     case 'bell':
       return muduo()
@@ -187,7 +187,7 @@ export function miniature(s) {
       const alt = s.id === 'landmark-011' || s.id === 'landmark-012'
       return (
         block(0, -3, 6, alt ? 2 : 3, alt ? 'brick' : 'tile', alt) +
-        tower(alt ? -26 : 20, 0, symbol, alt ? 'tile' : 'brick')
+        tower(alt ? -26 : 20, 0, grouped ? '课' : symbol, alt ? 'tile' : 'brick')
       )
     }
     case 'dorm': {
@@ -197,7 +197,7 @@ export function miniature(s) {
         block(0, 0, tall ? 5 : 6, tall ? 4 : 3, c, s.zone % 2 === 0 || tall) +
         entry(-6, 0) +
         rect(9, -44, 26, 23, '#873d2e', 2, 'stroke="#ffdfa5"') +
-        text(22, -27, s.number, '#fff7cf', 16) +
+        text(22, -27, grouped ? '宿' : s.number, '#fff7cf', 16) +
         (s.number % 2 === 0 ? path('M-28-58v-19m-6 5h13', 'none', '#565649', 1.6) : '')
       )
     }

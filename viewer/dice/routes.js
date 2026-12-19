@@ -3,6 +3,8 @@
 import { sites, isDorm } from './board.js'
 import { active, colors, destination, steps, routeTo, purchaseCost } from './game.js'
 import { face } from './avatars.js'
+import { extraIncome } from './commissions.js'
+import { guideFor } from './guide.js'
 import { lessonFor } from './lessons.js'
 import { circle, path, rect, group, text, miniature, buildingPicture } from './buildings.js'
 import { btn, esc, label } from './ui.js'
@@ -243,31 +245,60 @@ function sign(name, count, dorm, active = false) {
   )
 }
 function overline(x, y, t, ink = '#923727') {
-  const w = 32 + 25 * t.length
+  const font = Math.min(30, Math.floor(326 / t.length))
+  const w = 28 + (font + 1) * t.length
   return group(
     x,
     y,
-    rect(-w / 2, -18, w, 38, ink, 19, 'stroke="#fff3d7" stroke-width="3"') +
-      text(0, 9, t, '#fff4d9', 24),
+    rect(-w / 2, -22, w, 44, ink, 22, 'stroke="#fff3d7" stroke-width="3"') +
+      text(0, 10, t, '#fff4d9', font),
   )
 }
-function campusMarker(g, me, a, j) {
+function propertyFlag(g, list) {
+  if (!list.length) return ''
+  const closed = list.some((i) => !g.dorms[i].condition)
+  const live = list.some((i) => extraIncome(g, i))
+  const status = closed ? '!' : live ? '★' : ''
+  const color = closed ? '#ad302a' : '#145e46'
+  return group(
+    82,
+    -103,
+    path('M-32 0V62', 'none', '#69432b', 5) +
+      circle(-32, -3, 5, '#fff1af', '#885728', 2) +
+      path('M-31 0H35L27 18 35 36H-31Z', color, '#fff5cf', 3) +
+      group(status ? -11 : -3, 18, path('M-12 0L0-10L12 0H9V9H3V2H-3V9H-9V0Z', '#fff7ce')) +
+      (status ? text(13, 26, status, '#ffe472', 22) : ''),
+  )
+}
+function campusMarker(g, me, a, j, goal) {
   const users = g?.players || [],
     current = g && g.phase !== 'end' ? g.turn : -1
   const occupants = users.filter((p, i) => i !== current && a.stops.includes(p.pos))
   const lead = current >= 0 && a.stops.includes(users[current].pos)
-  const target = g && g.phase !== 'end' ? destination(users[me]) : -1
-  const quest = !lead && a.stops.includes(target)
+  const target = goal?.i ?? -1
+  const quest = a.stops.includes(target)
   const focus = (!g && j === 0) || lead
   const idx = lead ? users[current].pos : quest ? target : a.stops[0]
   const s = sites[idx]
-  const name = focus || quest ? s.name : a.name
+  const mine = g ? a.stops.filter((i) => g.dorms[i]?.owner === me) : []
   const size = focus
     ? Math.min(1.94, s.kind === 'library' ? 1.48 : a.scale + 0.25)
     : a.scale * (g && !quest && g.phase !== 'end' ? 0.86 : 0.95)
-  const count = focus || quest ? 1 : a.stops.length
-  const label = focus && g ? '当前位置' : focus ? '起点' : quest ? '任务' : ''
-  const desc = (label ? label + ' · ' + name + '，' : '') + a.name + '，' + a.stops.length + ' 个地点'
+  const here = lead ? (current === me ? '你在' : '当前 · ') + s.name : ''
+  const caption = quest
+    ? lead
+      ? idx === target
+        ? '目标 · ' + s.name
+        : s.name + ' → ' + sites[target].name
+      : '目标 · ' + sites[target].name
+    : here || (!g && j === 0 ? '起点' : '')
+  const desc = [
+    a.name + '，' + a.stops.length + ' 个地点',
+    caption,
+    mine.length ? '你的宿舍 ' + mine.length + ' 栋' : '',
+  ]
+    .filter(Boolean)
+    .join('，')
   const key = a.stops.length === 1 ? 'site' + idx : 'area' + j
   const perimeter = focus
     ? oval(0, -55, 198, 161, 'url(#park-light)') +
@@ -280,21 +311,22 @@ function campusMarker(g, me, a, j) {
     .map((p, k) => group(80 - (occupants.length - 1 - k) * 39, -18, token(p, 0.65)))
     .join('')
   return (
-    `<g class="area-mark${focus ? ' focal' : ''}" transform="translate(${a.x} ${a.y})" tabindex="0" role="button" data-action="${key}" aria-label="${desc}"><title>${desc}</title>` +
+    `<g class="area-mark${focus ? ' focal' : ''}${quest ? ' tracked' : ''}" transform="translate(${a.x} ${a.y})" tabindex="0" role="button" data-action="${key}" aria-label="${desc}"><title>${desc}</title>` +
     rect(-126, -163, 252, 249, 'transparent', 10) +
     perimeter +
     platform(focus ? 134 : 110, focus) +
-    group(0, -6, miniature(s), size) +
+    group(0, -6, miniature(s, !lead && !quest), size) +
+    propertyFlag(g, mine) +
     stamp +
     others +
-    group(0, 46, sign(name, count, isDorm(idx), focus)) +
-    (label ? overline(0, 99, label, quest ? '#733e85' : '#9d3924') : '') +
+    group(0, 46, sign(a.name, a.stops.length, isDorm(a.stops[0]), focus)) +
+    (caption ? overline(0, 110, caption, quest ? '#733e85' : '#9d3924') : '') +
     '</g>'
   )
 }
-export function areaPage(g, index) {
+export function areaPage(g, index, me = g?.turn, goal = guideFor(g, me)) {
   const a = areas[index]
-  const p = g && g.phase !== 'end' ? active(g) : null
+  const p = g && g.phase !== 'end' ? g.players[me] : null
   const entries = a.stops
     .map((i) => {
       const s = sites[i],
@@ -302,14 +334,22 @@ export function areaPage(g, index) {
       let meta = isDorm(i)
         ? b
           ? esc(g.players[b.owner].name) + ' · ' + (b.condition ? 'Lv.' + b.level : '停租')
-          : '可购 · ' + (g ? purchaseCost(g, i) : s.cost)
+          : '可购 · ' + (g ? purchaseCost(g, i, me) : s.cost)
         : lessonFor(s.id).title
+      if (b?.owner === me && b)
+        meta =
+          (b.condition ? '我的' : '已停租') +
+          ' · ' +
+          (extraIncome(g, i) ? '设施开放' : '耐久 ' + b.condition + '/3')
       if (p && p.pos === i) meta = '当前 · ' + meta
-      else if (p && destination(p) === i) meta = '任务 · ' + meta
+      else if (goal?.i === i) meta = '目标 · ' + meta
       return btn(
         'site' + i,
         buildingPicture(s, 100) + '<strong>' + s.name + '</strong><small>' + meta + '</small>',
-        'area-tile' + (isDorm(i) ? ' lot-tile' : '') + (p?.pos === i ? ' is-here' : ''),
+        'area-tile' +
+          (isDorm(i) ? ' lot-tile' : '') +
+          (p?.pos === i ? ' is-here' : '') +
+          (goal?.i === i ? ' is-target' : ''),
       )
     })
     .join('')
@@ -369,7 +409,7 @@ function trail(n, dir, color) {
   }
   return art
 }
-function routeCard(g, dir, canMove) {
+function routeCard(g, dir, canMove, goal) {
   const r = routeTo(g, dir * steps(g)),
     s = r.site
   const sign = dir === 1 ? '顺行' : '逆行'
@@ -384,11 +424,12 @@ function routeCard(g, dir, canMove) {
           ? '交租 ' + r.fee
           : '停租中'
     : lessonFor(s.id).title
+  const marked = canMove && goal?.i === r.index
   if (r.meet >= 0) sub = '相遇 · ' + sub
   else if (destination(active(g)) === r.index) sub = '任务 · ' + sub
   const width = Math.max(345, 38 * s.name.length + 78, 28 * sub.length + 40)
   return (
-    `<g transform="translate(${640 + 370 * dir} 300)" class="fork-choice" data-dir="${dir}" role="button" tabindex="0" data-action="${key}" aria-label="${sign} ${steps(g)} 格，${s.name}，${sub}"><title>${s.name} · ${sub}</title>` +
+    `<g transform="translate(${640 + 370 * dir} 300)" class="fork-choice${marked ? ' tracked' : ''}" data-dir="${dir}" role="button" tabindex="0" data-action="${key}" aria-label="${sign} ${steps(g)} 格，${s.name}，${sub}"><title>${s.name} · ${sub}</title>` +
     rect(-198, -258, 396, 408, 'transparent', 30) +
     oval(0, -97, 235, 218, 'url(#park-light)') +
     group(0, 1, platform(169), 1.13) +
@@ -406,22 +447,26 @@ function routeCard(g, dir, canMove) {
     ) +
     text(canMove ? -18 * dir : 0, 73, s.name, '#283f37', 39) +
     text(0, 111, sub, color, 28) +
-    (canMove ? path(`M${dir * (width / 2 - 42)} 48l${dir * 11} 11 ${-dir * 11} 11`, 'none', color, 5) : '') +
-    '</g><g class="direction-sign">' +
+    (canMove
+      ? path(`M${dir * (width / 2 - 42)} 48l${dir * 11} 11 ${-dir * 11} 11`, 'none', color, 5)
+      : '') +
+    '</g>' +
+    (marked ? overline(0, 169, '我的目标', '#733e85') : '') +
+    '<g class="direction-sign">' +
     rect(-106, -266, 212, 58, color, 27, 'stroke="#fff6cd" stroke-width="4"') +
     text(0, -225, sign + ' ' + steps(g) + ' 格', '#fffaf0', 33) +
     '</g></g>'
   )
 }
-function turnView(g, canMove) {
+function turnView(g, canMove, goal) {
   const p = active(g),
     n = steps(g),
     s = sites[p.pos]
   return (
     trail(n, -1, '#347499') +
     trail(n, 1, '#c65f34') +
-    routeCard(g, -1, canMove) +
-    routeCard(g, 1, canMove) +
+    routeCard(g, -1, canMove, goal) +
+    routeCard(g, 1, canMove, goal) +
     group(
       640,
       677,
@@ -439,7 +484,7 @@ export function focusedMap() {
  <g id="highlights"></g></svg>`
 }
 let lastKey = ''
-export function updateFocus(g, me, canMove) {
+export function updateFocus(g, me, canMove, goal = guideFor(g, me)) {
   const fork = g?.phase === 'route'
   const key = g
     ? [
@@ -448,7 +493,10 @@ export function updateFocus(g, me, canMove) {
         fork ? g.seq : g.phase === 'end' ? 'end' : 'park',
         me,
         canMove,
-        destination(g.players[me]),
+        goal?.i,
+        Object.entries(g.dorms)
+          .filter(([, lot]) => lot.owner === me)
+          .map(([id, b]) => id + '-' + b.condition + '-' + extraIncome(g, +id)),
         g.players.map((p) => p.pos),
       ].join('_')
     : 'home'
@@ -460,8 +508,8 @@ export function updateFocus(g, me, canMove) {
   highlights.classList.toggle('playing-campus', Boolean(g && !fork && g.phase !== 'end'))
   highlights.closest('svg').setAttribute('aria-label', fork ? '选择一个落点' : '京师校园 · 九个片区')
   highlights.innerHTML = fork
-    ? turnView(g, canMove)
-    : areas.map((a, j) => campusMarker(g, me, a, j)).join('')
+    ? turnView(g, canMove, goal)
+    : areas.map((a, j) => campusMarker(g, me, a, j, goal)).join('')
 }
 export function walkFocus(move, t) {
   const pawn = document.getElementById('traveller')

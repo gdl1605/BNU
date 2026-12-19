@@ -1,3 +1,6 @@
+import { facilities, facilityAt, facilityPay, extraIncome, facilityStatus } from './commissions.js'
+import { guideFor, journey, directionHint, searchStops } from './guide.js'
+import { getSave, saveTable } from './storage.js'
 import { areas, areaOf } from './routes.js'
 import { routeChoice } from './ui.js'
 import test from 'node:test'
@@ -530,5 +533,233 @@ test('all 576 direction cards show the exact building where the player will land
         assert.ok(roundTrip(next))
       }
     }
+  }
+})
+test('every stamp and dorm form one facility, in either acquisition order', () => {
+  assert.equal(facilities.length, 18)
+  assert.equal(new Set(facilities.map((f) => f.title)).size, 18)
+  assert.equal(new Set(facilities.flatMap((f) => [f.lesson, f.dorm])).size, sites.length)
+  for (const f of facilities) {
+    const { lesson, dorm } = f
+    assert.equal(facilityAt(dorm), f)
+    assert.equal(facilityAt(lesson), f)
+    assert.ok(isDorm(dorm) && !isDorm(lesson))
+    for (const first of [lesson, dorm]) {
+      const g = pair(),
+        p = active(g)
+      if (!lesson) {
+        p.pos = 1
+        g.players[1].pos = 2
+      }
+      p.bus = 2
+      const visit = (i) => {
+        assert.ok(act(g, 'bus' + i))
+        if (i === dorm) {
+          assert.ok(act(g, 'buy'))
+          assert.ok(act(g, 'done'))
+        } else {
+          solve(g)
+          assert.ok(act(g, 'continue'))
+        }
+        assert.ok(roundTrip(g))
+      }
+      visit(first)
+      assert.equal(extraIncome(g, dorm), 0)
+      assert.ok(act(g, 'bus' + (lesson === 9 ? 8 : 9)))
+      assert.ok(act(g, 'skip'))
+      visit(first === dorm ? lesson : dorm)
+      assert.ok(g.log.some((line) => line.includes(f.title)))
+      assert.equal(extraIncome(g, dorm), 12)
+      assert.equal(facilityStatus(g, 1, lesson).linked, false)
+      assert.deepEqual(p.stamps, [lesson])
+      const base = Math.round(dues(g, dorm) * 0.34)
+      const before = p.cash
+      settleRound(g, () => {})
+      assert.equal(p.cash - before, base + facilityPay)
+      assert.equal(revenue(g, 0), base + facilityPay)
+      assert.equal(revenue(g, 1), 0)
+      assert.ok(roundTrip(g))
+    }
+  }
+})
+test('rent and valuation exclude facilities, inspections and repairs switch income off and on', () => {
+  const g = pair(),
+    p = active(g),
+    i = named('学15楼'),
+    j = named('教二楼')
+  g.dorms[i] = { owner: 0, level: 1, condition: 1 }
+  const rent = dues(g, i),
+    estate = value(g, i),
+    base = revenue(g, 0)
+  g.players[1].stamps.push(j)
+  assert.equal(extraIncome(g, i), 0)
+  p.stamps.push(j)
+  assert.equal(dues(g, i), rent)
+  assert.equal(value(g, i), estate)
+  assert.equal(revenue(g, 0), base + facilityPay)
+  g.round = 4
+  const ledger = []
+  settleRound(g, (_, msg) => ledger.push(msg))
+  assert.match(ledger[0], /含设施 \+12/)
+  assert.ok(facilityStatus(g, 0, i).linked)
+  assert.equal(revenue(g, 0), 0)
+  assert.equal(facilityStatus(g, 0, i).open, false)
+  assert.ok(act(g, 'fix' + i))
+  assert.equal(revenue(g, 0), 37)
+  assert.ok(facilityStatus(g, 0, i).open)
+  assert.ok(act(g, 'bus' + j))
+  solve(g)
+  assert.equal(g.result.first, false)
+  assert.equal(revenue(g, 0), 37)
+  assert.deepEqual(p.stamps, [j])
+})
+test('after a sale only the next owner’s own stamps count', () => {
+  const g = pair(),
+    i = named('学15楼'),
+    j = named('教二楼')
+  const p = active(g)
+  p.stamps.push(j)
+  g.dorms[i] = { owner: 0, level: 1, condition: 3 }
+  assert.ok(act(g, 'sell' + i))
+  assert.equal(revenue(g, 0), 0)
+  assert.deepEqual(p.stamps, [j])
+  assert.ok(act(g, 'bus5'))
+  assert.ok(act(g, 'skip'))
+  assert.ok(act(g, 'bus' + i))
+  assert.ok(act(g, 'buy'))
+  assert.equal(revenue(g, 1), 25)
+  assert.equal(extraIncome(g, i), 0)
+  assert.equal(facilityStatus(g, 0, j).owned, false)
+  assert.equal(facilityStatus(g, 1, j).stamped, false)
+  assert.ok(roundTrip(g))
+})
+
+test('directions and card eligibility for all 1,296 origin / destination pairs', () => {
+  const p = player('春')
+  for (let from = 0; from < sites.length; from++) {
+    p.pos = from
+    for (let to = 0; to < sites.length; to++) {
+      const j = journey(p, to)
+      const gap = Math.abs(to - from)
+      assert.equal(j.distance, Math.min(gap, sites.length - gap))
+      assert.equal(j.ticket, j.distance > 0 && j.distance <= 6)
+      assert.equal(j.bus, from !== to)
+      if (gap === 0 || gap * 2 === sites.length) assert.equal(j.direction, 0)
+      else assert.equal((from + j.direction * j.distance + sites.length) % sites.length, to)
+      assert.equal(j.free, false)
+    }
+  }
+})
+test('one personal goal takes precedence over a quest and matching properties, with no state mutations', () => {
+  const g = pair(),
+    p = active(g)
+  const dorm = named('学15楼')
+  assert.equal(guideFor(g, 0), null)
+  g.dorms[dorm] = { owner: 0, level: 1, condition: 3 }
+  p.pos = dorm
+  assert.equal(guideFor(g, 0).i, 1)
+  assert.equal(guideFor(g, 1), null)
+  assert.ok(act(g, 'bus1'))
+  solve(g)
+  assert.ok(act(g, 'continue'))
+  assert.ok(act(g, 'bus10'))
+  assert.ok(act(g, 'skip'))
+  const before = structuredClone(g)
+  const next = guideFor(g, 0)
+  assert.equal(next.i, named('教四楼'))
+  assert.equal(next.free, true)
+  assert.equal(areaOf(p.pos), areaOf(next.i))
+  assert.equal(guideFor(g, 0, 0).i, 0)
+  assert.equal(guideFor(g, 0, 0).free, false)
+  assert.equal(guideFor(g, 0, p.pos).i, 3)
+  assert.equal(guideFor(g, 0, 300).i, 3)
+  assert.deepEqual(g, before)
+  assert.ok(act(g, 'step2'))
+  assert.equal(directionHint(g, next, 1), '抵达目标')
+  assert.equal(directionHint(g, next, -1), '')
+  assert.ok(act(g, 'forward'))
+  assert.ok(act(g, 'skip'))
+  assert.ok(guideFor(g, 0) === null)
+})
+test('recommendations respect each player’s budget and only offer usable tickets', () => {
+  const g = pair(),
+    p = g.players[1],
+    i = named('学15楼')
+  active(g).purchases = 1
+  p.stamps.push(1)
+  p.ticket = 0
+  p.bus = 0
+  p.cash = sites[i].cost - 41
+  assert.equal(guideFor(g, 1), null)
+  p.cash++
+  const target = guideFor(g, 1)
+  assert.equal(target.i, i)
+  assert.equal(target.bus, false)
+  assert.equal(target.ticket, false)
+  assert.equal(target.way, '逆行')
+  g.dorms[i] = { owner: 0, level: 2, condition: 3 }
+  assert.equal(guideFor(g, 1), null)
+})
+test('the directory finds Chinese and Arabic building numbers, lesson and facility titles', () => {
+  for (const name of ['教2', '第 二 教学楼', '教学楼２', '教二楼'])
+    assert.deepEqual(searchStops(name), [named('教二楼')])
+  for (const name of ['学15', '学十五', '学 １５ 楼', '宿舍15', '15'])
+    assert.equal(searchStops(name)[0], named('学15楼'))
+  assert.equal(searchStops('学1')[0], named('学1楼'))
+  assert.deepEqual(searchStops('纸桥'), [named('教十楼'), named('学12楼')])
+  assert.equal(searchStops('', 'special').length, 18)
+  assert.deepEqual(
+    searchStops('', 'dorm').map((i) => sites[i].number),
+    Array.from({ length: 18 }, (_, i) => i + 1),
+  )
+  assert.deepEqual(searchStops('没有这栋楼'), [])
+  for (const { lesson, dorm, title } of facilities) {
+    assert.ok(searchStops(lessonFor(sites[lesson].id).title).includes(lesson))
+    assert.ok(searchStops(title).includes(dorm))
+  }
+})
+test('saved local tables keep separate goals and migrate older games without writing over them', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const records = new Map()
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (k) => records.get(k) ?? null,
+      setItem: (k, v) => records.set(k, v),
+      removeItem: (k) => records.delete(k),
+    },
+  })
+  try {
+    const table = pair()
+    table.players[0].pos = 35
+    table.players[0].stamps.push(1)
+    table.dorms[35] = { owner: 0, level: 1, condition: 3 }
+    assert.ok(saveTable('local', table, [0, 1]))
+    assert.deepEqual(getSave().marks, [0, 1])
+    assert.ok(!('marks' in getSave().g))
+    assert.ok(!saveTable('guest', table, [4, 5]))
+    assert.deepEqual(getSave().marks, [0, 1])
+    for (const v of [2, 3]) {
+      const old = structuredClone(table)
+      old.version = v
+      if (v === 2) {
+        delete old.work
+        delete old.booked
+        old.players.forEach((p) => delete p.nights)
+      }
+      assert.ok(saveTable('local', old, [35, 91]))
+      const before = [...records.values()]
+      const save = getSave()
+      assert.deepEqual(save.marks, [-1, -1])
+      assert.deepEqual(save.g, table)
+      assert.equal(revenue(save.g, 0), 37)
+      assert.deepEqual([...records.values()], before)
+    }
+    table.phase = 'end'
+    assert.ok(saveTable('local', table))
+    assert.equal(getSave(), null)
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
   }
 })
