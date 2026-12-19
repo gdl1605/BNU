@@ -22,6 +22,11 @@
     {"id":"cache-11","position":{"x":4,"y":0,"z":-79},"pool":"rare"},
     {"id":"cache-12","position":{"x":-17,"y":0,"z":-63},"pool":"common"}
   ],
+  "rivals": [
+    {"id":"west-runner","name":"灰鹞","heavy":false,"position":{"x":-9.6,"y":0,"z":1},"targets":["cache-03","cache-04","cache-07"],"exit":"B"},
+    {"id":"east-runner","name":"赤狐","heavy":false,"position":{"x":7,"y":0,"z":7.8},"targets":["cache-05","cache-02","cache-08"],"exit":"A"},
+    {"id":"north-guard","name":"铁杉","heavy":true,"position":{"x":-11,"y":0,"z":-50},"targets":["cache-09","cache-12","cache-11"],"exit":"B"}
+  ],
   "patrols": [
     {"id":"patrol-01","position":{"x":-15,"y":3,"z":-4},"type":"scout"},
     {"id":"patrol-02","position":{"x":22,"y":3,"z":6},"type":"scout"},

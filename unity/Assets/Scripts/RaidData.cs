@@ -38,6 +38,7 @@ namespace Jingshi
         public Limits bounds;
         public Marker spawn;
         public Marker[] caches, exits, patrols;
+        public RivalStart[] rivals;
         public Solid[] cover;
         public CoreSite[] coreSites;
         public LandingZone[] landingZones;
@@ -49,6 +50,7 @@ namespace Jingshi
             map.spawn.position.z *= -1;
             foreach (var points in new[] {map.caches, map.exits, map.patrols})
                 foreach (var p in points) p.position.z *= -1;
+            foreach (var s in map.rivals) s.position.z *= -1;
             foreach (var s in map.cover) s.z *= -1;
             foreach (var site in map.coreSites)
                 for (int i=0;i<site.guards.Length;i++) site.guards[i].z*=-1;
@@ -121,13 +123,14 @@ namespace Jingshi
         public Item[] items;
         public Pool[] pools;
         public DroneSpec[] drones;
+        public RivalSettings raider, guard;
         public Upgrade[] upgrades;
     }
 
     [Serializable] public class Profile
     {
         public int gun, credits, runs, escapes, best, kills;
-        public int riskWins, recoveredDrops;
+        public int riskWins, recoveredDrops, rivalsDown;
         public int duels,blueWins,redWins,cpuWins,cores;
         public float sensitivity=1;
         public bool muted;
@@ -149,6 +152,7 @@ namespace Jingshi
         {
             runs++;
             kills += r.Kills;
+            rivalsDown += r.RivalKills;
             if (r.Result != Outcome.Extracted) return;
             escapes++;
             credits += r.Payout;

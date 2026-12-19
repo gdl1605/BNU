@@ -39,7 +39,7 @@ namespace Jingshi
 
         void Sight(float x,float y)
         {
-            var color=round.Target!=null?orange:white;
+            var color=round.Target!=null || round.RivalTarget!=null?orange:white;
             float blend=view.AimBlend;
             bool scope=!round.Blade && round.Weapon.zoom>=2;
             if(scope && blend>.55f)

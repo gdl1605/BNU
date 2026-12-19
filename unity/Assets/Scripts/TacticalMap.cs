@@ -27,7 +27,7 @@ namespace Jingshi
         Waypoint DropPin()=>new Waypoint {position=round.DropPoint,label="空投",tint=gold,drop=true};
         Waypoint CasePin(Cache c)=>new Waypoint {
             position=c.position, source=c,
-            label=c.core && !round.HasCore?"回声核心":c.airdrop?"空投":c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",
+            label=c.core && !round.HasCore?"回声核心":c.airdrop?"空投":c.rivalPack?"对手背包":c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",
             tint=c.core && !round.HasCore?violet:c.airdrop||c.loot.pool=="rare"?gold:orange
         };
 
@@ -59,7 +59,7 @@ namespace Jingshi
                     if(d<nearest){nearest=d;guidedCache=c;}
                 }
                 if(guidedCache==null) return;
-                objective="靠近物资箱";
+                objective=guidedCache.rivalPack?"靠近对手背包":"靠近物资箱";
                 round.Direct(guidedCache.position,orange);
             }
         }
@@ -152,6 +152,7 @@ namespace Jingshi
                 bool isCore=c.core&&!round.HasCore;
                 float size=large?(isCore?12:8):(isCore?7:4);
                 var p=Pos(c.position);
+                if(c.rivalPack){RivalCargoIcon(p,large?14:8,gold);continue;}
                 var tint=isCore?violet:c.drop?muted:c.loot.pool=="rare"?gold:orange;
                 var m=GUI.matrix;
                 if(isCore)Turn(45,p);
@@ -177,6 +178,7 @@ namespace Jingshi
                 if(large)MapRing(p,k*rules.exitRadius,mint);
                 Fill(p.x-8,p.y-9,16,18,ink);Center(p.x-14,p.y-13,28,26,exit.id,large?19:15,mint);
             }
+            RivalRadar(large,Pos,k);
             float radius=large?10:5;
             float yaw=round.Yaw*Mathf.Deg2Rad;
             var forward=new Vector2(Mathf.Sin(yaw),-Mathf.Cos(yaw));

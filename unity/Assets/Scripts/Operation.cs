@@ -71,6 +71,12 @@ namespace Jingshi
             // Patrols investigate the firing point. Cover breaks the visual lock.
             float range=rules.operation.alertRadius*(HighRisk?1.26f:1f);
             if(Weapon.model=="sniper" || Weapon.model=="lmg") range+=7;
+            foreach(var rival in Rivals)
+                if(rival.Active && (rival.feet-Eye).sqrMagnitude<range*range)
+                {
+                    rival.priorTarget=Eye;
+                    rival.aware=Mathf.Max(rival.aware,2.2f);
+                }
             foreach(var b in Bots)
             {
                 if(b.hp<=0 || b.alert || b.jam>0 || (b.position-Eye).sqrMagnitude>range*range) continue;

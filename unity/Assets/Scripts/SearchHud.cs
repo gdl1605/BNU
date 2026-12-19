@@ -56,6 +56,16 @@ namespace Jingshi
                 Fill(x-19,y+11,7,7,tint);Fill(x-7,y+11,7,7,tint);Fill(x+5,y+11,7,7,tint);
                 Fill(x-16,y-39,28,5,bright);Fill(x+18,y-25,4,50,bright);return;
             }
+            if(id=="dogtag")
+            {
+                SearchRing(x-10,y-20,15,bright,16);
+                var saved=GUI.matrix;Turn(-13,new Vector2(x,y));
+                Fill(x-15,y-8,39,43,shadow);Fill(x-19,y-12,38,43,body);
+                Fill(x-15,y-8,30,35,bright);Fill(x-12,y-5,24,29,tint);
+                Fill(x-4,y-7,8,5,shadow);
+                for(int k=0;k<3;k++)Fill(x-8,y+4+k*6,16-(k%2)*4,2,shadow);
+                GUI.matrix=saved;return;
+            }
             if(id=="key")
             {
                 SearchRing(x-12,y-11,18,body);SearchRing(x-14,y-13,15,bright);
@@ -95,7 +105,7 @@ namespace Jingshi
             Fill(bx,y,bagW,470,new Color(.025f,.052f,.066f,.98f));Fill(x,y,w,470,new Color(.023f,.048f,.066f,.99f));
             Fill(bx,y,bagW,3,orange);Fill(x,y,w,3,round.SearchCache.airdrop?gold:cyan);
             Text(x+20,y+10,475,32,round.SearchDone?"搜寻完成":"正在搜寻物资",20,white,true);
-            Text(x+21,y+42,530,26,round.SearchCache.airdrop?"战备空投":round.SearchCache.core?"加密物资箱":"区域物资箱",14,muted);
+            Text(x+21,y+42,530,26,round.SearchCache.rivalPack?"对手背包   /   "+round.SearchCache.rivalName:round.SearchCache.airdrop?"战备空投":round.SearchCache.core?"加密物资箱":"区域物资箱",14,muted);
             if(Button(x+w-81,y+17,62,33,"离开")){round.CloseSearch();return;}
             float end=0;
             foreach(var s in round.SearchSlots)end=Mathf.Max(end,s.finishes);

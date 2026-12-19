@@ -28,6 +28,7 @@ namespace Jingshi
     public partial class Cache
     {
         public Vector3 position;
+        public string id;
         public Item loot;
         public Pool supplies;
         public bool open, drop, core, airdrop;
@@ -87,6 +88,7 @@ namespace Jingshi
         public Round(FieldData field, Rules data, Profile profile, bool highRisk)
         {
             map = field;
+            guide=new CampusRoute(field,walls);
             rules = data;
             Role = Array.Find(data.operators, o => o.id == profile.operatorId);
             Weapon = Array.Find(data.guns, g => g.id == profile.gun);
@@ -115,6 +117,7 @@ namespace Jingshi
                     Chests.Add(Core);
                 }
                 else SpawnLoot(c.position, c.pool, false);
+                Chests[Chests.Count-1].id=c.id;
                 walls.Add(CacheBounds(c.position));
             }
             // Thin street lighting columns are solid at ground level as well as visible.
@@ -124,7 +127,7 @@ namespace Jingshi
             foreach (float s in new[]{-1f,1f})
                 walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
             foreach (var p in map.patrols) AddDrone(p.position,p.type);
-
+            StartRivals();
         }
 
         void Tell(string text) { Notice=text; NoticeTime=2.8f; }
@@ -196,6 +199,9 @@ namespace Jingshi
                 b.jam=skill.jamSeconds; b.timer=.85f; b.burst=0;
                 count++;
             }
+            foreach(var rival in Rivals)
+                if(rival.Active && FlatDistance(rival.feet,Eye)<=skill.jamRadius)
+                    rival.jam=Mathf.Max(rival.jam,skill.jamSeconds*.58f);
             Bolts.RemoveAll(b=>FlatDistance(b.position,Eye)<skill.jamRadius);
             Sound?.Invoke("pulse");
             Tell("全域扫描   /   干扰 "+count+" 架   /   核心"+(HasCore?"已回收":"在"+Site.name));
@@ -256,7 +262,9 @@ namespace Jingshi
                     direction=Facing*new Vector3(offset.x,offset.y,1).normalized;
                 }
                 var bot=Aim(direction,out float distance);
+                bool rivalHit=RivalShot(direction,ref distance,true,Weapon.damage);
                 if (i==0) Beam?.Invoke(Eye+direction*distance);
+                if(rivalHit)continue;
                 if (bot==null) {
                     if (distance<Weapon.range && i==0) Impact?.Invoke(Eye+direction*distance,3);
                     continue;
@@ -271,6 +279,7 @@ namespace Jingshi
         Bot hitBot;
         void Strike(Bot bot,int damage,bool critical=false)
         {
+            RivalHit=false;
             if(critical)PrecisionHits++;
             Critical=critical || (hitBot==bot && HitTime>.26f && Critical);
             HitPoint=bot.position;
@@ -389,6 +398,7 @@ namespace Jingshi
                 return;
             }
             if (Near==null) return;
+            Near.playerClaimed=true;
             Progress+=dt/(rules.searchSeconds*Role.search);
             if (Progress<1) return;
             Progress=0;
@@ -444,11 +454,13 @@ namespace Jingshi
             if(Grounded) Steps+=FlatDistance(old,Eye)*1.65f;
             Sprinting=input.run && !Aiming && Grounded && Dash<=0 && (Eye-old).sqrMagnitude>.000001f;
             foreach (var b in Bots) Patrol(b,dt);
+            StepRivals(dt);
             var front=Facing*Vector3.forward;
             DrawTime=Mathf.Max(0,DrawTime-dt);
             if (Blade) Melee(dt,input,front);
             else {
-                Target=Aim(front,out _);
+                Target=Aim(front,out float distance);
+                if(RivalShot(front,ref distance,false,0))Target=null;
                 if (input.fire && DrawTime<=0) Fire(front);
             }
             for (int i=Bolts.Count-1;i>=0;i--)

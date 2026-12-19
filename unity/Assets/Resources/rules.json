@@ -23,6 +23,8 @@
     {"id":"armor","name":"防护内衬","effect":"生命上限增加 30 点","price":1500},
     {"id":"med","name":"急救挂包","effect":"每局额外携带 2 支治疗剂","price":1200}
   ],
+  "raider": {"hp":92,"armor":8,"damage":9,"burst":3,"speed":3.15,"range":22,"alertDelay":1.08,"extractionSeconds":4,"searchSeconds":3.4,"cooldown":1.05,"bulletSpeed":34},
+  "guard": {"hp":130,"armor":18,"damage":12,"burst":3,"speed":2.62,"range":26,"alertDelay":0.98,"extractionSeconds":4,"searchSeconds":4,"cooldown":1.18,"bulletSpeed":38},
   "drones": [
     {"id":"scout","hp":100,"radius":0.93,"altitude":2.85,"interval":2.55,"speed":18,"damage":13,"pool":"chip"},
     {"id":"heavy","hp":165,"radius":1.13,"altitude":3.7,"interval":1.7,"speed":23,"damage":19,"pool":"rare"},

@@ -8,6 +8,12 @@
 
 点击「开始行动」，跟着橙色箭头找到物资箱，按住 E 直到开始扫描。物资逐格揭晓并自动放进背包。跟着绿色箭头前往撤离区，站在灯圈内按住 E 四秒，回收币自动入账。巡逻机可以击落，也可以绕开。
 
+## 狭路相逢
+
+广场上还有三名 AI 回收员。灰鹞沿西侧林道搜箱，赤狐从东侧穿过广场，铁杉穿着重装在北侧行动。他们会绕过掩体、蹲下搜箱、携物撤退。枪声会引起警觉，AI 举枪后有方向预警，短点射之间可以横移或切入掩体。F 扫描会短暂干扰他们，并在地图上标出人形图标。对手血条旁的背包图标表示正在携带物资，金色图标表示高价物品。
+
+可以绕行，也可以拦截。对手搜走的物品会从原箱转移到他身上。击败对手后，靠近落下的背包按住 E，最后一格揭晓他携带的货物。空手对手会掉落价值 360 的回收员铭牌。首箱、空投、核心和你已经开始搜索的箱子保留给玩家。击败回收员和击落巡逻机分开统计。
+
 ## 破晓突围
 
 右键举枪进入瞄具视角。近距离武器使用红点，远星和寒鸦配备刻度瞄准镜。巡逻机射击前 0.75 秒响起双音提示，准星周围显示来袭方向。最后 0.33 秒，巡逻机锁定射击位置，横移可以躲开，转入掩体可以打断锁定。
@@ -84,9 +90,9 @@
 
 ## 地图数据和规则的复用
 
-- [map.json](../../unity/Assets/Resources/map.json) 定义出生、交互位置、掩体、巡逻起点、空投与护航位置。坐标单位为米，原点是京师广场铺装中心。X 向东，Y 向上，Z 向南。起始视角朝北，yaw 以北为零顺时针增加，pitch 向上为正，角度单位为弧度。掩体以底面中心定位，w、h、d 分别沿 X、Y、Z。
+- [map.json](../../unity/Assets/Resources/map.json) 定义出生、交互位置、掩体、巡逻起点、三名回收员的目标路线、空投与护航位置。坐标单位为米，原点是京师广场铺装中心。X 向东，Y 向上，Z 向南。起始视角朝北，yaw 以北为零顺时针增加，pitch 向上为正，角度单位为弧度。掩体以底面中心定位，w、h、d 分别沿 X、Y、Z。
 - [rules.json](../../unity/Assets/Resources/rules.json) 记录时间（秒）、速度（米每秒）、装备、巡逻机参数和掉落。角色使用字符串编号，武器沿用数字编号，存档按编号选择。同一 pool 内的物品等概率抽取，补给按弹匣和治疗剂个数计算。
-- [Unity 工程](../../unity/)读取同一组 JSON，将坐标映射为 (x, y, −z)，正 Z 向北。C# [Round.cs](../../unity/Assets/Scripts/Round.cs) 执行局内规则，[RaidView.cs](../../unity/Assets/Scripts/RaidView.cs) 负责场景、角色和武器表现。[Operation.cs](../../unity/Assets/Scripts/Operation.cs) 控制合约、枪声与空投，[Search.cs](../../unity/Assets/Scripts/Search.cs) 控制物资识别与交换。
+- [Unity 工程](../../unity/)读取同一组 JSON，将坐标映射为 (x, y, −z)，正 Z 向北。C# [Round.cs](../../unity/Assets/Scripts/Round.cs) 执行局内规则，[RaidView.cs](../../unity/Assets/Scripts/RaidView.cs) 负责场景、角色和武器表现。[Operation.cs](../../unity/Assets/Scripts/Operation.cs) 控制合约、枪声与空投，[Search.cs](../../unity/Assets/Scripts/Search.cs) 控制物资识别与交换。[RivalBrain.cs](../../unity/Assets/Scripts/RivalBrain.cs) 与玩家复用同一份行走网格算法，[RivalLoot.cs](../../unity/Assets/Scripts/RivalLoot.cs) 控制抢箱和实物转移。
 
 ## 体验记录
 
