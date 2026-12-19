@@ -79,10 +79,10 @@ namespace Bnu {
    Ensure(farBeast.health>50&&me.critterMag==4,"mouse shotgun far falloff/spread hp="+farBeast.health);
    me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.toast.Contains("叫两声"),"mouse rubber-band tail + squeak reload toast");
-   me.StepTimers(1.75f);Ensure(me.critterReload==0&&me.critterMag==6,"mouse reload cap 6");
+   me.StepTimers(1.9f);Ensure(me.critterReload==0&&me.critterMag==6,"mouse reload cap 6");
    me.critterKind=2;me.critterMag=5;me.critterReload=0f;me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.toast.Contains("挤压"),"dog squish reload toast");
-   me.StepTimers(1.75f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");
+   me.StepTimers(1.9f);Ensure(me.critterReload==0&&me.critterMag==15,"critter reload finish");
    // Verify wild critter size (> player), active aggro, attack animation trigger, and 3-hit lethal damage (34*3=102>=100)
    var wcAggro=crowd.First(x=>x.wild&&x.health>0);
    Ensure(wcAggro.size>=1.15f,"wild critter larger than player "+wcAggro.size);

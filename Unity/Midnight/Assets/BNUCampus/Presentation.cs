@@ -270,17 +270,42 @@ namespace Bnu
             var restRotL=Quaternion.Euler(28f,34f,-38f);
             var restRotR=Quaternion.Euler(26f,-32f,36f);
             if(dog){
-                // 奶狗：双手握前两条腿与后两条腿挤压到一块换弹
-                float sq=Mathf.Pow(Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f)),0.7f);
+                // 奶狗：先双手挤压前后腿两次，再回过头来看玩家“汪！汪！”叫两声后转回！
                 float lift=Mathf.Sin(u*Mathf.PI);
-                if(firstPerson){
-                    gunRoot.localPosition=new Vector3(.08f-.03f*lift,-.24f+.03f*lift,.41f-.03f*sq);
-                    gunRoot.localRotation=Quaternion.Euler(8f*lift,-6f+12f*lift,14f*lift);
+                float sq=0f;
+                if(u<0.48f){
+                    float su=u/0.48f;
+                    sq=Mathf.Pow(Mathf.Abs(Mathf.Sin(su*Mathf.PI*2f)),0.7f);
                 }
-                if(bodyPivot){bodyPivot.localPosition=Vector3.zero;bodyPivot.localScale=new Vector3(1f+.28f*sq,1f+.22f*sq,1f-.48f*sq);bodyPivot.localRotation=Quaternion.identity;}
-                if(handL){handL.localPosition=new Vector3(-.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzF,.020f,sq));handL.localRotation=restRotL;}
-                if(handR){handR.localPosition=new Vector3(.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzB,-.020f,sq));handR.localRotation=restRotR;}
-                Students.SetNaiwaPose(meshRenderer,0f,0f,0f);
+                float lookBack=0f;
+                if(u>=0.48f&&u<0.60f)lookBack=Mathf.SmoothStep(0,1,(u-0.48f)/0.12f);
+                else if(u>=0.60f&&u<0.88f)lookBack=1f;
+                else if(u>=0.88f)lookBack=1f-Mathf.SmoothStep(0,1,(u-0.88f)/0.12f);
+                float bark=0f,barkTilt=0f;
+                if(u>=0.61f&&u<0.73f){bark=Mathf.Sin(((u-0.61f)/0.12f)*Mathf.PI);barkTilt=8f*bark;}
+                else if(u>=0.75f&&u<0.87f){bark=Mathf.Sin(((u-0.75f)/0.12f)*Mathf.PI);barkTilt=-8f*bark;}
+                if(firstPerson){
+                    gunRoot.localPosition=new Vector3(.07f-.03f*lift,-.245f+.03f*lift,.41f-.03f*sq-.02f*lookBack);
+                    gunRoot.localRotation=Quaternion.Euler(6f*lift-4f*lookBack,-6f+10f*lift,10f*(1f-lookBack)*lift);
+                }
+                if(bodyPivot){
+                    bodyPivot.localPosition=new Vector3(0f,.012f*bark,0f);
+                    bodyPivot.localScale=new Vector3(1f+.28f*sq-.04f*bark,1f+.22f*sq+.08f*bark,1f-.48f*sq-.03f*bark);
+                    bodyPivot.localRotation=Quaternion.Euler(-8f*bark,124f*lookBack,barkTilt);
+                }
+                if(handL){
+                    Vector3 sqL=new Vector3(-.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzF,.020f,sq));
+                    Vector3 holdL=new Vector3(-.102f,-.008f,.025f);
+                    handL.localPosition=Vector3.Lerp(sqL,holdL,lookBack);
+                    handL.localRotation=Quaternion.Slerp(restRotL,Quaternion.Euler(18f,18f,-24f),lookBack);
+                }
+                if(handR){
+                    Vector3 sqR=new Vector3(.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzB,-.020f,sq));
+                    Vector3 holdR=new Vector3(.102f,-.008f,-.025f);
+                    handR.localPosition=Vector3.Lerp(sqR,holdR,lookBack);
+                    handR.localRotation=Quaternion.Slerp(restRotR,Quaternion.Euler(18f,-18f,24f),lookBack);
+                }
+                Students.SetNaiwaPose(meshRenderer,lookBack>0.01f?5f:0f,0.66f*lookBack,bark,0f);
                 return;
             }
             if(kind==3){

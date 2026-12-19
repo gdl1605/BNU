@@ -155,7 +155,7 @@ Shader "Campus/NaiwaSkin" {
      nrm = rotZ(rotX(nrm, angX * hw), angZ * hw);
     }
     // Mode 4: 奶鼠换弹 — 像拉皮筋一样长拉尾巴并弹性回弹 (_Atk.y) + 转身朝玩家叫两声张嘴/竖耳 (_Atk.z)
-    else if (mode > 3.5) {
+    else if (mode > 3.5 && mode < 4.5) {
      float yank = _Atk.y;
      if (abs(yank) > 0.001 && p.y < 0.35 && p.z < -0.17) {
       float tw = smoothstep(-0.18, -0.35, p.z) * smoothstep(0.35, 0.24, p.y);
@@ -180,6 +180,29 @@ Shader "Campus/NaiwaSkin" {
        p = er + rel;
        nrm = rotZ(rotX(nrm, -0.22 * sq), -side * 0.24 * sq);
       }
+     }
+    }
+    // Mode 5: 奶狗换弹挤压后回过头来叫两声 — 颈部自然回望 (_Atk.y 弧度) + 张下颌仰头抖耳叫两声 (_Atk.z)
+    else if (mode > 4.5) {
+     float lookAng = _Atk.y;
+     float bark = saturate(_Atk.z);
+     float nw = smoothstep(0.02, 0.18, p.z) * smoothstep(0.68, 0.90, p.y);
+     if (nw > 0.001) {
+      // Lower jaw & lower teeth drop cleanly open on each bark ("汪！汪！")
+      if (bark > 0.001) {
+       float jawW = smoothstep(1.02, 0.93, p.y) * smoothstep(0.42, 0.58, p.z) * bark;
+       p.y -= 0.090 * jawW;
+       p.z -= 0.018 * jawW;
+       // Floppy ears perk & bounce slightly on each bark
+       float earW = smoothstep(1.14, 1.32, p.y) * bark;
+       p.y += 0.050 * earW;
+      }
+      float3 np = float3(0.04, 0.88, 0.16);
+      float3 rel = p - np;
+      rel = rotX(rel, -0.18 * bark * nw);
+      rel = rotY(rel, lookAng * nw);
+      p = np + rel;
+      nrm = rotY(rotX(nrm, -0.18 * bark * nw), lookAng * nw);
      }
     }
 
@@ -208,7 +231,6 @@ Shader "Campus/NaiwaSkin" {
     float call = (abs(_Atk.x - 4.0) < 0.25) ? saturate(_Atk.z) : 0.0;
     float wince = (abs(_Atk.x - 3.0) < 0.25) ? saturate(_Atk.z * 1.4) : (abs(_Atk.x - 4.0) < 0.25) ? saturate((_Atk.y - 0.18) * 1.4) : 0.0;
     float squint = max(laugh, wince);
-    float mouthOpen = max(laugh, call);
 
     // Cream belly for Yellow Frog and Pink Frog
     if (vRest.w > -10.0 && isMouse < 0.5) {
@@ -267,23 +289,40 @@ Shader "Campus/NaiwaSkin" {
        glass = lerp(glass, half3(0.12, 0.04, 0.01), squint * 0.92);
        lit = lerp(lit, glass, cover(aperture, aa));
       }
-      float mLim = lerp(0.273, 0.365, mouthOpen);
-      if (abs(p.x) < mLim && p.y < lerp(3.79, 3.84, mouthOpen)) {
-       float jaw = laugh > 0.01 ? (0.5 + 0.5 * sin(_Atk.y)) : call;
-       float mx = p.x / lerp(0.205, 0.305, mouthOpen);
-       float arch = mx * mx;
-       float my = p.y - lerp(3.719, 3.745, mouthOpen) - lerp(0.020, 0.045, mouthOpen) * arch;
-       float mw = sqrt(max(0.0, 1.0 - arch));
-       float upper = lerp(0.015, 0.048, mouthOpen) * mw;
-       float lower = lerp(-0.055, -0.235 - 0.055 * jaw, mouthOpen) * mw;
-       float lip = max((abs(mx) - 1.0) * 0.18, max(my - upper, lower - my));
-       float crease = cover(lip, 0.018);
-       lit *= 1.0 - half3(0.08, 0.27, 0.34) * crease;
-       half3 mouth = lerp(half3(0.09, 0.014, 0.005), half3(0.42, 0.08, 0.018), cover(my - lower - 0.012, 0.016));
-       float tongueY = lerp(0.022, 0.115 + 0.028 * jaw, mouthOpen);
-       float tongue = cover(my + 0.048 * arch + tongueY, lerp(0.01, 0.022, mouthOpen));
-       mouth = lerp(mouth, half3(0.94, 0.28, 0.22), 0.80 * tongue);
-       lit = lerp(lit, mouth, cover(lip, 0.006));
+      if (call > 0.02 && laugh < 0.01) {
+       // Cute round-oval "O" squeaking mouth for Mouse (zero upturned cheek corners!)
+       if (abs(p.x) < 0.24 && p.y < 3.80 && p.y > 3.50) {
+        float rx = lerp(0.185, 0.118, call);
+        float ry = lerp(0.026, 0.088, call);
+        float cy = lerp(3.706, 3.676, call);
+        float2 q = float2(p.x / rx, (p.y - cy) / ry);
+        float dOval = length(q) - 1.0;
+        float crease = cover(dOval, 0.14);
+        lit *= 1.0 - half3(0.08, 0.24, 0.30) * crease * 0.60;
+        half3 mouth = lerp(half3(0.11, 0.018, 0.010), half3(0.45, 0.10, 0.032), smoothstep(0.20, -0.85, q.y));
+        float tongue = cover(length(float2(q.x * 1.20, (q.y + 0.52) * 1.45)) - 0.62, 0.14);
+        mouth = lerp(mouth, half3(0.95, 0.34, 0.28), 0.82 * tongue);
+        lit = lerp(lit, mouth, cover(dOval, 0.06));
+       }
+      } else {
+       float mLim = lerp(0.273, 0.365, laugh);
+       if (abs(p.x) < mLim && p.y < lerp(3.79, 3.84, laugh)) {
+        float jaw = 0.5 + 0.5 * sin(_Atk.y);
+        float mx = p.x / lerp(0.205, 0.305, laugh);
+        float arch = mx * mx;
+        float my = p.y - lerp(3.719, 3.745, laugh) - lerp(0.020, 0.045, laugh) * arch;
+        float mw = sqrt(max(0.0, 1.0 - arch));
+        float upper = lerp(0.015, 0.048, laugh) * mw;
+        float lower = lerp(-0.055, -0.235 - 0.055 * jaw, laugh) * mw;
+        float lip = max((abs(mx) - 1.0) * 0.18, max(my - upper, lower - my));
+        float crease = cover(lip, 0.018);
+        lit *= 1.0 - half3(0.08, 0.27, 0.34) * crease;
+        half3 mouth = lerp(half3(0.09, 0.014, 0.005), half3(0.42, 0.08, 0.018), cover(my - lower - 0.012, 0.016));
+        float tongueY = lerp(0.022, 0.115 + 0.028 * jaw, laugh);
+        float tongue = cover(my + 0.048 * arch + tongueY, lerp(0.01, 0.022, laugh));
+        mouth = lerp(mouth, half3(0.94, 0.28, 0.22), 0.80 * tongue);
+        lit = lerp(lit, mouth, cover(lip, 0.006));
+       }
       }
      }
     }
