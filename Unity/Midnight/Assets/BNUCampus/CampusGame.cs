@@ -206,15 +206,28 @@ namespace Bnu
             }
         }
         void Lighting(){
-            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1080,1290,Match.Minute));
-            var sky=Color.Lerp(new Color(.62f,.82f,.97f),new Color(.04f,.075f,.16f),night);
-            Map.View.backgroundColor=RenderSettings.fogColor=sky;
+            float dusk=Mathf.SmoothStep(0,1,Mathf.InverseLerp(990,1150,Match.Minute));
+            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1140,1290,Match.Minute));
+            var dayZenith=new Color(.30f,.54f,.86f);
+            var duskZenith=new Color(.22f,.31f,.56f);
+            var nightZenith=new Color(.03f,.06f,.15f);
+            var zenith=Color.Lerp(Color.Lerp(dayZenith,duskZenith,dusk),nightZenith,night);
+
+            var dayHorizon=new Color(.74f,.85f,.95f);
+            var duskHorizon=new Color(.94f,.66f,.44f);
+            var nightHorizon=new Color(.06f,.10f,.21f);
+            var horizon=Color.Lerp(Color.Lerp(dayHorizon,duskHorizon,dusk),nightHorizon,night);
+
+            var groundBounce=Color.Lerp(new Color(.42f,.39f,.35f),new Color(.08f,.11f,.18f),night);
+            Map.SetSkyPalette(zenith,horizon,groundBounce);
+
+            Map.View.backgroundColor=RenderSettings.fogColor=horizon;
             Map.View.clearFlags=night<.65f && RenderSettings.skybox ? CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
-            RenderSettings.fogDensity=.0042f+night*.0024f;
-            RenderSettings.ambientLight=Color.Lerp(new Color(.63f,.65f,.71f),new Color(.29f,.36f,.53f),night);
-            Map.Sun.transform.rotation=Quaternion.Euler(46-night*22,30-(Match.Minute-480)*.095f,0);
-            Map.Sun.color=Color.Lerp(new Color(1,.93f,.78f),new Color(.57f,.71f,1),night);
-            Map.Sun.intensity=0.89f-night*.16f;
+            RenderSettings.fogDensity=.0018f+dusk*.0008f+night*.0032f;
+            RenderSettings.ambientLight=Color.Lerp(new Color(.56f,.60f,.68f),new Color(.19f,.26f,.42f),night);
+            Map.Sun.transform.rotation=Quaternion.Euler(48-dusk*18-night*10,30-(Match.Minute-480)*.095f,0);
+            Map.Sun.color=Color.Lerp(Color.Lerp(new Color(1,.95f,.84f),new Color(1,.72f,.46f),dusk),new Color(.48f,.64f,.96f),night);
+            Map.Sun.intensity=Mathf.Lerp(Mathf.Lerp(1.08f,0.92f,dusk),0.58f,night);
         }
         void Interact(Runner p,float dt){
             var r=p.round;var cmd=p.input;

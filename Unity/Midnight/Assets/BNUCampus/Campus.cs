@@ -61,10 +61,28 @@ namespace Bnu
             RenderSettings.ambientMode=AmbientMode.Flat;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
             exteriorPaint=new Material(Resources.Load<Shader>("BNUExterior"));
+            BindSurfaceMaps();
             assets.Add(exteriorPaint);
             solidShader=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
             Boundaries();Decorate();Classroom();
             if(loadSync) LoadLegacySync();
+        }
+        void BindSurfaceMaps(){
+            BindTex("_StoneTex","BNUStone");
+            BindTex("_TurfTex","BNUTurf");
+            BindTex("_GravelTex","BNUGravel");
+        }
+        void BindTex(string prop,string resName){
+            var tex=Resources.Load<Texture2D>(resName);
+            if(!tex)return;
+            tex.wrapMode=TextureWrapMode.Repeat;
+            exteriorPaint.SetTexture(prop,tex);
+        }
+        public void SetSkyPalette(Color zenith,Color horizon,Color ground){
+            if(!exteriorPaint)return;
+            exteriorPaint.SetColor("_SkyZenith",zenith);
+            exteriorPaint.SetColor("_SkyHorizon",horizon);
+            exteriorPaint.SetColor("_GroundBounce",ground);
         }
         public void Dispose(){
             foreach(var a in assets)if(a)UnityEngine.Object.Destroy(a);
@@ -336,32 +354,33 @@ namespace Bnu
             return path;
         }
 #if !MIDNIGHT_SERVER
+        readonly Dictionary<PrimitiveType,Mesh> primMeshes=new Dictionary<PrimitiveType,Mesh>();
+        Mesh GetPrimitiveMesh(PrimitiveType type){
+            if(primMeshes.TryGetValue(type,out var mesh))return mesh;
+            string builtin=type==PrimitiveType.Cube?"Cube.fbx":type==PrimitiveType.Sphere?"Sphere.fbx":type==PrimitiveType.Cylinder?"Cylinder.fbx":type==PrimitiveType.Capsule?"Capsule.fbx":"Quad.fbx";
+            mesh=Resources.GetBuiltinResource<Mesh>(builtin);
+            if(!mesh){
+                var tmp=GameObject.CreatePrimitive(type);
+                mesh=tmp.GetComponent<MeshFilter>().sharedMesh;
+                UnityEngine.Object.Destroy(tmp);
+            }
+            primMeshes[type]=mesh;
+            return mesh;
+        }
         public GameObject Part(PrimitiveType type,Vector3 pos,Vector3 size,Color color,Transform parent=null){
-            var g=GameObject.CreatePrimitive(type);
-            UnityEngine.Object.Destroy(g.GetComponent<Collider>());
+            var g=new GameObject(type.ToString());
             g.transform.SetParent(parent?parent:root.transform,false);
             g.transform.localPosition=pos;g.transform.localScale=size;
+            g.AddComponent<MeshFilter>().sharedMesh=GetPrimitiveMesh(type);
             if(!paints.TryGetValue(color,out var m)){
                 m=new Material(solidShader);m.color=color;
                 if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.09f);
                 assets.Add(m);paints.Add(color,m);
             }
-            g.GetComponent<Renderer>().sharedMaterial=m;
+            g.AddComponent<MeshRenderer>().sharedMaterial=m;
             return g;
         }
         void Decorate(){
-            var rng=new System.Random(29);
-            for(int x=-1;x<=1;x+=2)for(int z=-30;z<350;z+=10){
-                var p=P(56*x,z+rng.Next(-2,3));if(!Free(p))continue;
-                Part(PrimitiveType.Cylinder,p+Vector3.up*1.65f,new Vector3(.34f,1.7f,.34f),new Color(.32f,.23f,.16f));
-                float scale=1f+rng.Next(3)*.16f;
-                for(int i=0;i<4;i++){
-                    float a=i*2.09f+z;
-                    Vector3 center=i==3?new Vector3(0,5.4f,0):new Vector3(1.2f*Mathf.Cos(a),4+.35f*Mathf.Cos(z+a),1.2f*Mathf.Sin(a));
-                    Part(PrimitiveType.Sphere,p+center*scale,new Vector3(3.3f,i==3?3.8f:3.1f,3.4f)*scale,
-                        i==3?new Color(.41f,.56f,.23f):i==1?new Color(.25f,.45f,.23f):new Color(.31f,.51f,.22f));
-                }
-            }
             for(int i=0;i<Doors.Length;i++){
                 Color c=i==5?new Color(.98f,.51f,.12f):new Color(.08f,.7f,.61f);
                 Part(PrimitiveType.Cylinder,Doors[i]+Vector3.up*.14f,new Vector3(3,.06f,3),c);

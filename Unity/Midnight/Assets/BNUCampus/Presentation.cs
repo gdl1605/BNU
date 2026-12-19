@@ -99,9 +99,9 @@ namespace Bnu
         void DrawKit(){
             if(Connected){
                 string room=OnlineConnected
-                    ?"房间 "+activeRoomCode+"  /  P"+(me.id+1)+" 第"+(me.team+1)+"队  ·  "+players.Count+"/"+(teamCount==4?12:18)+"  F9分享  F10退"
-                    :(IsLanHost?"房主 "+hostAddress:address)+"  /  P"+(me.id+1)+" 第"+(me.team+1)+"队  ·  "+players.Count+"/"+(teamCount==4?12:18)+"  F10 退出";
-                Box(width/2-265,25,530,37,Ink);Center(30,room,15,Mint);
+                    ?"房间 "+activeRoomCode+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F9分享 F10退"
+                    :(IsLanHost?"房主 "+hostAddress:address)+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F10退";
+                Box(width/2-215,22,430,36,Ink);Center(27,room,14,Mint);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
                 Pin(p.pos+Vector3.up*2.2f,"P"+(p.id+1)+"   "+(int)p.health,p.team==me.team?Mint:Danger,90);

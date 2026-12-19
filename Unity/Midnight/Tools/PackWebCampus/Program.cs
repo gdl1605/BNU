@@ -145,8 +145,8 @@ namespace PackWebCampus
                         foreach (var e in list)
                         {
                             chunkVerts += e.VertCount;
-                            // Within 260m of spawn (covers central square, teaching buildings, library, east gate approach)
-                            if (e.DistSqFromSpawn <= 260f * 260f) isCore = true;
+                            // Within 185m of spawn (covers central square, teaching buildings, library, peony garden)
+                            if (e.DistSqFromSpawn <= 185f * 185f) isCore = true;
 
                             fs.Seek(e.RawOffset, SeekOrigin.Begin);
                             byte[] vbuf = br.ReadBytes(e.VertCount * 28);

@@ -111,8 +111,10 @@ namespace MidnightServer
                             ctx.Context.Response.Headers["Content-Encoding"] = "br";
                             SetInnerContentType(ctx.Context.Response, name.Substring(0, name.Length - 3));
                         }
-                        if (name.EndsWith(".bnuc", StringComparison.OrdinalIgnoreCase) || name.Contains(".wasm"))
+                        if (name.Contains(".wasm") || name.EndsWith(".unityweb", StringComparison.OrdinalIgnoreCase))
                             ctx.Context.Response.Headers["Cache-Control"] = "public, max-age=604800";
+                        else if (name.Equals("index.html", StringComparison.OrdinalIgnoreCase) || name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".bnuc", StringComparison.OrdinalIgnoreCase))
+                            ctx.Context.Response.Headers["Cache-Control"] = "no-cache";
                     }
                 });
             }
