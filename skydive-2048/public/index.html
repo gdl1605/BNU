@@ -12,8 +12,15 @@
 <header>
   <div class="brand"><img src="chute.svg" alt="">SKYDIVE <b>2048</b></div>
   <div class="tools">
+    <button id="physics" class="small" aria-label="物理课程模式" aria-pressed="false" title="切换到物理课程">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <ellipse cx="12" cy="12" rx="11" ry="4.4" transform="rotate(45 12 12)"/>
+        <ellipse cx="12" cy="12" rx="11" ry="4.4" transform="rotate(-45 12 12)"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
     <button id="sound" class="small" aria-label="音效" title="音效"></button>
-    <button id="help" class="small"><span data-icon="help"></span>玩法说明</button>
+    <button id="help" class="small" aria-label="玩法说明"><span data-icon="help"></span><span class="help-text">玩法说明</span></button>
     <button id="leave" class="small" hidden>离开</button>
   </div>
 </header>
@@ -33,7 +40,7 @@
           <path stroke="#fffbcf" stroke-width="3" d="M10 2H38M65 2H93M112 2H122M145 2H155M174 2H202"/>
         </svg>
       </div>
-      <div class="subtitle"><i></i>限 时 空 降 赛<i></i></div>
+      <div class="subtitle"><i></i><span id="subtitle">限 时 空 降 赛</span><i></i></div>
     </div>
     <form id="entry" class="panel">
       <h1><span data-icon="game"></span>多人对战</h1>
@@ -58,7 +65,7 @@
     <div id="play" hidden>
       <div class="stats panel">
         <div>合并得分<strong id="points">0</strong></div>
-        <div>最大数字<strong id="best">2</strong></div>
+        <div><span id="bestLabel">最大数字</span><strong id="best">2</strong></div>
         <div>剩余时间<strong id="clock">03:00</strong></div>
       </div>
       <div id="board" class="panel" role="grid" aria-label="2048 棋盘">
@@ -84,7 +91,8 @@
 <dialog>
   <h2>玩法说明</h2>
   <p>每位选手用自己的电脑打开同一房间，由各自的 Skydive 看屏幕并操作棋盘。房主开赛后，全员倒数 3 秒，一起出发。</p>
-  <p>用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p id="controls">用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p id="syllabus" hidden></p>
   <p>大家从相同的棋盘开始。每得 1 分，降落伞升高 1 米。合出 2048 后继续计分。时间到或所有棋盘锁定时，总分最高者获胜，同分并列。</p>
   <button class="primary" id="ok">知道了</button>
 </dialog>
