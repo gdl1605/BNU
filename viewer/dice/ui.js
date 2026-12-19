@@ -71,7 +71,7 @@ export const option = (o, primary = false) => {
 export const nicknameField = (name, placeholder) =>
   `<label class="field">你的昵称<input id="nick" autocomplete="nickname" maxlength="9" value="${esc(name)}" placeholder="${placeholder}" /></label>`
 
-export function startMenu(profile, save, invite) {
+export function startMenu(profile, save) {
   const skins = mascots
     .map((name, i) =>
       btn(
@@ -86,43 +86,42 @@ export function startMenu(profile, save, invite) {
   const select = (id, values, choice) =>
     `<select id="${id}">${values.map(([n, t]) => `<option value="${n}" ${n === choice ? 'selected' : ''}>${t}</option>`).join('')}</select>`
   return `<div class="entry">
-  <div>${label(invite ? '收到一份邀请' : '银杏季 · 北师大海淀校区', invite ? '同学在等你' : '选一只校园搭子')}
-  ${note(invite ? '确认昵称和棋子，把回执发给房主。' : '走进课堂解谜，买下宿舍，办一场银杏树下的夜校。')}</div>
+  <div>${label('银杏季 · 北师大海淀校区', '选一只校园搭子')}
+  ${note('走进课堂解谜，买下宿舍，办一场银杏树下的夜校。')}</div>
   <div class="skins" role="group" aria-label="选择棋子">${skins}</div>
   ${nicknameField(profile.name, names[profile.skin])}
   ${
-    invite
-      ? btn('answer', icon('friends') + '接受好友邀请', 'primary') + btn('ignore', '自己开一局', 'link')
-      : row(
-          '<label class="field">学期长度' +
-            select(
-              'limit',
-              [
-                [6, '6 轮 · 短局'],
-                [12, '12 轮 · 标准'],
-                [20, '20 轮 · 长局'],
-              ],
-              profile.rounds,
-            ) +
-            '</label>',
-          '<label class="field">同屏人数' +
-            select(
-              'count',
-              [
-                [2, '2 人'],
-                [3, '3 人'],
-                [4, '4 人'],
-              ],
-              profile.count,
-            ) +
-            '</label>',
+    row(
+      '<label class="field">学期长度' +
+        select(
+          'limit',
+          [
+            [6, '6 轮 · 短局'],
+            [12, '12 轮 · 标准'],
+            [20, '20 轮 · 长局'],
+          ],
+          profile.rounds,
         ) +
-        (save
-          ? btn('resume', icon('history') + '继续上局 · 第 ' + save.g.round + ' 轮', 'resume')
-          : '') +
-        btn('host', icon('friends', 23) + '创建联机房间', 'primary') +
-        row(btn('solo', icon('solo') + '单人练习'), btn('local', icon('home') + '同屏对战')) +
-        btn('guest', icon('link') + '已有邀请？加入房间', 'link')
+        '</label>',
+      '<label class="field">同屏人数' +
+        select(
+          'count',
+          [
+            [2, '2 人'],
+            [3, '3 人'],
+            [4, '4 人'],
+          ],
+          profile.count,
+        ) +
+        '</label>',
+    ) +
+    (save ? btn('resume', icon('history') + '继续上局 · 第 ' + save.g.round + ' 轮', 'resume') : '') +
+    '<div class="online-line">' +
+    btn('host', icon('friends', 22) + '创建房间', 'primary') +
+    btn('guest', icon('ticket', 22) + '加入房间', 'join-by-code') +
+    '</div>' +
+    '<small class="code-tip">2–4 人联机 · 共用一个 6 位房间码</small>' +
+    row(btn('solo', icon('solo') + '单人练习'), btn('local', icon('home') + '同屏对战'))
   }
   <small class="tip">点教学楼或宿舍片区，可以单独试玩。</small>
  </div>`
