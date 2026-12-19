@@ -7,4 +7,8 @@ import './chapter2.js';
 import './chapter3.js';
 import './stories.js';
 import './rating.js';
+import './chapter4.js';
+import './chapter5.js';
+import './fair.js';
+import './fair-art.js';
 import './core.js';

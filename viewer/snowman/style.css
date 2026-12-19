@@ -185,3 +185,18 @@ button:enabled:active{transform:translateY(2px) scale(.98)}
 @media(prefers-reduced-motion:reduce){.award .gold{animation:none}}
 #downloadBook{color:var(--red);font-size:.92em;margin-top:.5em}
 @media(max-height:440px) and (orientation:landscape){#downloadBook{font-size:.85em;margin-top:0;padding:4px 8px}}
+/* Five chapter tabs and the two generations of saved postcards */
+.downloads{display:flex;justify-content:center;align-items:center;gap:12px}
+.downloads button.plain{font-size:.88em;color:var(--red);margin:9px 0 0}
+#panel.album #tabs{flex-wrap:wrap;gap:4px}
+#panel.album #tabs button{padding:.55em .95em}
+@media(max-width:720px){
+ #panel.album #tabs{gap:3px}
+ #panel.album #tabs button{font-size:clamp(11px,3vw,14px);padding:.66em .48em}
+ .downloads{gap:4px}.downloads button.plain{font-size:12px;padding:9px 4px}
+}
+@media(max-height:405px) and (orientation:landscape){
+ #panel.album .downloads button{font-size:12px;padding:4px;margin-top:3px}
+ #panel.album #tabs button{font-size:12px;padding:.26em .6em}
+ #panel.album #albumTip{margin-top:2px}
+}

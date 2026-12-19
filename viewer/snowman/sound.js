@@ -65,7 +65,7 @@
     [45, 55, 61, [73, 0, 69, 0, 0, 0], [69, 0, 0, 73, 76, 0]],
     [38, 54, 57, [62, 0, 0, 0, 0, 0], [74, 0, 0, 0, 0, 0]]
   ];
-  const tempo = [84, 102, 77, 78, 69, 72, 112, 81, 104];
+  const tempo = [84, 102, 77, 78, 69, 72, 112, 81, 104, 108, 90, 76, 67, 88, 82];
   // The same three-beat step underpins each chapter. Numbers are MIDI pitches.
   // The gaps leave space for footsteps, glances, and interactive bells.
   const courtyard = [
@@ -119,7 +119,72 @@
       if (reply) key(at + 0.14, pitch, 0.64, 0.014, score, true);
     }
   }
+  // The two new chapters share a rising three-note motif. On the lake the
+  // reflection answers in contrary motion. The last scene recalls the opening.
+  const fair = [
+    [38,57,66, [62,64,66, 0,69,0]],
+    [42,57,62, [74,0,69, 0,66,0]],
+    [43,59,62, [67,0,71, 0,74,0]],
+    [45,61,64, [76,0,73, 71,69,0]],
+    [47,62,66, [71,0,69, 0,66,0]],
+    [40,55,62, [64,66,67, 0,71,0]],
+    [45,57,64, [69,0,64, 0,61,0]],
+    [38,54,57, [62,0,0, 0,0,0]]
+  ];
+  const letters = [
+    [35,54,62, [0,0,66, 0,69,0]],
+    [43,55,62, [71,0,0, 0,67,0]],
+    [38,57,66, [66,0,62, 0,0,64]],
+    [45,57,61, [64,0,0, 0,69,0]],
+    [47,54,62, [71,0,74, 0,78,0]],
+    [43,59,62, [76,0,74, 0,71,0]],
+    [45,57,64, [69,0,0, 73,0,0]],
+    [38,54,57, [74,0,0, 0,0,0]]
+  ];
+  function winterBeat(i,at) {
+    const bar = Math.floor(i/6)%8, pos = i%6, repeat = (i%96)>=48;
+    const [bass,lo,hi,melody] = (stage<12 ? fair : stage===14 ? music : letters)[bar];
+    const bowling=stage===9, print=stage===10, lake=stage===11;
+    const star=stage===12, post=stage===13, lastScene=stage===14;
+    const root=[0,5,-2,2,-2,0][stage-9];
+    const eighth=30/tempo[stage];
+    if(pos===0){
+      const f=hz(bass+root);
+      tone(at, f, bowling ? .75 : 2.4, bowling ? .046 : .035, 'triangle', score, f, .045);
+      if(lake || star || lastScene) {
+        for(const n of [lo,hi]) {
+          const hz0=hz(n+root);
+          tone(at,hz0,3.1,.017,'sine',score,hz0*1.004,.48);
+        }
+      }
+    }
+    if(bar!==7) {
+      if(bowling && (pos===0 || pos===3)){
+        tone(at,130,.15,.044,'sine',score,59,.005);
+        key(at+.02,lo,.35,.022,score);
+      }
+      if(print && pos%2===0)key(at+.025,[lo,hi,lo][pos/2]+root,.52,.021,score);
+      if(post && (pos===1 || pos===4))key(at,lo+root,.76,.021,score);
+      if(lastScene && pos%2===0)key(at+.02,[lo,hi,lo+12][pos/2],1.7,.021,score,true);
+    }
+    if(lake){
+      if(pos!==0) return;
+      const n=melody[0]+root;
+      key(at,n+12,2.1,.032,score,true);
+      key(at+eighth*2,lo+root,1.3,.021,score);
+      key(at+eighth*3,2*(67+root)-n,1.95,.028,score,true);
+      return;
+    }
+    const note=lastScene && repeat ? letters[bar][3][pos] : melody[pos];
+    if(!note || (star && pos%2===1))return;
+    const pitch=note+root+(star || print || (bowling && repeat) ? 12 : 0);
+    const length=bowling ? .54 : star ? 2.9 : print ? 1.18 : 1.64;
+    key(at,pitch,length,star ? .026 : .036,score,star || post || lastScene);
+    if(post)key(at+eighth*2,pitch-12,.91,.014,score);
+    if(lastScene && (pos===0 || pos===4))key(at+.05,pitch-12,1.8,.021,score);
+  }
   function beat(i, at) {
+    if (stage >= 9) return winterBeat(i, at);
     if (stage >= 3) return chapterBeat(i, at);
     const bar = Math.floor(i / 6) % 16;
     const pos = i % 6;
@@ -321,6 +386,47 @@
         if (leaves === 3) key(at + 0.432, 86, 1.88, 0.056, room, true);
         break;
       }
+      case 'roll':
+        // Snow crunches accelerate as the ball leaves the player.
+        fluff(at,480,.88,.24,.17);
+        for(const dt of [.0,.16,.30,.42,.52,.61]) {
+          tone(at+dt,112+dt*35,.16,.035,'triangle',master,73,.017);
+          fluff(at+dt,835+dt*390,.15,.10,.021);
+        }
+        break;
+      case 'strike':
+        for(const [dt,f] of [[0,225],[.038,374],[.095,268],[.19,513]]) {
+          tone(at+dt,f,.19,.065,'triangle',master,f*.61,.002);
+          fluff(at+dt,1660,.085,.09,.003);
+        }
+        cue(at+.12,[69,74,78],.063,.064,.83);
+        break;
+      case 'ink':
+        fluff(at,928,.16,.117,.015);
+        tone(at,291,.12,.04,'triangle',master,142,.009);
+        key(at+.025,foot ? 76 : 71,.56,.043,room);
+        break;
+      case 'reflect':
+        key(at,76,1.65,.078,room,true);
+        key(at+.122,69,1.6,.071,room,true);
+        key(at+.244,64,1.85,.053,room,true);
+        break;
+      case 'meteor':
+        tone(at,1540,.25,.036,'sine',room,659,.025);
+        cue(at+.082,[71,76,83],.048,.062,1.05);
+        break;
+      case 'post':
+        fluff(at,1720,.21,.11,.013);
+        fluff(at+.073,770,.17,.14,.035);
+        tone(at+.112,244,.16,.067,'triangle',master,104,.002);
+        cue(at+.175,[64,67,72],.12,.061,1.07);
+        break;
+      case 'bloom':
+        fluff(at,1570,1.19,.085,.37);
+        [50,57,62,66,69,74,78,81,86].forEach((n,j) => {
+          key(at+.071*j,n,2.2,.06-j*.0027,room,j>4);
+        });
+        break;
       case 'slide':
         fluff(at, 1250, 0.74, 0.18, 0.15);
         fluff(at + 0.12, 570, 0.59, 0.14, 0.14);

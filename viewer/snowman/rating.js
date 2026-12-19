@@ -1,7 +1,7 @@
 (() => {
  'use strict';
- const chapters=['初雪出逃','校园奇遇','雪夜游园'];
- const limits=[[15,26],[13,23],[20,35],[17,28],[20,35],[21,36],[22,36],[23,37],[25,46]];
+ const chapters=['初雪出逃','校园奇遇','雪夜游园','雪地奇想','星夜来信'];
+ const limits=[[15,26],[13,23],[20,35],[17,28],[20,35],[21,36],[22,36],[23,37],[25,46],[10,19],[22,38],[16,29],[23,36],[24,43],[19,34]];
  const grade=(i,seconds)=>seconds<=limits[i][0]?3:seconds<=limits[i][1]?2:1;
  const tenths=s=>Math.ceil(s*10-1e-7)/10;
  const seconds=s=>Number(s).toFixed(1)+' 秒';
