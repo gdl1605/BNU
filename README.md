@@ -23,6 +23,7 @@
 | 模拟山羊 · 四姑娘山 | [snapulse.cn/bnu/p/siguniang-goat/](https://snapulse.cn/bnu/p/siguniang-goat/) | `v1` | 2026-12-19 17:34 | [`project/siguniang-goat`](https://github.com/gdl1605/BNU/tree/project/siguniang-goat) |
 | 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v3` | 2026-12-19 18:50 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
 | 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v2` | 2026-12-19 19:44 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
+| 京师秋日 | [snapulse.cn/bnu/p/jingshi-autumn/](https://snapulse.cn/bnu/p/jingshi-autumn/) | `v1` | 2026-12-19 20:08 | [`project/jingshi-autumn`](https://github.com/gdl1605/BNU/tree/project/jingshi-autumn) |
 
 <!-- /bnu:online-projects -->
 
