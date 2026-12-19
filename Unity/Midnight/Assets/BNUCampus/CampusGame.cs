@@ -29,7 +29,7 @@ namespace Bnu
         int previousSlot=-2;
         public int Wave {get;private set;}
         public int Departed {get;private set;}
-        const double Dusk=2025,WaveInterval=40;
+        const double Dusk=Round.NightAt,WaveInterval=40;
         double nextWave;
         bool NightStarted;
         bool embeddedFont;
@@ -95,7 +95,7 @@ namespace Bnu
             }
         }
         void OnDestroy(){
-            CleanStudio();Disconnect();Release();Map?.Dispose();
+            ReleaseCycles();CleanStudio();Disconnect();Release();Map?.Dispose();
             if(font && !embeddedFont)Destroy(font);
             if(eyes)Destroy(eyes);
         }
@@ -107,17 +107,17 @@ namespace Bnu
         void Restart(){
             foreach(var a in crowd)Destroy(a.body);
             crowd.Clear();while(loot.Count>0)RemoveLoot(0);while(birds.Count>0)RemoveBird(0);
-            ClearAvatars();players.Clear();birdWait=0;
+            ClearAvatars();players.Clear();Map.bikes=Bike.Park();birdWait=0;
             me=new Runner(0,Guid.NewGuid().GetHashCode(),teamCount);players.Add(me);
             time=bob=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
             NightStarted=paused=showMap=menu=false;previousSlot=-2;
             Drop(P(-9,20),Item.Paper,0);
-            Notice("沿地面青色标记赶课，避开红色追捕者",5);
+            Notice("宿舍楼前按 F 骑车，避开巡逻班委",5);
             RefreshCrowd();Lighting();CameraPose();
         }
         void Notice(string s,float seconds=3)=>me.Tell(s,seconds);
         void EnterSinglePlayer(){
-            Disconnect();menu=false;paused=false;Lock();
+            Disconnect();menu=false;paused=false;CameraPose();Lock();
         }
         void Update(){
             if(!campusReady||me==null)return;
@@ -160,7 +160,7 @@ namespace Bnu
                 if(!Connected){
                     if(Input.GetKeyDown(KeyCode.F6))foreach(var m in Round.Starts)if(m>Match.Minute){SkipTo(m);break;}
                     if(Input.GetKeyDown(KeyCode.F7))SkipTo(Round.Night);
-                    if(Input.GetKeyDown(KeyCode.F8)){me.pos=P(153,354);me.yaw=90;me.grace=3;}
+                    if(Input.GetKeyDown(KeyCode.F8)){me.pos=Doors[5];me.yaw=90;me.grace=3;}
                     if(Input.GetKeyDown(KeyCode.F4))me.pos=Doors[8];
                     if(Input.GetKeyDown(KeyCode.F5))me.pos=Doors[7];
                 }
@@ -171,7 +171,7 @@ namespace Bnu
             }else{
                 Simulate(dt);Broadcast(dt);
             }
-            ShowPlayers(dt);
+            ShowPlayers(dt);ShowBikes(dt);
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
                 l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
                 l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);
@@ -180,7 +180,7 @@ namespace Bnu
         }
         public void SkipTo(int minute){
             if(Connected||!me.Walking||minute<=Match.Minute)return;
-            Match.Tick((float)((minute-480)*2.5-Match.Seconds));me.grace=2;
+            Match.Tick((float)((minute-Round.Start)*Round.Duration/(Round.Close-Round.Start)-Match.Seconds+.005));me.grace=2;
         }
         public void Simulate(float dt){
             time+=dt;
@@ -190,8 +190,8 @@ namespace Bnu
                 if(!p.Walking||!p.input.Has(Command.Look))p.study=0;
                 else {
                     p.yaw=p.input.yaw;p.pitch=p.input.pitch;
-                    p.Move(dt,Map);Interact(p,dt);
-                    if(p.Walking)EquipAndAttack(p);
+                    p.Move(dt,Map);if(p.ride<0)Interact(p,dt);
+                    if(p.Walking&&p.ride<0)EquipAndAttack(p);
                 }
                 p.input.ClearEdges();
                 Mode before=r.State;r.Tick(dt);
@@ -212,40 +212,27 @@ namespace Bnu
             float pitch=me.pitch,yaw=me.yaw;
             var tr=Map.View.transform;
             if(Match.State==Mode.Walk || Match.Finished){
-                tr.SetPositionAndRotation(Position+Vector3.up*(1.72f+.024f*Mathf.Sin(bob)),Quaternion.Euler(pitch,yaw,0));
+                tr.SetPositionAndRotation(Position+Vector3.up*(me.ride>=0?1.52f:1.68f+.024f*Mathf.Sin(bob)),Quaternion.Euler(pitch,yaw,0));
             }else {
                 float t=1-Match.Remaining/Match.Length;
                 tr.SetPositionAndRotation(Studio+new Vector3(.3f*Mathf.Sin(4*t),1.37f,-3.5f+t*.55f),Quaternion.Euler(-6+1.6f*Mathf.Sin(5*t),0,0));
             }
         }
         void Lighting(){
-            float min=Match.Minute;
-            float dayT=Mathf.Clamp01((min-480f)/720f); // 08:00 -> 20:00
-            float dusk=Mathf.SmoothStep(0,1,Mathf.InverseLerp(980,1150,min));
-            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1150,1290,min));
-
-            // Realistic Beijing sky palette: deep azure zenith, bright airy horizon -> golden sunset -> moonlit indigo
-            var zenith=Color.Lerp(Color.Lerp(new Color(.17f,.42f,.82f),new Color(.14f,.21f,.44f),dusk),new Color(.025f,.055f,.14f),night);
-            var horizon=Color.Lerp(Color.Lerp(new Color(.72f,.84f,.95f),new Color(.96f,.60f,.34f),dusk),new Color(.055f,.095f,.19f),night);
-            var groundBounce=Color.Lerp(Color.Lerp(new Color(.32f,.29f,.25f),new Color(.34f,.22f,.16f),dusk),new Color(.05f,.075f,.13f),night);
-
-            // Raking diagonal sun arc for crisp architectural shadow relief (08:00 SE -> 12:30 S -> 18:30 W -> moon)
-            float dayElev=Mathf.Lerp(32f,54f,Mathf.Sin(dayT*Mathf.PI))*Mathf.Lerp(1f,0.34f,dusk);
-            float dayAzim=Mathf.Lerp(-52f,62f,dayT);
-            float elev=Mathf.Lerp(dayElev,36f,night);
-            float azim=Mathf.Lerp(dayAzim,-38f,night);
-            var sunRot=Quaternion.Euler(elev,azim,0);
-            var sunCol=Color.Lerp(Color.Lerp(new Color(1f,.95f,.84f),new Color(1f,.68f,.38f),dusk),new Color(.48f,.66f,1f),night);
-            Map.SetSkyPalette(zenith,horizon,groundBounce,-(sunRot*Vector3.forward),sunCol,night);
-
+            float t=Mathf.Clamp01((Match.Minute-Round.Start)/210f);
+            var zenith=Color.Lerp(new Color(.035f,.076f,.18f),new Color(.012f,.024f,.08f),t);
+            var horizon=Color.Lerp(new Color(.27f,.32f,.46f),new Color(.079f,.124f,.228f),t);
+            var moon=Quaternion.Euler(28+18*t,-35+90*t,0);
+            var light=new Color(.64f,.78f,1f);
+            Map.SetSkyPalette(zenith,horizon,new Color(.08f,.068f,.07f),-(moon*Vector3.forward),light,.86f+.14f*t);
             Map.View.backgroundColor=RenderSettings.fogColor=horizon;
             Map.View.clearFlags=RenderSettings.skybox?CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
-            RenderSettings.fogDensity=.0010f+dusk*.0007f+night*.0030f;
-            RenderSettings.ambientLight=Color.Lerp(new Color(.32f,.38f,.48f),new Color(.11f,.16f,.28f),night);
-            Map.Sun.transform.rotation=sunRot;
-            Map.Sun.color=sunCol;
-            Map.Sun.intensity=Mathf.Lerp(Mathf.Lerp(1.62f,1.38f,dusk),0.48f,night);
-            Map.Sun.shadowStrength=Mathf.Lerp(0.88f,0.68f,night);
+            RenderSettings.fogDensity=.0022f+t*.001f;
+            RenderSettings.ambientLight=new Color(.12f,.16f,.26f);
+            Map.Sun.transform.rotation=moon;
+            Map.Sun.color=light;
+            Map.Sun.intensity=.42f-.16f*t;
+            Map.Sun.shadowStrength=.58f;
         }
         void Interact(Runner p,float dt){
             var r=p.round;var cmd=p.input;

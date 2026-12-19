@@ -48,9 +48,9 @@ public static class Trial {
      r.Tick(30);Require(r.Level[(int)r.Subject]==0&&r.Attendance[0,room]==0,"punishment");
      Require(r.Enroll(room)==null,"course");
      r.Tick(10);Require(r.Level[(int)r.Subject]==2&&r.Enroll(room)!=null,"duplicate");
-     r.Tick(200);r.Catch(Rank.Teacher);Require(r.State==Mode.Lecture&&r.Remaining==60,"free period");
-     r.Tick(60);Require(!r.Escape(),"early");r.Tick(1725);Require(r.IsNight&&r.Escape(),"night");
-     var late=new Round(seed);late.Tick(2400);Require(late.State==Mode.LockedOut&&!late.Escape(),"midnight");
+     r.Tick(63);r.Catch(Rank.Teacher);Require(r.State==Mode.Lecture&&r.Remaining==60,"free period");
+     r.Tick(60);Require(!r.Escape(),"early");r.Tick(537);Require(r.IsNight&&r.Escape(),"night");
+     var late=new Round(seed);late.Tick(1200);Require(late.State==Mode.LockedOut&&!late.Escape(),"midnight");
     }
     g.VerifyGameplay();g.VerifyNetwork();g.VerifyWebChunks();
     string ws=Environment.GetEnvironmentVariable("BNU_TEST_WS");

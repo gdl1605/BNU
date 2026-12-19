@@ -33,6 +33,20 @@ namespace Bnu
                 Vector3 prev=t.position;
                 t.position=Vector3.Distance(t.position,p.pos)>6?p.pos:Vector3.Lerp(t.position,p.pos,dt*24);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
+                if(p.ride>=0){
+                    var bike=Map.bikes[p.ride];t.rotation=Quaternion.Euler(0,bike.yaw,0);
+                    t.position=bike.pos+Vector3.up*.035f;
+                    var rig=av.rig;
+                    float pedal=bike.electric?0:Mathf.Sin(time*8)*15;
+                    rig.torso.localRotation=Quaternion.Euler(16,0,0);
+                    rig.leftLeg.localRotation=Quaternion.Euler(-55+pedal,0,-9);
+                    rig.rightLeg.localRotation=Quaternion.Euler(-55-pedal,0,9);
+                    rig.kneeL.localRotation=Quaternion.Euler(78-pedal,0,0);
+                    rig.kneeR.localRotation=Quaternion.Euler(78+pedal,0,0);
+                    rig.leftArm.localRotation=rig.rightArm.localRotation=Quaternion.Euler(-56,0,0);
+                    rig.elbowL.localRotation=rig.elbowR.localRotation=Quaternion.Euler(-29,0,0);
+                    continue;
+                }
                 float spd=dt>0.0001f?(t.position-prev).magnitude/dt:0f;
                 float amp=Mathf.Clamp01(spd/5.2f);
                 if(amp>0.05f)av.phase+=dt*(7.5f+amp*3.5f);
@@ -58,7 +72,7 @@ namespace Bnu
                 if(displayed!=Item.Empty)held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
             }
             if(held){
-                held.SetActive(me.Walking&&!menu&&!paused);
+                held.SetActive(me.Walking&&!menu&&!paused&&me.ride<0);
                 float k=Mathf.Sin(Mathf.Clamp01(me.attackAnim/.23f)*Mathf.PI);
                 held.transform.localPosition=new Vector3(.29f-.19f*k,-.21f+.16f*k,.49f+k*(me.ranged?2.3f:.26f));
                 held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);

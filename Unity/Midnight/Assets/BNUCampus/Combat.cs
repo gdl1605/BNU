@@ -59,7 +59,7 @@ namespace Bnu
             if(npc!=null){
                 if(npc.monster){
                     npc.health-=attack.monster;
-                    p.Tell(npc.health<=0?"夜行兽已击倒":"夜行兽  −"+attack.monster,.85f);
+                    p.Tell(npc.health<=0?"灯鼓蛙已击倒":"灯鼓蛙  −"+attack.monster,.85f);
                 }else{
                     bool bind=p.weapon==Item.Pen;
                     npc.frozenUntil=time+(bind?4:2.5f);npc.rooted=bind;
@@ -74,7 +74,7 @@ namespace Bnu
             if(!p.Walking||p.grace>0)return;
             p.health=Mathf.Max(0,p.health-damage);p.flash=.4f;
             if(p.health>0)return;
-            p.round.Kill();p.rescuable=!p.round.IsNight;
+            p.Park(Map);p.round.Kill();p.rescuable=!p.round.IsNight;
             if(p.rescuable)Drop(p.pos,Item.Card,p.id);
             foreach(int id in p.cards)Drop(p.pos,Item.Card,id);
             foreach(int room in p.round.Papers)Drop(p.pos,Item.Paper,room);

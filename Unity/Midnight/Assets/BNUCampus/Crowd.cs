@@ -21,7 +21,7 @@ namespace Bnu
             public float phase,speed,frozenUntil,birth;
             public List<Vector3> road;
             public bool HasRoute=>road!=null;
-            public string Title=>monster?"夜行兽":student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
+            public string Title=>monster?"灯鼓蛙":student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
         }
         Material eyes;
         readonly List<Walker> crowd=new List<Walker>();
@@ -37,7 +37,7 @@ namespace Bnu
             return eyes;
         }
         Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor){
-            var g=new GameObject(beast?"夜行兽":"校园行人");
+            var g=new GameObject(beast?"灯鼓蛙":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
             var a=new Walker {id=++entityId,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow()):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
@@ -58,7 +58,7 @@ namespace Bnu
             previousSlot=s;NightStarted=Match.IsNight;
             for(int room=0;room<4;room++){
                 var door=Doors[room];
-                int n=Match.IsNight?1:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
+                int n=Match.IsNight?0:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
                 for(int j=0;j<n;j++){
                     var a=SpawnWalker(door+P((j%2==0?1:-1)*(8+6*(j/2)),-4-5*(j/2)),
                         Match.IsNight?new Color(.65f,.24f,.82f):new Color(.9f,.22f,.14f),false,
@@ -91,7 +91,7 @@ namespace Bnu
                     // A rooted monitor can't move but can still grab at arm's length.
                     if(a.rooted)foreach(var p in players)
                         if(p.Walking&&p.grace<=0&&Vector3.Distance(a.pos,p.pos)<1.3f&&Map.Clear(a.pos,p.pos)){
-                            p.study=0;p.round.Catch(a.rank);
+                            p.study=0;p.Park(Map);p.round.Catch(a.rank);
                         }
                     continue;
                 }
@@ -127,7 +127,7 @@ namespace Bnu
                     float sight=a.library?8:a.patrol?10:12;
                     if(active && dist<sight && Vector3.Distance(target,focus.pos)<(a.patrol?120:24)){
                         target=focus.pos;speed=4.65f+(int)a.rank*.65f;
-                        if(dist<1.32f && !a.warden){focus.study=0;focus.round.Catch(a.rank);}
+                        if(dist<1.32f && !a.warden){focus.study=0;focus.Park(Map);focus.round.Catch(a.rank);}
                     }
                 }
                 if(active && (a.monster||a.warden)&&dist<1.6f){

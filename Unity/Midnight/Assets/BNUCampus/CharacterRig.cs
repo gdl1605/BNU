@@ -250,61 +250,7 @@ namespace Bnu
         public static RigJoints BuildHuman(Campus map,Transform root,ActorRole role,Material glowMat=null)
             => Students.Make(root,role);
         public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow)
-        {
-            EnsureMeshes();
-            var joints = new RigJoints();
-            Color dark = new Color(.08f, .09f, .12f);
-            Color bone = new Color(.84f, .80f, .72f);
-
-            joints.torso = Pivot("BeastTorso", root, 0, 0.74f, 0);
-            MPart(map, beastTorsoMesh, joints.torso, 0, 0.10f, 0.04f, 1.05f, 1.05f, 1.05f, coat, 82, 0, 0);
-            // Armored dorsal spine plates
-            for (int i = 0; i < 5; i++)
-                Box(map, joints.torso, 0, 0.44f - i * 0.055f, 0.38f - i * 0.21f, 0.075f, 0.22f - i * 0.022f, 0.10f, dark, -26, 0, 0);
-
-            joints.head = Pivot("BeastHead", joints.torso, 0, 0.34f, 0.64f);
-            MPart(map, headMesh, joints.head, 0, 0, 0, 2.3f, 2.0f, 2.5f, dark, 75, 0, 0);
-            Box(map, joints.head, 0, -0.06f, 0.34f, 0.30f, 0.22f, 0.36f, dark, 8, 0, 0);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Box(map, joints.head, s * 0.21f, 0.26f, -0.06f, 0.09f, 0.34f, 0.11f, coat, -32, 0, -s * 24);
-                Box(map, joints.head, s * 0.14f, 0.10f, 0.24f, 0.14f, 0.048f, 0.085f, coat, 0, 0, -s * 18);
-                var eye = Sph(map, joints.head, s * 0.135f, 0.045f, 0.27f, 0.115f, 0.072f, 0.068f, Color.yellow);
-                if (eyeGlow) eye.GetComponent<Renderer>().sharedMaterial = eyeGlow;
-                Box(map, joints.head, s * 0.085f, -0.17f, 0.42f, 0.032f, 0.095f, 0.032f, bone);
-            }
-
-            joints.leftArm = Pivot("FrontL", joints.torso, -0.36f, 0.10f, 0.36f);
-            joints.rightArm = Pivot("FrontR", joints.torso, 0.36f, 0.10f, 0.36f);
-            for (int side = 0; side < 2; side++)
-            {
-                var a = side == 0 ? joints.leftArm : joints.rightArm;
-                MPart(map, upperLimbMesh, a, 0, 0, 0, 0.105f, 0.38f, 0.11f, coat, 14, 0, 0);
-                var el = Pivot(side == 0 ? "FElbowL" : "FElbowR", a, 0, -0.35f, 0.08f);
-                if (side == 0) joints.elbowL = el; else joints.elbowR = el;
-                MPart(map, lowerLimbMesh, el, 0, 0, 0, 0.085f, 0.32f, 0.09f, dark, -12, 0, 0);
-                Box(map, el, 0, -0.30f, 0.05f, 0.18f, 0.09f, 0.23f, dark);
-                for (int c = -1; c <= 1; c++) Box(map, el, c * 0.052f, -0.32f, 0.17f, 0.026f, 0.052f, 0.085f, bone);
-            }
-
-            joints.leftLeg = Pivot("BackL", root, -0.25f, 0.68f, -0.34f);
-            joints.rightLeg = Pivot("BackR", root, 0.25f, 0.68f, -0.34f);
-            for (int side = 0; side < 2; side++)
-            {
-                var l = side == 0 ? joints.leftLeg : joints.rightLeg;
-                MPart(map, upperLimbMesh, l, 0, 0, 0, 0.115f, 0.38f, 0.125f, dark, -16, 0, 0);
-                var kn = Pivot(side == 0 ? "BKneeL" : "BKneeR", l, 0, -0.34f, -0.09f);
-                if (side == 0) joints.kneeL = kn; else joints.kneeR = kn;
-                MPart(map, lowerLimbMesh, kn, 0, 0, 0, 0.085f, 0.34f, 0.09f, dark, 18, 0, 0);
-                Box(map, kn, 0, -0.33f, 0.08f, 0.17f, 0.075f, 0.23f, coat);
-            }
-
-            joints.tail = Pivot("Tail", joints.torso, 0, 0.04f, -0.58f);
-            Box(map, joints.tail, 0, 0.04f, -0.26f, 0.085f, 0.085f, 0.56f, coat, 14, 0, 0);
-            Box(map, joints.tail, 0, 0.12f, -0.56f, 0.065f, 0.065f, 0.34f, dark, 22, 0, 0);
-            return joints;
-        }
-
+            => Students.Make(root,ActorRole.Beast);
         public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent)
         {
             EnsureMeshes();

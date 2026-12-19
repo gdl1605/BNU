@@ -179,12 +179,12 @@ namespace Bnu
             Frame(mx,zy,ms,22,BorderCol);
             float phaseProg=Match.IsNight
                 ?Mathf.Clamp01((float)((Match.Minute-1290.0)/150.0))
-                :Mathf.Clamp01((float)((Match.Minute-480.0)/810.0));
+                :Mathf.Clamp01((float)((Match.Minute-Round.Start)/(double)(Round.Night-Round.Start)));
             Box(mx+3,zy+16,(ms-6),3,new Color(1,1,1,.14f));
             Box(mx+3,zy+16,(ms-6)*phaseProg,3,Match.IsNight?Gold:ZoneBlue);
-            int minsLeft=Match.IsNight?Mathf.Max(0,1440-Mathf.FloorToInt((float)Match.Minute)):Mathf.Max(0,1290-Mathf.FloorToInt((float)Match.Minute));
+            int secondsLeft=Mathf.Max(0,Mathf.CeilToInt((float)((Match.IsNight?Round.Duration:Round.NightAt)-Match.Seconds)));
             Label(mx+6,zy-2,124,Match.IsNight?"东门撤离中":"距东门开放",11,Match.IsNight?Gold:White);
-            RightLabel(mx+ms-82,zy-2,76,(minsLeft/60)+":"+(minsLeft%60).ToString("00"),12,Match.IsNight?Gold:ZoneBlue);
+            RightLabel(mx+ms-82,zy-2,76,(secondsLeft/60)+":"+(secondsLeft%60).ToString("00"),12,Match.IsNight?Gold:ZoneBlue);
 
             // Clipped PUBG Satellite Tactical Minimap
             GUI.BeginGroup(new Rect(mx,my,ms,ms));
@@ -335,7 +335,7 @@ namespace Bnu
                     }
                 }
 
-                string footer=Shareable?"房间 "+activeRoomCode+"  /  F9 复制链接  F10 退出":Connected?"局域网联机中  /  F10 退出":"40 分钟整局  /  校园实景  Xiang-Sanshan";
+                string footer=Shareable?"房间 "+activeRoomCode+"  /  F9 复制链接  F10 退出":Connected?"局域网联机中  /  F10 退出":"20 分钟整局  /  校园实景  Xiang-Sanshan";
                 Label(84,578,440,footer,13,Fog);
 #if UNITY_EDITOR
                 Label(84,604,440,"单机  F4 杏坛路   F5 教三楼   F6 课   F7 夜   F8 东门",13,Gold);
@@ -383,7 +383,7 @@ namespace Bnu
             DrawKit();
             DrawBottomVitals(hp,stamina,mathCD);
             DrawSquadStrip();
-            DrawMinimap();
+            DrawMinimap();BikeHud();
 
             // PUBG Toast Notification & [E] Keycap Interaction Prompt
             if(toastTime>0){SideCard(width/2-220,76,440,32,Gold);ShadowLabel(width/2-214,78,428,toast,14,White,true);}
@@ -405,7 +405,7 @@ namespace Bnu
                 string side=WaveFrom(Wave);
                 string msg=observe>0?"观测中  "+Mathf.CeilToInt(3-observe)+" s":"露天仰望夜空 3 秒";
                 if(forecast>0){
-                    int eta=480+(int)((nextWave+(Wave%2==0?36:57))/2.5);
+                    int eta=Round.Start+(int)((nextWave+(Wave%2==0?36:57))*(Round.Close-Round.Start)/Round.Duration);
                     msg=nextWave>=Round.Duration?"已是最后一波":"下一波来自"+side+(Match.Level[5]>1?(eta>=1440?"  ·  预计封校后抵达":"  ·  预计 "+Round.Clock(eta)+" 抵达东门"):"");
                 }
                 Center(488,msg,17,Gold);
@@ -431,7 +431,7 @@ namespace Bnu
                 bool active=s==Match.Slot;
                 Box(lx,ry,lw,34,active?new Color(.34f,.24f,.04f,.90f):new Color(.10f,.11f,.13f,.88f));
                 if(active)Box(lx,ry,3,34,Gold);
-                Label(lx+10,ry+4,104,Round.Clock(Round.Starts[s])+"–"+Round.Clock(Round.Starts[s]+90),13,active?Gold:White);
+                Label(lx+10,ry+4,104,Round.Clock(Round.Starts[s])+"–"+Round.Clock(Round.Starts[s]+Round.ClassMinutes),13,active?Gold:White);
                 for(int i=0;i<4;i++){
                     Course c=Match.Schedule[s,i];
                     bool known=Match.Admin||Match.Papers.Contains(i)||Match.Identity[s]==i;

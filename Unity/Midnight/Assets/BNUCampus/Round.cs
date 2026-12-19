@@ -7,26 +7,27 @@ namespace Bnu
     public enum Mode { Walk, Lesson, Forced, Lecture, Escaped, LockedOut, Dead }
     public enum Rank { Monitor, Assistant, Teacher }
 
-    // Wall-clock seconds drive attendance. The campus clock scales 16 hours to 40 minutes.
+    // Wall-clock seconds drive attendance. The campus clock scales six hours to twenty minutes.
     public sealed class Round
     {
         public static readonly string[] Names = {"数学分析","生物学","教育学","英语","人工智能","天文学"};
         public static readonly string[] Skills = {"眩晕瘫坐","十万美金","言传身教","英语资格","AI 系统","夜观天象"};
         public static readonly string[] Rooms = {"教二楼","教四楼","教八楼","教十楼"};
-        public static readonly int[] Starts = {480,600,840,950,1100,1200};
+        public static readonly int[] Starts = {1080,1115,1150,1185,1220,1255};
+        public const int Start=1080, ClassMinutes=30;
         public const int Night = 1290, Close = 1440;
-        public const double Duration = 2400;
+        public const double Duration = 1200, NightAt=(Night-Start)*Duration/(Close-Start);
         public readonly int[] Identity = new int[Starts.Length];
         public readonly Course[,] Schedule = new Course[Starts.Length,4];
         public int[,] Attendance = new int[Starts.Length,4];
         public readonly int[] Level = new int[6];
         public readonly HashSet<int> Papers = new HashSet<int>();
         public double Seconds { get; private set; }
-        public int Minute => 480 + (int)(Seconds * 960 / Duration);
+        public int Minute => Start + (int)(Seconds * (Close-Start) / Duration);
         public int Slot {
             get {
                 for(int i=0;i<Starts.Length;i++)
-                    if(Minute>=Starts[i] && Minute<Starts[i]+90) return i;
+                    if(Minute>=Starts[i] && Minute<Starts[i]+ClassMinutes) return i;
                 return -1;
             }
         }

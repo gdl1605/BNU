@@ -69,6 +69,7 @@ Shader "Campus/Sky" {
     float sd = saturate(dot(d, sunD));
     col += _SunCol.rgb * (pow(sd, 12.0) * 0.22 + pow(sd, 160.0) * 0.85) * (1.0 - _Night * 0.6);
 
+    col += half3(.72,.81,1.)*smoothstep(.99934,.99955,sd);
     // Crisp night starfield for Astronomy skill
     if (_Night > 0.05 && d.y > 0.06) {
      float2 suv = floor(d.xz / (d.y + 0.15) * 140.0);

@@ -1,4 +1,4 @@
-﻿#if UNITY_EDITOR
+#if UNITY_EDITOR
 using System;
 using System.Net;
 using System.Linq;
@@ -8,6 +8,8 @@ namespace Bnu {
  public sealed partial class CampusGame {
   static void Ensure(bool v,string s){if(!v)throw new Exception(s);}
   public void VerifyGameplay(){
+   foreach(var bike in Map.bikes)Ensure(Map.Free(bike.pos),"rack");
+   foreach(var entry in Doors)Ensure(Map.Free(entry),"door");
    Ensure(Map.Free(Doors[7])&&Map.Free(Doors[8]),"places");
    foreach(var p in Doors.Take(7))Ensure(Map.Route(Spawn,p).Count>0,"path");
    Ensure(Map.Clear(P(-728,206),P(-56,206)),"west road");

@@ -140,6 +140,34 @@ namespace MidnightServer
             var p2 = sim.AddPlayer(out var err2); Ensure(p2 != null && err2 == null && p2.team == 1, "add p2");
             Ensure(sim.Map.Free(Campus.Doors[7]) && sim.Map.Free(Campus.Doors[8]), "doors free");
             Ensure(sim.Map.Route(Campus.Spawn, Campus.Doors[0]).Count > 0, "route");
+            var campus=sim.Map;
+            foreach(var door in Campus.Doors) Ensure(campus.Free(door),"blocked landmark "+door);
+            foreach(var b in campus.bikes)Ensure(campus.Free(b.pos),"blocked cycle "+b.pos);
+            foreach(int count in new[]{3,4})for(int id=0;id<(count==3?18:12);id++){
+                var test=new Runner(id,18,count);
+                Ensure(campus.Free(test.pos),"spawn");
+                Ensure(campus.Route(test.pos,Campus.Doors[5]).Count>0,"exit path");
+            }
+            var clock=new Round(42);
+            for(int i=0;i<6;i++){
+                Ensure(clock.Slot==i,"lesson start");
+                clock.Tick(101);Ensure(clock.Slot==-1,"break");
+                clock.Tick((float)((i+1)*Round.NightAt/6-clock.Seconds+.01));
+            }
+            Ensure(clock.IsNight&&clock.Escape(),"gate");
+            var seat=campus.bikes[1]; p1.pos=p2.pos=seat.pos;
+            p1.input.buttons=p2.input.buttons=Command.Ride;
+            p1.Move(.05f,campus);p2.Move(.05f,campus);
+            Ensure(p1.ride==1&&p2.ride!=1&&seat.rider==p1.id,"exclusive seat");
+            p2.Park(campus);p1.input=new Command {z=1};p1.yaw=0;
+            for(int j=0;j<10;j++)p1.Move(.05f,campus);
+            Ensure(p1.velocity>0&&UnityEngine.Vector3.Distance(seat.pos,p1.pos)<.01f,"cycle movement");
+            p1.Park(campus);Ensure(seat.rider==-1,"park");
+            p1.input=p2.input=default;
+            var drop=sim.AddPlayer(out _);drop.pos=campus.bikes[4].pos;drop.input.buttons=Command.Ride;
+            drop.Move(.05f,campus);sim.RemovePlayer(drop);
+            Ensure(campus.bikes[4].rider==-1,"disconnect");
+            Console.WriteLine("BNU NIGHT + LANDMARK + CYCLE PASS");
             p1.round.Enroll(0);
             sim.Simulate(10.05f);
             Ensure(p1.ammo == 24 && p1.round.Attendance[0, 0] == 1, "enroll + award 24 chalk");
@@ -224,7 +252,7 @@ namespace MidnightServer
                     Ensure(br.ReadByte() == 3, "teamCount 3");
                 }
 
-                // Read initial snapshot for c1 and verify Version 2177 binary format
+                // Read initial snapshot for c1 and verify Version 2178 binary format
                 var snap1 = await RecvAsync(c1);
                 using (var br = new BinaryReader(new MemoryStream(snap1)))
                 {

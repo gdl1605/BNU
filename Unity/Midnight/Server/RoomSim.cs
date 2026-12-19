@@ -30,8 +30,8 @@ namespace MidnightServer
 
     public sealed class RoomSim
     {
-        public const int Version = 2177;
-        const double Dusk = 2025, WaveInterval = 40;
+        public const int Version = 2178;
+        const double Dusk = Round.NightAt, WaveInterval = 40;
         const float StudyDuration = 12f;
         const int SwarmSize = 72;
         static readonly string[] Gear = { "空手", "粉笔", "签字笔", "书", "个人课表", "学生卡" };
@@ -47,7 +47,7 @@ namespace MidnightServer
             public Walker next;
             public List<Vector3> road;
             public bool HasRoute => road != null;
-            public string Title => monster ? "夜行兽" : student ? "学生" : warden ? "楼管" : rank == Rank.Monitor ? "班委" : rank == Rank.Assistant ? "助教" : "班主任";
+            public string Title => monster ? "灯鼓蛙" : student ? "学生" : warden ? "楼管" : rank == Rank.Monitor ? "班委" : rank == Rank.Assistant ? "助教" : "班主任";
         }
 
         sealed class Loot
@@ -125,7 +125,7 @@ namespace MidnightServer
             foreach (var other in Players) other.cards.Remove(p.id);
             for (int k = loot.Count - 1; k >= 0; k--)
                 if (loot[k].kind == Item.Card && loot[k].value == p.id) loot.RemoveAt(k);
-            Players.Remove(p);
+            p.Park(Map); Players.Remove(p);
             foreach (var other in Players)
                 other.Tell("P" + (p.id + 1) + " 已离开房间", 2.5f);
         }
@@ -148,7 +148,7 @@ namespace MidnightServer
                 yaw = Bounded(r, 360f),
                 pitch = Bounded(r, 85f)
             };
-            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Cast | Drink);
+            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Cast | Drink | Ride);
             p.input = cmd;
         }
 
@@ -165,8 +165,8 @@ namespace MidnightServer
                 {
                     p.yaw = p.input.yaw; p.pitch = p.input.pitch;
                     p.Move(dt, Map);
-                    Interact(p, dt);
-                    if (p.Walking) EquipAndAttack(p);
+                    if(p.ride<0) Interact(p, dt);
+                    if (p.Walking && p.ride<0) EquipAndAttack(p);
                 }
                 p.input.ClearEdges();
                 Mode before = r.State; r.Tick(dt);
@@ -358,7 +358,7 @@ namespace MidnightServer
                 if (npc.monster)
                 {
                     npc.health -= attack.monster;
-                    p.Tell(npc.health <= 0 ? "夜行兽已击倒" : "夜行兽  −" + attack.monster, .85f);
+                    p.Tell(npc.health <= 0 ? "灯鼓蛙已击倒" : "灯鼓蛙  −" + attack.monster, .85f);
                 }
                 else
                 {
@@ -380,7 +380,7 @@ namespace MidnightServer
             if (!p.Walking || p.grace > 0) return;
             p.health = Mathf.Max(0, p.health - damage); p.flash = .4f;
             if (p.health > 0) return;
-            p.round.Kill(); p.rescuable = !p.round.IsNight;
+            p.Park(Map);p.round.Kill(); p.rescuable = !p.round.IsNight;
             if (p.rescuable) Drop(p.pos, Item.Card, p.id);
             foreach (int id in p.cards) Drop(p.pos, Item.Card, id);
             foreach (int room in p.round.Papers) Drop(p.pos, Item.Paper, room);
@@ -424,6 +424,13 @@ namespace MidnightServer
 
         void StreetPatrols()
         {
+            Patrol(P(-46,226),P(48,226),true);
+            Patrol(P(-19,219),P(17,231),true);
+            Patrol(P(4,209),P(4,233),true);
+            Patrol(P(-588,80),P(-473,80));
+            Patrol(P(-685,268),P(-620,268));
+            Patrol(P(-443,71),P(-384,71));
+
             Patrol(P(-88, 42), P(-12, 42));
             Patrol(P(13, 48), P(125, 48));
             Patrol(P(-33, -31), P(-33, 74));
@@ -464,7 +471,7 @@ namespace MidnightServer
             for (int room = 0; room < 4; room++)
             {
                 var door = Doors[room];
-                int n = SharedClock.IsNight ? 1 : s >= 0 && Round.Strong(SharedClock.Schedule[s, room]) ? 4 : 2;
+                int n = SharedClock.IsNight ? 0 : s >= 0 && Round.Strong(SharedClock.Schedule[s, room]) ? 4 : 2;
                 for (int j = 0; j < n; j++)
                 {
                     var a = SpawnWalker(door + P((j % 2 == 0 ? 1 : -1) * (8 + 6 * (j / 2)), -4 - 5 * (j / 2)));
@@ -580,7 +587,7 @@ namespace MidnightServer
         {
             int index = Wave++;
             pendingBeasts = SwarmSize;
-            foreach (var p in Players) p.Tell("夜行兽  /  第 " + Wave + " 波   ·   " + WaveFrom(index) + "涌入", 4);
+            foreach (var p in Players) p.Tell("灯鼓蛙  /  第 " + Wave + " 波   ·   " + WaveFrom(index) + "涌入", 4);
         }
 
         static int Bin(Vector3 p) => Mathf.Clamp((int)(p.z + 44) / 4, 1, 104) * 90 + Mathf.Clamp((int)(p.x + 176) / 4, 1, 88);
@@ -644,7 +651,7 @@ namespace MidnightServer
                     if (a.rooted) foreach (var p in Players)
                         if (p.Walking && p.grace <= 0 && Vector3.Distance(a.pos, p.pos) < 1.3f && Map.Clear(a.pos, p.pos))
                         {
-                            p.study = 0; p.round.Catch(a.rank);
+                            p.study = 0; p.Park(Map);p.round.Catch(a.rank);
                         }
                     continue;
                 }
@@ -684,7 +691,7 @@ namespace MidnightServer
                     if (active && dist < sight && Vector3.Distance(target, focus.pos) < (a.patrol ? 120 : 24))
                     {
                         target = focus.pos; speed = 4.65f + (int)a.rank * .65f;
-                        if (dist < 1.32f && !a.warden) { focus.study = 0; focus.round.Catch(a.rank); }
+                        if (dist < 1.32f && !a.warden) { focus.study = 0; focus.Park(Map);focus.round.Catch(a.rank); }
                     }
                 }
                 if (active && (a.monster || a.warden) && dist < 1.6f)
@@ -708,6 +715,7 @@ namespace MidnightServer
             {
                 w.Write(p.id); V(w, p.pos); w.Write(p.yaw); w.Write((int)p.round.State); w.Write(p.health); w.Write(p.serial);
             }
+            foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a = self; var m = a.round;
             w.Write(m.Room); w.Write((int)m.Subject); w.Write(m.Remaining); w.Write(m.Length); w.Write(m.Reason ?? "");
             w.Write(m.Admin); w.Write(m.Tokens); for (int j = 0; j < 6; j++) w.Write(m.Level[j]);

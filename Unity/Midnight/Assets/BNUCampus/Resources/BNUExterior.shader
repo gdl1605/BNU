@@ -173,6 +173,22 @@ Shader "Campus/Exteriors" {
      lit = albedo * (indirect + directLight * 0.96h) + _LightColor0.rgb * spec;
     }
 
+    // Warm occupied rooms, quantized by facade bay rather than individual fragments.
+    if (tag >= 88.0h && tag < 124.0h && abs(n.y)<.48h){
+      float2 bay = floor(float2((abs(n.x)>.6 ? i.worldPos.z : i.worldPos.x)/3.8, i.worldPos.y/3.6));
+      float hash=frac(sin(dot(bay,float2(12.9,72.7)))*1153.5);
+      lit += half3(1.0,.59,.245)*smoothstep(.48,.56,hash)*(.18+.5*hash);
+    }
+    // Local pools of warm light beneath campus lamps and at the entry plaza.
+    float2 road=i.worldPos.xz;
+    float2 rel=float2(abs(abs(road.x)-23.0),abs(frac((road.y+8.)/28.)-.5)*28.);
+    float2 lane=float2(abs(frac((road.x+12.)/30.)-.5)*30.,min(abs(road.y-79.),abs(road.y-206.)));
+    float dist2=min(dot(rel,rel),dot(lane,lane));
+    float pool=saturate(1.-dist2/89.)*saturate(1.-abs(i.worldPos.y)*.19);
+    half surface=saturate(abs(n.y)*2.-.65)*saturate(1.-abs(i.worldPos.y)*.48);
+    half grain=dot(gravelDet,half3(.3,.6,.1));
+    lit+=half3(.032,.046,.072)*surface*(.8+grain);
+    lit+=(albedo+surface*.14)*half3(1.0,.55,.21)*pool*pool*.82;
     // Subtle sun-tinted aerial perspective haze at far distances
     half haze = saturate(1.0h - exp(-camDist * 0.0014h));
     half sunScatter = pow(saturate(dot(-V, L)), 6.0h) * 0.22h;
