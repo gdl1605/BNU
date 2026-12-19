@@ -18,14 +18,14 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  const board=document.createElement('section')
  board.id='mentor';board.setAttribute('aria-live','polite')
  const light=spotlight(game,modal,board,map)
- const chapter=['办学目标','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
+ const chapter=['一张榜单','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
  const lessons=[]
  const step=(unit,selector,text,key)=>lessons.push({unit,part:lessons.filter(a=>a.unit===unit).length,selector,text,key})
  const close=(unit,txt)=>step(unit,'exit',txt)
  const s=state()
  const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
- step(0,'#hud .metric[data-action=rank]','先看模拟排名。现在是全国第 '+s.rank+' 名。'+'你有十年时间，目标是在任期结束时拿到第一。')
- close(0,'每年春季末公布新榜。科研、教学等七项指标一起决定名次。先关掉榜单，我带你看账。')
+ step(0,'#hud .metric[data-action=rank]','来，点开「模拟排名」。每年春季末，教学、科研等七项指标会汇成一张新的榜单。')
+ close(0,'这张榜单，可以是你的一个目标。可更重要的，是校园里那些热烈的生命。')
  {
    step(1,'#hud .metric[data-action=finance]','学校账上有 '+budget+'。点开可用经费，看看这一学期的收支。')
    step(1,'#modal [data-action=policy][data-id="3"]','选「教学专项」，用 1,500 万支持小班课和实习指导。这个方针只管本学期。')
@@ -67,7 +67,7 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  }
  step(7,'#hud .turn [data-action=next]','计划排好了。点「下一学期」，先核对办学支出和期末结余。')
  step(7,'#modal [data-action=confirm]','确定后就不能撤销了。现在点「确认结算」，看看图书馆和林教授的消息。')
- step(7,'#modal .ribbon','第一学期结束了！图书馆增添了座位，林教授也正式到岗。接下来的决定，就由你来做。')
+ step(7,'#modal .ribbon','图书馆添了座位，林教授也到岗了。替我问问那位同学：“现在去晚了，还有座吗？”')
 
  // Check the game's recorded decisions too. Reloading immediately after a
  // choice must never charge twice or toggle a construction plan back off.
@@ -125,7 +125,7 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
    if(step.key)target.dataset.lessonKey=step.key
    board.className=local?'in-panel':step.selector.startsWith('#drawer')?'with-building':step.unit===6&&map.walk?.mode?'with-walk':'on-campus'
    board.dataset.step=String(idx);board.dataset.unit=step.unit;board.dataset.part=step.part
-   board.innerHTML=principal+'<div><b>老校长　·　'+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+' / 8</small></b><p>'+step.text+'</p></div>'+
+   board.innerHTML=principal+'<div><b>老校长 · '+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+'/8</small></b><p>'+step.text+'</p></div>'+
     (finish?'<button data-teach="finish">交接完成</button>':'<button data-teach="restart">'+icon('reset',14)+'重新开始教学</button>')
    if(local)modal.querySelector('header').after(board);else game.append(board)
    light.show(target)
