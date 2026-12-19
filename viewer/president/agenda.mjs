@@ -21,13 +21,13 @@ export function duties(s){
  return tasks.map(([action,id,name,info,done,site],index)=>({action,id,name,info,done,site,index}))
 }
 const trigger=t=>'data-action="'+t.action+'" data-id="'+t.id+'"'
-export function panel(tasks){
+export function panel(tasks,pick){
  tray.hidden=!tasks.length
  if(!tasks.length){tray.innerHTML='';lastPanel='';return}
  const done=tasks.filter(t=>t.done).length
  const content='<div class="agenda-title">'+icon('calendar',15)+'校长待办 <strong>'+done+'/'+tasks.length+'</strong>'+'</div><div id="agendaList">'+
- tasks.map(t=>'<button '+trigger(t)+' title="'+t.name+' · '+t.info+'" class="todo '+(t.done?'checked':'')+'"><i>'+(t.done?'✓':'')+'</i>'+t.name+'<small>'+t.info+'</small></button>').join('')+
- '<p>引才 / 学术<br>二选一</p></div>'
+ tasks.map(t=>'<button '+trigger(t)+' title="'+t.name+' · '+t.info+'" class="todo '+(t.done?'checked':pick?.index===t.index?'recommended':'')+'"><i>'+(t.done?'✓':'')+'</i>'+t.name+'<small>'+t.info+'</small></button>').join('')+
+ '<button class="tip-link" data-action="advice" title="'+(pick?.label||'本期建议')+'">本期建议</button></div>'
  if(lastPanel!==content){tray.innerHTML=content;lastPanel=content}
 
 }

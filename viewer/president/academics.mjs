@@ -197,7 +197,7 @@ const gain=text=>'<div class="ac-mark">'+text+'</div>'
 function head(f,title,subtitle,avatar){
  return '<div class="ac-face">'+(avatar||'<span class="ac-seal">'+f.symbol+'</span>')+'<div><b>'+title+'</b><small>'+subtitle+'</small></div></div>'
 }
-export function academicView(s,tab,forecast){
+export function academicView(s,tab,forecast,compare){
  if(!tabs[tab])tab=0
  const a=s.acad,done=!s.free&&s.t>=20,f=done?null:forecast(s)
  const headline=metric('在聘教授',a.staff.length+' 人')+metric('结项课题',a.grants+' 项')+metric('论文成果',a.papers+' 篇')+metric(done?'任期结余':'预计期末结余',fmt(done?s.cash:f.cash))
@@ -210,6 +210,7 @@ export function academicView(s,tab,forecast){
    const text=why||(active?(id?'撤销计划':'已选常规招生'):!admissions&&s.job?'替换学术计划':label)
    return `<div class="ac-card ${active?'is-plan':''}" style="--ac:${field.color}">
     ${body}<div class="ac-info">${info}</div>
+    ${!why&&!active&&compare?compare(f,forecast(admissions?{...s,intake:target}:{...s,job:target}),!!(admissions?s.intake:s.job)):''}
     <button data-action="${action}" data-id="${target}" aria-pressed="${active}" ${why||active&&!id?'disabled':''}>${text}</button></div>`
  }
  const grid=fields.map((field,k)=>{
