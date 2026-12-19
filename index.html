@@ -2152,6 +2152,405 @@ aside {
     font-size: 0.73rem;
   }
 }
+
+/* One personal target on the campus, with full details in the stamp album. */
+button.link.open-album {
+  display: inline-flex;
+  color: #924122;
+  gap: 4px;
+  padding: 4px 8px;
+  min-height: 32px;
+  border: 1px solid #ddbe84;
+  background: #fff1c8;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+button.guide-link {
+  display: flex;
+  text-align: left;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  color: #59356f;
+  background: #f4e9fc;
+  border-color: #d6b9e7;
+  box-shadow: 0 2px 0 #ddcae8;
+  padding: 8px 12px;
+}
+.guide-link span {
+  flex: 1;
+  min-width: 0;
+}
+.guide-link span b,
+.guide-link span small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guide-link span b {
+  font-size: 0.92rem;
+}
+.guide-link span small {
+  color: #766388;
+  font-size: 0.79rem;
+  font-weight: 550;
+  margin-top: 2px;
+}
+.guide-link strong {
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+button.guide-link:not(:disabled):hover {
+  background: #eadcf5;
+}
+.extra-ride {
+  margin-top: -6px;
+}
+button.route-card .goal-hint {
+  background: #683a7e;
+  color: #fffbf0;
+  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 10px;
+  font-size: 0.79rem;
+  font-weight: 700;
+  margin-top: 4px;
+}
+#focus-map .area-mark.tracked {
+  filter: none;
+}
+#focus-map .tracked:not(.focal) .map-sign rect:last-of-type {
+  stroke: #7b3990;
+  stroke-width: 4.4px;
+}
+#focus-map .tracked.fork-choice .fork-label rect:nth-child(2) {
+  stroke: #753b8c;
+  stroke-width: 6px;
+}
+.area-tile.is-target {
+  border: 2px solid #814293;
+  box-shadow: 0 3px 0 #a880b2;
+}
+.walk-sign {
+  background: #f8f0fb;
+  color: #552961;
+  border: 1px solid #e0c4e7;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+.walk-sign b {
+  overflow-wrap: anywhere;
+}
+.walk-sign span {
+  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+}
+.walk-sign span:before,
+.walk-sign span:after {
+  content: '';
+  height: 0;
+  border-top: 2px dotted #b38abb;
+  flex: 1;
+}
+.stop-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  background: #fffdf6;
+  border: 1.5px solid #b4cbbd;
+  border-radius: 12px;
+}
+.stop-search input {
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+  box-shadow: none;
+  font-size: 16px;
+}
+.stop-search input:focus-visible {
+  outline: none;
+}
+.stop-search:focus-within {
+  outline: 2.5px solid #348568;
+}
+.empty-stops {
+  grid-column: 1/-1;
+  padding: 20px 12px;
+  text-align: center;
+}
+.station.dorm-stop {
+  background: #fff1ce;
+  border-color: #eed09d;
+}
+.station:only-child {
+  grid-column: 1 / -1;
+}
+.seal:not(.inked) {
+  filter: grayscale(1);
+  opacity: 0.52;
+}
+.feature {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: #f9f3e6;
+  border: 1px solid #e4d6b5;
+  border-radius: 12px;
+}
+.feature b,
+.feature small,
+.new-seal b,
+.new-seal small {
+  display: block;
+}
+.feature b {
+  font-size: 0.93rem;
+  color: #704125;
+}
+.feature small {
+  font-size: 0.83rem;
+}
+.feature.feature-live {
+  background: #fff0ba;
+  border-color: #eeb552;
+}
+.feature-live small {
+  color: #875119;
+  font-weight: 700;
+}
+.feature .seal {
+  transform: rotate(-8deg);
+}
+.property .feature {
+  padding: 5px 9px;
+}
+.new-seal {
+  background: #fff9e8;
+  border-color: #e7c78a;
+  padding: 10px 13px;
+}
+.new-seal.matched {
+  background: #ffedac;
+  color: #623117;
+  border-color: #e7b043;
+}
+.new-seal .seal {
+  animation: imprint 0.4s cubic-bezier(0.3, 1.5, 0.45, 1.05) both;
+  transform-origin: center;
+}
+@keyframes imprint {
+  0% {
+    opacity: 0;
+    transform: rotate(-28deg) scale(1.45);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(0.92);
+  }
+  100% {
+    transform: rotate(-9deg) scale(1);
+  }
+}
+dialog[data-view='album'] {
+  width: min(560px, 94vw);
+}
+.album-head {
+  margin: -24px -24px 0;
+  padding: 19px 24px 15px;
+  color: #ffeac1;
+  background: radial-gradient(ellipse at 92% 5%, #ac5033, transparent 80%), #742d2a;
+  border-bottom: 4px solid #deb06a;
+}
+.album-head .eyebrow {
+  color: #ffdb92;
+  letter-spacing: 0.09em;
+}
+.album-head h2 {
+  letter-spacing: 0.07em;
+  color: #fffbea;
+  margin: 4px 0 14px;
+}
+.album-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px dashed #f0bd797a;
+  gap: 4px;
+  padding-top: 10px;
+  font-size: 0.88rem;
+}
+.album-progress b {
+  font-size: 1.04rem;
+  color: #ffdf82;
+}
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.album-item {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 2px;
+  gap: 3px;
+  position: relative;
+  border-color: #d5ceb2;
+  background: #f6f2e3;
+}
+.album-item b {
+  font-size: 0.96rem;
+}
+.album-item small {
+  font-size: 0.775rem;
+  font-weight: 570;
+}
+.album-item.collected {
+  background: #fff5d4;
+  border-color: #dfc37b;
+}
+.album-item.matched {
+  background: linear-gradient(140deg, #fff4c8, #ffd675);
+  border-color: #d4a343;
+  box-shadow: 0 2px 0 #b87534;
+}
+.album-item.matched small {
+  color: #673515;
+}
+.album-item .seal {
+  transform: rotate(-5deg);
+}
+.album-item:nth-child(even) .seal {
+  transform: rotate(6deg);
+}
+.pair-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 145px;
+  padding: 14px;
+  background: radial-gradient(ellipse at bottom, #ffe0a0, #fff6d6);
+  border-radius: 16px;
+  border: 1px dashed #bd853b;
+}
+.pair-art .seal {
+  transform: rotate(-12deg);
+}
+@media (max-width: 900px) and (orientation: portrait), (max-width: 640px) {
+  .album-head {
+    margin: -18px -18px 0;
+    padding: 16px 18px;
+  }
+  .album-head h2 {
+    font-size: 1.4rem;
+    margin-bottom: 8px;
+  }
+  .album-grid {
+    gap: 7px;
+  }
+  .album-tabs button {
+    padding: 7px 3px;
+    min-height: 38px;
+  }
+  .album-item {
+    padding: 7px 2px;
+  }
+  .album-item .seal {
+    width: 60px;
+    height: 60px;
+  }
+  .album-item b {
+    font-size: 0.83rem;
+  }
+  .album-item small {
+    font-size: 0.68rem;
+    line-height: 1.3;
+  }
+  .feature {
+    gap: 8px;
+    padding: 7px 8px;
+  }
+  .feature small {
+    font-size: 0.78rem;
+  }
+  .feature .seal {
+    width: 36px;
+    height: 36px;
+  }
+  .walk-sign {
+    font-size: 0.84rem;
+    gap: 8px;
+    padding: 8px;
+  }
+  .new-seal .seal {
+    height: 57px;
+    width: 57px;
+  }
+}
+@media (max-width: 380px), (max-height: 560px) and (orientation: landscape) {
+  .score-head {
+    gap: 3px;
+    font-size: 0.82rem;
+  }
+  button.link.open-album,
+  .score-head .link {
+    padding: 2px 5px;
+    font-size: 0.75rem;
+  }
+  .guide-link span b {
+    font-size: 0.8rem;
+  }
+  .guide-link span small,
+  .guide-link strong {
+    font-size: 0.73rem;
+  }
+  .album-progress {
+    font-size: 0.74rem;
+  }
+  .album-progress b {
+    font-size: 0.87rem;
+  }
+  .pair-art {
+    gap: 5px;
+    min-height: 120px;
+  }
+  .pair-art .seal {
+    height: 78px;
+    width: 78px;
+  }
+  .album-grid {
+    gap: 6px;
+  }
+  .album-item .seal {
+    width: 49px;
+    height: 49px;
+  }
+  .album-item b {
+    font-size: 0.76rem;
+  }
+  .album-item small {
+    font-size: 0.62rem;
+  }
+  .walk-sign {
+    font-size: 0.78rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -2180,6 +2579,6 @@ aside {
     </main>
     <dialog id="detail" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" hidden></div>
-    <script type="module" src="assets/viewer-7FEFCUGS.js"></script>
+    <script type="module" src="assets/viewer-3FXO2MK7.js"></script>
   </body>
 </html>
