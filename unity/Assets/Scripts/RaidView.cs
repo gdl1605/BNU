@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Jingshi
 {
     // Collision and visible cover share the same campus coordinates.
-    public sealed class RaidView : WorldKit
+    public sealed partial class RaidView : WorldKit
     {
         readonly Camera camera;
         readonly GameObject field, hands;
@@ -13,6 +13,7 @@ namespace Jingshi
         readonly List<GameObject> locators=new List<GameObject>();
         readonly List<Transform> eyes=new List<Transform>();
         float lower;
+        Material lens;
         readonly List<GameObject> chests=new List<GameObject>();
         readonly List<GameObject> bots=new List<GameObject>();
         readonly List<GameObject> bolts=new List<GameObject>();
@@ -33,7 +34,9 @@ namespace Jingshi
             horizon.sharedMaterial=dusk;
             horizon.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             BuildField(map,rules,ground);
+            CampusDetails(ground);
             Bake(ground);
+            ReleaseGrove();
             previous=r.Eye;
             r.Impact=(point,n)=>Fragments(field.transform,point,Orange,n);
             foreach (var b in r.Bots) bots.Add(Drone(b));
@@ -124,18 +127,7 @@ namespace Jingshi
                 t.localPosition=o.Center;
                 if (o.type=="tree")
                 {
-                    int seed=index++;
-                    Part(t,Vector3.down*.95f,new Vector3(o.w,6.1f,o.d),"#4f4138");
-                    Part(t,Vector3.down*3.5f,new Vector3(o.w+.025f,1,o.d+.025f),Paper);
-                    string[] leaves=seed%3==0?new[]{"#ac4d25","#e47e32","#7e3e2a"}:new[]{"#335a4b","#667e49","#26463d"};
-                    for (int i=0;i<7;i++)
-                    {
-                        var turn=Quaternion.Euler(0,137.5f*i+seed*63,0);
-                        var pos=turn*new Vector3(0,1.7f+i*.48f,i==6?.25f:1.47f);
-                        if (i<4) Part(t,pos*.46f,new Vector3(.24f,3.7f,.24f),"#534438")
-                            .transform.localRotation=turn*Quaternion.Euler(36,0,0);
-                        Part(t,pos,new Vector3(3.7f-i*.06f,3.1f,3.35f),leaves[i%3],false,PrimitiveType.Sphere);
-                    }
+                    Grove(t,o,index++);
                 }
                 else if (o.type=="bell")
                 {
@@ -153,26 +145,7 @@ namespace Jingshi
                     float w=Mathf.Max(o.w,o.d), d=Mathf.Min(o.w,o.d);
                     string color=index++%3==0?"#a94725":"#284555";
                     if (o.d>o.w) t.localRotation=Quaternion.Euler(0,90,0);
-                    Part(t,Vector3.zero,new Vector3(w,o.h,d),color);
-                    foreach (float a in new[]{-1f,1f})
-                    {
-                        Part(t,new Vector3(0,a*(o.h-.13f)/2,0),new Vector3(w+.1f,.14f,d+.09f),Ink);
-                        Part(t,new Vector3(a*(w/2-.21f),0,0),new Vector3(.14f,o.h,d+.09f),Ink);
-                        Part(t,new Vector3(a*(w/2-.21f),o.h*.26f,0),new Vector3(.14f,.19f,d+.105f),Orange,true);
-                    }
-                    for(int j=-6;j<=6;j++)
-                        Part(t,new Vector3(j*w/15,0,0),new Vector3(.102f,o.h-.28f,d+.103f),color);
-                    foreach(int s in new[]{-1,1})
-                    {
-                        var sign=new Vector3(s*w*.21f,o.h*.07f,s*(d*.5f+.065f));
-                        Part(t,sign,new Vector3(1.44f,.56f,.041f),Ink);
-                        for(int n=-1;n<=1;n++)
-                        {
-                            Part(t,sign+new Vector3(n*.35f,0,s*.025f),new Vector3(.17f,.38f,.027f),
-                                "#ffb65b",true).transform.localRotation=Quaternion.Euler(0,0,-22*s);
-                            Part(t,new Vector3(s*(w/2+.05f),0,n*d*.31f),new Vector3(.054f,o.h-.13f,.07f),Steel);
-                        }
-                    }
+                    IndustrialCover(t,w,d,o.h,color);
                 }
                 else Part(t,Vector3.zero,o.Size,Paper);
             }
@@ -188,18 +161,6 @@ namespace Jingshi
                 Part(root,e.position+Vector3.up*9,new Vector3(.11f,18,.11f),Mint,true);
                 Ring(root,e.position+Vector3.up*.12f,rules.exitRadius-.31f,Mint,44,.054f);
             }
-        }
-
-        void Building(Transform root,float x,float z,float w,float d,float h)
-        {
-            var t=Group(root,"楼体");
-            t.localPosition=new Vector3(x,0,z);
-            Part(t,Vector3.up*(h/2),new Vector3(w,h,d),"#8e8981",false,PrimitiveType.Cube,2);
-            Part(t,Vector3.up*h,new Vector3(w+1.4f,.65f,d+1.4f),Paper);
-            for (float i=-w/2;i<=w/2;i+=7.7f)
-                Part(t,new Vector3(i,h*.5f,0),new Vector3(.61f,h,d+.45f),"#938b7c");
-            for (float i=-d/2;i<=d/2;i+=7.7f)
-                Part(t,new Vector3(0,h*.5f,i),new Vector3(w+.5f,h,.61f),Paper);
         }
 
         GameObject Drone(Bot b)
@@ -262,6 +223,13 @@ namespace Jingshi
         Transform GunModel(Round r)
         {
             float reach=rig.Build(gun,r.Weapon,r.Role);
+            if (r.Weapon.zoom>=2)
+            {
+                var optic=Part(gun,new Vector3(0,.17f,r.Weapon.model=="sniper"?.183f:.233f),
+                    new Vector3(.117f,.117f,.012f),Ink,false,PrimitiveType.Sphere);
+                lens=new Material(Resources.Load<Shader>("Lens"));
+                optic.GetComponent<Renderer>().sharedMaterial=lens;
+            }
             return Part(gun,new Vector3(0,0,reach+.115f),new Vector3(.08f,.08f,.17f),"#ffbf54",true,PrimitiveType.Sphere).transform;
         }
 
@@ -271,6 +239,7 @@ namespace Jingshi
             var move=r.Eye-previous;
             previous=r.Eye;
             zoom=Mathf.Lerp(zoom,r.Aiming?1:0,1-Mathf.Exp(-18*dt));
+            if(lens) lens.SetFloat("_Aim",zoom);
             float lateral=Vector3.Dot(move,r.Facing*Vector3.right)/Mathf.Max(.0001f,dt);
             lean=Mathf.Lerp(lean,Mathf.Clamp(-lateral*.14f,-3.5f,3.5f),1-Mathf.Exp(-12*dt));
             float step=move.sqrMagnitude>.000001f && r.Grounded?Mathf.Sin(r.Steps):0;
@@ -337,6 +306,7 @@ namespace Jingshi
             field.SetActive(false);
             hands.SetActive(false);
             Object.Destroy(dusk);
+            if(lens) Object.Destroy(lens);
             rig.Dispose();bladeRig.Dispose();
             foreach(var model in props) model.Dispose();
             Object.Destroy(hands);

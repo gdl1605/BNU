@@ -39,7 +39,9 @@ Shader "Jingshi/Field"
                 circle+=1.-smoothstep(.029,.029+ringAA,abs(radius-10.8));
                 float garden=step(20.5,abs(q.x))*step(abs(q.x),31.5)*step(-31.,q.y)*step(q.y,79.);
                 float3 stone=c*(.88+.085*hash(floor(uv))-.20*joint);
-                stone=lerp(stone,float3(.18,.29,.23),garden);
+                float mottling=hash(floor(q*5.))*.075+hash(floor(q*44.))*.11;
+                stone*=.95+.075*hash(floor(q*8.))*(1.-smoothstep(.03,.16,f.y));
+                stone=lerp(stone,float3(.13,.19,.12)+mottling*.52,garden);
                 stone=lerp(stone,float3(.23,.32,.37),max(lanePaint.x,lanePaint.y)*.57*(1.-garden));
                 c=lerp(stone,float3(.76,.60,.38),saturate(circle+band*step(.51,frac(q.y/7.)))*.85);
                 float puddle=smoothstep(.05,.85,sin(q.x*.74+q.y*.12)*.42+.5*cos(q.y*.41+q.x*.9)+.35);
@@ -65,6 +67,19 @@ Shader "Jingshi/Field"
                 float circle=1.-smoothstep(.02,.12,abs(length(p.xz)-3.1));
                 c=lerp(c*.52,c,.34+.35*hash(floor(uv))+.31*gridLine);
                 light+=tint*(.05+.16*gridLine+.24*rim)+float3(.05,.34,.37)*circle;
+            }
+            if (_Mode==4) {
+                float2 u=float2(abs(i.worldNormal.x)>.5?p.z:p.x,p.y);
+                float streak=hash(floor(u*float2(14.,.7)));
+                float texel=1.-smoothstep(.006,.035,max(fwidth(u.x),fwidth(u.y)));
+                c*=.90+.14*streak+texel*.19*(hash(floor(u*85.))-.5);
+                float grime=(1.-smoothstep(.0,.55,u.y))*(.38+.4*streak);
+                c=lerp(c,float3(.115,.074,.045),grime);
+                light=c*.18+pow(1.-saturate(abs(dot(normalize(i.viewDir),i.worldNormal))),4.)*float3(.067,.085,.11);
+            }
+            if (_Mode==5) {
+                c*=.68+.40*saturate(p.y*.102)+.07*sin(dot(p,float3(6.,1.4,3.2)));
+                light=c*float3(.37,.34,.24);
             }
             o.Albedo=c;
             o.Emission=light;

@@ -63,7 +63,7 @@ namespace Jingshi
         }
         void Tube(float x,float y,float z,float diameter,float length,Color c,float bore=0)
         {
-            Shell(new Vector3(x,y,z-length/2),new Vector3(x,y,z+length/2),diameter,diameter,c,1,20,bore);
+            Shell(new Vector3(x,y,z-length/2),new Vector3(x,y,z+length/2),diameter,diameter,c,1,40,bore);
         }
         void Bolt(float side,float y,float z)
         {
@@ -82,14 +82,37 @@ namespace Jingshi
                 Tube(0,.17f,.394f,.141f,.254f,graphite,.77f);
                 Tube(0,.17f,back+.032f,.171f,.083f,rubber,.74f);
                 Tube(0,.17f,back-.01f,.164f,.012f,steel,.79f);
-                Tube(0,.17f,back-.017f,.15f,.006f,accent,.84f);
+                Tube(0,.17f,back-.017f,.15f,.006f,steel,.84f);
                 Tube(0,.17f,.52f,.176f,.076f,steel,.71f);
                 for (int i=0;i<5;i++) Tube(0,.17f,.30f+.012f*i,.154f,.006f,dark,.76f);
                 Shell(new Vector3(0,.228f,.405f),new Vector3(0,.277f,.405f),.068f,.068f,steel,1,16);
-                Shell(new Vector3(-.055f,.17f,.405f),new Vector3(-.102f,.17f,.405f),.075f,.075f,graphite,1,16);
+                Shell(new Vector3(-.055f,.17f,.405f),new Vector3(-.102f,.17f,.405f),.075f,.075f,graphite,1,32);
+                for(int ring=0;ring<2;ring++) {
+                    float z=ring==0?back+.037f:.503f;
+                    Tube(0,.17f,z,.181f,.031f,rubber,.77f);
+                    Tube(0,.17f,z-.015f,.184f,.004f,edge,.8f);
+                    for(int j=0;j<28;j++) {
+                        float a=j*Mathf.PI/14;
+                        Shell(new Vector3(Mathf.Cos(a)*.087f,.17f+Mathf.Sin(a)*.087f,z-.012f),
+                              new Vector3(Mathf.Cos(a)*.087f,.17f+Mathf.Sin(a)*.087f,z+.012f),.003f,.003f,steel,1,6);
+                    }
+                }
+                // Machined elevation turret, tick markings and an inset screw head.
+                Shell(new Vector3(0,.27f,.405f),new Vector3(0,.289f,.405f),.076f,.076f,rubber,1,32);
+                Shell(new Vector3(0,.29f,.405f),new Vector3(0,.293f,.405f),.058f,.058f,steel,1,32);
+                for(int j=0;j<24;j++) {
+                    float a=j*Mathf.PI/12;
+                    var at=new Vector3(Mathf.Cos(a)*.037f,.277f,.405f+Mathf.Sin(a)*.037f);
+                    Shell(at,at+Vector3.up*.009f,.0025f,.0025f,j%6==0?edge:graphite,1,6);
+                }
+                Plate(0,.296f,.405f,.025f,.003f,.003f,dark);
+                for(int side=-1;side<=1;side+=2) {
+                    Plate(side*.055f,.122f,.445f,.024f,.027f,.074f,rubber);
+                    Shell(new Vector3(side*.066f,.128f,.445f),new Vector3(side*.071f,.128f,.445f),.014f,.014f,edge,1,12);
+                }
                 for(int i=0;i<16;i++) {
                     float t=i*Mathf.PI/8;
-                    Plate(.069f*Mathf.Cos(t),.17f+.069f*Mathf.Sin(t),back-.022f,.004f,.004f,.003f,i%4==0?glow:edge);
+                    Plate(.069f*Mathf.Cos(t),.17f+.069f*Mathf.Sin(t),back-.022f,.004f,.004f,.003f,i%4==0?edge:steel);
                 }
             }
             else
@@ -168,6 +191,11 @@ namespace Jingshi
             Shell(new Vector3(0,-.09f,.30f),new Vector3(0,-.18f,.307f),.014f,.015f,steel);
             Shell(new Vector3(0,-.18f,.307f),new Vector3(0,-.18f,.225f),.014f,.015f,steel);
             Shell(new Vector3(0,-.09f,.261f),new Vector3(0,-.15f,.277f),.014f,.017f,edge);
+            // Beveled plates and physically raised markings break up the receiver finish.
+            Plate(-.106f,.011f,.391f,.006f,.033f,.072f,steel);
+            for(int j=0;j<5;j++) Plate(-.110f,.01f,.366f+j*.012f,.002f,.011f,.003f,edge);
+            Plate(.106f,-.006f,.305f,.004f,.022f,.05f,steel);
+            for(int j=0;j<4;j++) Plate(.109f,-.006f,.286f+j*.011f,.002f,.009f,.003f,dark);
             // Receiver seams, selector, chamber, serial plates and recessed fasteners.
             Plate(-.105f,.026f,.36f,.008f,.051f,.071f,rubber);
             Plate(-.111f,.024f,.36f,.006f,.025f,.053f,accent);
