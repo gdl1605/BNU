@@ -1,8 +1,12 @@
 import sceneData from './scene.json';
 import poses from './hands.json';
+import {MeshoptDecoder as decoder} from 'meshoptimizer';
+import {plazaWalls} from './engine.js';
+import {haunt} from './haunt.js';
+import {lunge} from './actor.js';
 import {setDress} from './set.js';
 import {viewmodel} from './viewmodel.js';import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
 export async function world(){
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(64,1,.09,325);
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -41,19 +45,36 @@ const sky=mesh(new T.SphereGeometry(230,48,32),new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`}));
 const payload={...sceneData,...poses};
-const objs={};
-await Promise.all(Object.entries(payload).map(async([k,{data,count,size,patches}])=>{
+const objs={},layout=payload.layout;
+await decoder.ready;
+await Promise.all(Object.entries(payload).map(async([k,row])=>{
+ if(k==='layout')return;
+ const {data,count,size,offset,scale,lo,xf}=row;
  const packed=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
- const bytes=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
- const g=new T.BufferGeometry(),offset=(count+size)*4;
- g.setIndex(new T.BufferAttribute(new Uint32Array(bytes,0,count),1));
- g.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes,count*4,size),3));
- g.setAttribute('normal',new T.BufferAttribute(new Int8Array(bytes,offset,size),3,true));
- g.setAttribute('color',new T.BufferAttribute(new Uint8Array(bytes,offset+size,size),3,true));
- if(patches){objs[k]={g,patches};return} const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:k=='bell'?25:9,specular:k=='bell'?0x977653:0x111d21});
- objs[k]=mesh(g,mat);
+ const raw=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+ if(k==='rig'){objs.rig=raw;return}
+ const index=new Uint32Array(count),buf=new Uint8Array(size*12);
+ decoder.decodeIndexBuffer(new Uint8Array(index.buffer),count,4,new Uint8Array(raw,0,offset));
+ decoder.decodeVertexBuffer(buf,size,12,new Uint8Array(raw,offset));
+ const g=new T.BufferGeometry(),q=new Uint16Array(buf.buffer);
+ const p=new Float32Array(size*3),n=new Int8Array(size*3),c=new Uint8Array(size*3);
+ for(let i=0;i<size;i++)for(let j=0;j<3;j++){
+  p[3*i+j]=q[6*i+j]*scale[j]+lo[j];n[3*i+j]=buf[12*i+6+j];c[3*i+j]=buf[12*i+9+j]
+ }
+ g.setIndex(new T.BufferAttribute(index,1));g.setAttribute('position',new T.BufferAttribute(p,3));
+ g.setAttribute('normal',new T.BufferAttribute(n,3,true));g.setAttribute('color',new T.BufferAttribute(c,3,true));
+ const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:k==='bell'?25:9,specular:k==='bell'?0x977653:0x121820});
+ if(k.endsWith('glass')){
+  mat.emissive.setHex(0x0d181e);
+  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(.38,.205,.061)*step(.38,vColor.r);')}
+ }
+ if(xf){
+  const batch=new T.InstancedMesh(g,mat,xf.length);
+  xf.forEach((m,i)=>batch.setMatrixAt(i,new T.Matrix4().fromArray(m)));
+  scene.add(batch);objs[k]=batch
+ }else objs[k]=mesh(g,mat)
 }));
-const renderHands=viewmodel(renderer,objs);const bx=-44.4,bz=-11.6;
+const renderHands=await viewmodel(renderer,objs.rig);const bx=-44.4,bz=-11.6;
 const bell=objs.bell;bell.geometry.translate(-bx,-6.8,-bz);bell.position.set(bx,6.8,bz);
 const twin=bell.clone();twin.position.z-=8;scene.add(twin);
 const light=(color,p,range,x,y,z)=>{const o=new T.PointLight(color,p,range,1.65);o.position.set(x,y,z);scene.add(o);return o};
@@ -64,6 +85,57 @@ scene.add(torch,torch.target);
 const tex=(size,fn)=>{
  const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');fn(ctx,size);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t};
+// GPU instances use the crown samples and transforms exported from BNU.
+async function dressPlaza(layout){
+ const flag=await new T.TextureLoader().loadAsync(layout.flag);
+ flag.colorSpace=T.SRGBColorSpace;flag.flipY=false;
+ objs.banner.geometry.setAttribute('uv',new T.BufferAttribute(new Uint16Array(Uint8Array.from(atob(layout.uv),c=>c.charCodeAt(0)).buffer),2,true));
+ objs.banner.material.map=flag;objs.banner.material.emissiveMap=flag;objs.banner.material.emissive.setHex(0x555555);
+ for(const pine of [true,false]){
+ const leafTex=tex(256,(ctx)=>{
+  ctx.translate(128,128);
+  function twig(x,y,angle,len,level){
+   const ex=x+Math.cos(angle)*len,ey=y+Math.sin(angle)*len;
+   ctx.beginPath();ctx.lineWidth=.85+level*.61;ctx.strokeStyle='#847c68';ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+   if(level>0){
+    for(let j=0;j<4;j++){
+     const v=.28+j*.24;
+     twig(x+(ex-x)*v,y+(ey-y)*v,angle+(j%2?1:-1)*(.28+rand()*.79),len*(.6+rand()*.36),level-1)
+    }
+   }else{
+    const n=pine?19:9;
+    for(let j=0;j<n;j++){
+     const f=j/n;
+     const a=angle+(j%2?1:-1)*(.21+rand()*1.03);
+     const l=pine?8+rand()*5:7+rand()*6;
+     ctx.fillStyle='hsl(83,9%,'+(47+rand()*47)+'%)';ctx.beginPath();
+     ctx.ellipse(x+(ex-x)*f+Math.cos(a)*l*.74,y+(ey-y)*f+Math.sin(a)*l*.74,l,pine?1.3:4.8,a,0,6.29);ctx.fill()
+    }
+   }
+  }
+  for(let j=0;j<6;j++)twig(0,0,j*1.047+rand()*.37,41+rand()*6,2)
+ });
+ const parts=layout.foliage.filter(f=>f.pine===pine);
+ const g=new T.PlaneGeometry(1,1);
+ const mat=new T.MeshLambertMaterial({map:leafTex,side:T.DoubleSide,alphaTest:.47});
+ const batch=new T.InstancedMesh(g,mat,parts.reduce((sum,p)=>sum+p.transforms.length*p.points.length/3,0));
+ let ix=0;const o=new T.Object3D(),matrix=new T.Matrix4(),point=v(),tint=new T.Color();
+ for(const p of parts)for(const xf of p.transforms){
+  matrix.fromArray(xf);
+  for(let j=0;j<p.points.length;j+=3){
+   o.position.copy(point.fromArray(p.points,j).applyMatrix4(matrix));
+   const s=(p.id==='canopy'?.54:.78)*(.58+.89*rand());
+   o.scale.set(s,s*.87,1);
+   o.rotation.set(rand()*3,rand()*6.29,rand()*6.29);
+   o.updateMatrix();batch.setMatrixAt(ix,o.matrix);
+   const c=p.rgb;tint.setRGB(.041+c[0]*.39,.064+c[1]*.43,.046+c[2]*.62).multiplyScalar(.54+rand()*.51);
+   batch.setColorAt(ix++,tint)
+  }
+ }
+ scene.add(batch)
+ }
+}
+await dressPlaza(layout);
 const glowMap=tex(128,c=>{const r=c.createRadialGradient(64,64,0,64,64,64);
  for(const [i,a] of [[0,1],[.06,.72],[.22,.25],[.52,.08],[1,0]])r.addColorStop(i,'rgba(255,255,255,'+a+')');
  c.fillStyle=r;c.fillRect(0,0,128,128)});
@@ -78,56 +150,28 @@ const slab=tex(512,(c,s)=>{
  c.strokeStyle='#394952';c.strokeRect(i*128,j*128,128,128)}
  for(let i=0;i<36000;i++){c.fillStyle=rand()<.5?'#c4d4df25':'#0b151a3b';c.fillRect(rand()*512,rand()*512,1+rand()*3,1.3)}
 });
-slab.wrapS=slab.wrapT=T.RepeatWrapping;slab.repeat.set(48,48);slab.anisotropy=4;
-const ground=mesh(new T.PlaneGeometry(300,300),new T.MeshPhongMaterial({map:slab,color:0x9ca8aa,shininess:27,specular:0x424549}),0,.035,0);ground.rotation.x=-Math.PI/2;
+slab.wrapS=slab.wrapT=T.RepeatWrapping;slab.anisotropy=4;
+const ground=objs.paving,verts=ground.geometry.attributes.position;
+const uv=new Float32Array(2*verts.count);
+for(let i=0;i<verts.count;i++){uv[i*2]=verts.getX(i)/4.8;uv[i*2+1]=verts.getZ(i)/4.8}
+ground.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));ground.material.map=slab;
 const shadow=new T.MeshBasicMaterial({map:glowMap,color:0x000002,opacity:1,transparent:true,depthWrite:false});
 const sh=mesh(new T.PlaneGeometry(23,29),shadow,bx,.046,bz);sh.rotation.x=-Math.PI/2;
-const poleMat=new T.MeshPhongMaterial({color:0x1a2526}),bulb=basic(0xffedbf),lamps=[],obstacles=[];
-for(const x of [-37,-17])for(const z of [5,-15.7,-28,-44]){
- const h=4.1;obstacles.push([x,z,.55,.55]);const glass=bulb.clone();
- mesh(new T.CylinderGeometry(.064,.108,h,10),poleMat,x,h/2,z);
- mesh(new T.CylinderGeometry(.16,.25,.54,12),poleMat,x,.27,z);
- mesh(new T.CylinderGeometry(.19,.16,.54,8),glass,x,h,z);
- mesh(new T.CylinderGeometry(.08,.37,.21,8),poleMat,x,h+.38,z);
- mesh(new T.CylinderGeometry(.22,.18,.13,8),poleMat,x,h-.31,z);
- const sp=glow(x,h,z+.12,5,0xffbb6d,.77);
- const beam=light(0xffbc72,18,13,x,h-.25,z);
- const reflection=mesh(new T.PlaneGeometry(2.4,11),new T.MeshBasicMaterial({map:glowMap,transparent:true,depthWrite:false,color:0xffac67,opacity:.36,blending:T.AdditiveBlending}),x,.052,z+3.7);reflection.rotation.x=-Math.PI/2;
- for(let i=0;i<4;i++){let a=1.57*i;mesh(new T.CylinderGeometry(.014,.015,.59,6),poleMat,x+Math.cos(a)*.177,h,z+Math.sin(a)*.177)}
- lamps.push({reflection,glass,sp,beam});
-}
-const branches=[];
-function branch(from,d,len,r,dep){
- const to=from.clone().addScaledVector(d,len);
- const g=new T.CylinderGeometry(r*.61,r,len,6,1,true);
- g.applyQuaternion(new T.Quaternion().setFromUnitVectors(v(0,1,0),d));g.translate(...from.clone().lerp(to,.5).toArray());branches.push(g);
- if(dep>0)for(let i=0;i<(dep==3?3:2);i++){
- const w=d.clone().add(v((rand()-.5)*1.65,(rand()-.55)*.6,(rand()-.5)*1.65)).normalize();
- branch(to,w,len*(.63+rand()*.23),r*.59,dep-1)}
-}
-for(let i=0;i<36;i++){
- const x=i<16?-55-rand()*4:i<24?-63+rand()*65:7+rand()*24;
- const z=i<16?40-i*7:i<24?20+rand()*10:-82+rand()*90;
- branch(v(x,0,z),v(rand()*.16-.08,1,rand()*.12-.06).normalize(),2.5+rand()*3,.22+rand()*.18,5)
-}
-const wood=mergeGeometries(branches);mesh(wood,new T.MeshLambertMaterial({color:0x081420}));
-for(const g of branches)g.dispose();
-const windows=tex(512,c=>{
- c.fillStyle='#394955';c.fillRect(0,0,512,512);
- for(let r=0;r<6;r++)for(let j=0;j<10;j++){
-  const u=51*j+10,y=85*r+22;
-  c.fillStyle='#223336';c.fillRect(0,85*r,512,5);
-  c.fillStyle=rand()<.055?'#d5a16a':rand()<.22?'#21333e':'#04111a';
-  c.fillRect(u,y,32,46);
-  c.fillStyle='#2d3f4a';c.fillRect(u+15,y,2,46);c.fillRect(u,y+13,32,2)
+const lamps=[],obstacles=plazaWalls(layout);
+for(const [x,z] of layout.lights){
+ const glass=basic(0xffedbf),flares=[];
+ for(const sign of [-1,1]){
+  const hood=mesh(new T.SphereGeometry(.116,8,6),glass,x+.935*sign,4.123,z);
+  hood.scale.set(1.33,.59,1.26);
+  flares.push(glow(hood.position.x,4.09,z,4.1,0xffbb6d,.77))
  }
-});
-const blocks=new T.MeshBasicMaterial({map:windows,color:0x758384});
-for(let i=0;i<14;i++){
- const h=12+rand()*10,x=i<5?-80:i<9?62:-78+(i-9)*35,z=i<5?-90+i*32:i<9?-75+(i-5)*32:57;
- mesh(new T.BoxGeometry(29,h,26),blocks,x,h/2,z);
- mesh(new T.BoxGeometry(29.8,.55,26.8),poleMat,x,h,z);
+ const reflection=mesh(new T.PlaneGeometry(12,14),new T.MeshBasicMaterial({map:glowMap,transparent:true,depthWrite:false,color:0xffb476,opacity:.29,blending:T.AdditiveBlending}),x,.052,z);reflection.rotation.x=-Math.PI/2;
+ lamps.push({reflection,glass,flares,x,z});
 }
+const localLights=Array.from({length:4},()=>light(0xffbc72,19,14,0,4,0));
+const spill=light(0xc5dbeb,165,47,0,6,-86);
+const mast=light(0xffdeb8,60,28,0,6,-28);
+const haunting=haunt(scene,mesh,tex,glowMap),scare=lunge(renderer);
 const {hunter,photo,crowd,update}=setDress(scene,rand,mesh,tex,glow,glowMap,ground,obstacles);
 const motes=new T.BufferGeometry();
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1050},()=>[-53+rand()*42,.14+rand()*10,-32+rand()*44]).flat(),3));
@@ -136,7 +180,7 @@ let mode=-1;
 function event(id){
  mode=id;bell.visible=id!==0;twin.visible=id===1;
  bell.position.y=id===2?11:6.8;bell.rotation.set(0,0,id===3?Math.PI:0);
- bulb.color.setHex(id===4?0xff0800:0xffedbf);
+
 
  sky.material.uniforms.blood.value=id===5?1:0;
  crowd.forEach(e=>e.visible=id===6);
@@ -145,25 +189,35 @@ function draw(t,menu,flashlight,state={},dt=.033){
  const vertical=innerWidth/innerHeight<.88;
  const level=menu?0:state.level||0,blackout=level>=3;
  const tint=blackout?.13:level===2?.44:level===1?.66:1;
- hemi.intensity=.42*tint;moonLight.intensity=.92*tint;
- key.intensity=34*tint;edge.intensity=42*tint;
- scene.fog.density=blackout?.027:.017+level*.003;
- scene.fog.color.setHex(blackout?0x081212:level===2?0x102124:0x203839);
- lamps.forEach(({sp,glass,beam,reflection},i)=>{
- const active=!blackout&&(!level||i===1||i===6||level===1&&i%2===0);
- const pulse=level>0&&Math.sin(t*2.1+i)> .89 ? .5+.46*Math.cos(t*18) : 1;
+ const sanity=menu?1:state.san/100;
+ hemi.intensity=.66*tint;moonLight.intensity=1.15*tint;
+ key.intensity=39*tint;edge.intensity=56*tint;mast.intensity=75*tint;spill.intensity=650*tint;
+ scene.fog.density=blackout?.024:.00685+level*.00348;
+ scene.fog.color.setHex(blackout?0x120f16:level===2?0x25212a:level===1?0x1c2c34:0x213539);
+ const nearest=[];
+ lamps.forEach(({flares,glass,x,z,reflection},i)=>{
+ const active=!blackout&&(!level||i===1||i===7||i===15||i===23||level===1&&i%2===0);
+ const pulse=level>0&&Math.sin(t*2.1+i)>.84?.67+.28*Math.cos(t*10):1;
  const blood=mode===4;
- glass.color.setHex(!active?0x0b1214:blood?0xff2b17:0xffefc3).multiplyScalar(active?pulse:1);
- sp.visible=reflection.visible=active;
- sp.material.opacity=pulse*.87;sp.material.color.setHex(blood?0xff1104:0xffbb6d);
- beam.color.setHex(blood?0xff210b:0xffbc72);beam.intensity=active?20*pulse:0;
+ glass.color.setHex(!active?0x161719:blood?0xff2b17:0xffefc3).multiplyScalar(active?pulse:1);
+ for(const sp of flares){
+ sp.visible=active;sp.material.opacity=pulse*.80;sp.material.color.setHex(blood?0xff1104:0xffbb6d)
+ }
+ reflection.visible=active;reflection.material.color.setHex(blood?0xd71a0d:0xf2b980);
+ if(active)nearest.push({x,z,pulse,d:(camera.position.x-x)**2+(camera.position.z-z)**2})
  });
+ nearest.sort((a,b)=>a.d-b.d);
+ localLights.forEach((o,i)=>{
+  const m=nearest[i];o.intensity=m?m.pulse*24:0;
+  if(m)o.position.set(m.x,3.98,m.z);o.color.setHex(mode===4?0xff1d0d:0xffbe7d)
+ });
+ haunting(t,menu,state,camera);
  update(t,menu,state);
- sky.material.uniforms.dimming.value=blackout?.22:1;
+ sky.material.uniforms.dimming.value=blackout?.25:.78+.22*sanity;
  
  if(menu){
- camera.position.set(-27,2.38,3.1);
- camera.rotation.set(vertical?.31:.17,(vertical?.91:1.27)+.022*Math.sin(t*.18),0,'YXZ');
+ camera.position.set(-27,1.64,2.95);
+ camera.rotation.set(vertical?.31:.17,(vertical?.85:1.27)+.022*Math.sin(t*.18),0,'YXZ');
  }
  sky.position.copy(camera.position);
  sky.material.uniforms.time.value=t;
@@ -173,10 +227,10 @@ function draw(t,menu,flashlight,state={},dt=.033){
  torch.visible=flashlight&&!menu;
  torch.position.copy(camera.position).add(v(.18,-.18,0).applyQuaternion(camera.quaternion));
  torch.target.position.copy(camera.position).add(camera.getWorldDirection(v()).multiplyScalar(12));
- torch.intensity=blackout?725:222;torch.angle=blackout?.36:.29;
+ torch.intensity=(blackout?645:242)*(sanity<.38&&!state.freeze&&Math.sin(t*3.1)>.76?.7+.28*Math.cos(t*15):1);torch.angle=blackout?.36:.29;
  if(state.takePhoto){state.photo=photo(renderer,camera.position,camera.rotation.y);state.takePhoto=false}
  
- renderer.render(scene,camera);if(!menu)renderHands(state,t,dt)
+ renderer.render(scene,camera);if(!menu){if(state.jump>0)scare(t,state.jump);else renderHands(state,t,dt)}
 }
 function resize(){
  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt(1850000/(innerWidth*innerHeight))));
@@ -185,6 +239,3 @@ function resize(){
 resize();addEventListener('resize',resize);event(-1);
 return {hunter,camera,canvas:renderer.domElement,draw,event,obstacles,bx,bz}
 }
-
-
-
