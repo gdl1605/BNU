@@ -209,6 +209,8 @@ function show(title,icon,html,foot='',wide=false){
  hideDrawer()
  modal.className=wide?'large':''
  modal.innerHTML=`<header><h2 id="mtitle">${i(icon,23)}${title}</h2>${close}</header><article>${html}</article>${foot?'<footer>'+foot+'</footer>':''}`
+ const done=modal.querySelector('footer [data-action="close"]')
+ if(done?.textContent.trim()==='完成')modal.querySelector('header .x')?.remove()
  if(!modal.open)modal.showModal()
  modal.querySelector('article').scrollTop=0
 }

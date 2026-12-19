@@ -753,10 +753,27 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 #mentor p{color:#fff8ea;font-size:14px;line-height:1.55;margin:4px 0 0}
 #mentor button{padding:8px;border:1px solid #ffebc94a;color:#ffecc9;font-size:12px;border-radius:9px}
 #mentor button:hover,#mentor [data-teach=finish]{background:#f9d48b;color:#173832}
-.guided .mentor-target{position:relative;outline:3px solid #fdbd38!important;outline-offset:-1px;box-shadow:0 0 0 4px #fff3bf,0 0 0 8px #f7a62585!important;z-index:1;scroll-margin:12px}
-.guided .walk-launch.mentor-target{position:absolute}
-.guided .mentor-target:not(.ribbon):after{content:"";position:absolute;width:12px;height:12px;background:#ffd061;border:2px solid #7d4616;right:1px;top:0;border-radius:50%;box-shadow:0 0 0 2px #fff4c8;pointer-events:none}
-.guided #modal .mentor-target{z-index:auto}
+.guided .mentor-target:not(#lesson-library){outline:2px solid #fffced!important;outline-offset:1px;box-shadow:0 0 0 5px #247862!important;scroll-margin:14px}
+.guided #mentor.in-panel{position:relative}
+.guided .mentor-target .waiting{display:none}
+.lesson-veil{position:absolute;inset:0;pointer-events:none;background:rgba(5,28,30,.54);z-index:7;animation:lessonFocus .22s ease-out both}
+#modal .lesson-veil{background:rgba(8,36,36,.38)}
+@keyframes lessonFocus{from{opacity:0}to{opacity:1}}
+.lesson-site #markers,.lesson-site #hud{opacity:0;pointer-events:none}
+.lesson-site .lesson-veil{backdrop-filter:blur(2.25px);background:rgba(6,30,30,.48)}
+#lesson-library{position:absolute;z-index:7;transform:translate(-50%,-50%);min-width:55px;min-height:55px;align-items:flex-end;justify-content:center;border:0;background:transparent}
+#lesson-library span{background:#fffbee;color:#154c42;box-shadow:0 5px 18px #10261e55;border:1px solid #fff;white-space:nowrap;font-size:14px;font-weight:700;border-radius:18px;padding:7px 15px}
+#lesson-library:hover span,#lesson-library:focus-visible span{background:#125346;color:white}
+.lesson-site #mentor.on-campus{left:3%;width:min(360px,32vw);top:50%;transform:translateY(-50%)}
+@media(max-width:700px) and (min-height:521px){
+ .lesson-site #mentor.on-campus{top:max(4%,env(safe-area-inset-top));width:94vw;transform:none}
+}
+@media(max-height:520px){
+ .lesson-site #mentor.on-campus{top:48%;width:36vw;display:grid;grid-template-columns:1fr;gap:5px}
+ .lesson-site #mentor.on-campus button{justify-self:end;padding:3px 7px}
+ .lesson-site #mentor.on-campus b{justify-content:space-between;white-space:nowrap}
+ .lesson-site #mentor.on-campus .old-prof{display:none}
+}
 @media(max-width:950px){
  #mentor:not(.in-panel){width:min(82vw,420px);top:36%}
  #mentor.with-building{left:3%;width:42vw;top:32%}
