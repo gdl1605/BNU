@@ -1,374 +1,530 @@
-import {tour} from './tour.js';
-import {showPlaces} from './places.js';
-import {setupExport} from './export.js';
-import {walk} from './walk.js';
-import {gallery, matchCamera, lighting, surfaceMaps} from './views.js';
-import {progressive,baseLayers,landmarks,focus} from './campus.js';
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'meshoptimizer/decoder';
-
-const $ = id => document.getElementById(id);
-const canvas = document.querySelector('canvas');
-const V = THREE.Vector3;
-const toWeb = ([x, y, z]) => new V(x, z, -y);
-
-async function show() {
-  const res = await fetch(document.querySelector('meta[name="campus"]').content, {cache:'no-cache'});
-  if (!res.ok) throw Error('场景清单 HTTP ' + res.status);
-  const data = await res.json();
-  const campus = !!data.campus;
-  if (campus) {
-    Object.assign(data,data.campus);
-    $('source').onclick = () => $('credits').showModal();
-  } else {
-    $('source').hidden = true;
-  }
-  document.title = $('title').textContent = data.title;
-  $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
-  $('note').title = data.commit;
-  if (campus) {
-    const params = new URLSearchParams(location.search);
-    if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
-    $('home').hidden=false;
-    const live=start(data,true);
-    if (params.get('mode')==='campus') tour(data,live);
-    else gallery(data,live);
-    setupExport(live.snapshot,data.renderPort);
-    return;
-  }
-  start(data,false);
+import {
+  game,
+  sites,
+  player,
+  names,
+  colors,
+  rent,
+  options,
+  play,
+  score,
+  auto,
+  effect,
+  validState,
+} from './dice/game.js'
+import { board, pieces } from './dice/map.js'
+import { Room, clean } from './dice/room.js'
+const $ = (id) => document.getElementById(id)
+const panel = $('panel'),
+  detail = $('detail')
+let g = null,
+  mode = 'home',
+  roster = [],
+  my = 0,
+  nickname = '',
+  rounds = 12,
+  sound = true,
+  busy = false,
+  timer,
+  toastTimer,
+  anim = 0,
+  channel = null,
+  ac
+const dice = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
+let invite = location.hash.startsWith('#join=') ? location.hash.slice(6) : ''
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
+const button = (key, text, cls = '', disabled = false) =>
+  '<button class="' +
+  cls +
+  '" data-action="' +
+  key +
+  '" ' +
+  (disabled ? 'disabled' : '') +
+  '>' +
+  text +
+  '</button>'
+const title = (k, h) => '<span class="eyebrow">' + k + '</span><h2>' + h + '</h2>'
+const hint = (t) => '<p>' + t + '</p>'
+function toast(t) {
+  $('toast').textContent = t
+  $('toast').hidden = false
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => ($('toast').hidden = true), 3600)
 }
-
-function start(data,campus) {
-  const globalView=campus && new URLSearchParams(location.search).get('mode')==='campus';
-  let track;
-  if (globalView) document.body.classList.add('tour');
-  let paused = false, shot, usingShot = false, full = false;
-  const light = ()=>campus && !full && (globalView || !top);
-  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:!!campus});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,campus ? 1 : 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  const world = new THREE.Scene();
-  const ortho = new THREE.OrthographicCamera();
-  const perspective = new THREE.PerspectiveCamera(55,1,.08,5000);
-  let camera = ortho;
-  const controls = new OrbitControls(camera, canvas);
-  controls.maxPolarAngle = Math.PI * .485;
-  controls.screenSpacePanning = false;
-  controls.zoomToCursor = true;
-  controls.minZoom = campus ? .08 : .4;
-  controls.maxZoom = campus ? 150 : 36;
-  let active, top = false, frame = 0, reset = true;
-  const stopWalk = campus && walk(canvas,perspective,
-    ()=>!paused && !top && usingShot && !$('credits').open && !$('exporter').open, schedule,globalView);
-  if (campus) for (const dialog of document.querySelectorAll('dialog')) dialog.addEventListener('beforetoggle',stopWalk);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const extent = new THREE.Box3();
-  const items = data.modules.map(m => {
-    const group = new THREE.Group();
-    group.position.copy(toWeb(m.position));
-    group.rotation.y = THREE.MathUtils.degToRad(m.rotation_z);
-    group.updateMatrixWorld();
-    world.add(group);
-    const box = new THREE.Box3().setFromPoints(m.bounds.map(toWeb)).applyMatrix4(group.matrixWorld);
-    extent.union(box);
-    const anchor = box.getCenter(new V());
-    anchor.y = box.max.y;
-    const key = m.id.slice(3);
-    const target = campus && focus[key] ? new THREE.Box3().setFromPoints(focus[key].map(toWeb)) : box;
-    return {m,group,box,anchor,target,key,meshes:[],base:baseLayers.includes(key)};
-  });
-  const renderLayers = campus && progressive(renderer,world,()=>camera,items,light);
-  if (campus) extent.setFromPoints(data.campus.bounds.map(toWeb));
-  const center = extent.getCenter(new V()), size = extent.getSize(new V()).length();
-  camera.near = campus ? 1 : .01;
-  camera.far = size * 8;
-  const hemi = new THREE.HemisphereLight(0xfff8ee, 0xe2e0db, 1.87);
-  world.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff3d9, 2.27);
-  sun.position.copy(center).addScaledVector(new V(-.56, 1, .64), size);
-  sun.target.position.copy(center);
-  sun.castShadow = true;
-  const d = size*.53;
-  Object.assign(sun.shadow.camera, {left:-d,right:d,top:d,bottom:-d,near:.1,far:size*3});
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.normalBias = .026;
-  sun.shadow.bias = -.00024;
-  sun.shadow.radius = 2;
-  world.add(sun, sun.target);
-  const illuminate = campus && lighting(world,renderer,sun,hemi,schedule);
-  const bindMaps = campus && surfaceMaps(data.maps,schedule);
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(size*5,size*5),
-    new THREE.ShadowMaterial({opacity:.13}));
-  plane.rotation.x = -Math.PI/2;
-  plane.position.copy(center);
-  plane.position.y = extent.min.y-.01;
-  plane.receiveShadow = true;
-  if (!campus) world.add(plane);
-
-  const view = new THREE.Frustum();
-  function schedule(redraw=true) {
-    if (paused) return;
-    reset ||= redraw !== false;
-    if (!frame) frame = requestAnimationFrame(draw);
+function beep(hz = 450) {
+  if (!sound || !ac) return
+  const o = ac.createOscillator(),
+    gain = ac.createGain()
+  o.type = 'sine'
+  o.frequency.value = hz
+  gain.gain.setValueAtTime(0.06, ac.currentTime)
+  gain.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.18)
+  o.connect(gain).connect(ac.destination)
+  o.start()
+  o.stop(ac.currentTime + 0.2)
+}
+function modal(html) {
+  detail.innerHTML = '<button id="close" class="close" aria-label="关闭">×</button>' + html
+  $('close').onclick = () => detail.close()
+  detail.showModal()
+}
+function showSite(i) {
+  const s = sites[i],
+    c = g?.clubs[i]
+  modal(
+    title('校园散步 · ' + (i + 1) + ' / ' + sites.length, s.name) +
+      '<h3>' +
+      s.title +
+      '</h3>' +
+      hint(s.story) +
+      s.options
+        .map((o) => '<div class="option">' + o.label + '<small>' + effect(o) + '</small></div>')
+        .join('') +
+      hint(
+        s.cost
+          ? '创办社团需 ' + s.cost + ' 经费，每次来访收入 ' + rent(s, 1) + '。扩建后收入翻倍。'
+          : '公共地点，可自由停留。',
+      ) +
+      (c ? hint('社团归属 · ' + esc(g.players[c.owner].name) + ' / ' + c.level + ' 级') : ''),
+  )
+}
+$('board').innerHTML = board()
+$('help').onclick = () =>
+  modal(
+    title('游戏指南', '怎样成为学期之星？') +
+      hint(
+        '每人带着 560 经费和 1 张单车券出发。掷骰走格，骑车可在掷骰前决定多走 2 格。绕校一圈领 180 经费。',
+      ) +
+      hint(
+        '停在楼前，先参加该楼的专属剧情，再决定是否创办社团。其他玩家来访会给你活动费，扩建后翻倍。经费不足只付现有余额，仍可继续游戏。',
+      ) +
+      hint('所有人完成约定轮数后，总分最高者获胜。总分 = 余额 + 社团投入 + 学分 × 35。相同分数并列。') +
+      hint(
+        '联机由房主的浏览器主持，邀请链接每人一条，双方保持页面打开。网络不支持直连时可以选择同屏对局。',
+      ) +
+      '<small>校园布局改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender">《风过木铎》v2</a> · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。地点间距与路线为棋盘玩法调整，剧情虚构。</small>',
+  )
+$('sound').onclick = () => {
+  sound = !sound
+  $('sound').textContent = '音效 ' + (sound ? '开' : '关')
+  beep()
+}
+$('zoom').onclick = () => {
+  const z = $('map').classList.toggle('zoom')
+  $('zoom').textContent = z ? '还原地图' : '放大地图'
+}
+$('home').onclick = () =>
+  modal(
+    title('退出本局', '要返回首页吗？') +
+      hint(mode === 'host' ? '房主离开后联机对局将结束。' : '本局进度将不会保存。') +
+      button('quit', '确认退出', 'primary'),
+  )
+function home() {
+  clearTimeout(timer)
+  anim++
+  busy = false
+  g = null
+  my = 0
+  mode = 'home'
+  roster = []
+  const old = channel
+  channel = null
+  if (old) old.destroy()
+  $('meta').textContent = '北京师范大学 · 海淀校园'
+  $('home').hidden = true
+  $('bubble').hidden = true
+  pieces({ clubs: {}, players: [] })
+  panel.innerHTML =
+    '<div class="entry">' +
+    title('新学期 · 海淀校园', '今天，去哪栋楼？') +
+    hint('掷骰环游校园，经营你的社团。和同学一起争当学期之星。') +
+    '<label>你的昵称<input id="nick" maxlength="9" placeholder="小满" autocomplete="nickname" value="' +
+    esc(nickname) +
+    '"></label><div class="row"><label>轮数<select id="limit"><option value="6">6 轮 · 速玩</option><option selected value="12">12 轮 · 标准</option><option value="20">20 轮 · 长局</option></select></label><label>同屏人数<select id="count"><option>2</option><option>3</option><option>4</option></select></label></div>' +
+    (invite ? button('answer', '接受好友邀请', 'primary') : '') +
+    button('host', '创建联机房间', 'primary') +
+    '<div class="row">' +
+    button('solo', '单人练习') +
+    button('local', '同屏对战') +
+    '</div>' +
+    button('guest', '已有邀请？加入房间', 'link') +
+    '<small>2–4 人联机 · 点击地图上的建筑看剧情</small></div>'
+}
+function list() {
+  return (
+    '<div class="roster">' +
+    (g ? g.players : roster)
+      .map(
+        (p, i) =>
+          '<div class="person ' +
+          (g?.turn === i ? 'active' : '') +
+          '" style="--color:' +
+          colors[i] +
+          '"><b>' +
+          (i + 1) +
+          '</b><strong>' +
+          esc(p.name) +
+          (p.bot ? ' · 电脑' : my === i && mode !== 'local' ? ' · 我' : '') +
+          '</strong>' +
+          (g
+            ? '<span>' + p.cash + ' 经费　' + p.star + ' 学分</span>'
+            : '<span>' + (i ? '已加入' : '房主') + '</span>') +
+          '</div>',
+      )
+      .join('') +
+    '</div>'
+  )
+}
+function action(key) {
+  if (!g || busy || g.phase === 'end' || g.players[g.turn].bot || (mode !== 'local' && g.turn !== my))
+    return
+  if (mode === 'guest') channel.send({ type: 'action', seq: g.seq, key })
+  else act(g.turn, g.seq, key)
+}
+function broadcast() {
+  if (mode === 'host')
+    for (const l of channel.links)
+      if (Number.isInteger(l.seat)) channel.send({ type: 'state', g, roster, my: l.seat, rounds }, l)
+}
+function act(i, seq, key) {
+  // Peers may have reduced motion enabled. Only the acting client waits for animation.
+  if (!g || !play(g, i, seq, key)) return
+  broadcast()
+  paint(true)
+}
+function start() {
+  if (mode === 'host' && channel.pending && channel.pending.seat == null) {
+    channel.close(channel.pending)
+    channel.pending = null
   }
-  async function load(item) {
-    item.loading = true;
-    try {
-      const {scene} = await loader.loadAsync(item.m.url);
-      scene.traverse(o => {
-        if (!o.isMesh) return;
-        o.castShadow = !campus || (item.base && item.key !== 'ground');
-        o.receiveShadow = true;
-        if (campus) {
-          bindMaps(o.material);
-          o.visible = false;
-          o.geometry.computeBoundingSphere();
-          if (o.isInstancedMesh) {
-            o.frustumCulled = false;
-            o.userData.poses = o.instanceMatrix.array.slice();
-          }
-          item.meshes.push(o);
+  g = game(roster, rounds)
+  $('home').hidden = false
+  broadcast()
+  paint()
+}
+function paint(changed = false) {
+  clearTimeout(timer)
+  if (!g) return
+  const stamp = ++anim
+  const m = g.move
+  if (changed && m && m.seq === g.seq && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    busy = true
+    panel.innerHTML =
+      list() +
+      '<div class="wait"><div class="rolling">' +
+      dice[g.die - 1] +
+      '</div>' +
+      esc(g.players[m.i].name) +
+      ' 前进 ' +
+      m.steps +
+      ' 格</div>'
+    $('bubble').hidden = false
+    $('bubble').textContent = dice[g.die - 1] + '　' + m.steps + ' 格'
+    let step = 0
+    function tick() {
+      if (stamp !== anim) return
+      pieces(g, { i: m.i, pos: (m.from + step) % sites.length })
+      beep(330 + step * 53)
+      if (step++ < m.steps) timer = setTimeout(tick, 145)
+      else
+        timer = setTimeout(() => {
+          busy = false
+          paint()
+        }, 190)
+    }
+    tick()
+    return
+  }
+  busy = false
+  $('bubble').hidden = true
+  pieces(g)
+  $('meta').textContent =
+    '第 ' +
+    g.round +
+    ' / ' +
+    g.limit +
+    ' 轮　·　' +
+    { host: '联机房主', guest: '联机对战', solo: '单人练习', local: '同屏对战' }[mode]
+  if (g.phase === 'end') {
+    const rank = g.players
+      .map((p, i) => ({ ...p, total: score(g, i) }))
+      .sort((a, b) => b.total - a.total)
+    panel.innerHTML =
+      title(
+        '学期结算',
+        '学期之星 · ' +
+          rank
+            .filter((p) => p.total === rank[0].total)
+            .map((p) => esc(p.name))
+            .join('、'),
+      ) +
+      rank
+        .map(
+          (p) =>
+            '<div class="option">' +
+            esc(p.name) +
+            '　' +
+            p.total +
+            ' 分<small>经费 ' +
+            p.cash +
+            ' · 学分 ' +
+            p.star +
+            ' · 社团投入 ' +
+            (p.total - p.cash - 35 * p.star) +
+            '</small></div>',
+        )
+        .join('') +
+      (mode === 'guest' ? hint('等待房主开始下一局') : button('again', '再来一局', 'primary')) +
+      button('quit', '返回首页')
+    beep(880)
+    return
+  }
+  const p = g.players[g.turn],
+    s = sites[p.pos],
+    c = g.clubs[p.pos]
+  const mine = !p.bot && (mode === 'local' || my === g.turn)
+  let html =
+    list() +
+    '<section class="turn" style="--color:' +
+    colors[g.turn] +
+    '">' +
+    title(
+      '轮到 ' + esc(p.name) + '　·　' + s.name,
+      g.phase === 'roll'
+        ? '下一站，出发！'
+        : g.phase === 'story'
+          ? s.title
+          : c
+            ? '扩建社团？'
+            : '在这里创办社团？',
+    )
+  html += hint(
+    g.phase === 'roll'
+      ? '单车券 × ' + p.bike + '　·　当前总分 ' + score(g, g.turn)
+      : g.phase === 'story'
+        ? s.story
+        : '有同学来访时收取 ' + rent(s, c ? 2 : 1) + ' 经费。投入将计入期末总分。',
+  )
+  if (mine)
+    html += options(g)
+      .map((o, i) =>
+        button(
+          o.key,
+          (o.key === 'roll' ? '⚄　' : '') +
+            o.label +
+            (effect(o) ? '<small>' + effect(o) + '</small>' : ''),
+          i ? '' : 'primary',
+          o.disabled,
+        ),
+      )
+      .join('')
+  else html += hint(p.bot ? '电脑正在思考…' : '等待 ' + esc(p.name) + ' 操作…')
+  html +=
+    '</section><div class="log"><h3>校园动态</h3>' +
+    g.log
+      .slice(0, 3)
+      .map((v) => '<p>' + esc(v) + '</p>')
+      .join('') +
+    '</div>'
+  panel.innerHTML = html
+  if (p.bot && mode !== 'guest') timer = setTimeout(() => act(g.turn, g.seq, auto(g)), 720)
+}
+const field = (id, txt, val = '', readonly = false) =>
+  '<label>' +
+  txt +
+  '<textarea id="' +
+  id +
+  '" rows="2" spellcheck="false" ' +
+  (readonly ? 'readonly' : '') +
+  '>' +
+  esc(val) +
+  '</textarea></label>'
+function lobby() {
+  $('home').hidden = false
+  $('meta').textContent = '联机大厅　·　' + rounds + ' 轮'
+  panel.innerHTML =
+    title('好友对战 · ' + roster.length + ' / 4', '课前集合') +
+    list() +
+    (mode === 'host'
+      ? button('start', '开始游戏', 'primary', roster.length < 2) +
+        (roster.length < 4 ? button('offer', '邀请一位同学') : '') +
+        hint('每人一条专属邀请。开局后离线的同学由电脑接管。')
+      : hint('已连接，等待房主开局。'))
+}
+function setupNetwork(host) {
+  mode = host ? 'host' : 'guest'
+  $('home').hidden = false
+  const room = new Room(
+    (link, msg) => {
+      if (channel !== room) return
+      if (host) {
+        if (msg.type === 'hello' && link.seat == null && !g && roster.length < 4) {
+          link.seat = roster.length
+          const name = clean(msg.name)
+          const duplicate = roster.some((p) => p.name === name)
+          roster.push(player(duplicate ? name + '·' + (link.seat + 1) : name))
+          broadcast()
+          lobby()
+          toast('同学已加入')
+        } else if (msg.type === 'action' && link.seat != null && typeof msg.key === 'string')
+          act(link.seat, msg.seq, msg.key)
+      } else if (msg.type === 'state') {
+        if (!validState(msg)) {
+          room.close(link)
+          return
         }
-      });
-      item.group.add(scene);
-      item.group.updateMatrixWorld(true);
-      if (!campus || item.base) renderer.shadowMap.needsUpdate = true;
-      item.ready = true;
-    } catch (e) {
-      item.error = e;
-      console.error(item.m.id, e);
-    } finally {
-      item.loading = false;
-      schedule(!campus || item.base);
-    }
-  }
-  function draw() {
-    frame = 0;
-    if (paused) return;
-    if (globalView) world.fog.density=top ? 0 : .00028;
-    if (globalView && !top) {
-      // Above the tallest roof, use the empty air to improve depth precision on paths.
-      const near=Math.max(.08,(camera.position.y-extent.max.y)*.5);
-      if (camera.near!==near) {
-        camera.near=near;
-        camera.updateProjectionMatrix();
+        my = msg.my
+        roster = msg.roster
+        rounds = msg.rounds
+        const changed = !!g && msg.g?.seq !== g.seq
+        g = msg.g
+        g ? paint(changed) : lobby()
       }
-    }
-    camera.updateMatrixWorld();
-    view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    if (globalView) {
-      if (!top) track(camera);
-      if (light()) for (const item of items) {
-        // Keep the built environment continuous. Stream fine detail by distance to the eye.
-        const distance=item.box.distanceToPoint(camera.position);
-        item.group.visible=item.base || ['court','grove','peony','roads','city'].includes(item.key)
-          || (!top && distance<120 && ['details','plants','life','botany','trees'].includes(item.key));
+    },
+    (link, open) => {
+      if (room !== channel) return
+      if (open) {
+        if (!host) room.send({ type: 'hello', name: nickname }, link)
+        return
       }
-    }
-    const shown = items.filter(i=>i.group.visible);
-    const pending = shown.filter(i=>!i.loading && !i.error && !i.ready && view.intersectsBox(i.box));
-    const priority = i => {
-      if (!campus) return i === active ? -1 : i.box.distanceToPoint(controls.target);
-      if (i.key === 'ground') return -3;
-      if (globalView) {
-        if (i.key==='bell' && i.box.distanceToPoint(camera.position)>220) return 900;
-        return i.base ? i.box.distanceToPoint(camera.position) : 2000+i.box.distanceToPoint(camera.position);
+      if (!host) {
+        home()
+        toast('连接已断开，请重新获取邀请')
+        return
       }
-      if (i === active) return -2;
-      if (i.key==='bell' && usingShot && shot.frame===1272) return -1;
-      return i.base ? baseLayers.indexOf(i.key) : 20 + i.box.distanceToPoint(controls.target);
-    };
-    pending.sort((a,b)=>priority(a)-priority(b));
-    const slots = 3 - items.filter(i=>i.loading).length;
-    for (const item of pending.slice(0,slots)) load(item);
-    for (const i of items) {
-      if (i.pin) {
-        const a = i.anchor.clone().project(camera);
-        const x = (.5+a.x*.5) * canvas.clientWidth, y = (.5-a.y*.5)*canvas.clientHeight;
-        i.pin.hidden = !i.ready || y<51 || y>canvas.clientHeight || x<40 || x>canvas.clientWidth-40;
-        i.pin.style.transform = 'translate(calc('+x+'px - 50%),calc('+y+'px - 100% - 20px))';
-      }
-    }
-    const missing = shown.filter(i=>i.error);
-    $('notice').hidden = !missing.length && !shown.some(i=>i.loading);
-    const total = shown.filter(i=>view.intersectsBox(i.box)).length;
-    const loaded = shown.filter(i=>i.ready && view.intersectsBox(i.box)).length;
-    $('notice').textContent = missing.length ? '加载失败 · '+missing.map(i=>i.m.name).join('、') :
-      campus ? '加载校园 · '+loaded+' / '+total : '正在加载模型';
-    if (campus) {
-      const more = renderLayers(view,reset);
-      reset = false;
-      if (more && $('notice').hidden) {
-        $('notice').hidden = false;
-        $('notice').textContent = '绘制街景与植被';
-      }
-    } else renderer.render(world, camera);
-  }
-  function mark(el, on) { el.setAttribute('aria-pressed', String(on)); }
-  function setLayers() {
-    for (const item of items) {
-      item.group.visible=globalView || !light() || shot.layers.includes(item.key);
-      item.base=baseLayers.includes(item.key) || (globalView && item.key==='court') || (light() && (item===active || item.key==='botany'));
-    }
-  }
-  function fit(resizing=false) {
-    const aspect = canvas.clientWidth / canvas.clientHeight;
-    if (paused || (campus && !shot)) return;
-    const close = usingShot && !top;
-    if (campus) {
-      $('quality').hidden=top;
-      setLayers();
-    }
-    controls.enabled = !close;
-    camera = controls.object = close ? perspective : ortho;
-    controls.maxPolarAngle = close ? Math.PI : Math.PI*.485;
-    controls.enableRotate = !top;
-    mark($('orbit'),!top);
-    mark($('plan'),top);
-    if (close) {
-      if (globalView && resizing) {
-        camera.aspect=aspect;
-        camera.updateProjectionMatrix();
+      if (link.seat == null) return
+      if (g) {
+        roster[link.seat].bot = g.players[link.seat].bot = true
+        broadcast()
+        paint()
+        toast('一位同学掉线，电脑已接管')
       } else {
-        matchCamera(camera,controls,shot,aspect);
-        if (globalView) {
-          camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(shot.sensor/shot.lens/2));
-          camera.far=10000;
-          camera.zoom=shot.zoom || 1;
-          camera.updateProjectionMatrix();
-        }
+        roster.splice(link.seat, 1)
+        for (const l of room.links) if (l.seat > link.seat) l.seat--
+        broadcast()
+        lobby()
       }
-      illuminate(shot,globalView ? center : controls.target,!globalView,light());
-      schedule();
-      return;
-    }
-    const box = active?.target || extent;
-    controls.target.copy(box.getCenter(new V()));
-    const dir = top ? new V(0,1,.00001) : new V(.32,.85,1);
-    camera.position.copy(controls.target).addScaledVector(dir.normalize(), size*(campus ? 3 : 2));
-    camera.zoom = 1;
-    controls.update();
-    camera.updateMatrixWorld();
-    const bounds = box.clone().applyMatrix4(camera.matrixWorldInverse).getSize(new V());
-    const height = Math.max(bounds.y, bounds.x/aspect) * (active ? 1.45 : 1.12);
-    camera.left = -height*aspect/2;
-    camera.right = -camera.left;
-    camera.top = height/2;
-    camera.bottom = -camera.top;
-    camera.updateProjectionMatrix();
-    if (campus) illuminate(shot,controls.target,false);
-    schedule();
-  }
-  function select(item, match=false) {
-    usingShot = match;
-    active = item;
-    mark($('all'), !item);
-    for (const i of items) {
-      if (i.btn) mark(i.btn, item === i);
-      if (i.pin) mark(i.pin, item === i);
-    }
-    $('details').hidden = !item || usingShot;
-    if (item) {
-      const m = item.m;
-      $('category').textContent = campus ? '海淀校园　/　'+m.owner : (m.id.startsWith('buildings/') ? '建筑' : '景观') + '　/　' + m.owner;
-      $('label').textContent = m.name;
-      const at = item.target.getCenter(new V());
-      $('location').textContent = campus ? '中心 ('+Math.round(at.x)+', '+Math.round(-at.z)+') m · 京师广场为原点' : '坐标 ('+m.position.join(', ')+') m　旋转 '+m.rotation_z+'°';
-      const volume = m.bytes>1048576 ? (m.bytes/1048576).toFixed(1)+' MiB' : (m.bytes/1024).toFixed(1)+' KiB';
-      $('stats').textContent = m.triangles.toLocaleString('zh-CN')+' 三角面　'+volume;
-      $('budget').hidden = !!campus;
-      $('budget').textContent = m.triangleLimit == null ? '三角面预算不限' :
-        '上限 '+m.triangleLimit.toLocaleString('zh-CN')+'　'+
-        (m.triangleOver ? '超出 '+m.triangleOver.toLocaleString('zh-CN') : '预算内');
-      $('budget').style.color = m.triangleOver ? 'var(--red)' : '';
-    }
-    fit();
-  }
-  function button(parent, i) {
-    const b = document.createElement('button');
-    b.textContent = i.m.name;
-    b.onclick = () => select(i);
-    $(parent).append(b);
-    return b;
-  }
-  const choices = campus ? landmarks.map(key => items.find(i=>i.key===key)) : items;
-  for (const i of choices) {
-    i.btn = button('switcher',i);
-    if (i.m.id.startsWith('buildings/')) {
-      i.pin = button('pins',i);
-      i.pin.className = 'pin';
-      i.pin.hidden = true;
-    }
-  }
-  for (const key of ['reset','all','close']) $(key).onclick = () => select(null);
-  if (!campus) {
-    $('orbit').lastChild.textContent = '三维';
-    $('orbit').onclick = () => { top=false; fit(); };
-    $('plan').onclick = () => { top=true; fit(); };
-  }
-  for (const [id, scale] of [['in',1.35],['out',1/1.35]]) {
-    $(id).onclick = () => {
-      camera.zoom = THREE.MathUtils.clamp(camera.zoom*scale,controls.minZoom,controls.maxZoom);
-      camera.updateProjectionMatrix();
-      schedule();
-    };
-  }
-  controls.addEventListener('change', schedule);
-  new ResizeObserver(() => {
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    fit(true);
-  }).observe(canvas);
-  if (!campus) return select(null);
-  $('quality').onclick=()=>{
-    full=!full;
-    $('quality').setAttribute('aria-pressed',String(full));
-    $('quality').textContent=full ? '完整环境' : '轻量预览';
-    $('quality').title=full ? '切换到轻量预览' : '切换到完整周边环境';
-    setLayers();
-    renderer.setPixelRatio(Math.min(devicePixelRatio,full ? 1.5 : 1));
-    illuminate(shot,globalView ? center : controls.target,!globalView,light());
-    schedule();
-  };
-  return {
-    track(fn) { track=fn; },
-    snapshot() {
-      stopWalk();
-      camera.updateMatrixWorld(true);
-      const p=camera.projectionMatrix.elements;
-      return {name:shot.name, frame:shot.frame, zoom:camera.zoom, matrix:camera.matrixWorld.toArray(),
-        viewport:[canvas.clientWidth,canvas.clientHeight],
-        type:camera.isPerspectiveCamera ? 'perspective' : 'ortho',
-        projection:camera.isPerspectiveCamera ? [p[0],p[8],p[9]] : [p[0],-p[12],-p[13]]};
     },
-    open(view, key, plan, resetView) {
-      stopWalk();
-      const same = shot === view && top === plan;
-      paused = false;
-      top = plan;
-      if (globalView) $('flight').hidden=plan;
-      shot = view;
-      $('reset').title = plan ? '回到全景' : '回到原机位';
-      $('reset').setAttribute('aria-label',$('reset').title);
-      if (same && !resetView) {
-        mark($('orbit'),!top);
-        mark($('plan'),top);
-        schedule();
-      } else select(plan ? null : items.find(i=>i.key===key), !plan);
-    },
-    pause() {
-      stopWalk();
-      paused = true;
-      renderLayers.cancel();
-    }
-  };
+  )
+  channel = room
 }
-show().catch(e => {
-  console.error(e);
-  $('notice').textContent = '场景加载失败 · '+e.message;
-});
+async function offer() {
+  const room = channel
+  panel.innerHTML = title('联机邀请', '正在准备邀请…') + hint('正在收集直连地址，请稍候。')
+  const url = await room.offer()
+  if (channel !== room) return
+  panel.innerHTML =
+    title('邀请一位同学', '发送邀请，粘贴回执') +
+    field('copy', '① 将链接单独发给好友', url, true) +
+    button('copy', '复制邀请链接') +
+    field('reply', '② 粘贴好友返回的回执码') +
+    button('accept', '连接好友', 'primary') +
+    button('lobby', '返回大厅', 'link') +
+    '<small>双方保持页面打开。邀请中含网络连接信息，请仅发给信任的人。</small>'
+}
+async function command(key) {
+  if (!ac && window.AudioContext) ac = new AudioContext()
+  if (ac?.state === 'suspended') ac.resume().catch(() => {})
+  beep()
+  if ($('nick')) {
+    nickname = clean($('nick').value.trim() || names[0])
+    rounds = Number($('limit').value)
+  }
+  if (key === 'quit') {
+    detail.close()
+    invite = ''
+    if (location.hash) history.replaceState(null, '', location.pathname)
+    home()
+    return
+  }
+  if (key === 'solo' || key === 'local') {
+    mode = key
+    roster = names
+      .slice(0, key === 'solo' ? 2 : Number($('count').value))
+      .map((n, i) => player(i ? n : nickname, !!i && key === 'solo'))
+    start()
+    return
+  }
+  if (key === 'host') {
+    roster = [player(nickname)]
+    setupNetwork(true)
+    lobby()
+    return
+  }
+  if (key === 'offer') return offer()
+  if (key === 'lobby') {
+    if (channel.pending?.seat == null && channel.pending) {
+      channel.close(channel.pending)
+      channel.pending = null
+    }
+    lobby()
+    return
+  }
+  if (key === 'guest') {
+    $('home').hidden = false
+    panel.innerHTML =
+      title('好友邀请', '加入房间') +
+      field('code', '粘贴房主发来的邀请链接', invite) +
+      button('answer', '生成回执码', 'primary') +
+      button('quit', '返回首页')
+    return
+  }
+  if (key === 'answer') {
+    const code = $('code')?.value || invite
+    if (!code) throw Error('请先粘贴邀请链接')
+    setupNetwork(false)
+    const room = channel
+    panel.innerHTML = title('联机邀请', '正在生成回执…')
+    const reply = await room.answer(code)
+    if (room !== channel) return
+    panel.innerHTML =
+      title('最后一步', '把回执发给房主') +
+      field('copy', '回执码', reply, true) +
+      button('copy', '复制回执码', 'primary') +
+      hint('等待房主粘贴回执并连接。请保持页面打开。') +
+      button('quit', '取消')
+    return
+  }
+  if (key === 'accept') {
+    await channel.accept($('reply').value)
+    toast('正在直连，请保持双方页面打开')
+    return
+  }
+  if (key === 'copy') {
+    const input = $('copy')
+    input.select()
+    try {
+      await navigator.clipboard.writeText(input.value)
+      toast('已复制')
+    } catch {
+      toast(document.execCommand('copy') ? '已复制' : '请手动复制已选中的内容')
+    }
+    return
+  }
+  if (key === 'start' || key === 'again') {
+    if (mode !== 'guest' && roster.length >= 2) start()
+    return
+  }
+  action(key)
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action],[data-site]')
+  if (!el) return
+  if (el.dataset.site != null) showSite(Number(el.dataset.site))
+  else
+    command(el.dataset.action).catch((err) => {
+      if (['offer', 'answer'].includes(el.dataset.action)) {
+        if (mode === 'host') lobby()
+        else home()
+      }
+      toast('操作失败 · ' + (err.message || '请重新连接'))
+    })
+})
+window.addEventListener('pagehide', () => channel?.send({ type: 'leave' }))
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches('[data-site]') && ['Enter', ' '].includes(e.key)) {
+    e.preventDefault()
+    showSite(Number(e.target.dataset.site))
+  }
+})
+home()
