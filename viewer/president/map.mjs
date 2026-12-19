@@ -1,3 +1,4 @@
+import {campusWalk} from './walk.mjs'
 import {campusLife} from './life.mjs'
 import {setupLight} from './light.mjs'
 import fallback from './fallback.mjs'
@@ -9,7 +10,7 @@ const TAU=2*Math.PI, V=T.Vector3
 const base={x:0,z:12,zoom:1,a:.40,p:.68}
 export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
- let renderer,light,world,camera,staticMap=false
+ let walk,renderer,light,world,camera,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
  let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -39,20 +40,22 @@ export function setupMap(select,ready){
  function animate(now){
    frameId=0
    if(document.hidden)return
+   const roaming=walk?.mode&&!$('modal').open
    const active=!reduced.matches&&!$('modal').open
    const step=economy?90:touch.matches?60:42
    const walking=active&&now-tick>=step
    if(walking){elapsed+=Math.min(125,now-tick)*.001;tick=now}
-   if(dirty||walking){
+   if(dirty||walking||roaming){
+     if(walk?.mode)walk.frame(now,w,h,phase)
      const stamp=season+'|'+phase+'|'+plan.join(',')
      if(walking||stamp!==lifeStamp){
        life.update(elapsed,season,phase===2,plan)
        lifeStamp=stamp
      }
-     renderer.render(world,camera)
+     renderer.render(world,walk?.mode?walk.camera:camera)
      dirty=false
    }
-   if(active)schedule()
+   if(active||roaming)schedule()
  }
  const view=new V(),ray=new T.Raycaster()
  const bounds=lots.map(([x,z,w,d,y])=>new T.Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,y,z+d/2)))
@@ -92,7 +95,7 @@ export function setupMap(select,ready){
      camera.position.set(x+650*sin*Math.cos(p),650*Math.sin(p),z+650*cos*Math.cos(p))
      camera.lookAt(x,0,z);camera.updateProjectionMatrix();camera.updateMatrixWorld()
      zones.forEach((g,i)=>{
-       g.visible=i===hov||i===selected||plan.includes(i)
+       g.visible=!walk?.mode&&(i===hov||i===selected||plan.includes(i))
        if(g.visible)g.children[0].material.color.setHex(plan.includes(i)?0xffbb1e:i===selected?0xffffb2:0xfff8db)
        flags[i].children.forEach((f,j)=>f.visible=levels[i]>j+1)
      })
@@ -185,6 +188,11 @@ export function setupMap(select,ready){
    go({x,z:z-5,zoom:w<=700?1.52:2.05,p:.63,a:a+.13},920)
  }
  function control(op){
+   if(op==='walk'){
+     if(!walk)return
+     cancelAnimationFrame(moving);target={...pose};hov=-1
+     walk.set(3);return
+   }
    if(op==='power'){
      economy=!economy
      try{localStorage.setItem('bnu.power',economy?'eco':'normal')}catch{}
@@ -202,6 +210,7 @@ export function setupMap(select,ready){
    let dragged=false
    const distance=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
    canvas.onpointerdown=e=>{
+     if(walk?.mode)return
      canvas.setPointerCapture(e.pointerId)
      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY})
      dragged=pointers.size>1
@@ -209,6 +218,7 @@ export function setupMap(select,ready){
    }
    function hover(id){if(hov!==id){hov=id;canvas.classList.toggle('over',id>=0);paint()}}
    canvas.onpointermove=e=>{
+     if(walk?.mode)return
      const pt=pointers.get(e.pointerId)
      if(!pt){if(!pointers.size&&e.pointerType==='mouse')hover(hit(e));return}
      if(!dragged&&Math.hypot(pt.ox-e.clientX,pt.oy-e.clientY)<4)return
@@ -222,11 +232,13 @@ export function setupMap(select,ready){
    canvas.onpointerleave=()=>hover(-1)
    canvas.onpointercancel=e=>pointers.delete(e.pointerId)
    canvas.onpointerup=e=>{
+     if(walk?.mode){pointers.delete(e.pointerId);return}
      if(!dragged&&pointers.has(e.pointerId)&&e.button===0)select(hit(e))
      pointers.delete(e.pointerId)
    }
    canvas.addEventListener('wheel',e=>{
      e.preventDefault()
+     if(walk?.mode)return
      const factor=clamp(pose.zoom*Math.exp(-e.deltaY*.0012),1,4.2)/pose.zoom
      panBy((e.clientX-w/2)*(1/factor-1),(e.clientY-h*.535)*(1/factor-1),pose.zoom*factor)
    },{passive:false})
@@ -272,12 +284,13 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
      $('modal').addEventListener('close',schedule)
      reduced.addEventListener('change',schedule)
      canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;resize()})
+     walk=campusWalk(world,canvas,paint,select)
      flyover()
    }
    ready(staticMap)
  }
  const start=init()
- return {control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ return {get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()

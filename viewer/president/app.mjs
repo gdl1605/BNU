@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView} from './events.mjs'
 import {academicChoose,academicView} from './academics.mjs'
@@ -6,7 +7,7 @@ import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
 const modal=$('modal'),drawer=$('drawer'),storeKey='bnu.president.v1'
-let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,delay,flat=false
+let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,master,delay,flat=false
 let seasonOverride=null,phase=0,lastTerm=-1
 const foliage=['金秋','冬雪','春樱','盛夏'],sunlight=['日间','落日','夜景']
 const scenery=()=>seasonOverride??(Math.min(s.t,19)%2?2:0)
@@ -45,13 +46,14 @@ function chime(kind='tap'){
  if(!sound)return
  try{
  ctx??=new AudioContext()
+ if(!master){master=ctx.createGain();master.gain.value=prefs.volume/100;master.connect(ctx.destination)}
  if(ctx.state==='suspended')ctx.resume()
  const notes=kind==='next'?[392,493.88,587.33,783.99]:kind==='ok'?[523.25,659.25]:[482]
  notes.forEach((f,j)=>{
    const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+j*.095
    osc.type='sine';osc.frequency.value=f
    g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.085,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.31)
-   osc.connect(g).connect(ctx.destination);osc.start(t);osc.stop(t+.32)
+   osc.connect(g).connect(master);osc.start(t);osc.stop(t+.32)
  })
  }catch{}
 }
@@ -86,6 +88,7 @@ function hud(){
  <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶'}</strong>
  <span class="track"><span style="width:${final()?100:s.t*5}%"></span></span>
  <span class="goal-foot"><span>${final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}/20 学期</span></span></button>
+ <button class="walk-launch shell" data-action="walk" aria-label="漫游校园">${i('walk',18)}校园漫游</button>
  <div class="controls">
   <button class="compass round shell" data-action="north" title="正北朝上" aria-label="正北朝上"><span id="north"><b>N</b><svg viewBox="0 0 26 32"><path fill="#dc5742" d="m13 0 9 17-9-4-9 4Z"/><path fill="#245650" d="m13 32 9-15-9 4-9-4Z"/></svg></span></button>
   <div class="stack shell">${button('plus','','plus','放大')}${button('minus','','minus','缩小')}</div>
@@ -262,7 +265,7 @@ function settle(){
    report()
    if(won||h.rank<h.oldRank||h.academic?.includes('结题')){
      celebrate(modal,won)
-     if(sound&&ctx)fanfare(ctx,won)
+     if(sound&&ctx)fanfare(ctx,won,master)
    }
  }
  if(!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
@@ -308,23 +311,31 @@ function guide(){
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
  ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
- ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
+ ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
 function settings(){
+ map.walk?.release()
+ const y=modal.open&&modal.querySelector('.optgroup')?modal.querySelector('article').scrollTop:0
  show('游戏设置','gear',`
+ ${controls(sound)}
  <div class="prefs">
- ${button('sound',sound?'关闭操作音效':'开启操作音效',sound?'sound':'mute','切换音效')}
  ${flat?button('retry','重新加载三维地图','reset','重试下载模型'):button('power',map.economy?'省电模式 · 已开启':'省电模式 · 已关闭','leaf','调整渲染精度和人群帧率')}
  ${button('labels',labels?'隐藏地标名称':'显示地标名称','labels','地标显示')}
  ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
- ${button('guide','校长手册','book','校长手册')}
- ${button('resetGame','重新开始任期','undo','重新开始任期','red')}
+ ${map.walk?.mode?'':button('guide','校长手册','book','校长手册')}
+ ${map.walk?.mode?'':button('resetGame','重新开始任期','undo','重新开始任期','red')}
  </div>
  ${hint(canSave?'当前使用本机浏览器自动存档。请用同一浏览器和地址访问，清除站点数据会删除进度。':'当前浏览器不支持自动存档。')}
  <details><summary>关于游戏与模型来源</summary>
  <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
  <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与 BNU 校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
+ bindControls(modal,()=>{
+   if(master)master.gain.setTargetAtTime(prefs.volume/100,ctx.currentTime,.016)
+   map.walk?.refreshTips()
+ })
+ modal.querySelector('[data-pref=volume]').onchange=()=>chime('ok')
+ modal.querySelector('article').scrollTop=y
 }
 function resetGame(){
  show('重新开始任期','undo','<p>这会清除本局的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
@@ -347,6 +358,7 @@ function handle(action,id){
  case 'photo':document.body.classList.toggle('scenic');break
  case 'foliage':seasonOverride=(scenery()+1)%4;hud();break
  case 'sky':phase=(phase+1)%3;hud();break
+ case 'walk':hideDrawer();map.control('walk');break
  case 'sites':list();break
  case 'guide':guide();break
  case 'inbox':inbox();break
@@ -397,7 +409,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
- if(modal.open)return
+ if(modal.open||map.walk?.mode)return
  if(e.key==='Escape')hideDrawer()
  else if(['=','+','-','0'].includes(e.key)&&!e.ctrlKey&&!e.metaKey)map.control(e.key==='0'?'reset':e.key==='-'?'minus':'plus')
 })
