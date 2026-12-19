@@ -6194,9 +6194,17 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "b4334364ec4827ab553e586e621edfe9cbb9eb0a",
+  "commit": "efb33d1266c2fb2473a55b7d16cefb6db8c45098",
   "project": "main",
   "projects": {
+    "horror": {
+      "title": "京师异闻录",
+      "path": "p/horror/"
+    },
+    "morning-rush": {
+      "title": "早八！快跑",
+      "path": "p/morning-rush/"
+    },
     "extraction": {
       "title": "京师回收线",
       "path": "p/extraction/"
@@ -6214,6 +6222,6 @@
       "path": "p/president/"
     }
   },
-  "run": 41,
+  "run": 42,
   "attempt": 1
 }
