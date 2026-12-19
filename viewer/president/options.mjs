@@ -3,10 +3,13 @@ const names={forward:'前进',back:'后退',left:'向左',right:'向右',sprint:
 const enabled=code=>/^(Key[A-Z]|Digit[0-9]|ShiftLeft|ShiftRight|Space)$/.test(code)
 const pretty=code=>({ShiftLeft:'左 Shift',ShiftRight:'右 Shift',Space:'空格'}[code]||code.replace(/^Key|^Digit/,''))
 const key='bnu.president.controls'
-export const prefs={keys:{...defaults},volume:65,mouse:100,touch:100}
+export const prefs={keys:{...defaults},volume:65,music:50,ambience:45,ui:60,events:65,mouse:100,touch:100}
 try{
  const o=JSON.parse(localStorage.getItem(key)||'{}')
- for(const k of ['volume','mouse','touch'])if(Number.isInteger(o[k])&&o[k]>=(k==='volume'?0:25)&&o[k]<=(k==='volume'?100:250))prefs[k]=o[k]
+ for(const k of ['volume','music','ambience','ui','events','mouse','touch']){
+   const view=k==='mouse'||k==='touch'
+   if(Number.isInteger(o[k])&&o[k]>=(view?25:0)&&o[k]<=(view?250:100))prefs[k]=o[k]
+ }
  const codes=Object.keys(defaults).map(a=>o.keys?.[a])
  if(new Set(codes).size===codes.length&&codes.every(enabled))Object.keys(defaults).forEach(k=>prefs.keys[k]=o.keys[k])
 }catch{}
@@ -15,6 +18,9 @@ export function controls(sound){
  return `<section class="optgroup">
  <div class="opt-title"><b>声音设置</b><button data-action="sound" aria-pressed="${sound}">${sound?'音效已开启':'音效已关闭'}</button></div>
  ${slider('volume','总音量',0,100)}
+ ${slider('music','背景音乐',0,100)}${slider('ambience','校园环境',0,100)}
+ ${slider('ui','操作音效',0,100)}${slider('events','事件音效',0,100)}
+ <div class="listen"><button data-listen="stamp">试听盖章</button><button data-listen="win">试听校钟</button><button data-listen="warn">试听预警</button></div>
  <div class="opt-title"><b>视角灵敏度</b></div>
  ${slider('mouse','鼠标转向',25,250)}${slider('touch','触屏转向',25,250)}
  <div class="opt-title"><b>漫游键位</b><button data-default>恢复默认键位</button></div>
