@@ -2,7 +2,7 @@ import {build} from 'esbuild';
 import {basename} from 'node:path';
 
 const result = await build({
-  entryPoints: ['viewer/main.js'], bundle: true, minify: true, format: 'esm',
+  entryPoints: [process.argv[3] || 'viewer/main.js'], bundle: true, minify: true, format: 'esm',
   entryNames: 'viewer-[hash]', target: 'es2022', outdir: process.argv[2],
   metafile: true, legalComments: 'inline'
 });

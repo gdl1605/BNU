@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Skydive 2048 · 多人竞速</title>
+  <link rel="icon" href="chute.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+  <div class="brand"><img src="chute.svg" alt="">SKYDIVE <b>2048</b></div>
+  <div class="tools">
+    <button id="sound" class="small" aria-label="音效" title="音效"></button>
+    <button id="help" class="small"><span data-icon="help"></span>玩法说明</button>
+    <button id="leave" class="small" hidden>离开</button>
+  </div>
+</header>
+<main>
+  <section id="home">
+    <div class="hero">
+      <img src="fox.svg" class="mascot" alt="乘着降落伞的小狐狸">
+      <div class="logo" aria-label="2048">
+        <svg viewBox="-6 -6 222 86" aria-hidden="true">
+          <defs>
+            <path id="letters" fill-rule="evenodd" d="M0 8H8V0H40V8H48V38H40V44H14V54H48V68H0V38H8V31H34V14H14V22H0Z M55 8H63V0H95V8H103V60H95V68H63V60H55Z M69 14V54H89V14Z M110 0H124V29H143V0H157V68H143V43H110Z M164 8H172V0H204V8H212V28H205V39H212V60H204V68H172V60H164V39H171V28H164Z M178 13V27H198V13Z M178 40V55H198V40Z"/>
+            <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5a3"/><stop offset=".12" stop-color="#ffeb71"/><stop offset=".52" stop-color="#ffde4f"/><stop offset=".53" stop-color="#ffcd36"/><stop offset="1" stop-color="#ffb338"/></linearGradient>
+          </defs>
+          <use href="#letters" transform="translate(0 6)" stroke="#172e50" stroke-width="8" fill="#eb692d"/>
+          <use href="#letters" stroke="#172e50" stroke-width="7" fill="none"/>
+          <use href="#letters" fill="url(#gold)"/>
+          <path stroke="#fffbcf" stroke-width="3" d="M10 2H38M65 2H93M112 2H122M145 2H155M174 2H202"/>
+        </svg>
+      </div>
+      <div class="subtitle"><i></i>限 时 空 降 赛<i></i></div>
+    </div>
+    <form id="entry" class="panel">
+      <h1><span data-icon="game"></span>多人对战</h1>
+      <nav><button type="button" id="create" class="active">创建房间</button><button type="button" id="join">加入房间</button></nav>
+      <label for="name">选手昵称</label>
+      <div class="field"><span data-icon="user"></span><input id="name" maxlength="16" placeholder="输入你的昵称" required autocomplete="nickname"></div>
+      <div id="timing">
+        <label>比赛时长</label>
+        <div id="durations">
+          <button type="button" data-min="1">1 分钟</button><button type="button" data-min="3" class="active">3 分钟</button><button type="button" data-min="5">5 分钟</button><button type="button" data-min="10">10 分钟</button>
+        </div>
+      </div>
+      <div id="invite" hidden>
+        <label for="code">房间号</label>
+        <div class="field"><span data-icon="hash"></span><input id="code" placeholder="输入 6 位房间号" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"></div>
+      </div>
+      <button class="primary" id="submit"><span id="action">创建房间</span><span data-icon="arrow"></span></button>
+      <button id="solo" type="button"><span data-icon="play"></span>单人练习</button>
+    </form>
+  </section>
+  <section id="arena" hidden>
+    <div id="play" hidden>
+      <div class="stats panel">
+        <div>合并得分<strong id="points">0</strong></div>
+        <div>最大数字<strong id="best">2</strong></div>
+        <div>剩余时间<strong id="clock">03:00</strong></div>
+      </div>
+      <div id="board" class="panel" role="grid" aria-label="2048 棋盘">
+        <div id="mask" hidden></div>
+      </div>
+      <div id="keys"></div>
+    </div>
+    <aside class="panel">
+      <h2 id="title"></h2>
+      <div id="room">
+        <label>房间号</label>
+        <div id="number"></div>
+        <button id="copy" class="small"><span data-icon="copy"></span>复制邀请链接</button>
+      </div>
+      <div id="race" hidden></div>
+      <div class="caption"><span id="roster"></span><span id="mode"></span></div>
+      <ol id="players"></ol>
+      <p id="info"></p>
+      <button class="primary" id="start">开始比赛</button>
+    </aside>
+  </section>
+</main>
+<dialog>
+  <h2>玩法说明</h2>
+  <p>每位选手用自己的电脑打开同一房间，由各自的 Skydive 看屏幕并操作棋盘。房主开赛后，全员倒数 3 秒，一起出发。</p>
+  <p>用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p>大家从相同的棋盘开始。每得 1 分，降落伞升高 1 米。合出 2048 后继续计分。时间到或所有棋盘锁定时，总分最高者获胜，同分并列。</p>
+  <button class="primary" id="ok">知道了</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
