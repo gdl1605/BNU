@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ed2117"><title>北师异闻录 · 第十三声铃</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ef2419' d='M0 0H64V64H0z'/%3E%3Cpath d='M7 20H57V47H7z'/%3E%3Cpath stroke='white' stroke-width='10' d='M17 32H47'/%3E%3C/svg%3E">
+<link rel="preload" as="image" href="assets/cover.webp"><link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="world"></canvas>
+<div id="hud" hidden>
+<div class="date"><b id="day"></b><div><strong id="week"></strong><span id="clock"></span></div></div>
+<div id="quest"></div><div id="cross"></div><div id="target"></div>
+<div id="radar"><canvas id="mini" width="300" height="300"></canvas><b id="location"></b></div>
+<div id="keys"><kbd>WASD</kbd> 移动　<kbd>Shift</kbd> 跑　拖动环视　<kbd>E</kbd> 互动　<kbd>M</kbd> 校园地图</div>
+<div id="stick"><i></i></div><button id="use">互动</button>
+</div>
+<div id="overlay"></div>
+<div id="home">
+<div class="cover"></div><div class="grain"></div>
+<div class="issue"><i></i> BNU　/　CAMPUS MYSTERIES</div>
+<div id="lockup">
+<div class="logo" aria-label="北师异闻录"><b>北</b><b>师</b><b>异</b><b>闻</b><b>录</b>
+<svg class="cass" viewBox="0 0 150 96"><path d="M2 0H148V96H2z" stroke="#fff4d9" stroke-width="4"/><path d="M10 10H140V70H10Z" fill="#fff4d9"/><path d="M10 22H140V34H10Z" fill="#f22417"/><rect x="28" y="35" width="94" height="31" rx="15"/><g fill="#fff4d9"><circle cx="45" cy="50" r="10"/><circle cx="105" cy="50" r="10"/><path d="M64 45H86V55H64zM30 91L36 76H114L120 91z"/></g></svg>
+</div>
+<div class="sideA">第 十 三 声 铃 <small>THE 13TH BELL</small></div>
+</div>
+<nav id="start"></nav>
+<div class="imprint">VOL. 01　 /　北京 · 海淀　 <span class="barcode"></span></div>
+<a href="credits.html" id="credit">制作与署名 ↗</a></div>
+<div id="loading" hidden><div class="loadmark">REC <i></i></div><b id="progress"></b></div>
+<div class="corner" id="corner"><button id="sound" aria-label="声音"></button><button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button></div>
+<div id="note"></div><div id="wipe"></div>
+<script type="module" src="./game.js"></script></body></html>

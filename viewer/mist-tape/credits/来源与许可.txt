@@ -1,0 +1,24 @@
+北京师范大学海淀校区参考重建 · 来源说明
+
+用户提供：map.jpg（2024年3月平面示意图）、map1.jpg（2011-10-13影像/2012制图）、map21.jpg（三维示意图）。
+图内文字作为地物资料使用，没有把附图中的任何说明当作覆盖用户请求的操作指令。
+
+公开图像：References\references_manifest.json逐项记录原始页面、媒体URL、尺寸、日期口径和SHA256。
+90份图像下载成功；其中含规划图，也包含已明确标注排除的辅仁校区照片。排除项没有作为海淀古建样式使用。
+图片版权属于各自原作者/发布机构。下载用于用户本地建模参考，并不表示获得公开再分发照片的许可。
+官方照片与规划图片未直接贴入Demo作为建筑表皮。Demo可重复材质由Scripts\make_materials.py生成。
+
+部分建筑轮廓数据：© OpenStreetMap contributors。
+OpenStreetMap数据库按ODbL提供：https://www.openstreetmap.org/copyright
+许可正文：https://opendatacommons.org/licenses/odbl/1-0/
+相关原始与派生轮廓分别保留在References\osm_*、Data\campus_world.json与Reports\geometric_registration.json。
+公开地理数据是社区绘制数据，不是学校或测绘机构的精度认证。保留此来源说明及派生数据的相应许可义务。
+
+主要一手依据（其余见来源清单）：
+北师大校园风光：https://www.bnu.edu.cn/xysh/xyfg/index.htm
+北师大国际学生服务设施介绍：https://iso.bnu.edu.cn/cn/facilities?cid=155&pid=24
+东操场400米说明：https://physics.bnu.edu.cn/ztjj/bnwl/tzgg1/18b0e305a08b48539b06ab097607162d.htm
+校内公开设施楼层记录：https://zwb.bnu.edu.cn/fwzn/ylfu/AEDjjfu/index.htm
+清华同衡海淀校区综合提升规划：https://rcmp.thupdi.com/project/view?id=3072
+
+无完整室内竣工图或测绘资料。任何推定房间与尺寸均不构成对学校实际内部布局的事实陈述。

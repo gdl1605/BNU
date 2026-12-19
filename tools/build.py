@@ -104,6 +104,12 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    if not (args.only or args.blend or args.offline):
+        from projects import local_project
+        if (os.getenv('BNU_PROJECT') or local_project()) == 'mist-tape':
+            subprocess.run(['node', 'viewer/mist-tape/site.mjs',
+                            *(['--preview'] if args.preview else [])], check=True)
+            return
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))

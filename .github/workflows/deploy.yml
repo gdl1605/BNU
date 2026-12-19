@@ -77,6 +77,8 @@ jobs:
               exit 0
             fi
           fi
+          # The game streams geometry as ES modules and can omit all standalone GLB/JPG/HDR files.
+          shopt -s nullglob
           git add -f -- index.html scene.json assets/*.js assets/*.glb assets/*.jpg assets/*.hdr
           git commit -q --allow-empty -m "BNU $GITHUB_SHA"
           git push origin HEAD:"$ref"
