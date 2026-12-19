@@ -98,5 +98,10 @@
     "title": "北师微恐怪谈",
     "branch": "project/chime-night",
     "owner": "mzh0110-ane"
+  },
+  "snowman": {
+    "title": "雪人不在家",
+    "branch": "project/snowman",
+    "owner": "coderLuckyM"
   }
 }
