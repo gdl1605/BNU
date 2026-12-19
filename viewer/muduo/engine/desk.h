@@ -36,18 +36,11 @@ static void question(S q,S lead){
 static bool option(int i,S name){
  return label(68+i*386,592,371,name,49+i);
 }
+static void deskPage(int id,int x,int y,int w=550,int h=344);
 static void first(){
  scene({-55.9f,1.83f,-11.6f},{-45.6f,7.7f,-11.6f},.46f,.98f);
- tile(72,114,347,338);
- photo(0,92,139,307,173);
- for(int j=139;j<312;j++)for(int i=92;i<399;i++){
-  U& c=px[j*W+i];
-  U b=((c&255)*29+((c>>8)&255)*150+((c>>16)&255)*77)>>8;
-  c=0xff000000|b*0x10101;
- }
- text(96,352,"17     /     京师广场",1,wax);
- text(96,390,"木铎金声一百年",2,ink);
- text(96,423,"校史摘记     ·     1902 年建校",0,ink);
+ deskPage(2,62,139,384,240);
+ rect(62,379,384,41,deep,212);text(78,406,"点开相纸，放大铜钉和题字",0,light);
  question("信封上写着 1955。含这座纪念碑的底片，最早能在哪一年拍到？","先看轮廓，再读纪念碑上的年数。");
  if(option(0,"1    1902 年"))bad("这是建校年份。看看纪念碑为哪一年的校庆而立。");
  if(option(1,"2    1955 年"))bad("信封上的年份还要和现场比对。那年建校满一百年了吗？");
@@ -57,6 +50,7 @@ static void strip(){
  scene({-84.7f,2.7f,-267.5f},{-85,3.55f,-270},.365f,.86f);
  // The emulsion numbers travel with their subjects, even before sorting.
  rect(799,125,405,332,deep,226);
+ if(pinnedItem<0)deskPage(5,48,119,361,226);
  text(827,168,"冲印袋    /    B · 06",1,amber);
  text(827,210,"同卷未剪    ·    三张索引",0,light);
  int ids[]={18,19,17}; S names[]={"重建校钟","班级合影","百年木铎"};
@@ -89,19 +83,21 @@ static void angle(){
  float dz=offsetZ();
  scene({-64.65f,1.77f,-254+dz},{-71,1.74f,-254},.374f,.80f);
  if(!sel){
-  rect(77,135,326,121,deep,220);
-  text(95,169,"19     /     底片右缘",0,amber);
-  text(95,204,"碑在前，教七在后。",1,light);
-  text(95,233,"碑额横平，楼窗分列两侧。",0,cream);
+  if(pinnedItem<0){
+   rect(54,104,330,242,deep,216);
+   deskPage(8,62,112,314,196);
+   text(73,333,"右缘放大样    ·    点开细看",0,cream);
+  }
   for(int j=0;j<4;j++){
    int x=(j%2?788:492),y=(j/2?480:230);
    rect(x-(j%2?21:0),y,22,2,cream);rect(x,y-(j/2?21:0),2,22,cream);
   }
-  question("挪动机位，找到正对碑额拍摄的方位。","对照冲印单的构图备注，调整到正面再取景。");
+  question("挪动机位，找到正对碑额拍摄的方位。","对照底片右缘，观察碑的侧面和楼窗。");
   if(option(0,"1    往左移")||take(keyhit(37))) {fromTurn=dz;turnTime=now;variant=high(0,variant-1);why=variant==0&&dz>3.4f?"已到最左端。往右看，碑和楼窗会逐渐对齐。":"";}
   if(option(2,"3    往右移")||take(keyhit(39))) {fromTurn=dz;turnTime=now;variant=low(2,variant+1);why=variant==2&&dz< -3.4f?"已到最右端。试着往左移。":"";}
   if(option(1,"2    按下快门")||take(keyhit(13))){
-   if(variant==1){sel=1;why="";}
+   if(variant==1&&fabsf(dz)<.45f){sel=1;why="";}
+   else if(variant==1)bad("镜头还在移动。等碑额横平，再按一次。");
    else bad("还能看见碑的侧面。把镜头移到碑的正东边再试。");
   }
  }else{
@@ -115,26 +111,44 @@ static void angle(){
 }
 static void manuscript(){
  contextShot(3);rect(0,0,W,H,deep,105);
- tile(72,129,542,353);tile(647,129,556,353);
- text(107,186,"《谁坐前排》    /    教案",2,ink);
- text(684,186,"教学法研习班    /    整理记录",2,ink);
- S a[]={"让最矮的孩子坐前排。","要是他还说看不见呢？","板书示例改到下节。"};
- for(int i=0;i<3;i++){
-  int y=255+71*i;
-  rect(106,y+19,470,1,0xcbbfad);text(117,y,number(i+1,2),0,wax);
-  text(169,y,a[i],1,ink);mark(541,y-8,i);
-  if(hit(105,y-33,470,51)){
-   if(i==1)right();else bad("再看一眼右页。大弧里面还有一道小弧。");
-  }
+ deskPage(12,72,129);deskPage(13,647,129);
+ for(int i=0;i<3;i++)if(hit(104,229+i*71,490,58)){
+  if(i==1)right();else bad("再看一眼右页。大弧里面还有一道小弧。");
  }
- text(683,260,"请坐到孩子的位置，",2,ink);
- text(683,302,"看看他眼里的黑板。",2,ink);mark(1092,273,1);
- text(1135,405,"整理人    赵秋禾",1,wax,2);
  question("哪一行批注和署名记录用着同一个改笔记号？","可以点击手稿上的行，也可以选择行号。");
  if(option(0,"1    第一行")||option(2,"3    第三行"))bad("一个是整圈，一个是交叉。右边那个记号有几道弧？");
  if(option(1,"2    第二行"))right();
 }
+static void room(){
+ // The exhibition model opens into an imagined lesson, at a child's eye level.
+ if(sel==1){
+  float t=smooth(roomTime,1250);
+  scene({497.6f+.12f*t,1.56f,-192.62f-.69f*t},{500.55f,1.31f,-198.25f},.45f,1.f);
+  question("秋禾站在讲台上画了一弯月亮。第一排有个孩子说，他没看见。","走到他的座位坐下。先看看他课桌上画的是什么。");
+  if(label(68,592,371,"1    俯身看画纸",'1')){sel=3;roomTime=now;why="";}
+  if(label(454,592,371,"2    坐到第一排",'2')||take(keyhit(13))){sel=2;roomTime=turnTime=now;why="";}
+ }else if(sel==3){
+  scene({498.42f,1.26f,-197.17f},{498.629f,.89f,-197.86f},.44f,1.f);
+  question("山和屋顶都画好了。月亮只描了半边，他怎么停笔了？","坐到他的位置，抬头看黑板。");
+  if(label(68,592,371,"1    回到教室后排",'1')){sel=1;roomTime=now;why="";}
+  if(label(454,592,371,"2    抬头看黑板",'2')||take(keyhit(13))){sel=2;roomTime=turnTime=now;why="";}
+ }else{
+  float t=slideFrom+(seatPos-slideFrom)*smooth(turnTime,610);
+  scene({498.55f+1.07f*t,1.18f,-197.35f},{500.55f,1.72f,-200},.43f,1.f);
+  question("坐在哪儿，能看清秋禾画的整弯月亮？","左右换座，留意黑板上窗格的倒影。看清后，点中月亮或按 2。");
+  int next=-1;
+  if(label(68,592,371,"1    左边的座位",'1',!seatPos)||take(keyhit(37)))next=0;
+  if(label(840,592,371,"3    右边的座位",'3',seatPos)||take(keyhit(39)))next=1;
+  if(next>=0){slideFrom=t;seatPos=next;turnTime=updated=now;why="";}
+  if(option(1,"2    我看见了")||take(keyhit(13))||hit(585,190,178,193)){
+   if(t>.76f&&seatPos)right();
+   else bad("黑板上还是一片白。旁边有个空座，挪过去试试。");
+  }
+ }
+ if(page==Bench&&now-roomTime<300)rect(0,0,W,526,deep,int(196*(1-smooth(roomTime,290))));
+}
 static void stage(){
+ if(sel){room();return;}
  float t=smooth(turnTime,240);
  R::turnSeat(fromTurn+(turn-fromTurn)*t);
  scene({-166.5f,5.48f,-237.92f},{-166.5f,.05f,-242.36f},.485f,.64f);
@@ -148,20 +162,13 @@ static void stage(){
  if(option(2,"3    向右转")||take(keyhit(39)))step=-1;
  if(step){fromTurn=fromTurn+(turn-fromTurn)*t;turn+=step;turnTime=updated=now;why="";}
  if(option(1,"2    就这样放")||take(keyhit(13))){
-  if(!(turn&3)){R::turnSeat(0);right();}
+  if(!(turn&3)){R::turnSeat(0);sel=1;roomTime=updated=now;hint=false;why="";}
   else bad((turn&3)==2?"椅子和听课席朝向相同。坐下只看得到黑板。":"这个方向只能看到一侧。再转一转。");
  }
 }
 static void signatures(){
  contextShot(5);rect(0,0,W,H,deep,110);
- tile(68,119,546,316);tile(648,119,557,316);
- text(111,179,"研习班教案    /    展平封面",2,ink);
- text(691,179,"末次试讲    /    登记表",2,ink);
- text(111,250,"审  阅   ｜    方敬山",2,wax);
- text(111,307,"附    逐课试讲安排一份",1,ink);
- text(691,250,"《谁坐前排》一节    赵秋禾自编",1,wax);
- text(691,307,"同日    赵秋禾上台试讲",1,ink);
- text(111,388,"原目录    方敬山 著",0,ink);text(691,388,"随附    课堂手记一纸",0,ink);
+ deskPage(20,68,119);deskPage(21,648,119);
  question("给这节课填写展签。两个人的名字应该放在哪里？","先分清封面上的栏头，再看附页上说的是一节课还是整本教案。");
  S opts[]={"1    方敬山编写，赵秋禾审阅","2    赵秋禾编写，方敬山审阅","3    赵秋禾独写整本教案"};
  for(int i=0;i<3;i++)if(option(i,opts[i])){
@@ -175,7 +182,7 @@ static void work(){
   case 3:manuscript();break;case 4:stage();break;case 5:signatures();break;}
  if(page!=Bench)return;
  gradient(0,0,W,105,deep,205,0);
- text(61,51,number(s+1,2),1,amber);text(105,51,jobs[s],1,light,0,2);
+ text(61,51,number(s+1,2),1,amber);text(105,51,s==4&&sel?"最后一课    /    课堂复原":jobs[s],1,light,0,2);
  if(label(794,26,186,tools[p.role],'D')){
   if(hint&&!(p.choice&(1<<s)))hint=false;
   else {hint=true;p.choice&=~(1<<s);p.used|=1<<s;persist();}
@@ -183,12 +190,12 @@ static void work(){
  if(label(993,26,116,"提示  H",'H')){
   hint=!(hint&&(p.choice&(1<<s)));p.choice|=1<<s;why="";
  }
- if(label(1122,26,101,"案卷",9)){pauseFor(Journal);return;}
+ if(label(1122,26,101,"证据夹",9)){pauseFor(Journal);return;}
  if(hint){
   bool assist=p.choice&(1<<s);
   rect(439,82,772,144,deep,250);rect(439,82,3,144,amber);
   text(467,120,assist?"小砚的提示":specialty[p.role],0,amber);
-  para(467,159,712,assist?hints[s]:extra[s][p.role],1,cream,30);
+  para(467,159,712,assist?(s==4&&sel?"坐在第一排，挪到窗光刚好从月亮上移开的位置。":hints[s]):extra[s][p.role],1,cream,30);
   text(1186,119,"×",1,dim,2);
   if(hit(1127,83,84,66))hint=false;
   if(!assist&&hint){
@@ -199,8 +206,8 @@ static void work(){
     rect(640-86,363,173,1,amber,215);
     ring(640,363,10,amber,189);
    }else if(s==3){
-    edge(497,286,83,82,wax);edge(1044,233,85,82,wax);
-   }else if(s==4&&p.role==2){
+    edge(500,281,80,81,wax);edge(1033,249,84,82,wax);
+   }else if(s==4&&!sel&&p.role==2){
     float angle=R::seatTurns*1.570796327f;
     for(int i=2;i<18;i++)diamond(640+int(sinf(angle)*i*7),309+int(cosf(angle)*i*6),2,amber);
    }

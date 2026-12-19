@@ -1,8 +1,8 @@
 """Four local-space narrative landmarks, hand modelled for Nightwalk.
 
 All parts use metres and face +Z. The sculptures are interpretive meshes for
-gameplay, not scans or claims to duplicate real artworks. Lettering is typeset
-in Noto Serif CJK (SIL Open Font License) using the underlying font outlines.
+gameplay, not scans or claims to duplicate real artworks. Lettering uses Noto
+Serif CJK, Ma Shan Zheng and LXGW WenKai outlines (SIL Open Font License).
 """
 import math,os,functools
 from pathlib import Path
@@ -91,11 +91,11 @@ class Parts:
             k=1. if wrinkle is None else wrinkle(t,y)
             out.append(np.c_[x+w*k*np.sin(t),y+t*0,z+d*k*np.cos(t)])
         self.put(np.asarray(out),profile(len(out),res),c,tag,True)
-    def glyphs(self,txt,x,y,z,sz,color,step=1.05,vertical=False,slant=0.,tag='inscription'):
+    def glyphs(self,txt,x,y,z,sz,color,step=1.05,vertical=False,slant=0.,tag='inscription',brush=False):
         dx,dy=(0,-step*sz) if vertical else (sz*step,0)
         for i,ch in enumerate(txt):
             if ch.isspace():continue
-            v,f=glyph(ch)
+            v,f=glyph(ch,brush)
             V=v.copy()*sz
             V[:,0]+=slant*V[:,1];V[:,0]+=x+(i-(len(txt)-1)*.5)*dx
             V[:,1]+=y+(i-(len(txt)-1)*.5)*dy;V[:,2]+=z
@@ -121,8 +121,17 @@ class Trace(BasePen):
             self._lineTo(tuple((1-t)**2*i+2*t*(1-t)*j+t*t*k for i,j,k in zip(a,b,c)))
 
 @functools.lru_cache(None)
-def glyph(ch):
-    ft=font();gs=ft.getGlyphSet()
+def brush_fonts():
+    paths=[Path(__file__).with_name(name) for name in ('ink.ttf','hand.ttf')]
+    return [TTFont(p,lazy=True) for p in paths if p.is_file()]
+
+@functools.lru_cache(None)
+def glyph(ch,brush=False):
+    ft=font()
+    if brush:
+        # The ink font only covers the simplified form of 園.
+        ft=next((f for f in brush_fonts() if ord(ch) in f.getBestCmap()),ft)
+    gs=ft.getGlyphSet()
     pen=Trace(gs);gs[ft.getBestCmap()[ord(ch)]].draw(pen)
     pts=vtkPoints();lines=vtkCellArray()
     for contour in pen.groups:
@@ -168,48 +177,157 @@ def stele(m):
     m.glyphs('北京师范大学',0,.981,.263,.053,e,1.32)
     m.box((0,1.907,.265),(.815,.006,.003),d,.0008)
 
+def _leaf(m,p,d,width,tint):
+    """Fold a leaf along its midrib. The scene shader draws both sides."""
+    u=normalize(np.cross(d,[0.,.56,1.]))*width
+    a=p+.39*d
+    ridge=a+(0,width*.47,width*.23)
+    m.put([p,a-u,ridge,a+u,p+d],[(0,1,2),(2,1,4),(0,2,3),(3,2,4)],tint,'leaf')
+
+def _shrubs(m,rng,center,radii,count):
+    # Low clipped boxwood. The darker core fills gaps between sprays of leaves.
+    palette=[(44,70,42),(56,84,44),(73,100,46),(91,115,57),(113,136,66)]
+    rx,ry,rz=radii
+    for t in (-.57,0,.57):
+        m.ball(np.add(center,(t*rx,0,0)),(.46*rx,ry,rz),palette[0],8,4,'leaf')
+    for i in range(count):
+        a=rng.uniform(-pi,pi);b=rng.uniform(-.38,1.44)
+        x=rng.uniform(-.64,.64)+.41*math.cos(a)*math.cos(b)
+        p=np.add(center,(rx*x,ry*math.sin(b),rz*math.sin(a)*math.cos(b)))
+        for j in (-1,1):
+            d=np.array([.12*j,.08+.06*math.sin(b),.06*math.sin(a)])+rng.uniform(-.045,.045,3)
+            _leaf(m,p,d,rng.uniform(.028,.054),palette[rng.integers(1,5 if b>.3 else 3)])
+
 def motto(m):
-    a=(177,165,149);b=(154,138,128);c=(199,186,167);d=(128,44,32)
-    stonebase(m,[(6.89,1.14,.115,.014,b),(6.57,.932,.085,.012,a),
-                 (6.38,.673,.106,.013,b),(6.20,.544,1.39,.025,c)])
-    m.box((0,1.016,.273),(6.08,1.225,.008),a,.002)
-    for y in (.415,1.608):
-        m.box((0,y,.28),(6.017,.012,.009),b,.002)
-    for idx,s in enumerate(('学为人师','行为世范')):
-        m.glyphs(s,(idx-.5)*2.92,1.058,.290,.616,d,1.095,slant=.115)
-    for s in (-1,1):
-        m.box((s*2.815,.526,.288),(.111,.111,.009),d,.002)
-        m.glyphs('师' if s<0 else '范',s*2.815,.526,.295,.084,c)
-        m.box((s*2.712,.096,.762),(.246,.191,.213),(60,62,60),.015)
-        m.box((s*2.712,.179,.741),(.175,.035,.164),(206,186,139),.01)
+    black=(34,37,39);rim=(61,65,64);granite=(106,101,94)
+    stonebase(m,[(3.37,1.59,.103,.011,granite),(3.13,1.33,.094,.012,rim),
+                 (2.92,1.09,.153,.017,black),(2.68,.88,.066,.008,rim)])
+    m.box((0,1.95,0),(2.49,3.10,.598),black,.026,'bronze_polished')
+    for x,s in ((.55,'学为人师'),(-.55,'行为世范')):
+        m.glyphs(s,x,1.95,.304,.675,(255,197,75),1.04,vertical=True,tag='bronze_gold',brush=True)
+    rng=np.random.default_rng(1996)
+    for side in (-1,1):
+        x=side*2.452
+        m.box((x,.046,0),(1.78,.128,1.36),granite,.018)
+        m.box((x,.125,0),(1.66,.036,1.238),(67,55,43),.006)
+        _shrubs(m,rng,(x,.343,-.008),(.86,.289,.538),185)
+        m.box((side*1.23,.167,.712),(.196,.143,.152),(42,47,43),.015)
+        m.box((side*1.23,.234,.712),(.155,.032,.117),(213,190,118),.008)
+
+def _creepers(m,rng,origin,length):
+    # Vines come from behind the coping, spill over it, then trail down the face.
+    colors=((39,71,44),(47,83,45),(67,104,50),(86,122,53),(111,137,63))
+    n=round(length/.09)
+    points=[np.add(origin,(0,-.04,-.32)),np.add(origin,(0,.103,-.14))]
+    for i in range(n+1):
+        t=i/n
+        points.append(np.add(origin,(.084*math.sin(t*6)+.034*math.sin(t*18),
+                                     .061-length*t,.031*math.cos(t*9)-.079*t)))
+    m.pipe(points,np.linspace(.014,.003,len(points)),(82,79,45),4,tag='twig')
+    for p in points[1:]:
+        for side in (-1,1):
+            d=rng.uniform(.115,.207)*np.array([side*rng.uniform(.52,1),rng.uniform(-1.24,.18),rng.uniform(-.2,.71)])
+            _leaf(m,p,d,rng.uniform(.039,.073),colors[rng.integers(5)])
 
 def moon(m):
-    brick=(140,66,48);shadow=(96,48,40);pale=(218,210,184)
-    x0,y0,z0=-2.75,1.45,-1.35
-    corner=[np.arctan2(y,x)%(2*pi) for x in [-2.8,2.8] for y in [-1.45,2.117]]
-    a=np.sort(np.r_[np.linspace(0,2*pi,72,endpoint=False),corner]);cs=np.cos(a);sn=np.sin(a)
-    r=np.minimum(2.8/np.maximum(1.e-8,abs(cs)),np.where(sn>0,2.117,1.45)/np.maximum(1e-8,abs(sn)))
+    # Keep the open passage aligned with the two wall segments in field.h.
+    x0,y0,z0=-2.75,1.30,-1.35
+    cream=(220,206,174);pale=(245,239,218);shadow=(155,143,122)
+    clay=((147,117,91),(138,111,91),(158,126,102),(164,133,107),(144,123,104))
+    rng=np.random.default_rng(2305)
+    def block(x,y,z,w,h,d,c,b=0):
+        m.box((x0+x,y,z0+z),(w,h,d),c,b,'masonry')
+
+    # Arched wall, splayed reveals and the dressed stone surround.
+    corner=[np.arctan2(y,x)%(2*pi) for x in [-1.6,1.6] for y in [-1.34,1.62]]
+    a=np.sort(np.r_[np.linspace(0,2*pi,80,endpoint=False),corner]);cs=np.cos(a);sn=np.sin(a)
+    r=np.minimum(1.6/np.maximum(1.e-8,abs(cs)),np.where(sn>0,1.62,1.34)/np.maximum(1e-8,abs(sn)))
     def strip(r1,d1,r2,d2,c):
         def ring(r,d):return np.c_[x0+r*cs,y0+r*sn,z0+d+0*sn]
         m.put(np.r_[ring(r1,d1),ring(r2,d2)],profile(2,len(a))[:,::-1],c,'masonry')
-    strip(1.455,.154,r,.154,brick);strip(r,-.154,1.455,-.154,brick)
-    strip(r,.154,r,-.154,shadow)
-    strip(1.484,.185,1.518,.155,shadow)
-    strip(1.375,.185,1.484,.185,pale)
-    strip(1.341,.153,1.375,.185,(178,172,153))
-    strip(1.341,-.154,1.341,.153,(185,177,155))
-    strip(1.455,-.154,1.341,-.154,pale)
-    for s in (-1,1):
-        m.box((x0+s*2.034,.127,z0),(1.49,.254,.405),(92,97,96),.009)
-        m.box((x0+s*2.034,.262,z0),(1.538,.042,.439),(132,118,99),.007)
-        m.box((x0+s*2.757,1.804,z0),(.14,3.50,.365),(159,99,77),.013)
-    m.box((x0,3.14,z0+.164),(.893,.355,.06),pale,.014)
-    m.glyphs('曦园',x0,3.14,z0+.208,.267,(50,69,54),1.13,slant=.056)
-    for y,w,h,d,c in [(3.47,5.72,.079,.47,pale),(3.547,5.83,.084,.588,(63,66,63)),(3.65,5.79,.14,.39,(85,82,76)),(3.747,5.92,.067,.17,(86,90,89))]:
-        m.box((x0,y,z0),(w,h,d),c,.01)
-    for x in np.linspace(x0-2.864,x0+2.864,40):
-        m.pipe([(x,3.581,z0-.307),(x,3.705,z0),(x,3.581,z0+.307),(x,3.578,z0+.31)],[.05,.06,.05,0],(87,88,81),res=8)
-    m.box((x0,.027,z0),(2.475,.047,.93),(165,161,147),.018)
+    strip(1.51,.155,r,.155,cream);strip(r,-.155,1.51,-.155,cream)
+    strip(r,.155,r,-.155,shadow)
+    for side in (-1,1):
+        strip(1.48,side*.195,1.51,side*.155,shadow)
+        strip(1.386,side*.195,1.48,side*.195,pale)
+        strip(1.343,side*.155,1.386,side*.195,(220,215,197))
+    strip(1.343,-.155,1.343,.155,(201,194,176))
+
+    # Curved lintel and stepped brick courses, with a slight overhang at the eaves.
+    def roof(x):
+        return 3.07+.39*math.cos(x*pi/3.2)**2
+    def cornice(x1,x2,base,top,n):
+        for i in range(n):
+            x=x1+(x2-x1)*i/n;v=x+(x2-x1)/n
+            def rail(dy,depth):
+                return [(x0+t,base if dy is None else top(t)+dy,z0+depth) for t in (x,v)]
+            def band(low,high,c):
+                m.put(low+high,[(0,1,2),(2,1,3)],c,'masonry')
+            for side in (-1,1):
+                band(rail(None,side*.155),rail(0,side*.155),cream)
+                band(rail(0,side*.155),rail(.028,side*.203),shadow)
+                band(rail(.028,side*.203),rail(.12,side*.203),clay[rng.integers(5)])
+                band(rail(.12,side*.203),rail(.144,side*.23),(90,85,78))
+                band(rail(.144,side*.23),rail(.183,side*.23),(130,124,108))
+            band(rail(.183,.23),rail(.183,-.23),(149,143,127))
+        for x in (x1,x2):
+            block(x,base+(top(x)-base)/2,0,.014,top(x)-base,.31,cream)
+            block(x,top(x)+.091,0,.035,.182,.45,clay[0])
+    cornice(-1.6,1.6,2.92,roof,24)
+    m.glyphs('曦園',x0,3.103,z0+.165,.428,(26,70,50),1.12,brush=True)
+
+    # The left wing has a real opening with a recessed wooden fretwork screen.
+    for side in (-1,1):
+        x=side*2.2
+        cornice(x-.6,x+.6,2.33,lambda t:2.625,6)
+        block(x,.407,0,1.20,.894,.31,cream)
+        for dx in (-.538,.538):block(x+dx,1.592,0,.124,1.476,.31,cream)
+        for y in (.854,2.33):block(x,y,0,1.07,.094,.375,shadow,.01)
+        for j in range(6):
+            block(x, .045+j*.089,.159,1.202,.091,.012,shadow)
+            for k in range(5):
+                a=max(-.6,-.6+k*.3-(j%2)*.15);b=min(.6,-.3+k*.3-(j%2)*.15)
+                if a<b:block(x+(a+b)*.5,.045+j*.089,.176,b-a-.009,.082,.034,clay[rng.integers(5)])
+        block(x,.566,0,1.211,.058,.392,(157,147,126),.008)
+    wood=(91,77,58)
+    for u in (-.448,-.226,.226,.448):block(-2.2+u,1.592,.019,.047,1.40,.065,wood)
+    for v in (-.67,-.448,0,.448,.67):block(-2.2,1.592+v,.019,.952,.046,.072,wood)
+    for v in (-.224,.224):
+        for s in (-1,1):
+            block(-2.2+s*.119,1.592+v,.021,.03,.27,.047,wood)
+            block(-2.2,1.592+v+s*.119,.021,.232,.03,.042,wood)
+            block(-2.2+s*.172,1.592+v,.021,.092,.032,.043,wood)
+            block(-2.2,1.592+v+s*.172,.021,.032,.092,.043,wood)
+    block(2.2,1.592,0,.954,1.474,.31,cream)
+    block(2.2,1.592,.178,.852,1.261,.066,pale,.018)
+    for side in (-1,1):
+        block(side*1.618,1.525,0,.125,3.09,.37,(206,187,151),.008)
+        block(side*2.76,1.292,0,.122,2.655,.366,(198,180,149),.009)
+        block(side*1.343,.12,0,.522,.32,.384,shadow,.009)
+        block(side*1.343,.29,0,.551,.044,.436,(182,167,139),.007)
+        for u in (.83,1.02,1.16,1.28,1.48,1.56,1.62,1.78,2.37,2.59,2.75):
+            h=roof(u) if u<1.65 else 2.625
+            length=rng.uniform(.65,1.78) if u>1.24 else rng.uniform(.29,.56)
+            _creepers(m,rng,(x0+side*u,h+.182,z0+.268),length)
+
+    # A flush path of irregularly jointed stones continues through the opening.
+    block(0,.006,0,1.99,.113,.733,(180,171,153),.012)
+    def path(i,dx):
+        return np.array((x0+dx-.013*i*i,.025,z0-.37-.575*i))
+    for i in range(10):
+        split=rng.uniform(-.47,.47)
+        for a,b in [(-.86,split),(split,.86)]:
+            c=rng.choice([(154,151,139),(165,160,145),(160,155,144)])
+            top=np.array([path(i+.01,a+.006),path(i+.01,b-.006),
+                          path(i+.99,b-.006),path(i+.99,a+.006)])
+            m.put(np.vstack((top,top-(0,.059,0))),np.vstack(([[0,1,2],[0,2,3]],profile(2,4))),c)
+        if i%2==0:
+            for side in (-1,1):
+                # Shallow ground cover borders the path, below the walkable step height.
+                p=path(i+.54,1.30*side)
+                _shrubs(m,rng,p,(.375,.10,.551),24)
+    for x in (-2.23,1.6):
+        _shrubs(m,rng,(x0+x,.141,z0-.37),(.58,.232,.31),47)
 
 def rock(m):
     # Signed field, undercuts and arched openings run through the stone.
@@ -241,40 +359,45 @@ def rock(m):
     p[:,1]=np.maximum(p[:,1],.0)
     m.put(p+(.45,0,0),f,(132,127,118),'rock',True)
     m.box((.55,.142,.72),(1.27,.285,.264),(161,149,126),.031)
-    m.glyphs('奇峰高节',.55,.149,.865,.172,(73,65,55),1.35,slant=.09)
+    m.glyphs('奇峰高节',.55,.149,.865,.202,(56,54,40),1.35,brush=True)
 
 def bamboo(m):
     rng=np.random.default_rng(225)
     positions=[(rng.uniform(1.89,3.525),rng.uniform(-1.79,.42)) for _ in range(18)]
     positions+=[(rng.uniform(-1.1,1.7),rng.uniform(-2.43,-1.53)) for _ in range(9)]
+    positions+=[(rng.uniform(-5.38,-4.15),rng.uniform(-1.8,-1.64)) for _ in range(9)]
     greens=[(81,108,58),(61,95,53),(105,121,68),(78,99,48)]
     leaves=[(65,91,49),(81,112,53),(103,126,66),(115,134,74)]
     for ix,(x,z) in enumerate(positions):
         h=rng.uniform(3.627,5.618);bend=rng.uniform(-.11,.11)
+        if x< -4:h*=.87
         n=round(h/.38);r=rng.uniform(.026,.039)
-        def axis(y):return np.asarray((x+y*bend+.032*math.sin(y*1.9),y,z+.052*y))
-        stem=[axis(y) for y in np.linspace(0,h,n+1)]
-        m.pipe(stem,np.linspace(r,.006,n+1),greens[ix%4],res=7,tag='bamboo')
+        def axis(y):return np.asarray((x+y*bend+.032*math.sin(y*1.9),y,z+(.018 if x<0 else .052)*y))
+        stem=[axis(y) for y in np.linspace(-.035,h,n+1)]
+        m.pipe(stem,np.linspace(r,.006,n+1),greens[ix%4],res=6,tag='bamboo')
         for k,b in enumerate(stem[1:]):
             rj=(r+.007)-(r-.004)*(k+1)/n
-            if k%2==0 or k<7:m.pipe([b-(0,.012,0),b,b+(0,.019,0)],[rj*.84,rj,rj*.84],(155,155,93),res=6,tag='node')
-            if k<3 or k%2==0:continue
+            if k<7:m.pipe([b-(0,.012,0),b+(0,.016,0)],[rj,rj*.97],(155,155,93),res=6,tag='node')
+            if k<2 or (k%2==0 and k<6):continue
             a=rng.uniform(0,2*pi);fwd=np.array([np.cos(a),0,np.sin(a)])
             side=np.array([-np.sin(a),0,np.cos(a)])
-            branch=[b,b+fwd*.187+(0,.159,0),b+fwd*.458+(0,.226,0)]
-            m.pipe(branch,[.009,.006,.001],(94,104,59),res=5,tag='twig')
-            for j in range(7):
-                s=branch[1]+(branch[2]-branch[1])*(j/7.)
+            branch=[b,b+fwd*.187+(0,.159,0),b+fwd*.559+(0,.226,0)]
+            m.pipe(branch,[.009,.006,.001],(94,104,59),res=3,tag='twig')
+            for j in range(9):
+                s=branch[1]+(branch[2]-branch[1])*(j/9.)
                 d=normalize(fwd*.61+side*((-1)**j)*rng.uniform(.1,.868)+(0,rng.uniform(-.34,.32),0))
                 u=normalize(np.cross(d,[0,.8,-1.]))
-                v=s+rng.uniform(.16,.37)*d
-                mid=s+(v-s)*.39+(0,.034,0);w=rng.uniform(.012,.029)
-                m.put([s,mid-u*w,mid+u*w,v-(0,.067,0)],[(0,1,2),(1,3,2),(0,2,1),(1,2,3)],leaves[(ix+j)%4],'bamboo_leaf')
+                v=s+rng.uniform(.17,.39)*d
+                mid=s+(v-s)*.39+(0,.034,0);w=rng.uniform(.017,.041)
+                m.put([s,mid-u*w,mid+u*w,v-(0,.097,0)],[(0,1,2),(1,3,2)],leaves[(ix+j)%4],'bamboo_leaf')
+    m.box((1.53,-.006,-.226),(4.354,.117,1.477),(83,75,56),.037,'soil')
+    for x in (-.40,1.58,2.36,3.18):
+        _shrubs(m,rng,(x,.111,.182),(.413,.149,.374),60)
     for i in range(29):
         x=rng.uniform(-.65,3.78);z=rng.uniform(-.58,.78)
         if x<1.3 and z>.34:continue
         n=rng.uniform(.045,.144)
-        m.ball((x,.045,z),(n*1.34,n*.877,n),(102,100,84),9,6,'rock')
+        m.ball((x,.045,z),(n*1.34,n*.877,n),(102,100,84),7,4,'rock')
 
 def garden(m):
     moon(m);rock(m);bamboo(m)

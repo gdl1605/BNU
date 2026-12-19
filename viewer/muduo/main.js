@@ -99,7 +99,7 @@ async function action(which){
       const bytes=await archive(meta);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
       const link=document.createElement('a');
-      link.download='木铎疑声-3D-Demo-v2.zip';link.href=url;
+      link.download='木铎疑声-3D-Demo-v3.zip';link.href=url;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);
       busy(false);signal(null,'请完整解压。Windows 启动 Nightwalk.exe，Linux 启动 Nightwalk。');
       return;

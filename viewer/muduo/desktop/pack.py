@@ -21,7 +21,7 @@ words+=array('tagline',[d['last'],d['tag']])
 Path('script.h').write_text(words)
 import campus_assets
 chars=set(words+Path("field.h").read_text()+Path("walk.h").read_text()+Path("map.h").read_text()+Path("album.h").read_text()+json.dumps(campus_assets.shots,ensure_ascii=False)+Path('game.cpp').read_text()+Path('evidence.h').read_text()+'    !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_\u0060abcdefghijklmnopqrstuvwxyz{|}~')
-for part in ('seat.h','seat-story.h','desk.h'):
+for part in ('seat.h','seat-story.h','desk.h','folder.h'):
  chars.update(Path(part).read_text())
 chars=sorted(c for c in chars if ord(c)>=32)
 buf=bytearray()
@@ -37,12 +37,16 @@ defs+=campus_assets.add(payload)
 negative=subprocess.check_output(['magick','print-19.png','-depth','8','gray:-'])
 assert len(negative)==1536*1024
 defs+='static const int print19='+payload(negative)+';\n'
+prints=Path('cache/contact.raw').read_bytes()
+assert len(prints)==640*360*4
+defs+='static const int contactSheet='+payload(prints)+';\n'
 defs+='struct Glyph{unsigned off; short x,y,w,h,dx;};\n'
 defs+='static const int points[]={'+','.join(str(ord(c))for c in chars)+'};\n'
 defs+='static const Glyph glyphs[]['+str(len(chars))+']={\n'
-for i,(font,px) in enumerate([('SansCJK-Regular',16),('SansCJK-Regular',19),('SerifCJK-Regular',22),('SerifCJK-Bold',30),('SerifCJK-Bold',46),('SerifCJK-Bold',78),('SansCJK-Regular',13)]):
+for i,(font,px) in enumerate([('SansCJK-Regular',16),('SansCJK-Regular',19),('SerifCJK-Regular',22),('SerifCJK-Bold',30),('SerifCJK-Bold',46),('SerifCJK-Bold',78),('SansCJK-Regular',13),('hand.ttf',25),('ink.ttf',31),('letter.ttf',26),('hand.ttf',21)]):
  path=Path(os.environ.get('NIGHTWALK_FONTS','/usr/share/fonts/opentype/noto'))/('Noto'+font+'.ttc')
- ft=ImageFont.truetype(str(path),px,index=2,layout_engine=ImageFont.Layout.BASIC)
+ custom=font.endswith('.ttf')
+ ft=ImageFont.truetype(font if custom else str(path),px,index=0 if custom else 2,layout_engine=ImageFont.Layout.BASIC)
  defs+='{'
  for c in chars:
   if i in (4,5) and c not in '第十三个座位木铎疑声拾社最后一课新馆门口见0123456789:第九秒第二次点名我在旧图窗口八案卷。点名练习陌生人的信再听一遍夜归来':defs+='{0,0,0,0,0,0},';continue
