@@ -8,9 +8,39 @@ import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
 const modal=$('modal'),drawer=$('drawer'),storeKey='bnu.president.v1'
 let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,master,delay,flat=false
-let seasonOverride=null,phase=0,lastTerm=-1
+let phase=0,climateKey='',seasonStarted=0,late=false
 const foliage=['金秋','冬雪','春樱','盛夏'],sunlight=['日间','落日','夜景']
-const scenery=()=>seasonOverride??(Math.min(s.t,19)%2?2:0)
+// The season belongs to this game and semester. Changing the light never advances it.
+const seasonDuration=60000
+function loadTerm(){
+ const next='bnu.term.'+s.seed+'.'+s.t
+ if(next===climateKey)return
+ climateKey=next;seasonStarted=Date.now();late=final()
+ try{
+   const stamp=Number(localStorage.getItem(next))
+   if(stamp===-1)late=true
+   else if(stamp>0)seasonStarted=stamp
+   else localStorage.setItem(next,String(seasonStarted))
+ }catch{}
+ checkSeason(false)
+}
+function checkSeason(refresh=true){
+ if(!climateKey||late)return
+ let already=false
+ try{already=localStorage.getItem(climateKey)==='-1'}catch{}
+ if(!already&&Date.now()-seasonStarted<seasonDuration)return
+ late=true
+ try{localStorage.setItem(climateKey,'-1')}catch{}
+ if(refresh){
+   const el=$('seasonName')
+   if(el)el.textContent=foliage[scenery()]
+   document.body.dataset.season=scenery()
+   map.update(s,selected,scenery(),phase)
+ }
+}
+const scenery=()=>final()?3:((s.t%2?2:0)+(late?1:0))
+setInterval(checkSeason,1000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkSeason()})
 const final=()=>s.t>=TERMS
 const available=()=>s.cash-price(s)
 const bill=n=>Math.abs(n)>=10000&&n%100===0?(n/10000).toFixed(2)+' 亿':money(n)
@@ -68,7 +98,7 @@ const map=setupMap(select,staticMap=>{
  else if(flat)toast('使用备用地图，仍可经营。在设置中可重试三维地图。')
 })
 function hud(){
- if(s.t!==lastTerm){seasonOverride=null;lastTerm=s.t}
+ loadTerm()
  const f=forecast(s),count=s.plan.length
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
@@ -80,7 +110,7 @@ function hud(){
  ${metric('全国排名','第 '+s.rank+' 名','trophy','rank')}</div>
  <div class="tools">
  <div class="weather shell">
- <button data-action="foliage" title="切换四季景色，不影响学期">${i('leaf',16)}${foliage[scenery()]}</button>
+ <span class="season-read" title="学期开始 60 秒后自动换季，春入夏，秋入冬">${i('leaf',16)}<span id="seasonName" aria-live="polite">${foliage[scenery()]}</span></span>
  <button data-action="sky" title="切换日间、落日与夜景">${i(['sun','sunset','moon'][phase],17)}${sunlight[phase]}</button></div>
  ${button('photo','','camera','切换观景模式','round shell')}${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
  <button class="quest" data-action="guide">
@@ -111,6 +141,7 @@ function hud(){
  }).join('')
  document.body.classList.toggle('spring',!final()&&s.t%2===1)
  if(document.body.classList.contains('scenic'))$('hud').querySelector('[data-action=photo]')?.setAttribute('aria-label','退出观景模式')
+ document.body.dataset.season=scenery()
  document.body.dataset.phase=phase
  map.update(s,selected,scenery(),phase)
 }
@@ -320,7 +351,7 @@ function guide(){
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
  ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
- ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
+ ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
 function settings(){
@@ -365,7 +396,6 @@ function handle(action,id){
    break
  }
  case 'photo':document.body.classList.toggle('scenic');break
- case 'foliage':seasonOverride=(scenery()+1)%4;hud();break
  case 'sky':phase=(phase+1)%3;hud();break
  case 'walk':hideDrawer();map.control('walk');break
  case 'sites':list();break

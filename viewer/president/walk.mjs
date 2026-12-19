@@ -46,6 +46,7 @@ export function campusWalk(world,canvas,refresh,select){
  holder.id='walkUI'
  holder.innerHTML=`<div class="walk-switch shell"><button data-view="0">${icon('flat',17)}俯瞰</button><button data-view="1">${icon('eye',17)}第一人称</button><button data-view="3">${icon('person',17)}第三人称</button></div>
  <button class="walk-home shell" title="回京师广场" aria-label="回京师广场" data-home>${icon('reset',19)}</button>
+ <button class="walk-sky shell" title="切换时段" aria-label="切换时段" data-action="sky">${icon('sun',18)}</button>
  <button class="walk-gear shell" title="设置" aria-label="游戏设置" data-action="settings">${icon('gear',19)}</button><div class="walk-compass"><b>北</b><span></span></div>
  <div class="walk-cross"></div>
  <div id="stick" aria-label="拖动摇杆行走"><i></i></div>
