@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 globalThis.window=globalThis;
 await import('../rating.js');
 const {grade,tenths,record,limits}=Rating;
-assert.equal(limits.length,9);
+assert.equal(limits.length,15);
 for (const [i,[three,two]] of limits.entries()){
   assert(three<two);
   assert.equal(grade(i,three),3);
