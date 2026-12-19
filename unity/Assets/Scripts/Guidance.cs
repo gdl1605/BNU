@@ -184,7 +184,7 @@ namespace Jingshi
         void FollowTrail(Round r)
         {
             var route=r.Route;
-            bool draw=!r.SearchActive && !r.Aiming && route.Count>1 &&
+            bool draw=!r.SearchActive && !r.Mantling && !r.Aiming && route.Count>1 &&
                 (route[0]-r.Destination).sqrMagnitude>7 && !r.AtExit;
             arrowLine.gameObject.SetActive(draw);
             if(!draw)return;

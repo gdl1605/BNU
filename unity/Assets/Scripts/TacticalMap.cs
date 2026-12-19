@@ -29,8 +29,8 @@ namespace Jingshi
         Waypoint DropPin()=>new Waypoint {position=round.DropPoint,label="空投",tint=gold,drop=true};
         Waypoint CasePin(Cache c)=>new Waypoint {
             position=c.archive?c.position+Vector3.left*2:c.position, source=c,
-            label=c.archive?"档案馆密匣":c.core && !round.HasCore?"回声核心":c.airdrop?"空投":c.rivalPack?"对手背包":c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",
-            tint=c.archive?gold:c.core && !round.HasCore?violet:c.airdrop||c.loot.pool=="rare"?gold:orange
+            label=c.roof?"箱顶情报匣":c.archive?"档案馆密匣":c.core && !round.HasCore?"回声核心":c.airdrop?"空投":c.rivalPack?"对手背包":c.drop?"残骸":c.loot.pool=="rare"?"稀有箱":"物资箱",
+            tint=c.archive || c.roof?gold:c.core && !round.HasCore?violet:c.airdrop||c.loot.pool=="rare"?gold:orange
         };
 
         void UpdateWaypoint()
@@ -65,10 +65,11 @@ namespace Jingshi
                 {
                     if(c.open || c.archive)continue;
                     float d=RangeTo(round.Eye,c.position);
+                    if(c.roof && (!round.OnContainer || d>3.9f))continue;
                     if(d<nearest){nearest=d;guidedCache=c;}
                 }
-                if(guidedCache==null) return;
-                objective=guidedCache.rivalPack?"靠近对手背包":"靠近物资箱";
+                if(guidedCache==null)return;
+                objective=guidedCache.roof?"打开箱顶情报匣":guidedCache.rivalPack?"靠近对手背包":"靠近物资箱";
                 round.Direct(guidedCache.position,orange);
             }
         }
@@ -97,7 +98,7 @@ namespace Jingshi
             }
             foreach(var c in round.Chests)
             {
-                if(c.open)continue;
+                if(c.open || c.roof && !round.OnContainer)continue;
                 float d=RangeTo(p,c.position);
                 if(d<close){waypoint=CasePin(c);close=d;}
             }
@@ -183,6 +184,7 @@ namespace Jingshi
                 bool isCore=c.core&&!round.HasCore;
                 float size=large?(isCore?12:8):(isCore?7:4);
                 var p=Pos(c.position);
+                if(c.roof){RivalCargoIcon(p,large?11:7,cyan);continue;}
                 if(c.rivalPack){RivalCargoIcon(p,large?14:8,gold);continue;}
                 var tint=isCore?violet:c.drop?muted:c.loot.pool=="rare"?gold:orange;
                 var m=GUI.matrix;

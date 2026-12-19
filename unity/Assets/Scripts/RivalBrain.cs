@@ -107,6 +107,7 @@ namespace Jingshi
         {
             rival.warning=false;mind.committed=false;rival.burst=0;
             rival.aim=Mathf.MoveTowards(rival.aim,0,dt*3);
+            rival.pitch=Mathf.MoveTowards(rival.pitch,0,dt*90);
             if(rival.cargo!=null || rival.mode==RivalMode.Retreat || rival.mode==RivalMode.Escape)
             {
                 rival.mode=RivalMode.Retreat;
@@ -155,7 +156,8 @@ namespace Jingshi
             rival.progress=0;
             rival.aim=Mathf.MoveTowards(rival.aim,1,dt*3.5f);
             rival.crouch=Mathf.MoveTowards(rival.crouch,rival.Heavy?.48f:0,dt*2);
-            RivalFace(rival,Eye-rival.feet,dt);
+            var aimTarget=mind.committed || rival.burst>0?rival.aimPoint:Eye;
+            RivalFace(rival,aimTarget-rival.Shoulder,dt);
             // Alternate between a short planted burst and a side step. Position is never teleported.
             if(!rival.warning && rival.burst==0 && distance>8)
             {
@@ -164,13 +166,17 @@ namespace Jingshi
                 Move(ref rival.feet,flank*(rival.stats.speed*.48f*dt),0);
                 RivalFace(rival,to,dt);
             }
+            var sight=aimTarget-rival.Shoulder;
+            float elevation=Mathf.Atan2(sight.y,new Vector2(sight.x,sight.z).magnitude)*Mathf.Rad2Deg;
+            rival.pitch=Mathf.MoveTowards(rival.pitch,Mathf.Clamp(elevation,-72,72),dt*180);
             if(rival.burst>0)
             {
                 rival.volley-=dt;
                 if(rival.volley<=0)
                 {
-                    rival.burst--;rival.volley=.145f;rival.recoil=1;
+                    rival.burst--;rival.volley=.145f;
                     FireRival(rival,rival.aimPoint);
+                    rival.recoil=1;
                     if(rival.burst==0)mind.cooldown=rival.stats.cooldown;
                 }
                 return;

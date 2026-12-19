@@ -222,8 +222,15 @@ namespace Jingshi
             if(pointerFreed) {SyncCursor();return;}
             if (pause||map) {SetMode(map?ScreenMode.Map:ScreenMode.Paused);return;}
             if (Input.GetKeyDown(KeyCode.T)) CycleTarget();
-            if (Input.GetKeyDown(KeyCode.X)) crouchToggle=!crouchToggle;
+            if(round.Mantling) {Simulate(default,Time.deltaTime);return;}
+            bool sprintHeld=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
+            var moveKeys=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S));
+            bool toggling=Input.GetKeyDown(KeyCode.X);
+            bool slideKey=toggling || Input.GetKeyDown(KeyCode.LeftControl) || Input.GetKeyDown(KeyCode.RightControl);
+            if(slideKey && sprintHeld && round.StartSlide(moveKeys))crouchToggle=false;
+            else if(toggling)crouchToggle=!crouchToggle;
             if (Input.GetKeyDown(KeyCode.Space)) { crouchToggle=false; round.Jump(); }
+            if(round.Mantling){Simulate(default,Time.deltaTime);return;}
             if (Input.GetKeyDown(KeyCode.LeftShift)||Input.GetKeyDown(KeyCode.RightShift)) crouchToggle=false;
             if (Input.GetKeyDown(KeyCode.Alpha1)) round.EquipBlade(false);
             else if (Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Alpha3)) round.EquipBlade(true);
@@ -231,8 +238,8 @@ namespace Jingshi
             if (Input.GetKeyDown(KeyCode.R)) round.StartReload();
             if (Input.GetKeyDown(KeyCode.Q)) round.Heal();
             var input=new Command {
-                move=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S)),
-                run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),
+                move=moveKeys,
+                run=sprintHeld,
                 aim=Input.GetMouseButton(1)||Input.GetMouseButtonDown(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.J),
                 crouch=crouchToggle||Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl),
                 use=Input.GetKey(KeyCode.E)

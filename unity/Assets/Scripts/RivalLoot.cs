@@ -15,7 +15,7 @@ namespace Jingshi
 
         public bool CanClaim(Cache cache)
         {
-            if(Result!=Outcome.Active || cache==null || cache.open || cache.drop || cache.airdrop || cache.archive || cache.core || cache.rivalPack)
+            if(Result!=Outcome.Active || cache==null || cache.open || cache.drop || cache.roof || cache.airdrop || cache.archive || cache.core || cache.rivalPack)
                 return false;
             // Only fixed boxes have a stable id. Keep the starter box for the player's first search.
             if(cache.id==null || cache.id=="cache-01")return false;

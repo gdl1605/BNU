@@ -57,13 +57,13 @@ namespace Jingshi
                 var extras=Array.FindAll(rules.items,i=>i.pool=="rare" && i.id!=cache.loot.id);
                 var b=new SearchSlot{item=cache.airdrop && extras.Length>0?extras[UnityEngine.Random.Range(0,extras.Length)].Copy(true):salvage[UnityEngine.Random.Range(0,salvage.Length)]};
                 var medical=new SearchSlot{kits=cache.supplies==null?0:cache.supplies.kits};medical.empty=medical.kits==0;
-                if(cache.core || cache.loot.pool=="rare" || cache.airdrop || cache.rivalPack || cache.archive) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
+                if(cache.core || cache.loot.pool=="rare" || cache.airdrop || cache.rivalPack || cache.archive || cache.roof) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
                 else {slots.Add(a);slots.Add(main);slots.Add(medical);slots.Add(b);}
                 float t=.15f;
                 foreach(var s in slots)
                 {
                     s.begins=t;
-                    float seconds=s.empty?.35f:s.item!=null?(s.item.id=="chronicle"?2.1f:s.item.pool=="echo"?1.85f:s.Value>=700?1.35f:.95f):.65f;
+                    float seconds=s.empty?.35f:s.item!=null?(s.item.id=="survey"?1.25f:s.item.id=="chronicle"?2.1f:s.item.pool=="echo"?1.85f:s.Value>=700?1.35f:.95f):.65f;
                     s.finishes=t+seconds*Role.search;t=s.finishes+.14f;
                 }
                 cache.searchSlots=slots;
@@ -98,7 +98,7 @@ namespace Jingshi
                 var s=SearchSlots[i];
                 if(previous<s.finishes && SearchTime>=s.finishes)
                 {
-                    Sound?.Invoke(s.item!=null&&s.Value>=700?"rare":s.empty?"tick":"scan");
+                    Sound?.Invoke(s.item!=null&&(s.Value>=700 || s.item.id=="survey")?"rare":s.empty?"tick":"scan");
                     SearchGlow=.85f;SearchRevealedIndex=i;
                 }
                 if(SearchReady(s) && !s.considered)ConsiderSearchSlot(i);

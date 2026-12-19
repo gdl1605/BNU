@@ -128,6 +128,7 @@ namespace Jingshi
                 walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
             foreach (var p in map.patrols) AddDrone(p.position,p.type);
             AddArchive();
+            SpawnSurveyCases();
             StartRivals();
         }
 
@@ -180,7 +181,7 @@ namespace Jingshi
 
         public void Burst(Vector2 input)
         {
-            if (DashCooldown>0) return;
+            if (DashCooldown>0 || Mantling || Sliding) return;
             var dir=input.sqrMagnitude>.01f?input.normalized:Vector2.up;
             dashDirection=Quaternion.Euler(0,Yaw,0)*new Vector3(dir.x,0,dir.y);
             Dash=rules.mobility.dashSeconds;
@@ -221,7 +222,7 @@ namespace Jingshi
 
         public void StartReload()
         {
-            if (Blade || Reload>0 || Ammo==Weapon.size || Reserve==0) return;
+            if (Blade || Mantling || Reload>0 || Ammo==Weapon.size || Reserve==0) return;
             Reload=ReloadSeconds;
             Sound?.Invoke("reload");
         }
@@ -374,6 +375,7 @@ namespace Jingshi
         void Interact(float dt,bool held)
         {
             if(!held) waitForRelease=false;
+            if(Mantling || Sliding){Progress=0;Near=null;Zone=null;return;}
             var last=Near;
             var zone=Zone;
             Near=null; Zone=null;
@@ -382,11 +384,11 @@ namespace Jingshi
             float best=rules.searchRadius;
             foreach (var c in Chests)
             {
-                if (c.open) continue;
+                if (c.open || c.roof && !OnContainer || Mathf.Abs(c.position.y-Height)>1.25f) continue;
                 float distance=FlatDistance(Eye,c.position);
                 if(distance>=best) continue;
                 if(c.archive && (!InArchive || Eye.x>c.position.x-.68f))continue;
-                var handle=c.archive?SafeHandle:c.position+Vector3.up*(c.drop?.65f:1.03f);
+                var handle=c.archive?SafeHandle:c.position+Vector3.up*(c.roof?.4f:c.drop?.65f:1.03f);
                 var to=handle-Eye;
                 if(WallDistance(Eye,to.normalized,to.magnitude)<to.magnitude-.015f) continue;
                 best=distance;
@@ -414,7 +416,7 @@ namespace Jingshi
         void FinishChest(Cache cache)
         {
             cache.open=true;
-            if (!cache.drop && !cache.archive) walls.Remove(CacheBounds(cache.position));
+            if (!cache.drop && !cache.archive && !cache.roof) walls.Remove(CacheBounds(cache.position));
             Near=null; Progress=0;
         }
 
@@ -447,23 +449,13 @@ namespace Jingshi
             }
             bool searching=SearchActive;
             if(searching) input=default;
-            if(!searching) Crouched=Grounded && input.crouch && !input.run && Dash<=0;
-            Stance=Mathf.MoveTowards(Stance,Crouched?1:0,dt*6);
-            Aiming=!Blade && input.aim && Reload<=0 && Dash<=0 && DrawTime<=0;
-            var delta=Quaternion.Euler(0,Yaw,0)*new Vector3(input.move.x,0,input.move.y);
-            delta=Vector3.ClampMagnitude(delta,1)*((Crouched?2.9f:input.run&&!Aiming?9.2f:Aiming?3.7f:5.8f)*Role.move*dt*(Blade?1.12f:1f));
-            if (Dash>0) delta=dashDirection*(rules.mobility.dashSpeed*Mathf.Min(dt,Dash));
-            Dash=Mathf.Max(0,Dash-dt);
-            var old=Eye;
-            Move(ref Eye,delta,Height);
-            Gravity(dt);
-            if(Grounded) Steps+=FlatDistance(old,Eye)*1.65f;
-            Sprinting=input.run && !Aiming && Grounded && Dash<=0 && (Eye-old).sqrMagnitude>.000001f;
+            Travel(input,searching,dt);
             foreach (var b in Bots) Patrol(b,dt);
             StepRivals(dt);
             var front=Facing*Vector3.forward;
             DrawTime=Mathf.Max(0,DrawTime-dt);
-            if (Blade) Melee(dt,input,front);
+            if (Mantling) {Target=null;RivalTarget=null;}
+            else if (Blade) Melee(dt,input,front);
             else {
                 Target=Aim(front,out float distance);
                 if(RivalShot(front,ref distance,false,0))Target=null;

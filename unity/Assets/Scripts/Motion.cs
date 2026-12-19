@@ -11,7 +11,9 @@ namespace Jingshi
 
         public void Jump()
         {
-            if (!Grounded || SearchActive) return;
+            if (!Grounded || SearchActive || Mantling) return;
+            if(TryClimb())return;
+            Sliding=false;OnContainer=false;
             Vertical=7.55f;
             Grounded=false;
             Progress=0;
@@ -25,14 +27,20 @@ namespace Jingshi
             float floor=0;
             foreach (var b in walls)
                 if(b.max.y<=Height+.001f && b.max.y>floor && Inside(Eye,b)) floor=b.max.y;
+            float prior=Height;
             Vertical-=19.6f*dt;
             Height+=Vertical*dt;
+            float head=map.spawn.position.y-rules.operation.crouchHeight*Stance+.065f;
             foreach(var slab in overhead)
-                if(Inside(Eye,slab) && Height+map.spawn.position.y+.065f>slab.min.y)
+            {
+                if(!Inside(Eye,slab))continue;
+                if(prior>=slab.max.y-.001f)floor=Mathf.Max(floor,slab.max.y);
+                else if(prior<slab.min.y && Height+head>slab.min.y)
                 {
-                    Height=slab.min.y-map.spawn.position.y-.065f;
+                    Height=slab.min.y-head;
                     Vertical=Mathf.Min(0,Vertical);
                 }
+            }
             Grounded=Height<=floor;
             if (Grounded)
             {
@@ -45,7 +53,7 @@ namespace Jingshi
 
         public void EquipBlade(bool useBlade)
         {
-            if (Blade==useBlade || SearchActive) return;
+            if (Blade==useBlade || SearchActive || Mantling) return;
             Blade=useBlade;
             DrawTime=.22f;
             CutTime=0;

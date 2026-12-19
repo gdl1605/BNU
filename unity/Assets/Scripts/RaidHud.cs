@@ -92,7 +92,7 @@ namespace Jingshi
             if (mode==ScreenMode.Paused)
             {
                 Text(x+38,y+29,500,64,"行动暂停",36,white,true);
-                Text(x+38,y+117,540,176,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\n空格 跳跃      1 主武器     3 切刀     M 地图     Esc 暂停\n\nX 蹲伏     T 切换目标     C 闪避     F 扫描     E 交互",18,muted);
+                Text(x+38,y+117,540,176,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\n空格 跳跃或攀箱    1 枪     3 切刀     M 地图     Esc 暂停\n\nX 蹲伏或滑铲    T 切目标     C 闪避     F 扫描     E 交互",18,muted);
                 SettingsRow(x+38,y+300);
                 if (Button(x+38,y+375,250,56,"继续行动",true)) SetMode(ScreenMode.Action);
                 if (Button(x+308,y+375,250,56,"放弃本局物资")) {round.Result=Outcome.Abandoned;Finish();}
@@ -127,7 +127,7 @@ namespace Jingshi
             Fill(x,y,736,556,panel);
             Fill(x,y,736,3,orange);
             Text(x+35,y+27,640,58,"行动指南",32,white,true);
-            Text(x+35,y+95,675,98,"WASD 移动，空格跳跃，Shift 冲刺，左键射击，右键瞄准。\n1 切枪，3 切刀，滚轮切换。刀的左键横斩，右键重刺。\nX 蹲伏，R 换弹，Q 治疗，C 闪避，F 扫描，M 地图，T 切目标。",18,white);
+            Text(x+35,y+95,675,98,"空格跳跃或攀箱，冲刺按 X 滑铲。左键射击，右键瞄准。\n1 切枪，3 切刀，滚轮切换。刀的左键横斩，右键重刺。\nX 蹲伏，R 换弹，Q 治疗，C 闪避，F 扫描，M 地图，T 切目标。",18,white);
             Text(x+35,y+218,665,86,"靠近橙色箱子按住 E，扫描后自动入包。满包时自动保留价值高的物品。\n核心价值 2000，取得后触发追击。到 A 或 B 区按住 E 四秒撤离。\n击落 3 架再撤离可获赏金 600。高危合约限时 3 分钟，收益 ×1.6。",18,gold);
             Text(x+35,y+324,660,35,"空投第 25 秒落地。射击敌机传感器可造成 1.6 倍伤害。",17,cyan);
             SettingsRow(x+35,y+380);
@@ -140,7 +140,7 @@ namespace Jingshi
         void Hud()
         {
             float cx=width*.5f,cy=height*.5f;
-            if(!round.SearchActive) {Sight(cx,cy);Radar(22,22,136);}
+            if(!round.SearchActive) {if(!round.Mantling)Sight(cx,cy);Radar(22,22,136);}
             DrawInstruments(cx,cy);
             Fill(width-129,22,107,43,backdrop);
             Center(width-129,22,107,43,Clock(round.TimeLeft),21,round.TimeLeft<31?frontRed:white);
@@ -191,14 +191,19 @@ namespace Jingshi
                 if (round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     string prompt=round.AtExit?"按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒":
-                        round.Near.archive?(round.ArchiveOpening>=1?"按住 E 搜索":"按住 E 开启密匣"):round.Near.rivalPack?"按住 E 搜背包":round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
+                        round.Near.roof?"按住 E 搜情报匣":round.Near.archive?(round.ArchiveOpening>=1?"按住 E 搜索":"按住 E 开启密匣"):round.Near.rivalPack?"按住 E 搜背包":round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
                     var tint=round.AtExit?mint:round.Near.archive?gold:orange;
                     Fill(cx-125,height*.73f,250,50,panel);
                     Center(cx-125,height*.73f,250,48,prompt,20,white);
                     Fill(cx-125,height*.73f+47,250,3,slate);
                     Fill(cx-125,height*.73f+47,250*round.Progress,3,tint);
                 }
-                else if(round.Clock<9 && round.Steps<2 && !round.Aiming)
+                else if(round.FindLedge(out _,out _) && !round.Aiming)
+                {
+                    Fill(cx-92,height*.73f,184,40,backdrop);
+                    Center(cx-92,height*.73f,184,40,"空格   翻上箱顶",18,gold);
+                }
+                else if(round.Clock<9 && round.Steps<2 && !round.Aiming && !round.Mantling)
                 {
                     Fill(cx-137,height*.72f,274,38,backdrop);
                     Center(cx-137,height*.72f,274,38,"WASD 移动    ·    鼠标转向",16,white);
@@ -223,7 +228,9 @@ namespace Jingshi
                 Text(width-254,height-86,214,47,round.Reload>0?"换弹中  "+round.Reload.ToString("0.0"):round.Ammo+" / "+round.Reserve,28,round.Ammo==0?orange:white,true,TextAnchor.MiddleRight);
             }
             if(!round.SearchActive && round.Crouched)
-                Center(cx-90,height-84,180,25,"蹲伏中",14,mint);
+                Center(cx-90,height-84,180,25,round.Sliding?"滑铲":"蹲伏中",14,mint);
+            else if(round.Sprinting && !round.AtExit && round.Near==null && !round.OnContainer && round.Steps<36)
+                Center(cx-90,height-84,180,25,"X  滑铲",14,white);
             if(round.Reload>0)
             {
                 Fill(cx-78,cy+59,156,5,slate);
@@ -240,11 +247,12 @@ namespace Jingshi
                 float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
                 var tint=round.AtExit?mint:round.PathColor;
                 bool atCase=round.Near!=null && (round.Near.archive || !round.Returning && waypoint==null);
-                string title=round.AtExit?"已进入撤离区":atCase?(round.Near.archive?"校史密匣    "+round.Archive.loot.value:round.Near.rivalPack?"发现对手背包":"发现物资箱"):objective;
+                string title=round.AtExit?"已进入撤离区":atCase?(round.Near.roof?"箱顶情报匣":round.Near.archive?"校史密匣    "+round.Archive.loot.value:round.Near.rivalPack?"发现对手背包":"发现物资箱"):objective;
                 string hint=Mathf.Abs(bearing)<19?"向前":Mathf.Abs(bearing)>152?"转身":bearing>0?"向右":"向左";
                 Fill(cx-171,22,342,48,backdrop);
                 Fill(cx-171,22,4,48,tint);
-                if(atCase || round.AtExit) Center(cx-171,22,342,48,title,18,white);
+                if(round.Mantling)Center(cx-171,22,342,48,"正在攀爬",18,gold);
+                else if(atCase || round.AtExit) Center(cx-171,22,342,48,title,18,white);
                 else
                 {
                     Text(cx-151,22,222,48,title+"   "+Range(round.Destination)+" m",18,white,true);
@@ -256,7 +264,7 @@ namespace Jingshi
                     GUI.matrix=prior;
                     Text(cx+93,22,60,48,hint,15,tint,true,TextAnchor.MiddleRight);
                 }
-                if(round.NoticeTime>0 && !round.AtExit && !atCase)
+                if(round.NoticeTime>0 && !round.AtExit && !atCase && !round.Mantling)
                 {
                     float labelWidth=Mathf.Clamp(round.Notice.Length*15+26,176,444);
                     Fill(cx-labelWidth/2,79,labelWidth,31,backdrop);
@@ -270,7 +278,7 @@ namespace Jingshi
                 float y=height-57;
                 if(round.Hp<round.MaxHp*.46f && round.Kits>0)
                     Center(cx-120,y-35,240,30,"按 Q 治疗",16,mint);
-                if(!round.AtExit && round.Near==null && !round.Aiming && !round.InArchive)
+                if(!round.AtExit && round.Near==null && !round.Aiming && !round.InArchive && !round.Mantling)
                 {
                     Ability(cx-118,y,"C 闪避",round.DashCooldown,rules.mobility.dashCooldown,orange);
                     Ability(cx+2,y,"F 扫描",round.ScanCooldown,rules.mobility.scanCooldown,cyan);

@@ -27,6 +27,7 @@
     {"id":"east-runner","name":"赤狐","heavy":false,"position":{"x":7,"y":0,"z":7.8},"targets":["cache-05","cache-02","cache-08"],"exit":"A"},
     {"id":"north-guard","name":"铁杉","heavy":true,"position":{"x":-11,"y":0,"z":-50},"targets":["cache-09","cache-12","cache-11"],"exit":"B"}
   ],
+  "surveySites": ["container-01","container-05","container-10","container-15","container-20"],
   "patrols": [
     {"id":"patrol-01","position":{"x":-15,"y":3,"z":-4},"type":"scout"},
     {"id":"patrol-02","position":{"x":22,"y":3,"z":6},"type":"scout"},
