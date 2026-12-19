@@ -1,7 +1,7 @@
 {
   "project": "morning-rush-pk",
   "title": "早八！快跑 · 双人 PK",
-  "viewer": "assets/viewer-GWHVMLLX.js",
+  "viewer": "assets/viewer-AIFTC2JS.js",
   "modules": [
     {
       "id": "v2/library",
@@ -33,8 +33,8 @@
       "rotation_z": 0
     }
   ],
-  "commit": "4f6ea74c4e26981fde05ff988e4d243d6b51fc5c",
-  "run": 206,
+  "commit": "c3134015bb90ebee7f0af9f87e70341c1f7101f7",
+  "run": 220,
   "attempt": 1,
   "campus": {
     "shots": [

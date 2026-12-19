@@ -93,16 +93,12 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
 .race-bar button{background:#ffffff1f;color:#fff;padding:7px 11px;font-size:13px}
 #race-time{font:800 21px ui-monospace,monospace;color:var(--lime);min-width:65px;text-align:center}
 #race-time.urgent{color:#ffaf87}
-.race-road{position:absolute;top:19%;left:50%;transform:translateX(-50%);width:min(90%,375px);text-align:center;display:grid;gap:4px}
-.gate-row,.next-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.gate-row span,.next-row span{padding:10px 2px;border-radius:9px;background:#fcfaedeb;font-weight:800;font-size:clamp(13px,1.35vw,18px);box-shadow:0 3px 9px #1932281c;white-space:nowrap}
-.gate-row .selected{background:var(--team);color:white;outline:2px solid white}
-.gate-row .far{opacity:.46;text-decoration:line-through}
-.race-road .closed:not(.selected){background:#3c4848;color:#f7c2ad}
-.next-row span{font-size:12px;background:#fbf9ede0;padding:4px}
-.next-row{margin:0 8%;position:relative}
-.next-row:not(:empty):before{content:"下关";position:absolute;right:101%;top:3px;white-space:nowrap;font-size:11px;color:#17342a;background:#fffde9e6;border-radius:4px;padding:1px 3px}
-.plan{justify-self:center;background:var(--ink);color:var(--lime);font-weight:700;font-size:14px;padding:7px 15px;border-radius:8px}
+.run-cue,.run-out{position:absolute;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--lime);padding:9px 14px;white-space:nowrap;font-size:clamp(13px,1.4vw,18px);border-radius:9px;font-weight:750}
+.run-cue{top:18%}.run-cue:empty,.run-out:empty{display:none}
+.run-cue.now{background:var(--lime);color:var(--ink)}
+.run-out{top:52%;color:#fff;background:var(--team);box-shadow:0 3px 12px #0003}
+.race-side .race-score b{color:var(--team)}
+.race-side{touch-action:none;pointer-events:auto}
 .race-keys{position:absolute;left:50%;bottom:max(4%,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 .race-keys button{font-size:16px;font-weight:700;min-width:50px;min-height:42px;padding:6px 14px;background:#fcfbf0f0;box-shadow:0 4px 0 #172d2d45;border-radius:9px}
 .race-keys button:active{background:var(--lime)}
@@ -116,21 +112,18 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
   .race-score b{font-size:18px}.race-score strong{font-size:14px}.race-score small{font-size:10px}
   .race-bar{top:9px;gap:7px;font-size:12px;padding:5px 10px 5px 5px}
   .race-bar button{padding:6px 9px}#race-time{font-size:16px;min-width:47px}
-  .gate-row span{padding:6px 1px}.race-keys button{min-width:35px;min-height:35px;font-size:14px;padding:5px 11px}
-  .plan{padding:4px 9px;font-size:12px}
+  .race-keys button{min-width:35px;min-height:35px;font-size:14px;padding:5px 11px}
   .race-keys{bottom:10px}
 }
 @media(max-width:759px) and (orientation:portrait){
   #race-panes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
   .side-1{border:0;border-top:3px solid var(--paper)}
   .side-1 .race-score{right:auto;left:4%}.race-bar{right:10px;left:auto;transform:none}
-  .race-road{top:16%;gap:2px;width:85%}.next-row span{font-size:11px;padding:2px}
   .race-score{display:flex;gap:9px;align-items:center;border-top-width:3px}
   .race-score small{margin:0}.race-keys{bottom:6px}
 }
 @media(max-height:550px){
-  .race-road{top:17%;gap:2px}.next-row span{padding:1px}
-  .race-score{top:6px}.gate-row span{padding:4px 0}.race-keys button{min-height:30px}.race-keys{bottom:5px}
+  .race-score{top:6px}.race-keys button{min-height:30px}.race-keys{bottom:5px}
 }
 @media(max-width:620px){.race-bar{gap:5px;font-size:11px;padding-right:6px}#race-time{min-width:40px;font-size:14px}.race-bar button{padding:6px}.race-score{padding:4px 7px}}
 </style>
@@ -145,7 +138,7 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
   <main id="lobby">
     <div class="kicker"><span>1 vs 1</span> 北京师范大学 · 海淀校园</div>
     <h1>早八！快跑<span>双人 PK</span></h1>
-    <p class="route">学八宿舍　→　图书馆　·　18 关抢道赛</p>
+    <p class="route">学八宿舍　→　图书馆　·　金币赛</p>
     <div id="entry">
       <nav><button id="create-tab" aria-pressed="true">创建房间</button><button id="join-tab" aria-pressed="false">加入房间</button></nav>
       <form id="join-form" hidden>
@@ -180,10 +173,10 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
   </main>
   <dialog id="guide">
     <button id="close-guide" aria-label="关闭说明">×</button>
-    <h2>抢道赛怎么玩</h2>
+    <h2>金币赛怎么玩</h2>
     <p>两台电脑分别打开双人版。橙队建房，蓝队输入六位邀请码。房主选倍速，双方到齐后开赛。</p>
-    <p>看标有「你」的半屏。上排小字预告下关，下排大字是本关。每关最多从起始车道横移一格，避开封路。按 ← → 变道，↑ 跳箱，↓ 滑杆。每关提前选一次动作，倒计时归零后自动执行。</p>
-    <p>过关得 3 或 5 分。独占车道或同道率先选对加 2 分。连击每次多 1 分，最多加 3 分，撞击清零连击。18 关后总分高者获胜。</p>
+    <p>跟着金币跑。← → 实时变道，↑ 或空格跳箱子和乌鸦落物，↓ 滑过横杆。磁铁吸金币，咖啡短时加速。</p>
+    <p>默认从 13.2 米/秒起跑，每 30 秒速度翻倍。撞一次就出局，另一位继续跑。两人都结束后按金币总数决胜，同数平局。</p>
     <p>同屏时橙队用 A D 换道、W 跳、S 滑，蓝队用方向键。也可点画面下方的按钮。</p>
     <p class="credits">终点 · 图书馆　<a href="assets/2c00924bc62e6aa5aee41587.jpg" target="_blank" rel="noopener">原景图</a> · <a href="assets/892fe92e1edbb7d36487a2de.glb" download="library.glb">模型 GLB</a> · <a href="assets/85666d09beef30193ec6205a.hdr" download="sky.hdr">环境光 HDR</a></p>
     <p class="credits">改编自 <a href="../morning-rush/">早八！快跑</a> · 校园布局来自 Xiang-Sanshan《风过木铎》v2，<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md">CC BY 4.0</a>。角色、车辆与建筑为游戏简模。</p>
@@ -204,6 +197,6 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
       <button id="duel-home" class="secondary-button">返回首页</button>
     </section>
   </div>
-  <script type="module" src="assets/viewer-GWHVMLLX.js"></script>
+  <script type="module" src="assets/viewer-AIFTC2JS.js"></script>
 </body>
 </html>
