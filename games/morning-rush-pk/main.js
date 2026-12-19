@@ -135,11 +135,27 @@ const coinFace=new THREE.CylinderGeometry(.35,.35,.085,22).rotateX(Math.PI/2);
 const faceMat=mat('#ee9414',{emissive:'#f28200',emissiveIntensity:.25});
 function coinMesh(parent=scene){const o=new THREE.Mesh(coinGeo,coinMat);o.add(new THREE.Mesh(coinFace,faceMat));
   const glint=new THREE.Mesh(boxGeo,coinMat);glint.scale.set(.26,.26,.11);glint.rotation.z=Math.PI/4;o.add(glint);o.castShadow=true;parent.add(o);return o;}
+function makeCrow(){const b=new THREE.Group();sphere(.21,'#303d38',0,0,0,b,[1,1,1.7]);sphere(.14,'#303d38',0,.12,-.22,b);const beak=box(.08,.07,.18,'#e4b654',0,.1,-.36,b);beak.rotation.x=.15;const wings=[];for(const side of [-1,1]){const w=box(.7,.045,.23,'#263830',side*.37,.05,.04,b);w.rotation.z=side*.12;wings.push(w);}return {b,wings};}
 function makeEntity(item){
   const p=sampleRoute(item.d),group=new THREE.Group();group.position.set(p.x+p.dy*item.lane*LANES,0,-p.y+p.dx*item.lane*LANES);group.rotation.y=Math.atan2(-p.dx,p.dy);scene.add(group);
-  if(item.type==='hurdle'){box(1.45,.72,.85,'#b58c51',0,.4,0,group);box(1.55,.13,.92,'#ddc28b',0,.81,0,group);for(const x of [-.5,.5])box(.08,.7,.87,'#8b6c41',x,.42,0,group);}
+  let ring,bird,drop;
+  if(item.type==='coin'){const coin=coinMesh(group);coin.position.y=item.height;group.userData.coin=coin;}
+  else if(item.type==='hurdle'){box(1.45,.72,.85,'#b58c51',0,.4,0,group);box(1.55,.13,.92,'#ddc28b',0,.81,0,group);for(const x of [-.5,.5])box(.08,.7,.87,'#8b6c41',x,.42,0,group);}
   else if(item.type==='bar'){for(const x of [-.8,.8])box(.12,2.6,.12,'#b65b44',x,1.3,0,group);box(1.8,.72,.22,'#e4b45c',0,1.95,0,group);for(let x=-.65;x<.8;x+=.4){const stripe=box(.18,.75,.24,'#344e43',x,1.95,0,group);stripe.rotation.z=-.3;}}
-  return {group};
+  else if(item.type==='cone'){const cone=new THREE.Mesh(new THREE.ConeGeometry(.49,.95,8),mat('#df7646'));cone.position.y=.55;group.add(cone);box(1.1,.12,1.1,'#394d43',0,.08,0,group);cylinder(.24,.16,'#f6edcc',0,.62,0,group);}
+  else if(item.type==='crow'){
+    ring=new THREE.Mesh(new THREE.RingGeometry(.65,.84,28),new THREE.MeshBasicMaterial({color:'#dc593c',transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.095;group.add(ring);
+    bird=makeCrow();group.add(bird.b);bird.b.scale.setScalar(1.65);bird.b.rotation.y=Math.PI;bird.b.position.y=8;
+    for(const x of [-.115,.115])sphere(.042,'#ffedc0',x,.14,-.28,bird.b);
+    drop=sphere(.2,'#f2edcf',0,6,0,group,[.6,1.8,.6]);const splat=group.userData.splat=new THREE.Group();group.add(splat);
+    sphere(.56,'#fff5de',0,.13,0,splat,[1,.13,.85]);
+    for(let i=0;i<8;i++)sphere(.125,'#fff5de',.7*Math.sin(i*2.4),.115,.64*Math.cos(i*2.4),splat,[1,.4,1.25]);group.userData.splat.visible=false;
+  }else{
+    const colors={magnet:'#6eaba5',coffee:'#c58a5a'};
+    const pad=new THREE.Mesh(new THREE.OctahedronGeometry(.62),mat(colors[item.type],{metalness:.2,emissive:colors[item.type],emissiveIntensity:.18}));pad.position.y=1.2;group.add(pad);group.userData.power=pad;
+    const badge=new THREE.Sprite(new THREE.SpriteMaterial({map:labelTexture({magnet:'磁',coffee:'咖啡'}[item.type],'',colors[item.type],'#ffffff',256),depthWrite:false}));badge.position.y=2.15;badge.scale.set(1.2,.6,1);group.add(badge);
+  }
+  group.visible=false;return {item,group,ring,bird,drop};
 }
 let soundOn=false,audio;
 function tone(frequency=600,duration=.07,volume=.04,type='sine'){
@@ -161,50 +177,45 @@ if(mapData.length)$('load-note').textContent='';
 const rival=makeRunner(true);
 let duelObstacles=[];
 const duelCameras = [camera.clone(),camera.clone()];
-function prepareDuel(rows){
-  for(const group of duelObstacles)scene.remove(group);
-  duelObstacles=[];
-  for(const row of rows)row.lanes.forEach(({action,value},index)=>{
-    const lane=index-1;
-    const {group}=makeEntity({type:action==='slide'?'bar':'hurdle',lane,d:row.d});
-    if(action==='blocked'){
-      box(1.8,2.75,.6,'#35403e',0,1.4,0,group);
-      for(const dir of [-1,1])box(.2,2.1,.08,'#ff6845',0,1.5,.36,group).rotation.z=dir*.72;
-    }else{
-      const coin=coinMesh(group);
-      coin.position.y=action==='slide'?.85:1.75;
-      coin.scale.setScalar(value===5?1.13:.75);
-      group.userData.gem=coin;
+function prepareDuel(items){
+  if(!duelObstacles.length)duelObstacles=items.map(makeEntity);
+}
+function placeCourse(state){
+  const d=state.distance,entities=duelObstacles;
+  let warning=null;
+  for(const e of entities){
+    const ahead=e.item.d-d;e.group.visible=ahead>-8&&ahead<95&&!state.collected.has(e.item.id);if(!e.group.visible)continue;
+    if(e.group.userData.coin){e.group.userData.coin.rotation.y=time*2.5;e.group.userData.coin.position.y=e.item.height+Math.sin(time*3+e.item.id)*.08;}
+    if(e.group.userData.power){e.group.userData.power.rotation.y=time;e.group.userData.power.position.y=1.2+Math.sin(time*2)*.16;}
+    if(!warning&&state.phase==='running'&&(e.item.full||e.bird)&&ahead>.55&&ahead<Math.max(19,state.speed*1.15))warning=e.item;
+    if(e.bird){
+      const t=THREE.MathUtils.clamp((27-ahead)/27,0,1);e.bird.b.position.set(Math.sin(time*3)*.3,5.65+Math.sin(time*4)*.25,-1);for(let i=0;i<2;i++)e.bird.wings[i].rotation.z=Math.sin(time*18)*(i?-.4:.4);
+      e.drop.position.y=Math.max(.17,5.6*(1-t*t));e.drop.visible=ahead>0&&ahead<23;e.ring.visible=ahead>0&&ahead<30;e.ring.material.opacity=.45+Math.sin(time*10)*.3;e.group.userData.splat.visible=ahead<1;
     }
-    group.userData.d=row.d;
-    duelObstacles.push(group);
-  });
-
+  }
+  return warning;
 }
 function renderPair(views,dt){
   const stacked=innerWidth<760 && innerHeight>innerWidth;
   const w=stacked?innerWidth:Math.floor(innerWidth/2);
   const h=stacked?Math.floor(innerHeight/2):innerHeight;
-  const d=views[0].distance,p=sampleRoute(d),back=sampleRoute(d-7),ahead=sampleRoute(d+5);
-  sun.position.set(p.x-30,58,-p.y+28);
-  sun.target.position.set(p.x,0,-p.y);
-  for(const g of duelObstacles){
-    const gap=g.userData.d-d;
-    g.visible=gap>-1.3&&gap<88;
-    if(g.visible&&g.userData.gem)g.userData.gem.rotation.y=time*2.5;
-  }
+  const warnings=[];
   renderer.setScissorTest(true);
   for(const [i,v] of views.entries()){
     const x=stacked?0:i*w,y=stacked?(1-i)*h:0;
     const cam=duelCameras[i],character=i?rival:runner;
-    const offset=v.offset*LANES;
+    const d=v.distance,p=sampleRoute(d),back=sampleRoute(d-7),ahead=sampleRoute(d+5);
+    sun.position.set(p.x-30,58,-p.y+28);
+    sun.target.position.set(p.x,0,-p.y);
+    warnings.push(placeCourse(v));
+    const offset=v.offset;
     runner.g.visible=i===0;rival.g.visible=i===1;
     const base=new V(p.x+p.dy*offset,.13,-p.y+p.dx*offset);
     character.g.position.copy(base);
     character.g.position.y+=v.height;
     character.g.rotation.y=Math.atan2(-p.dx,p.dy);
-    poseRunner(character,v,d*1.16,d>0&&d<ROUTE.length);
-    if(v.hit)character.body.rotation.x=.4;
+    poseRunner(character,v,d*1.16,d>0&&v.phase==="running");
+    if(v.phase==="lost")character.body.rotation.x=.4;
     shadow.position.set(base.x,.09,base.z);shadow.scale.setScalar(1-v.height*.15);
     cam.aspect=w/h;cam.fov=cam.aspect<.9?63:54;cam.updateProjectionMatrix();
     const behind=Math.min(0,d-7);
@@ -220,6 +231,7 @@ function renderPair(views,dt){
   }
   renderer.setScissorTest(false);
   renderer.setViewport(0,0,innerWidth,innerHeight);
+  return warnings;
 }
 
 const partnerShadow=shadow.clone();
@@ -247,9 +259,9 @@ function lobbyView(){
   renderer.render(scene,camera);
 }
 const duel=setupDuel({
-  prepare(rows){partnerShadow.visible=false;prepareDuel(rows);},
+  prepare(items){partnerShadow.visible=false;prepareDuel(items);},
   renderPair,
-  leave(){for(const g of duelObstacles)g.visible=false;},
+  leave(){for(const e of duelObstacles)e.group.visible=false;},
   sound:tone
 });
 $('sound').onclick=()=>{
