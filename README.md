@@ -20,6 +20,7 @@
 | 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `v1` | 2026-12-19 16:46 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 | 午夜之前 | [snapulse.cn/bnu/p/midnight/](https://snapulse.cn/bnu/p/midnight/) | `v1` | 2026-12-19 17:01 | [`project/midnight`](https://github.com/gdl1605/BNU/tree/project/midnight) |
 | 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v1` | 2026-12-19 17:33 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
+| 模拟山羊 · 四姑娘山 | [snapulse.cn/bnu/p/siguniang-goat/](https://snapulse.cn/bnu/p/siguniang-goat/) | `v1` | 2026-12-19 17:34 | [`project/siguniang-goat`](https://github.com/gdl1605/BNU/tree/project/siguniang-goat) |
 
 <!-- /bnu:online-projects -->
 
