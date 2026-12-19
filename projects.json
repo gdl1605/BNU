@@ -13,5 +13,15 @@
     "title": "Skydive 2048",
     "branch": "project/skydive",
     "owner": "gdl1605"
+  },
+  "horror": {
+    "title": "京师异闻录",
+    "branch": "project/horror",
+    "owner": "khalil0222"
+  },
+  "morning-rush": {
+    "title": "早八！快跑",
+    "branch": "project/morning-rush",
+    "owner": "RayZhang12345"
   }
 }
