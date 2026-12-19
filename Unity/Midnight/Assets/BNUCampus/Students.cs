@@ -96,7 +96,9 @@ static class Students {
     using(var ms=new MemoryStream(asset.bytes,false))
     using(var gz=new GZipStream(ms,CompressionMode.Decompress))
     using(var br=new BinaryReader(gz)){
-        if(br.ReadUInt32()!=0x3249414Eu)return; // "NAI2"
+        uint magic=br.ReadUInt32();
+        bool hasHug=magic==0x3349414Eu; // "NAI3"
+        if(magic!=0x3249414Eu&&!hasHug)return; // "NAI2" or "NAI3"
         int count=br.ReadInt32();
         for(int k=0;k<count;k++){
             int mode=br.ReadInt32();
@@ -107,21 +109,26 @@ static class Students {
             var cols=new Color32[vc];
             var uv0=new Vector2[vc];
             var uv1=new Vector2[vc];
+            var tans=new Vector4[vc];
             const float invP=1f/2000f,invN=1f/32767f;
             for(int i=0;i<vc;i++){
                 verts[i]=new Vector3(br.ReadInt16()*invP,br.ReadInt16()*invP,br.ReadInt16()*invP);
                 norms[i]=new Vector3(br.ReadInt16()*invN,br.ReadInt16()*invN,br.ReadInt16()*invN);
                 byte cr=br.ReadByte(),cg=br.ReadByte(),cb=br.ReadByte(),slot=br.ReadByte();
-                cols[i]=new Color32(cr,cg,cb,(byte)(slot*32));
+                cols[i]=new Color32(cr,cg,cb,hasHug?slot:(byte)(slot*32));
                 short rx=br.ReadInt16(),ry=br.ReadInt16(),rz=br.ReadInt16(),rw=br.ReadInt16();
                 if(rw==-32768){uv0[i]=Vector2.zero;uv1[i]=new Vector2(0,-99f);}
                 else{uv0[i]=new Vector2(rx*invP,ry*invP);uv1[i]=new Vector2(rz*invP,rw*invP);}
+                if(hasHug){
+                    tans[i]=new Vector4(br.ReadInt16()*invP,br.ReadInt16()*invP,br.ReadInt16()*invP,slot*(1f/255f));
+                }
             }
             var inds=new int[ic];
             for(int i=0;i<ic;i++)inds[i]=br.ReadUInt16();
             if(mode>=0&&mode<4){
                 var m=new Mesh{name="Naiwa "+mode};
                 m.vertices=verts;m.normals=norms;m.colors32=cols;m.uv=uv0;m.uv2=uv1;
+                if(hasHug)m.tangents=tans;
                 m.SetTriangles(inds,0,true);
                 m.RecalculateBounds();
                 m.UploadMeshData(true);
