@@ -4,7 +4,8 @@ import {ending,journalView,bindJournal} from './legacy.mjs'
 import {peopleChoose,peopleView} from './people.mjs'
 import {plotName,plotCost,landChoose,openExpansion} from './expansion.mjs'
 import {rivalsChoose,rivalsView} from './rivals.mjs'
-import {controls,bindControls,prefs} from './options.mjs'
+import {controls,bindControls,prefs,pretty} from './options.mjs'
+import {walkMenu} from './keyboard.mjs'
 import {annualView,achievementsView} from './ceremony.mjs'
 import {honour,receipt,headline} from './feedback.mjs'
 import {soundDesk} from './audio.mjs'
@@ -189,7 +190,7 @@ function select(id){
  <button class="btn wide ${planned?'quiet':''}" data-action="toggle" data-id="${id}" ${blocked?'disabled':''}>${planned?i('undo')+'撤销建设计划':blocked||i('build')+'安排建设　'+money(p.amount)}</button>`
  if(map.walk?.mode){
    map.walk.release();selected=-1
-   show(b.name+' · Lv.'+l,b.icon,body,cta('close','继续漫游','walk','quiet')+cta('sites','校园建设','build'))
+   show(b.name+' · Lv.'+l,b.icon,body,cta('close','继续漫步','walk','quiet')+cta('sites','校园建设','build'))
    return
  }
  drawer.innerHTML=`<section><header class="building-head ${b.pic?'photo':''}" ${b.pic?'style="background-image:linear-gradient(0deg,#0d302fe6,transparent 98%),var(--shot-'+Number(b.pic)+',none)"':''}>
@@ -217,6 +218,7 @@ function show(title,icon,html,foot='',wide=false){
  if(done?.textContent.trim()==='完成')modal.querySelector('header .x')?.remove()
  if(!modal.open)modal.showModal()
  modal.querySelector('article').scrollTop=0
+ walkMenu(modal,map.walk?.mode&&!document.body.classList.contains('guided'))
 }
 function list(){
 
@@ -428,7 +430,7 @@ function guide(){
  <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
  ${button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')}
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
- ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。漫步时按住 Alt，点击附近教师的姓名即可交谈并签约，也可按互动键或点右下角的建筑名称安排升级。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
+ ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。漫步时看师生头顶提示，按 '+pretty(prefs.keys.talk)+' 交谈。靠近建筑按 '+pretty(prefs.keys.visit)+' 查看建设方案。用方向键选择，Enter 确认，Esc 关闭。手机直接轻触提示。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
  ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。开新档时可选择经营难度和办学方向。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，在 1919 年五四运动时结算十八年校史。')}
  ${heading('flag','05　校务预警')}${hint('前两学期不触发新增惩罚。财务、宿舍、满意度和科研问题先提醒、再预警，连续三期未处理才扣分。结算前可以补救。教师留任按个人意愿判断，已有流失不会重复扣分。校长日志的成就馆可查看题名与近期函件。')}
@@ -561,7 +563,11 @@ function reopen({unit,part}){
  if(unit===3&&part)academicPanel(part===3?1:0)
  if(unit===4&&part)peoplePanel(part>=2?1:0)
  if(unit===5&&part)inbox()
- if(unit===6&&part)map.walk?.set(part===1?3:1)
+ if(unit===6&&part&&map.walk){
+   map.walk.set(part===1?3:1)
+   if(part===3)meet(0)
+   if(part===5)select(9)
+ }
  if(unit===7&&part===1)next()
  if(unit===7&&part===2)report()
 }
@@ -612,7 +618,9 @@ function meet(id,panel=false,returning=false){
  const m=meetView(s,id,forecast)
  if(!m)return
  const {p,state,why}=m
- const voice=facultyVoice(s,slot,p,state,returning?conversation?.record:null)
+ // The handover rehearsal must not write to the player's contact book.
+ const tutorial=document.body.classList.contains('guided')
+ const voice=facultyVoice(s,slot,p,state,tutorial?{count:1,previous:s.t,ask(){}}:returning?conversation?.record:null)
  conversation={...voice,panel}
  const after=forecast({...s,job:id+1})
  const action=state?'已签约 · 期末到岗':why||(s.job?'替换计划并任用':'签约任用')

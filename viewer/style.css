@@ -1086,3 +1086,38 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 #mentor.on-campus[data-unit="6"]{top:max(138px,22%)}
 @media(max-width:700px){#mentor.on-campus[data-unit="6"]{top:max(175px,31%)}}
 @media(max-height:569px){#mentor.on-campus[data-unit="6"]{top:max(141px,41%)}}
+
+/* Interaction prompts follow the active keyboard layout. */
+#walkUI .teacher-tag{left:0;top:0;padding:6px 10px 6px 12px;border-radius:12px;gap:6px;background:#fff9e9;border:1px solid #e6c07c;box-shadow:0 3px 12px #09252148,0 1px 2px #14382e22;font-size:13px}
+#walkUI .teacher-tag:after{border-top-color:#fff9e9;left:calc(50% - 6px)}
+#walkUI .teacher-tag span{border-right:1px solid #d8cfb4;padding-right:8px}
+#walkUI #visit{gap:6px;padding:8px 13px;border-radius:13px;background:#123e37f5;font-size:13px}
+#visit span{padding-right:6px;font-weight:600}
+#walkUI [data-binding] kbd,.walk-keys kbd{display:inline-grid;place-items:center;min-width:23px;height:22px;padding:0 5px;border-radius:6px;font:bold 13px/1 system-ui;background:#15594d;border:1px solid #0a493c;color:#fffbea;box-shadow:0 2px 0 #073c33}
+#walkUI #visit kbd{color:#153e37;background:#fae7b7;border-color:#ffeac3;box-shadow:0 2px 0 #a38d5e}
+.walk-keys{display:flex;align-items:center;justify-content:center;gap:18px;padding:6px 8px 10px;color:#476258;flex:none;font-size:12px;font-weight:500}
+.walk-keys kbd{min-width:19px;height:18px;font-size:11px;background:#f1f6ee;color:#31594d;border-color:#b2c6bb;box-shadow:0 1px 0 #a0b9ad;margin-right:3px}
+#modal:has(.walk-keys) :is(article,footer) button:focus{outline:2px solid #147465;outline-offset:2px;box-shadow:0 0 0 2px #ffefc0;scroll-margin-block:10px}
+@media(pointer:fine){
+ .walking #walkUI [data-binding]{pointer-events:none!important;cursor:default}
+}
+@media(pointer:coarse){
+ #walkUI [data-binding] kbd,.walk-keys{display:none}
+ #walkUI .teacher-tag{min-height:38px}
+ #walkUI #visit{min-height:41px}
+}
+@media(max-width:600px),(max-height:460px){
+ #walkUI .teacher-tag,#walkUI #visit{font-size:12px;padding:6px 9px;gap:5px}
+ #walkUI [data-binding] kbd{height:19px;min-width:20px;font-size:11px}
+ .walk-keys{padding-block:4px 6px;gap:10px;font-size:11px}
+}
+#mentor.with-walk[data-part="2"]{bottom:8%;top:auto}
+#mentor.with-walk[data-part="4"]{bottom:auto;top:25%}
+@media(max-width:700px) and (min-height:570px){
+ #mentor.with-walk[data-part="2"]{bottom:18%}
+ #mentor.with-walk[data-part="4"]{top:46%}
+}
+@media(max-height:569px){
+ #mentor.with-walk[data-part="2"]{left:53%;width:min(63vw,426px);bottom:24%}
+ #mentor.with-walk[data-part="4"]{top:29%}
+}

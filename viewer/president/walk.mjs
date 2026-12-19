@@ -3,7 +3,8 @@ import * as T from 'three'
 import {mentors} from './mentors.mjs'
 import {createAvatar} from './avatar.mjs'
 import {prefs,tips} from './options.mjs'
-import {step,ground,boom,bindPaths} from './paths.mjs'
+import {promptKey,relabel} from './keyboard.mjs'
+import {step,ground,boom,bindPaths,inSight} from './paths.mjs'
 import {sites,clamp} from './sim.mjs'
 import {lots} from './world.mjs'
 import {icon} from './art.mjs'
@@ -52,15 +53,17 @@ export function campusWalk(world,canvas,refresh,select){
  <button class="walk-gear shell" title="设置" aria-label="游戏设置" data-action="settings">${icon('gear',19)}</button><div class="walk-compass"><b>北</b><span></span></div>
  <div class="walk-cross"></div>
  <div id="stick" aria-label="拖动摇杆行走"><i></i></div>
- <button id="visit" class="shell"><span></span>${icon('chev',15)}</button>
+ <button id="visit" class="shell" hidden></button>
  <div class="walk-tip" role="status" hidden><span></span><b>左侧摇杆移动　·　滑动画面转头</b></div>`
  $('game').append(holder)
  const staff=mentors(world,holder),reduced=matchMedia('(prefers-reduced-motion: reduce)')
  // Only this camera accepts passing students. Map overviews and films skip the lookup.
  camera.userData.encounter=staff.encounter
  let campus=null
- function update(s){campus=s;staff.sync(s,mode);visit=-1}
- let mode=0,yaw=.19,pitch=.205,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
+ const building=$('visit')
+ let lastSiteX,lastSiteZ
+ function update(s){campus=s;staff.sync(s,mode);lastSiteX=undefined}
+ let guided=false,mode=0,yaw=.19,pitch=.135,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
  let look=null,stick=null,ax=0,ay=0,coast=0,shown=false,hintTimer=0
  const joy=$('stick'),knob=joy.firstElementChild
  const arrow=holder.querySelector('.walk-compass span'),compass=holder.querySelector('.walk-compass b')
@@ -70,12 +73,15 @@ export function campusWalk(world,canvas,refresh,select){
    keys.clear();look=stick=null;ax=ay=0;knob.style.transform='';speed=0
  }
  function home(){
-   Object.assign(p,start);yaw=.19;avatarYaw=-yaw;pitch=.205;follow=.01;arm=7.2
+   Object.assign(p,start);yaw=guided ? .535 : .19;avatarYaw=-yaw;pitch=guided ? .06 : .135;follow=.01;arm=7.2
    release();refresh()
  }
  const hint=holder.querySelector('.walk-tip')
  const mouse=mouseLook(canvas,()=>!!mode,rotate,()=>set(0),release)
  function set(n){
+   guided=document.body.classList.contains('guided')
+   if(guided&&n&&!mode)home()
+   if(guided&&!n){guided=false;home()}
    release();mode=n;then=0
    mouse.change()
    if(!n){hint.hidden=true;clearTimeout(hintTimer)}
@@ -101,7 +107,7 @@ export function campusWalk(world,canvas,refresh,select){
    if(visit<0)return
    release();select(visit)
  }
- $('visit').onclick=enter
+ building.onclick=enter
  holder.querySelector('[data-home]').onclick=home
  holder.querySelectorAll('[data-view]').forEach(el=>{
    el.onclick=()=>set(Number(el.dataset.view))
@@ -116,13 +122,17 @@ export function campusWalk(world,canvas,refresh,select){
  })
  const motions=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
  document.addEventListener('keydown',e=>{
-   if(!mode||mouse.holding||e.altKey||e.ctrlKey||e.metaKey||$('modal').open)return
+   if(!mode||guided||mouse.holding||e.altKey||e.ctrlKey||e.metaKey||$('modal').open)return
    const code=Object.keys(prefs.keys).find(k=>prefs.keys[k]===e.code)||e.code
    if(['forward','back','left','right','sprint'].includes(code)||motions.includes(code)){if(!keys.size)refresh();keys.add(e.code);e.preventDefault()}
-   else if(!e.repeat){
+   else if(code==='talk'||code==='visit'){
+     e.preventDefault()
+     if(e.repeat)return
+     const target=code==='talk'?holder.querySelector('.teacher-tag:not([hidden])'):building
+     if(target&&!target.hidden){release();target.click()}
+   }else if(!e.repeat){
      if(code==='switch')set(mode===1?3:1)
      if(e.code==='Escape'||code==='map')set(0)
-     if(code==='visit')enter()
      if(code==='home')home()
    }
  },true)
@@ -140,20 +150,20 @@ export function campusWalk(world,canvas,refresh,select){
    look.x=e.clientX;look.y=e.clientY
  }
  canvas.addEventListener('pointerdown',e=>{
-   if(!mode||look||e.pointerType==='mouse')return
+   if(!mode||guided||look||e.pointerType==='mouse')return
    canvas.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}
  })
  canvas.addEventListener('pointermove',aim)
  canvas.addEventListener('lostpointercapture',e=>{if(look?.id===e.pointerId)look=null})
  canvas.addEventListener('wheel',e=>{
-   if(mode===3&&!mouse.holding&&!$('modal').open){arm=clamp(arm+e.deltaY*.009,4.8,13);refresh()}
+   if(!guided&&mode===3&&!mouse.holding&&!$('modal').open){arm=clamp(arm+e.deltaY*.009,4.8,13);refresh()}
  },{passive:true})
  function joystick(e){
    if(e.pointerId!==stick)return
    const r=joy.getBoundingClientRect(),x=(e.clientX-r.x-r.width/2)/(r.width*.34),y=(e.clientY-r.y-r.height/2)/(r.height*.34),d=Math.max(1,Math.hypot(x,y))
    ax=x/d;ay=y/d;knob.style.transform='translate('+ax*r.width*.34+'px,'+ay*r.height*.34+'px)';refresh()
  }
- joy.onpointerdown=e=>{stick=e.pointerId;joy.setPointerCapture(stick);joystick(e)}
+ joy.onpointerdown=e=>{if(guided)return;stick=e.pointerId;joy.setPointerCapture(stick);joystick(e)}
  joy.onpointermove=joystick
  joy.onlostpointercapture=e=>{if(e.pointerId===stick){stick=null;ax=ay=0;knob.style.transform=''}}
  function frame(now,w,h,phase){
@@ -189,25 +199,34 @@ export function campusWalk(world,canvas,refresh,select){
    camera.rotation.set(mode===1?pitch:follow,-yaw,0,'YXZ')
    sky.position.copy(camera.position)
    sky.material.uniforms.phase.value=phase;sky.material.uniforms.horizon.value.copy(world.fog.color)
-   staff.frame(clock,p,camera,w,h,reduced.matches,speed>8)
+   staff.frame(clock,p,camera,w,h,guided||reduced.matches,speed>8)
    if(heading!==yaw){
      heading=yaw
      arrow.style.transform='rotate('+-yaw+'rad)'
      const label=directions[(Math.round(yaw/(Math.PI/4))%8+8)%8]
      if(compass.textContent!==label)compass.textContent=label
    }
-   let best=Infinity,next=-1
+   if(lastSiteX===p.x&&lastSiteZ===p.z)return
+   lastSiteX=p.x;lastSiteZ=p.z
+   let best=225,next=-1
    for(let id=0;id<lots.length;id++){
      const [x,z,l,d]=lots[id]
-     const dist=Math.hypot(Math.max(0,Math.abs(x-p.x)-l/2),Math.max(0,Math.abs(z-p.z)-d/2))
-     if(dist<best){next=id;best=dist}
+     const a=clamp(p.x,x-l/2,x+l/2),b=clamp(p.z,z-d/2,z+d/2)
+     const dist=(a-p.x)**2+(b-p.z)**2
+     if(dist<best&&inSight(p.x,p.z,a,b)){next=id;best=dist}
    }
-   const v=$('visit')
-   if(best>15)next=-1
-   if(next!==visit||v.hidden!==(next<0)){
-     visit=next;v.hidden=next<0
-     if(next>=0)v.firstElementChild.textContent=sites[next].name+' · Lv.'+(campus?.levels[next]??1)+(campus?.plan.includes(next)?' · 已安排':campus?.levels[next]===4||(!campus?.free&&campus?.t>=20)?' · 查看':' · 升级')
+   visit=next
+   if(building.hidden!==(next<0))building.hidden=next<0
+   if(next>=0){
+     const level=campus?.levels[next]??1
+     const title=sites[next].name+' · Lv.'+level
+     const verb=campus?.plan.includes(next)?'已安排':level===4||(!campus?.free&&campus?.t>=20)?'查看':'升级'
+     const label=title+verb
+     if(building.dataset.label!==label){
+       building.dataset.label=label
+       promptKey(building,'visit',title,verb)
+     }
    }
  }
- return {inMotion:now=>keys.size>0||stick!==null||now<coast,frame,set,camera,release,update,refreshTips(){holder.querySelector('.walk-tip span').textContent=tips()},get mode(){return mode}}
+ return {inMotion:now=>keys.size>0||stick!==null||now<coast,frame,set,camera,release,update,refreshTips(){relabel(holder);hint.querySelector('span').textContent=tips()},get mode(){return mode}}
 }
