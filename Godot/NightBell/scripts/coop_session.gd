@@ -1,11 +1,12 @@
 extends Node
-## ENet star. The server assigns slots, simulates the case, validates movement,
+## WebRTC star. The server assigns slots, simulates the case, validates movement,
 ## and is the only peer that can start a case or publish a result.
-const PORT := 31413
-const VERSION := 1
+const RoomCode := preload("res://scripts/room_code.gd")
+const VERSION := 2
 const Pawn := preload("res://scripts/player.gd")
 var game
-var peer: ENetMultiplayerPeer
+var peer: WebRTCMultiplayerPeer
+var directory: RoomCode
 var hosting := false
 var mode := "off"
 var me := 1
@@ -16,7 +17,7 @@ var mirrors := {}
 var received := {}
 var credit := {}
 var nickname := ""
-var address := ""
+var code := ""
 var site := 0
 var difficulty := 1
 var revision := 0
@@ -29,8 +30,8 @@ var sequence := 0
 var ping_times := {}
 var marker := ""
 var marker_until := 0
-var addresses: Array[String] = []
-var ip_index := 0
+var waiting_for := {}
+var loading_frames := 0
 signal changed
 
 func _ready() -> void:
@@ -41,8 +42,17 @@ func _ready() -> void:
 
 func _process(_dt: float) -> void:
 	var now := Time.get_ticks_msec()
-	if mode=="connecting" and now > deadline:
-		close("连接超时，请核对房主地址和端口")
+	if directory: directory.poll(now)
+	if mode=="loading":
+		if loading_frames>0:
+			loading_frames-=1
+			if loading_frames==0:
+				if hosting: _loaded(1)
+				else: loaded.rpc_id(1,round_id)
+		if mode=="loading" and now>deadline:
+			close("等待队友加载超时，请重新建房")
+	elif mode in ["connecting","creating"] and now > deadline:
+		close(RoomCode.ERRORS.missing if directory.offer_sent and not directory.answered else RoomCode.ERRORS.timeout)
 	elif mode=="playing" and not hosting and now-last_frame > 12000:
 		close("房主连接中断")
 
@@ -54,54 +64,49 @@ func clean_name(value: String) -> String:
 		if s.length()>=10: break
 	return s if not s.is_empty() else "调查员"
 
-func create(who: String, port := PORT) -> void:
+func create(who: String) -> void:
 	if mode!="off": return
-	peer = ENetMultiplayerPeer.new()
-	var err := peer.create_server(port,3)
-	if err != OK:
-		close("建房失败，请检查 UDP 端口是否被占用")
-		return
+	directory = RoomCode.new()
+	code = directory.random_code()
 	hosting = true
-	multiplayer.server_relay = false
-	multiplayer.multiplayer_peer = peer
 	me = 1
 	names = {1:clean_name(who)}
 	prepared = {1:true}
 	site = game.data.options.site
 	difficulty = game.data.options.difficulty
-	var ips: Array[String] = []
-	for ip in IP.get_local_addresses():
-		if ip.contains(".") and not ip.contains(":") and not ip.begins_with("127.") and not ip.begins_with("169.254."):
-			ips.append(ip)
-	addresses = ips
-	if addresses.is_empty(): addresses.append("127.0.0.1")
-	ip_index = 0
-	address = addresses.front()
-	mode = "room"
-	reason = ""
-	changed.emit()
+	mode = "creating"
+	_prepare()
 
-func join(who: String, ip: String, port := PORT) -> void:
+func join(who: String, digits: String) -> void:
 	if mode!="off": return
-	address = ip.strip_edges()
-	if not address.is_valid_ip_address() or address.contains(":"):
-		close("请输入房主的 IPv4 地址")
+	code = RoomCode.normalize(digits)
+	if code.is_empty():
+		close("请填写六位数字房间码")
 		return
-	peer = ENetMultiplayerPeer.new()
+	directory = RoomCode.new()
 	nickname = clean_name(who)
-	if peer.create_client(address,port) != OK:
-		close("无法连接这个地址")
-		return
+	me = randi_range(2,2147483646)
 	mode = "connecting"
-	deadline = Time.get_ticks_msec()+9000
+	_prepare()
+
+func _prepare() -> void:
 	reason = ""
+	deadline = Time.get_ticks_msec()+20000
+	peer = WebRTCMultiplayerPeer.new()
+	var channels := [MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED]
+	var err := peer.create_server(channels) if hosting else peer.create_client(me,channels)
+	if err!=OK:
+		close("无法初始化联机，请重新安装游戏")
+		return
+	multiplayer.server_relay = false
 	multiplayer.multiplayer_peer = peer
+	directory.start(self)
 	changed.emit()
 
 func _connected() -> void:
 	if mode!="connecting": return
 	me = multiplayer.get_unique_id()
-	enroll.rpc_id(1,VERSION,nickname)
+	enroll.rpc_id(1,VERSION,nickname,code)
 
 func _failed() -> void:
 	if mode=="connecting": close.call_deferred("连接失败，房间可能已满或已开局")
@@ -110,10 +115,12 @@ func _gone() -> void:
 	if not hosting and mode!="off": close.call_deferred("房主已离开或网络中断")
 
 func _departed(id: int) -> void:
+	if hosting and directory: directory.forget(id)
 	if not hosting or not names.has(id): return
 	var who: String = names[id]
 	for table in [names,prepared,poses,mirrors,credit,received,ping_times]:
 		table.erase(id)
+	if mode=="loading": _loaded(id)
 	if mode=="playing":
 		game.rules.personal.erase(id)
 		game.notice(who+" 已离开")
@@ -124,6 +131,10 @@ func close(message := "") -> void:
 	mode = "off"
 	hosting = false
 	reason = message
+	code = ""
+	if directory:
+		directory.stop()
+		directory = null
 	if peer:
 		if multiplayer.multiplayer_peer == peer:
 			multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
@@ -136,15 +147,25 @@ func close(message := "") -> void:
 	changed.emit()
 
 @rpc("any_peer","call_remote","reliable")
-func enroll(version: int, who: String) -> void:
+func enroll(version: int, who: String, entered: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not hosting or names.has(id): return
-	if mode!="room" or names.size()>=4 or version!=VERSION:
-		peer.disconnect_peer(id)
+	var refusal := ""
+	if version!=VERSION: refusal="version"
+	elif entered!=code: refusal="missing"
+	elif mode!="room": refusal="started"
+	elif names.size()>=4: refusal="full"
+	if not refusal.is_empty():
+		rejected.rpc_id(id,refusal)
 		return
 	names[id] = clean_name(who)
 	prepared[id] = false
 	_broadcast_room()
+
+@rpc("authority","call_remote","reliable")
+func rejected(why: String) -> void:
+	if mode=="connecting":
+		close.call_deferred(RoomCode.ERRORS.get(why,RoomCode.ERRORS.timeout))
 
 func _broadcast_room() -> void:
 	for id in names:
@@ -159,7 +180,11 @@ func roster(members: Dictionary, flags: Dictionary, map_id: int, level: int, ver
 	site = map_id
 	difficulty = level
 	revision = version
-	if mode=="connecting": mode = "room"
+	if mode=="connecting":
+		mode = "room"
+		# ICE is established. Joining clients no longer need a signalling socket.
+		if directory.ws: directory.ws.close()
+		directory.ws = null
 	changed.emit()
 
 func configure(map_id: int, level: int) -> void:
@@ -179,7 +204,6 @@ func ready_up(flag: bool, version: int) -> void:
 
 func launch(seed_id := 0) -> void:
 	if not hosting or mode!="room" or prepared.values().has(false): return
-	peer.refuse_new_connections = true
 	if seed_id<=0: seed_id = randi_range(100000,999999)
 	round_id += 1
 	for id in names:
@@ -189,7 +213,7 @@ func launch(seed_id := 0) -> void:
 @rpc("authority","call_remote","reliable")
 func begin(epoch: int, seed_id: int) -> void:
 	if mode!="room": return
-	mode = "playing"
+	mode = "loading"
 	round_id = epoch
 	timer = 0.0
 	sequence = 0
@@ -208,6 +232,30 @@ func begin(epoch: int, seed_id: int) -> void:
 			mirrors[id] = pawn
 			received[id] = last_frame
 			credit[id] = 0.5
+	waiting_for = names.duplicate()
+	game._screen("loading")
+	loading_frames = 3
+	deadline = Time.get_ticks_msec()+45000
+	changed.emit()
+
+@rpc("any_peer","call_remote","reliable")
+func loaded(epoch: int) -> void:
+	if hosting and mode=="loading" and epoch==round_id:
+		_loaded(multiplayer.get_remote_sender_id())
+
+func _loaded(id: int) -> void:
+	waiting_for.erase(id)
+	if not waiting_for.is_empty(): return
+	for member in names:
+		if member!=1: enter_field.rpc_id(member,round_id)
+	enter_field(round_id)
+
+@rpc("authority","call_remote","reliable")
+func enter_field(epoch: int) -> void:
+	if mode!="loading" or epoch!=round_id: return
+	last_frame = Time.get_ticks_msec()
+	mode = "playing"
+	game._screen("field")
 	changed.emit()
 
 func send_pose(dt: float, packet: Dictionary) -> void:
@@ -366,7 +414,6 @@ func outcome(epoch: int, values: Array, report: Dictionary) -> void:
 func regroup() -> void:
 	if not hosting or mode!="result": return
 	revision += 1
-	peer.refuse_new_connections = false
 	for id in names:
 		prepared[id] = id==1
 		if id!=1: reset_room.rpc_id(id,revision)

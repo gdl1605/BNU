@@ -1,6 +1,6 @@
 # 第十三声
 
-Windows x64 第一人称校园灵异调查游戏，支持离线单人和 1–4 人局域网或 IP 直连。进入三楼，靠手持仪器找出异常源，从六种记录中判定类型，在铃声停下后提交报告并撤离。雨窗、粉笔、地面积水和纸片会随异常发生变化。主菜单按 L 进入联机夜巡。
+Windows x64 第一人称校园灵异调查游戏，支持离线单人和 1–4 人六位房间码联机。进入三楼，靠手持仪器找出异常源，从六种记录中判定类型，在铃声停下后提交报告并撤离。雨窗、粉笔、地面积水和纸片会随异常发生变化。主菜单按 L 进入联机夜巡。
 
 [玩法和按键](PLAY.md) · [联机维护与测试](COOP.md) · [素材来源与许可](LICENSES.md)
 
@@ -31,6 +31,12 @@ godot --path .
 ```
 
 默认写入 `exports/NightBell-Windows/`。可传 `-OutputFolder` 指定新的输出目录。分发时请保留完整目录内的字体、引擎和素材声明。导出预设排除 `tests/`、`exports/` 与 `captures/`。
+
+使用 NSIS 3.13 制作简体中文安装包。Windows x64 WebRTC 动态库和许可随安装程序一起分发。交付时同时提交安装文件和构建生成的 SHA-256 校验值。
+
+```powershell
+./installer/build.ps1 -Source exports/NightBell-Windows -Destination ../../viewer/night-bell/NightBell-Setup-x64.exe
+```
 
 ## 验证
 

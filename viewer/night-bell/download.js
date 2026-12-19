@@ -127,21 +127,21 @@ get.disabled = false
 get.onclick = async () => {
   get.disabled = true
   label.textContent = '正在下载 0%'
-  statusLine.textContent = '正在获取游戏文件，请保持页面打开。'
+  statusLine.textContent = '正在获取安装程序，请保持页面打开。'
   try {
-    const zip = await readResource(release, progress => {
+    const installer = await readResource(release, progress => {
       label.textContent = progress === '100%' ? '正在校验文件' : '正在下载 ' + progress
       get.style.setProperty('--progress', progress)
     })
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([zip], {type:'application/zip'}))
+    link.href = URL.createObjectURL(new Blob([installer], {type:'application/octet-stream'}))
     link.download = release.name
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(link.href), 60000)
     label.textContent = '重新下载'
-    statusLine.textContent = '校验通过。解压 ZIP 后，双击「第十三声.exe」。'
+    statusLine.textContent = '校验通过。双击下载的 .exe，按向导安装。'
   } catch (error) {
     label.textContent = '重试下载'
     statusLine.textContent = error.message === '校验失败' ? '校验失败，未保存。请刷新后重试。' : '下载中断，请检查网络后重试。'

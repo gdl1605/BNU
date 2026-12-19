@@ -16,6 +16,10 @@ func paint() -> void:
 			_title()
 			if game.has_method("open_team"):
 				button(Rect2(128,756,312,53),"联机夜巡    /    1–4 人","team",true)
+		"loading":
+			dim(0.81)
+			words("等待队友加载",800,410,40,BRASS,serif,1)
+			words("全员就绪后，夜巡开始",800,487,22,IVORY,sans,1)
 		"lobby":
 			game.lobby.paint_menu(self)
 		"pause":
