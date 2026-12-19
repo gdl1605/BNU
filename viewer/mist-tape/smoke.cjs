@@ -29,7 +29,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await click('.dest button');await wait('#quest');await walk();await wait('#monitor')
  await click('.recordBtns button:last-child');await key('e');await wait('.wave');await key('2');await key('e');await key('e')
  await wait('.fight');await p.waitForFunction(()=>document.querySelector('.mob img').naturalWidth>0)
- await shot('fight');await key('1');await p.waitForTimeout(1100);await key('4');await p.waitForTimeout(750);await key('1')
+ await shot('fight');await key('1');await p.waitForFunction(()=>!document.querySelector('.fight.busy'));await key('4');await p.waitForFunction(()=>!document.querySelector('.fight.busy'));await key('1')
  await wait('.panel .row button');assert((await p.locator('.panel').innerText()).includes('收录完成'))
  assert.deepEqual(errors,[]);console.log('PASS',base,'credits, title, map, movement, recording, first battle')
  }catch(e){console.log(e.message.slice(0,700),await p.evaluate(()=>document.body.innerText.slice(0,320)));await shot('error');process.exitCode=1}

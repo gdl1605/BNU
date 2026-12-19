@@ -1,6 +1,7 @@
 import {V,scene,camera,render,setTime,load,approach,floor,clear,safe,data,clamp,$} from './campus.js'
 import {prepare,route} from './nav.js'
 import {life} from './life.js'
+import planArt from 'art:plan'
 import {places} from './story.js'
 const map=new Image(),keys=new Set(),p={x:209,y:103,yaw:0,tilt:.15},v=new V()
 let actors,time=0,step=0,last=0,task,goal,path=[],drag,ax=0,ay=0,foot=0,refresh=0
@@ -10,7 +11,7 @@ export let active=false
 export const position=()=>({...p})
 export const distance=i=>Math.hypot(places[i][1]-p.x,places[i][2]-p.y)
 export async function boot(){
- map.src=TAPE_MEDIA.plan
+ map.src=planArt
  await Promise.all([load(),map.decode()]);prepare()
  for(let a of places){let [x,y]=safe(a[1],a[2],.36);a[1]=x;a[2]=y}
  actors=life();requestAnimationFrame(loop)

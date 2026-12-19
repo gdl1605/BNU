@@ -53,3 +53,16 @@ export function ping(pan,pitch){
  g.gain.exponentialRampToValueAtTime(.0001,t+.24)
  osc.connect(g);g.connect(p);p.connect(out);osc.start(t);osc.stop(t+.25)
 }
+
+// Each discipline has its own short cue. The music bus controls master mute.
+export function battleSound(id){
+ if(!ac||!on)return
+ const t=ac.currentTime
+ if(id===0){voice(t,0,.12,.23);voice(t,79,.18,.27,'triangle',160)}
+ if(id===1)for(let i=0;i<4;i++)voice(t+i*.047,58+7*i,.13,.27,'square')
+ if(id===2)[57,69,76,81].forEach((n,i)=>voice(t+i*.02,n,.7,.29))
+ if(id===3)voice(t,0,.18,.32)
+ if(id===4){voice(t+.2,46,.35,.7,'triangle',82);voice(t+.2,78,.36,.22)}
+ if(id===5)[50,57,65,69,74,81,88].forEach((n,i)=>voice(t+i*.035,n,.6,.29,'triangle'))
+ if(id===6){voice(t,56,.38,.6,'triangle',29);voice(t+.22,0,.19,.3)}
+}
