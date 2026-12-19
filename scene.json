@@ -6196,11 +6196,37 @@
   "raid": {
     "map": "assets/b9f0f37d3d2c774265618b53.glb",
     "cover": "assets/be3169cf9fccb69c288e3cda.jpg",
-    "player": "assets/a04cb21874e1fad3729dc031.js"
+    "player": {
+      "loader": "assets/52270980d4e139a72911ea1b.js",
+      "streams": {
+        "data": [
+          "assets/5b0d27dba13f834ff97247da.js",
+          "assets/4f0322a397a0665a234664ac.js",
+          "assets/8d81a30bdf7f4dc3f4f01c20.js",
+          "assets/4fcedae980291be5ba844daa.js",
+          "assets/05c4d2f74bf490b23336cfdb.js"
+        ],
+        "framework": [
+          "assets/1f1d60b70777802a52cc8d2b.js"
+        ],
+        "code": [
+          "assets/776169c526faaab06beb4400.js",
+          "assets/318cec141a39a014eb4d7508.js",
+          "assets/c0a0f021fffbd46c4f52995a.js",
+          "assets/274e66f2dd6d7b0c8e7044a3.js",
+          "assets/3d6c24cb67585b877dcedfed.js",
+          "assets/fe3ee52ad87ed884421126f5.js",
+          "assets/25e769f31c079c7384e3e7e2.js",
+          "assets/9d25b4d3486d26447ef3423b.js"
+        ]
+      },
+      "bytes": 8548972
+    },
+    "gallery": "assets/viewer-4ZOQKTNJ.js"
   },
-  "viewer": "assets/viewer-X66WNRNG.js",
-  "commit": "e89106acf81247904896a9c8865ab191b22c0b25",
+  "viewer": "assets/de1de2cde52a43728ab08033.js",
+  "commit": "5baa7b96e992962290883c8f5a573eb0fdf90b70",
   "project": "extraction",
-  "run": 78,
+  "run": 109,
   "attempt": 1
 }
