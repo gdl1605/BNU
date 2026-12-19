@@ -47,7 +47,7 @@ export function setupMap(select,ready){
    if(paused||document.hidden)return
    const roaming=walk?.mode&&!$('modal').open
    const active=!reduced.matches&&!$('modal').open
-   const step=economy?90:touch.matches?60:42
+   const step=sceneOn?(economy||touch.matches?32:16):economy?90:touch.matches?60:42
    const walking=active&&now-tick>=step
    // Keep movement responsive. Idle cameras need only the ambient animation cadence.
    const moving=roaming&&walk.inMotion(now)
@@ -364,10 +364,12 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
  }
  function scene(command,value){
    if(staticMap||!world)return
-   if(command==='begin'){
+   if(command==='begin'||command==='farewell'){
      cancelAnimationFrame(moving)
      cinema??=makeHandover(world)
-     sceneOn=true;cinema.begin(value)
+     sceneOn=true
+     if(command==='farewell')cinema.begin(value.still,value)
+     else cinema.begin(value)
    }else if(command==='cue')cinema?.cue(value)
    else if(command==='stop'){sceneOn=false;cinema?.stop()}
    dirty=true;schedule()

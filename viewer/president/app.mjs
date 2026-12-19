@@ -10,6 +10,7 @@ import {soundDesk} from './audio.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
 import {guideTerm} from './induction.mjs'
+import {playFarewell} from './farewell.mjs'
 import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
@@ -332,10 +333,25 @@ function next(){
  cta('close','返回调整','undo','quiet')+cta('confirm',!s.free&&s.t===19?'结束任期':'确认结算','next','sun'))
 }
 let finishFilm=null
+function handOn(first=false){
+ if(!final()||finishFilm)return
+ nextLetter=false;modal.close();hideDrawer()
+ map.walk?.set(0)
+ map.update(s,-1,scenery(),1)
+ title.duck(31000)
+ finishFilm=playFarewell(map,s,soundBoard,title,quiet=>{
+   finishFilm=null
+   map.update(s,-1,scenery(),phase);map.control('reset')
+   if(quiet)return
+   report()
+   if(first)honour(modal,s,soundBoard,title)
+ })
+}
 function settle(){
  const previous=s,seasonBefore=scenery()
  s=advance(s);save();hud()
- const h=s.history.at(-1),won=final()&&s.rank===1
+ if(final())return handOn(true)
+ const h=s.history.at(-1)
  const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
  const festival=({5:'毕业典礼',6:'校运动会',7:'百年校庆回顾展'})[h.care]
  const [tier,lead]=headline(s)
@@ -349,16 +365,16 @@ function settle(){
  if(lesson||!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
  modal.close()
  title.duck(2500)
- const graduation=h.care===5&&!won
+ const graduation=h.care===5
  const compare=h.plan.length&&!festival&&!special
  map.update(compare?{...s,levels:previous.levels}:s,-1,seasonBefore,phase)
  if(graduation)map.ceremony(true)
  const film=document.createElement('div')
  film.className='reveal film-'+tier
- film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':(graduation?'木铎毕业典礼 · 广场留影':special?lead:festival||projects.join('　/　')||h.academic))+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ film.innerHTML='<div class="headline"><small>'+i('press',19)+term(h.t)+'　京师快讯'+'</small><b>'+(graduation?'木铎毕业典礼 · 广场留影':special?lead:festival||projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
  document.body.classList.add('filming')
  $('hud').inert=true;$('game').append(film)
- map.highlight(won?0:({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
+ map.highlight(({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
  film.querySelector('button').focus({preventScroll:true})
  let change
  if(compare){
@@ -369,7 +385,7 @@ function settle(){
      label.textContent='建成后 · '+sites[site].name+' Lv.'+s.levels[site]
    },1140)
  }
- const end=setTimeout(()=>finishFilm?.(),graduation?3350:won||compare?2800:1950)
+ const end=setTimeout(()=>finishFilm?.(),graduation?3350:compare?2800:1950)
  finishFilm=(quiet=false)=>{
    clearTimeout(change);clearTimeout(end);finishFilm=null
    if(graduation)map.ceremony(false)
@@ -386,6 +402,7 @@ function report(){
  const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'新榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
+  ${done?button('farewell','回看交接典礼','history','回看交接典礼','farewell-replay'):''}
  <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
  ${documentNote(h.dispatch,false,!done&&!lesson)}${done?routeEpilogue(s):h.mission?.qualifies?routeStatus(h.mission):''}${explain(s)}${newly(s)}${reply(h)}
  ${s.t===6?gate(s):''}
@@ -696,6 +713,7 @@ function handle(action,id){
  case 'settings':settings();break
  case 'next':next();break
  case 'report':report();break
+ case 'farewell':handOn();break
  case 'policy':
    s=choose(s,id);save();hud();finance(modal.querySelector('article').scrollTop);response(action,before);break
  case 'confirm':

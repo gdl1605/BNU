@@ -157,6 +157,129 @@ function wrist(actor,sign){
  actor.cuff=actor.hand.getObjectByName('cuff')
 }
 
+// The recipient has her own silhouette, swept hair, pearl earrings and
+// maroon jacket. She uses the same articulated gait and arm lengths.
+function incomingPrincipal(){
+ const actor=createAvatar()
+ const head=actor.root.getObjectByName('head')
+ for(const node of head.children)node.visible=false
+ for(const name of ['satchel','scarf'])actor.root.getObjectByName(name).visible=false
+ const palette=new Map([[0x234363,0x773442],[0x355a75,0xa45b54],[0x142940,0x4a2834],
+   [0x087765,0xf2ce90],[0x095449,0xc19268],[0x314962,0x343c44],[0x223650,0x412e3b]])
+ const color=new T.Color()
+ actor.root.traverse(o=>{
+   const attr=o.geometry?.attributes.color
+   if(!attr||attr.itemSize!==3)return
+   for(let i=0;i<attr.count;i++){
+     const hue=palette.get(color.fromBufferAttribute(attr,i).getHex())
+     if(hue)color.setHex(hue).toArray(attr.array,i*3)
+   }
+ })
+ const face=group(head,0,.366,-.024)
+ face.rotation.y=pi
+ const b=sculpt(),{oval,line}=b,hair=0x39282d,light=0x5e3c32,skin=0xf2bc8d
+ oval(skin,0,.018,0,.79,.86,.77)
+ oval(skin,0,-.114,.042,.69,.567,.69)
+ oval(hair,0,.12,-.125,.91,.88,.72)
+ oval(hair,0,.102,-.478,.54,.52,.45)
+ oval(light,-.01,.252,-.457,.42,.26,.39,-.2)
+ oval(0xc19955,0,.178,-.383,.46,.132,.15)
+ for(const s of [-1,1]){
+   oval(skin,s*.381,-.073,.034,.12,.196,.109)
+   oval(hair,s*.346,.122,.035,.149,.433,.381,s*.28)
+   oval(0xffefd2,s*.399,-.163,.108,.066,.073,.061)
+   oval(0xf3a176,s*.227,-.139,.31,.133,.06,.027,-s*.12,0,s*.56)
+   line(hair,.012,[s*.077,.095,.386],[s*.161,.118,.379],[s*.241,.102,.34])
+ }
+ oval(light,-.109,.319,.183,.621,.273,.477,.31)
+ oval(hair,-.116,.299,.213,.592,.245,.425,.37)
+ oval(hair,.24,.274,.157,.362,.271,.36,-.72)
+ line(0x805440,.009,[-.356,.169,.249],[-.154,.255,.398],[.13,.399,.325])
+ oval(0xe69e74,0,-.095,.386,.083,.081,.074)
+ line(0xa54946,.012,[-.085,-.213,.356],[0,-.235,.354],[.085,-.213,.356])
+ b.finish(face)
+ const eyes=group(face,0,-.002,.366),e=sculpt()
+ for(const s of [-1,1]){
+   e.oval(0xfffbe7,s*.15,0,-.02,.116,.113,.056)
+   e.oval(0x38252a,s*.151,.002,.005,.078,.101,.038)
+   e.oval(0xfffdf6,s*.151-.014,.021,.021,.022,.026,.011)
+ }
+ e.finish(eyes)
+ actor.root.name='继任校长'
+ return {...actor,head,eyes}
+}
+
+// Five shots share the same world, register and brass key as the opening.
+// Positions below are local to the plaza. The giver stays on the left.
+function farewellCamera(stage,camera,sky,player,incoming,book,shot,t,w,h,clock,still){
+ const aspect=w/h,portrait=aspect<.85
+ const offer=shot===2?ease(t,.32,1.87):Number(shot>2)
+ const accept=shot===2?ease(t,2.18,3.69):Number(shot>2)
+ const handoff=offer*(1-accept)
+ const approach=shot===1?ease(t,0,2.94):Number(shot>1)
+ const arrivalSpeed=shot===1?12.6*(t/2.94)*(1-t/2.94)*Number(t<2.94):0
+ const smile=shot===1?ease(t,2.81,3.63):0
+ const bow=shot===3?Math.sin(pi*ease(t,.28,1.99)):0
+ const wave=shot===3?ease(t,2.13,2.98)*(1-ease(t,3.86,4.83)):0
+ const playerHead=player.root.getObjectByName('head')
+ const drift=Math.sin(clock*.94)
+ player.root.position.set(-.89+.097*handoff,0,.072)
+ player.root.rotation.y=-1.77
+ player.pose(clock)
+ playerHead.rotation.y=.038*drift
+ playerHead.rotation.x=-.13*handoff-.096*bow
+ incoming.root.visible=shot>0
+ incoming.root.position.set(.82+3.09*(1-approach)-.096*handoff,0,-.03)
+ incoming.root.rotation.y=pi/2+.48*ease(approach,.68,1)
+ incoming.pose(clock,still?0:arrivalSpeed)
+ incoming.head.rotation.y=.243+.031*drift
+ incoming.head.rotation.x=-.13*handoff-.138*Math.sin(pi*smile)-.24*bow
+ incoming.eyes.scale.y=1-.91*Math.max(0,1-Math.abs(clock%3.68-2.18)/.102)
+ book.position.set(-.479+.442*offer+.514*accept,1.5+.222*offer-.202*accept+.007*drift,.425+.044*handoff)
+ book.rotation.set(-.15,.32-.32*offer-.28*accept,.106-.084*offer-.101*accept)
+ const contact=(x)=>stage.worldToLocal(book.localToWorld(vec(x,-.13,.094)))
+ const gripTime=1-Number(shot===2)*ease(t,2.47,3.18)
+ if(shot<3)grip(player,stage,contact(-.245),vec(1,-.68,.41),gripTime)
+ else if(wave)grip(player,stage,vec(-1.45+.105*Math.sin(8*t),2.405,.39),vec(1,-.48,.58),wave)
+ if(offer)grip(incoming,stage,contact(.25),vec(-1,-.55,.52),ease(offer,.17,.93))
+ const eye=vec(),look=vec()
+ let height,width,offset=portrait?-.26:-.18
+ if(shot===0){
+   const u=ease(t,0,5.4)
+   eye.set(83-62*u,123-45*u,124-29*u)
+   look.set(12-8*u,9,-48+20*u)
+   height=151-54*u;width=151-43*u;offset=-.055
+ }else if(shot===1){
+   const u=ease(t,0,5)
+   eye.set(-.84+.6*u,2.52-.22*u,7.85-1.87*u)
+   look.set(1.26*(1-approach),1.53,.026)
+   height=5.57-.86*u;width=5.55-1.74*approach;offset*=.84
+ }else if(shot===2){
+   const x=book.position.x*.41,u=Math.sin(pi*ease(t,0,4.83))
+   eye.set(x-.025,2.26-.08*u,3.9-.37*u)
+   look.set(x,1.974,.25)
+   height=3.37-.35*u;width=2.82
+ }else if(shot===3){
+   const u=ease(t,0,5.45)
+   eye.set(.066-.26*u,2.21,4.7+1.05*u)
+   look.set(-.135,1.68,.049)
+   height=4.41+.38*u;width=3.76
+ }else{
+   const u=ease(t,0,6.7),d=(Math.pow(31,u)-1)/30
+   eye.set(-.194-25*d,2.21+46*d,5.75+98*d)
+   look.set(-.135+5*d,1.68+9*d,-26*d)
+   height=4.79+123*d;width=3.76+89*d;offset=mix(offset,.12,u)
+ }
+ camera.aspect=aspect
+ camera.fov=Math.min(101,360/pi*Math.atan(Math.max(height,width/aspect)/(2*eye.distanceTo(look))))
+ camera.position.copy(stage.position).add(eye)
+ camera.lookAt(look.add(stage.position));camera.updateProjectionMatrix()
+ camera.projectionMatrix.elements[9]=offset
+ camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+ camera.updateMatrixWorld()
+ sky.position.copy(eye)
+}
+
 export function makeHandover(world){
  const stage=group(world,-4.35,.178,50.7)
  stage.name='京师交接';stage.visible=false
@@ -166,13 +289,26 @@ export function makeHandover(world){
  wrist(elder,-1);wrist(player,1)
  const camera=new T.PerspectiveCamera(44,1,.055,590)
  const sky=new T.Mesh(new T.SphereGeometry(465,32,16),new T.ShaderMaterial({
-   side:T.BackSide,depthWrite:false,fog:false,
+   side:T.BackSide,depthWrite:false,fog:false,uniforms:{dusk:{value:0}},
    vertexShader:'varying vec3 ray;void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:'varying vec3 ray;void main(){vec3 v=normalize(ray);float h=smoothstep(0.,.8,max(v.y,0.));vec3 c=mix(vec3(.99,.89,.68),vec3(.17,.55,.87),pow(h,.41));gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'
+   fragmentShader:'varying vec3 ray;uniform float dusk;void main(){vec3 v=normalize(ray);float h=smoothstep(0.,.8,max(v.y,0.));vec3 c=mix(vec3(.99,.89,.68),vec3(.17,.55,.87),pow(h,.41));if(dusk>.5){float a=distance(v,normalize(vec3(.17,.097,-1.)));float glow=exp(-3.9*a);c=mix(vec3(1.,.608,.345),vec3(.216,.267,.471),smoothstep(0.,.53,max(v.y,0.)));c+=glow*vec3(.54,.34,.084)+vec3(1.,.875,.55)*(1.-smoothstep(.044,.049,a));}gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}'
  }))
  sky.renderOrder=-20;sky.frustumCulled=false;stage.add(sky)
  let active=false,reduced=false,shot=0,stamp=-1,prev=-1,clock=0
- function begin(skipMotion=false){
+ let closing=null,recipient=null,originalFog=null
+ function begin(skipMotion=false,finalScene=null){
+   closing=finalScene
+   if(closing){
+     if(!recipient){
+       recipient=incomingPrincipal()
+       stage.add(recipient.root);wrist(recipient,-1)
+     }
+     originalFog=world.fog.clone()
+     world.fog.near=114;world.fog.far=443;world.fog.color.setHex(0xf9c28e)
+   }
+   sky.material.uniforms.dusk.value=Number(!!closing)
+   if(recipient)recipient.root.visible=!!closing
+   elder.root.visible=!closing
    active=true;stage.visible=true;reduced=!!skipMotion
    prev=stamp=-1;clock=shot=0
  }
@@ -181,6 +317,10 @@ export function makeHandover(world){
  }
  function frame(now,w,h){
    if(!active)return
+   if(closing){
+     farewellCamera(stage,camera,sky,player,recipient,book,closing.index,closing.time,w,h,closing.clock,reduced)
+     return
+   }
    if(stamp<0)stamp=now
    if(prev>=0&&!reduced)clock+=Math.min(.1,Math.max(0,now-prev)*.001)
    prev=now
@@ -251,6 +391,12 @@ export function makeHandover(world){
    camera.updateMatrixWorld()
    sky.position.copy(eye)
  }
- function stop(){stage.visible=false;active=false}
+ function stop(){
+   stage.visible=false;active=false;closing=null
+   if(originalFog){
+     world.fog.near=originalFog.near;world.fog.far=originalFog.far;world.fog.color.copy(originalFog.color)
+     originalFog=null
+   }
+ }
  return {camera,begin,cue,frame,stop}
 }
