@@ -1,9 +1,9 @@
 """Only inputs consumed by the static build require a site deployment."""
+import argparse
 from pathlib import Path
 import hashlib
 import os
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json',
@@ -37,6 +37,11 @@ def between(base, head='HEAD'):
     return os.fsdecode(result).strip('\0').split('\0') if result else []
 
 
+def project_base(head='HEAD'):
+    return subprocess.check_output(
+        ['git', 'merge-base', 'origin/main', head], cwd=ROOT, text=True).strip()
+
+
 def review_modules(names, paths):
     if paths is None or any(p in COMMON or p.startswith('shared/') and runtime_file(p) for p in paths):
         return set(names)
@@ -45,8 +50,15 @@ def review_modules(names, paths):
 
 
 if __name__ == '__main__':
-    base = sys.argv[1]
-    initial = not base or set(base) == {'0'}
-    deploy = initial or any(map(affects_site, between(base)))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('base')
+    parser.add_argument('--project', default='main')
+    args = parser.parse_args()
+    base = args.base
+    if not base or set(base) == {'0'}:
+        # New project branches inherit the campus site. Compare with that
+        # starting point so branch setup alone does not publish the campus.
+        base = project_base() if args.project != 'main' else ''
+    deploy = not base or any(map(affects_site, between(base)))
     print('site=' + str(deploy).lower())
-    print('base=' + ('' if initial else base))
+    print('base=' + base)

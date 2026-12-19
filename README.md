@@ -13,7 +13,6 @@
 | 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `president` | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
 | 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `horror` | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
 | 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `crow` | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
-| 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `morning-rush` | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
 
 <!-- /bnu:online-projects -->
 
@@ -86,7 +85,7 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 任务 | 在项目根目录执行 |
 |---|---|
 | 查看注册表 | `bash tools/ship.sh --list` |
-| 自助创建并首次发布玩法 | 用最新版主站工具运行 `bash tools/ship.sh --create 项目编号 '玩法标题'` |
+| 自助登记并创建玩法分支 | 用最新版主站工具运行 `bash tools/ship.sh --create 项目编号 '玩法标题'` |
 | 真实校园新任务 | `bash tools/ship.sh --start main library-stairs` |
 | 独立项目新任务 | `bash tools/ship.sh --start 项目编号 任务名` |
 | 刷新看板，查看认领部位 | `python tools/board.py` |

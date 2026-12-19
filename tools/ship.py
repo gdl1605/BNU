@@ -15,7 +15,7 @@ from uuid import uuid4
 
 import projects as routes
 from access import maintenance, policy, require_authority
-from changes import ROOT, affects_site, between
+from changes import ROOT, affects_site, between, project_base
 from check_effect import inspect_site
 
 
@@ -126,7 +126,11 @@ class GitHub:
         project = routes.lookup(routes.registry(), project.key)
         url = self.site_url(project, canonical=True)
         if verified_url != url:
-            inspect_site(url, project=project.key)
+            actual = inspect_site(url, project=project.key)
+            if project.key != 'main':
+                routes.fetch(project.branch)
+                if not any(map(affects_site, between(project_base(actual), actual))):
+                    raise SystemExit(f'{project.key} 当前是建项时继承的校园模板，正式入口等待项目内容发布。')
         readme = git('show', 'origin/main:README.md')
         if with_project_link(readme, project, url, self.repo) == readme:
             print('README · 正式入口已登记', url)
@@ -341,11 +345,10 @@ class GitHub:
         return True
 
 
-def initialize(gh, key):
+def initialize(key):
     project = routes.lookup(routes.registry(), key)
     routes.initialize(project)
-    if not gh.publication(project, git('rev-parse', 'HEAD'), True):
-        raise SystemExit(2)
+    print('项目分支已创建。首次交付站点内容后发布并同步 README。')
 
 
 def main():
@@ -354,7 +357,7 @@ def main():
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--list', action='store_true', help='列出已登记项目和发布地址')
     mode.add_argument('--start', nargs=2, metavar=('ID','TASK'), help='从指定归属分支创建全新任务分支')
-    mode.add_argument('--create', nargs=2, metavar=('ID','TITLE'), help='以当前 GitHub 账号创建并发布新玩法')
+    mode.add_argument('--create', nargs=2, metavar=('ID','TITLE'), help='以当前 GitHub 账号登记并初始化新玩法')
     mode.add_argument('--register', nargs=3, metavar=('ID','TITLE','OWNER'),
                       help='从 main 创建注册任务，写入项目编号、标题与负责人')
     mode.add_argument('--init', metavar='ID', help='在注册合入后首次建立并推送项目归属分支')
@@ -399,9 +402,9 @@ def main():
         if pr['state'] != 'MERGED':
             raise SystemExit(2)
         routes.fetch('main')
-        return initialize(gh, key)
+        return initialize(key)
     if args.init:
-        return initialize(gh, args.init)
+        return initialize(args.init)
     if args.sync_readme:
         return gh.sync_readme(routes.lookup(routes.registry(), args.sync_readme))
     if args.status is not None:

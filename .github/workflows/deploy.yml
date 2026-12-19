@@ -23,7 +23,8 @@ jobs:
       - id: scope
         env:
           BASE: ${{ github.event.before }}
-        run: python3 tools/changes.py "$BASE" >> "$GITHUB_OUTPUT"
+          PROJECT: ${{ steps.route.outputs.project }}
+        run: python3 tools/changes.py "$BASE" --project "$PROJECT" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/build
         env:
           BNU_PROJECT: ${{ steps.route.outputs.project }}
