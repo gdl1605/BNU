@@ -5,19 +5,7 @@ import {candidates} from './academics.mjs'
 const tray=document.createElement('aside')
 tray.id='agenda'
 document.getElementById('game').append(tray)
-let folded=null,lastPanel=''
-try{folded=JSON.parse(localStorage.getItem('bnu.agenda.fold')||'null')}catch{}
-export function foldAgenda(){
- const compact=matchMedia('(max-width:1020px),(max-height:610px)').matches||document.body.classList.contains('walking')
- folded=!(folded??compact)
- try{localStorage.setItem('bnu.agenda.fold',JSON.stringify(folded))}catch{}
- display()
-}
-function display(){
- tray.className=folded==null?'':folded?'fold':'unfold'
- const title=tray.firstElementChild
- if(title)title.setAttribute('aria-expanded',String(getComputedStyle(tray.lastElementChild).display!=='none'))
-}
+let lastPanel=''
 export function duties(s){
  if(s.t>=20&&!s.free)return []
  const n=candidates(s).filter(p=>p&&!p.full).length
@@ -37,11 +25,11 @@ export function panel(tasks){
  tray.hidden=!tasks.length
  if(!tasks.length){tray.innerHTML='';lastPanel='';return}
  const done=tasks.filter(t=>t.done).length
- const content='<button class="agenda-title" data-action="agenda" aria-controls="agendaList">'+icon('calendar',15)+'校长待办 <strong>'+done+'/'+tasks.length+'</strong>'+icon('chev',12)+'</button><div id="agendaList">'+
+ const content='<div class="agenda-title">'+icon('calendar',15)+'校长待办 <strong>'+done+'/'+tasks.length+'</strong>'+'</div><div id="agendaList">'+
  tasks.map(t=>'<button '+trigger(t)+' title="'+t.name+' · '+t.info+'" class="todo '+(t.done?'checked':'')+'"><i>'+(t.done?'✓':'')+'</i>'+t.name+'<small>'+t.info+'</small></button>').join('')+
  '<p>引才 / 学术<br>二选一</p></div>'
  if(lastPanel!==content){tray.innerHTML=content;lastPanel=content}
- display()
+
 }
 export function pending(tasks){
  const items=tasks.filter(t=>!t.done)
