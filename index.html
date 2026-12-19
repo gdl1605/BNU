@@ -1,312 +1,76 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="campus" content="scene.json">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
-  <link rel="icon" href="data:,">
-  <style>:root { color-scheme: light; --ink: #27302c; --red:#902f3b; --paper:#fffefa; --rule:#dbdcd4; }
-* { box-sizing:border-box; }
-body { margin:0; background:#efeee9; color:var(--ink); display:grid; grid-template-rows:auto 1fr auto; height:100vh; height:100dvh; font:14px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif; }
-button { font:inherit; color:inherit; border:0; background:transparent; padding:0; cursor:pointer; }
-button:focus-visible { outline:3px solid #b67054; outline-offset:2px; }
-button:hover { background:#eeeae3; }
-button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
-header, footer { display:flex; align-items:center; justify-content:space-between; background:var(--paper); padding:16px clamp(16px,3.3vw,60px); gap:16px; }
-header { border-bottom:1px solid var(--rule); }
-.brand, nav, nav button, #switcher { display:flex; align-items:center; }
-.brand { gap:13px; }
-h1, h2, p { margin:0; }
-h1 { font-size:19px; font-weight:650; letter-spacing:.04em; }
-#note, .hint { color:#74766c; font-size:12px; letter-spacing:.04em; }
-nav { background:#f1f0eb; padding:4px; border-radius:10px; }
-nav button { border-radius:7px; font-size:14px; font-weight:550; padding:8px 18px; gap:7px; }
-nav [aria-pressed="true"] { box-shadow:0 1px 4px #2327191c; background:white; color:var(--red); }
-main { min-height:0; position:relative; overflow:hidden; background:radial-gradient(ellipse at 45% 40%,#f7f6f2,#e9e8e1); }
-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
-canvas:active { cursor:grabbing; }
-#notice { position:absolute; top:6%; left:50%; transform:translateX(-50%); color:#64393a; background:var(--paper); box-shadow:0 3px 8px #302f2811; padding:8px 14px; border-radius:10px; }
-#pins { position:absolute; inset:0; pointer-events:none; }
-.pin { position:absolute; left:0; top:0; pointer-events:auto; white-space:nowrap; background:var(--paper); border:1px solid #33302618; box-shadow:0 2px 10px #30241814; padding:5px 11px; font-weight:600; color:#493735; border-radius:7px; font-size:13px; }
-.pin:after { position:absolute; content:''; width:1px; height:19px; top:100%; left:50%; background:#753431; }
-.pin:before { position:absolute; content:''; top:calc(100% + 16px); left:calc(50% - 3px); width:6px; height:6px; border-radius:50%; background:var(--red); box-shadow:0 0 0 2px white; }
-#toolbar,aside { position:absolute; right:clamp(16px,3.3vw,60px); bottom:23px; border-radius:12px; background:#fffefbf5; box-shadow:0 3px 15px #352a2014; border:1px solid #41332514; }
-#toolbar { display:grid; overflow:hidden; }
-#toolbar button,#close { width:42px; height:42px; display:grid; place-items:center; }
-#toolbar button+button { border-top:1px solid #e8e5dd; }
-aside { left:clamp(16px,3.3vw,60px); right:auto; padding:17px 22px 18px; min-width:235px; }
-#close { position:absolute; right:4px; top:4px; border-radius:9px; }
-aside small { font-size:12px; color:var(--red); font-weight:600; }
-h2 { font-size:23px; margin:4px 0 6px; }
-p { color:#595c56; font-size:13px; margin-top:4px; font-variant-numeric:tabular-nums; }
-footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-area-inset-bottom)); }
-#switcher { gap:6px; overflow:auto; }
-#switcher button { white-space:nowrap; padding:9px 17px; font-weight:550; border-radius:22px; }
-#switcher [aria-pressed="true"], .pin[aria-pressed="true"] { color:white; background:var(--red); }
-.hint { flex:none; }
-@media(max-width:710px) {
-  header { padding:13px 14px; gap:4px; }
-  .brand { gap:8px; }
-  .brand svg { width:32px; }
-  h1 { font-size:16px; }
-  #note { font-size:10px; }
-  nav button { padding:8px 10px; font-size:13px; gap:4px; }
-  nav svg,.hint { display:none; }
-  #switcher { gap:2px; }
-  #switcher button { padding:9px 13px; font-size:13px; }
-  .pin { font-size:12px; padding:4px 8px; }
-  aside { min-width:0; max-width:calc(100% - 88px); padding:14px 16px; }
-  h2 { font-size:20px; }
-  #stats, #location { font-size:12px; }
-}
-body { grid-template-columns:minmax(0,1fr) }
-.actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
-#source {font-size:13px; color:#605c55; text-decoration:none}
-#source:hover, dialog a {color:var(--red)}
-dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
-dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
-dialog button {float:right;font-size:22px}
-dialog p {margin:12px 0 0;line-height:1.7}
-#switcher {scrollbar-width:thin;min-width:0}
-#notice {pointer-events:none;white-space:nowrap;font-size:12px}
-@media(max-width:760px) {
-  header {flex-wrap:wrap}
-  .actions {gap:12px;width:100%}
-  .actions nav {margin-left:auto}
-  #source {font-size:12px}
-  #notice {top:10px}
-}
-aside small {display:block; padding-right:24px}
-@media(min-width:761px) and (max-width:1410px) {
-  #switcher button {padding-inline:12px}
-  .hint {display:none}
-}
-
-[hidden] {display:none!important}
-#gallery {position:absolute;inset:0;background:#172021;color:white;isolation:isolate;display:grid;place-items:center}
-#render {position:absolute;width:100%;height:100%;object-fit:contain}
-#gallery:after {content:"";position:absolute;inset:62% 0 0;pointer-events:none;background:linear-gradient(transparent,#0d14195e)}
-#previous,#next {position:absolute;top:50%;transform:translateY(-50%);width:42px;height:50px;background:#17202170;color:#fff;border:1px solid #ffffff3a;border-radius:12px;font:32px/1 system-ui;padding-bottom:6px}
-#previous {left:2%} #next {right:2%}
-#previous:hover,#next:hover {background:#172021c2}
-#caption {z-index:1;position:absolute;bottom:5%;left:3.3%;right:3.3%;display:flex;align-items:flex-end;justify-content:space-between;text-shadow:0 1px 6px #0008}
-#caption small {font:500 12px/1.4 system-ui;letter-spacing:1.5px}
-#place {font-weight:570;font-size:clamp(22px,2vw,36px);margin:5px 0 0;letter-spacing:.08em}
-#enter {color:#302b25;background:var(--paper);border-radius:22px;padding:11px 19px;font-weight:550;box-shadow:0 1px 8px #0002}
-#enter:hover {color:var(--red);background:white}
-#shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
-#shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
-#shotlist [aria-pressed=true] {color:white;background:var(--red)}
-body.walking #switcher,body.walking .hint,body.cinematic #pilot,
-body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
-body.cinematic #switcher {display:none}
-body.cinematic canvas {visibility:hidden}
-body.cinematic #notice {z-index:1}
-@media(max-width:760px) {
- .actions {gap:10px}
- .actions nav button {padding:7px 9px}
- #gallery {background:#171f1f}
- #caption {align-items:center;bottom:6%;left:5%;right:5%;gap:5px}
- #caption small {font-size:10px;letter-spacing:.6px}
- #enter {font-size:12px;padding:9px 13px;flex-shrink:0}
- #previous,#next {height:37px;width:30px;font-size:24px}
- #shotlist button {font-size:13px;padding:9px 12px}
-}
-@media(max-width:365px){.actions{gap:7px}.actions nav button {padding:7px 6px}}
-
-#format {display:none}
-@media(max-aspect-ratio:1/1) {
-  #gallery:not(.full) #render {object-fit:cover;object-position:var(--focus,50%) center}
-  #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
-  #gallery:after {background:linear-gradient(transparent,#0d141991)}
-}
-
-#pilot {position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:7px 15px;border-radius:20px;white-space:nowrap;background:#182521cc;color:white;pointer-events:none;font-size:12px}
-#pilot small {display:none}
-@media(pointer:coarse), (max-width:670px) {
-  #pilot span {display:none}
-  #pilot small {display:inline;font-size:12px}
-}
-
-body.listing {display:block;background:#faf9f5;overflow:auto}
-.listing main,.listing footer,.listing nav,.cinematic #quality,.cinematic #single {display:none}
-.listing header {padding-inline:max(5%,(100vw - 1390px)/2)}
-#places {max-width:1390px;width:90%;margin:0 auto;padding:clamp(24px,4vw,56px) 0}
-.listing-head {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 26px}
-.listing-head h2 {font-size:clamp(26px,3vw,38px);font-weight:600;letter-spacing:.03em;margin:0}
-#filters,.render-actions,.sizes {display:flex;gap:8px;align-items:center}
-#filters button {border-radius:22px;padding:8px 17px;color:#60655e}
-#filters [aria-pressed=true] {background:var(--ink);color:white}
-#cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 23px}
-.place {color:inherit;text-decoration:none;display:block}
-.place figure {margin:0;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#e7e6dc}
-.place img {width:100%;height:100%;object-fit:cover;transition:transform .32s}
-.place:hover img {transform:scale(1.035)}
-.place h3 {font-size:19px;font-weight:610;margin:13px 0 5px;display:flex;justify-content:space-between;align-items:center}
-.place h3 span {font-weight:400;color:var(--red)}
-.place small,.byline {color:#787971;font-size:12px;letter-spacing:.07em}
-.byline {text-align:center;margin-top:48px}
-#home {color:var(--red);font-weight:560;font-size:14px;text-decoration:none;white-space:nowrap}
-.primary {border-radius:9px;color:white;background:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;font-weight:550;white-space:nowrap;text-decoration:none}
-.primary:hover {background:#762331}
-.primary:disabled {opacity:.65;cursor:progress}
-#quality {padding:7px 10px;font-size:13px;border:1px solid #d6d7cf;border-radius:7px}
-#quality[aria-pressed=true] {color:var(--red)}
-#exporter .primary {font-size:14px;float:none;cursor:pointer}
-#exporter .sizes {margin-block:20px 12px;gap:16px;flex-wrap:wrap}
-#exporter input {accent-color:var(--red)}
-#exporter .render-actions {justify-content:space-between;margin-block:20px}
-#exporter details {font-size:13px;color:#64665f}
-#exporter summary {cursor:pointer}
-#job-note {color:var(--red)}
-#save-view {font-size:13px}
-@media (max-width:1150px) {
-  header {flex-wrap:wrap;gap:10px;padding-block:11px}
-  .actions {gap:11px;flex-wrap:wrap}
-  .actions nav button {padding:7px 10px}
-  .actions button svg {display:none}
-  #single {padding:8px 11px;font-size:13px}
-}
-@media (max-width:930px) { #cards {grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:760px) {
-  .listing .actions {width:auto}
-  .listing-head {margin-bottom:18px;gap:12px}
-  #filters {gap:4px;flex-wrap:wrap}
-  #filters button {padding:7px 11px;font-size:13px}
-  .actions {gap:7px}
-  .actions nav {margin:0 auto 0 0}
-  #quality {font-size:12px;padding:6px}
-  #home {font-size:13px}
-  .actions #source {margin-right:auto}
-  .actions nav button {font-size:12px;padding:7px}
-  .place h3 {font-size:17px;margin:9px 0 2px}
-  #cards {gap:20px 12px}
-}
-@media (max-width:540px) {
-  .listing #source {font-size:11px}
-  .listing header {gap:5px}
-  body:not(.listing) #source {display:none}
-  .actions nav {order:3;margin:0}
-  #single {order:2;margin-left:auto}
-  #quality {order:4;margin-left:auto}
-  #cards {grid-template-columns:1fr}
-}
-
-#tour-entry {display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;padding:32px 38px;border-radius:17px;min-height:188px;background:#344039;color:white;text-decoration:none;margin-bottom:34px}
-#tour-entry img,#tour-entry:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 55%;z-index:-2;transition:transform .35s}
-#tour-entry:after {content:"";z-index:-1;background:linear-gradient(95deg,#142920e8,#192e266b 48%,#19261d22 74%,#19261d59)}
-#tour-entry:hover img {transform:scale(1.025)}
-#tour-entry small {font-size:12px;letter-spacing:.17em;color:#e3ece1}
-#tour-entry strong {display:block;font-size:34px;letter-spacing:.08em;line-height:1.5;margin:4px 0}
-#tour-entry b {font-weight:600;color:var(--ink);background:var(--paper);border-radius:26px;padding:13px 22px}
-.tour #switcher,.tour .hint,.tour-plan #flight,.tour-plan #locator {display:none}
-#locator {position:absolute;bottom:22px;left:22px;border-radius:13px;background:#fffefaed;box-shadow:0 2px 18px #172a2930;overflow:hidden;display:grid;width:154px;padding:6px}
-#fold-map,#altitude {display:block;font-size:12px;line-height:24px;text-align:center;font-weight:550}
-#altitude {font-variant-numeric:tabular-nums}
-#tour-map {width:100%;user-select:none;aspect-ratio:890/1090;background:#e0e7df;border-radius:7px;cursor:crosshair;display:block}
-#flight {position:absolute;right:clamp(16px,3.3vw,60px);bottom:165px;display:grid;border-radius:12px;overflow:hidden;background:#fffefbf5;box-shadow:0 3px 15px #352a2014}
-#flight button {width:42px;height:42px;font-size:20px;touch-action:none;user-select:none}
-#flight button:active {background:var(--red);color:white}
-#flight button+button {border-top:1px solid #e8e5dd}
-@media(max-width:760px){
-  #tour-entry {padding:20px;min-height:166px;margin-bottom:25px;gap:10px}
-  #tour-entry b {padding:9px 13px;font-size:12px;white-space:nowrap}
-  #tour-entry strong {font-size:25px}
-  #tour-entry span {display:none}
-  #locator {left:12px;bottom:12px;width:112px}
-  .tour #pilot {top:10px;bottom:auto;max-width:90%}
-  .tour #notice {top:53px}
-}
-@media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#edf1df"><title>早八！快跑。 · BNU MORNING RUSH</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='16' width='64' height='64' fill='%23dc563a'/%3E%3Ctext x='12' y='47' font-family='sans-serif' font-weight='900' font-size='44' fill='%23f8f6e7'%3E8%3C/text%3E%3C/svg%3E">
+  <style>:root{--ink:#243b35;--muted:#61716a;--paper:#f3f3e7;--orange:#de593d;--lime:#e4f99b;--border:rgba(36,59,53,.18);font-family:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);font-synthesis:none}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d6d9b5}body{overscroll-behavior:none}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #de593d;outline-offset:5px}button{border:0}button:hover{filter:brightness(1.06)}#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}.vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(243,243,231,.96),rgba(243,243,231,.8) 24%,rgba(243,243,231,0) 56%),linear-gradient(0deg,rgba(29,47,40,.1),transparent 20%);transition:opacity .5s}body.playing .vignette{opacity:.15}.topbar{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:25px 36px;gap:20px}.brand{display:flex;gap:13px;align-items:center;text-decoration:none;color:var(--ink)}.brand-icon{background:var(--orange);width:48px;height:48px;border-radius:13px;color:var(--paper);font-size:38px;font-weight:900;line-height:48px;text-align:center;position:relative;transform:rotate(-5deg);box-shadow:0 4px 0 rgba(83,43,26,.12)}.brand-icon>span{position:absolute;font-size:17px;top:-11px;right:0}.brand-name{font-size:18px;font-weight:850;letter-spacing:1px}.brand-name small{display:block;font-size:8px;letter-spacing:2.2px;font-weight:650;margin-top:5px}.edition{font-size:10px;letter-spacing:1.8px;display:flex;align-items:center;gap:9px;margin-left:-80px}.status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#dc593c;box-shadow:0 0 0 3px #dc593c13}.slash{opacity:.3;padding:0 9px}.top-actions{display:flex;gap:8px}.icon-button{border:1px solid var(--border);border-radius:50%;width:36px;height:36px;font-size:17px;background:#f5f5eaaf;position:relative;backdrop-filter:blur(12px)}.mute-line{position:absolute;left:8px;top:16px;width:20px;height:1px;transform:rotate(-45deg);background:var(--ink)}.intro-panel{position:absolute;z-index:3;left:7%;top:calc(50% + 12px);transform:translateY(-50%);width:405px}.eyebrow{font-size:10px;font-weight:700;letter-spacing:2px;display:flex;gap:9px;align-items:center}.tiny-arrow{border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;background:var(--ink);color:var(--paper);font-size:17px}.intro-clock{margin-top:26px;font-family:ui-monospace,SFMono-Regular,monospace;font-size:16px;letter-spacing:1px}.intro-clock>span:last-child{font-family:inherit;font-size:10px;letter-spacing:0;margin-left:12px;color:var(--muted)}.blink{color:var(--orange)}h1{font-size:clamp(68px,7.7vw,112px);font-weight:950;letter-spacing:-7px;line-height:1.05;margin:17px 0 25px;position:relative}h1>span{color:var(--orange)}h1 svg{position:absolute;left:265px;top:112px;width:76px;height:76px;fill:none;stroke:var(--orange);stroke-width:10;stroke-linejoin:miter}.intro-copy{font-size:13px;line-height:1.9;color:var(--muted);margin:0 0 23px}.feature-tags{display:flex;gap:9px;margin-bottom:28px}.feature-tags>span{border:1px solid var(--border);border-radius:20px;font-size:10px;padding:7px 12px;background:#f3f3e722}.start-button{background:var(--ink);border:1px solid var(--ink);color:var(--lime);border-radius:9px;display:flex;align-items:center;justify-content:space-between;min-height:58px;width:100%;font-size:17px;font-weight:750;padding:0 21px;box-shadow:0 5px 0 #243b3517;transition:transform .2s}.start-button:hover{transform:translateY(-2px)}.button-arrow{font-size:30px;font-weight:400}.garage-button{display:flex;width:100%;background:transparent;border:1px solid var(--border);border-radius:9px;margin-top:11px;align-items:center;justify-content:space-between;min-height:43px;font-size:11px;padding:0 17px}.garage-button>span:first-child{font-size:20px}.intro-footer{font-size:9px;display:flex;align-items:center;gap:8px;margin-top:21px;color:var(--muted)}.key-mini,kbd{display:inline-flex;min-width:19px;align-items:center;justify-content:center;border:1px solid #243b3528;border-bottom-width:2px;border-radius:4px;font:9px ui-monospace,monospace;padding:3px 5px;background:#f4f4e980}.load-note{font-size:9px;letter-spacing:1px;margin-top:16px;opacity:.7}.street-sign{position:absolute;top:126px;right:37px;display:flex;align-items:center;gap:15px;padding:13px 20px;background:var(--ink);color:#f3f3e7;border-radius:7px;transform:rotate(2deg);box-shadow:0 4px 0 #192b2514;max-width:280px}.sign-arrow{font-size:31px;color:var(--lime);font-weight:300}.street-sign strong{font-size:13px;letter-spacing:2px;display:block}.street-sign small{font-size:9px;letter-spacing:1px;display:block;margin-top:5px;opacity:.55}.minimap-wrap{position:absolute;right:36px;bottom:65px;width:240px;background:#f4f4e8ee;border:1px solid #ffffff90;border-radius:13px;box-shadow:0 8px 30px #273d3310;backdrop-filter:blur(15px);overflow:hidden}.map-heading{display:flex;justify-content:space-between;padding:13px 15px 0;font-size:9px;font-weight:750;letter-spacing:1px}#minimap{width:100%;height:151px;display:block}.map-footer{display:flex;gap:7px;align-items:center;font-size:8px;color:var(--muted);padding:10px 13px;border-top:1px solid var(--border)}.bottom-note{position:absolute;bottom:25px;left:36px;right:36px;font-size:8px;letter-spacing:1.5px;display:flex;justify-content:space-between;color:#42554c}.hud{position:absolute;top:105px;left:36px;width:340px}.time-card{display:flex;align-items:center;gap:14px}.label{font-size:10px}.time-card strong{font:750 40px ui-monospace,SFMono-Regular,monospace;letter-spacing:-2px}.time-card>span:last-child{font:10px ui-monospace,monospace;opacity:.65}.time-card.urgent{color:#c43e2d}.score-card{display:flex;gap:10px;align-items:center;margin-top:9px;font-size:20px;font-weight:600}.coin-symbol{color:#c38c0d;font-size:27px}.score-card strong{font:700 22px ui-monospace,monospace}.score-divider{display:block;height:17px;width:1px;background:var(--border);margin:0 8px}#lives{color:var(--orange);font-size:17px;letter-spacing:4px}.progress-track{margin-top:25px;width:100%;height:3px;background:#243b3522;border-radius:3px;overflow:hidden}.progress-track>div{height:100%;background:var(--orange);width:0;transition:width .15s}.course-stations{display:flex;justify-content:space-between;font-size:8px;padding-top:10px;color:var(--muted)}.controls{position:absolute;bottom:77px;left:50%;transform:translateX(-50%);display:flex;gap:17px;background:#f4f4e8db;padding:11px 17px;border:1px solid #ffffff90;border-radius:10px;backdrop-filter:blur(12px);white-space:nowrap;font-size:9px}.controls>span{display:flex;gap:4px;align-items:center}.speedometer{position:absolute;bottom:76px;left:38px}.speedometer strong{font:750 51px ui-monospace,monospace;letter-spacing:-4px}.speedometer>span{font-size:9px;margin-left:8px}.speedometer>div{font-size:10px;letter-spacing:2px;opacity:.65;margin-top:5px}.notice{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);background:#243b35ed;color:var(--lime);padding:15px 24px;border:1px solid #ffffff35;border-radius:10px;max-width:90%;font-size:14px;font-weight:700;box-shadow:0 8px 28px #243b3530;text-align:center;pointer-events:none}.notice.warning{background:#d95637;color:white}.powers{position:absolute;top:240px;left:36px;display:flex;gap:8px}.powers>span{background:#f5f6e7df;font-size:11px;border-radius:8px;padding:8px 12px;box-shadow:0 3px 9px #243b3510}.modal{position:fixed;z-index:20;inset:0;background:#172b2580;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}.modal-card{background:var(--paper);width:400px;max-width:90vw;padding:34px;border-radius:16px;box-shadow:0 30px 100px #10271e45}.modal-card h2{font-size:40px;font-weight:850;letter-spacing:-2px;line-height:1.2;margin:20px 0 13px}.modal-card p{font-size:12px;line-height:1.9;color:var(--muted)}.modal-card .start-button{margin-top:23px}.result-stats{display:flex;gap:10px;margin:22px 0}.result-stats>div{flex:1;border:1px solid var(--border);border-radius:9px;padding:12px 9px;text-align:center}.result-stats strong{display:block;font:750 24px ui-monospace,monospace}.result-stats small{display:block;font-size:8px;opacity:.6;margin-top:6px}.secondary-button{background:transparent;width:100%;border:1px solid var(--border);border-radius:9px;min-height:42px;margin-top:10px;font-size:12px}.text-button{background:transparent;display:block;margin:16px auto 0;font-size:11px;text-decoration:underline;color:var(--muted)}.hidden{display:none!important}#guide{color:var(--ink);width:540px;max-width:92vw;max-height:85vh;padding:32px;border:0;border-radius:16px;background:var(--paper);box-shadow:0 20px 80px #10271e50}#guide::backdrop{background:#172b2580;backdrop-filter:blur(6px)}#guide h2{font-size:28px;margin-bottom:12px}#guide p{font-size:12px;line-height:1.9}#guide h3{font-size:15px}#guide dl{display:grid;grid-template-columns:135px 1fr;font-size:11px;gap:12px}#guide dd{margin:0;color:var(--muted)}#guide dt{font:600 11px ui-monospace,monospace}.dialog-close{float:right;background:transparent;font-size:25px}#guide .credits{font-size:10px;opacity:.75;border-top:1px solid var(--border);padding-top:16px}a{color:inherit}.touch-controls{display:none}.hit-flash:after{content:"";position:fixed;inset:0;z-index:8;border:13px solid #dc593c60;pointer-events:none;animation:flash .5s forwards}@keyframes flash{to{opacity:0}}@media(min-width:1600px){.intro-panel{left:9%;width:430px}.minimap-wrap{width:270px;bottom:80px}#minimap{height:172px}}@media(max-height:780px) and (min-width:801px){.intro-panel{top:53%;width:350px}h1{font-size:78px;margin:13px 0 15px}h1 svg{left:230px;top:85px;width:65px;height:65px}.intro-clock{margin-top:18px}.intro-copy{margin-bottom:16px}.feature-tags{margin-bottom:18px}.intro-footer{margin-top:15px}.load-note{margin-top:8px}}@media(max-width:1000px){.edition{display:none}.intro-panel{left:5%;width:340px}.controls{bottom:69px;gap:9px;padding:10px}.minimap-wrap{right:22px;bottom:115px;width:190px}#minimap{height:126px}.topbar{padding:20px 23px}.street-sign{right:23px}.bottom-note{left:23px;right:23px}.hud{left:23px;width:285px}.powers{left:23px}.controls>span:last-child{display:none}}@media(max-width:640px){.topbar{padding:16px 18px}.brand-icon{width:39px;height:39px;line-height:39px;font-size:31px;border-radius:10px}.brand-name{font-size:14px}.brand-name small{font-size:6px}.icon-button{width:31px;height:31px}.intro-panel{top:auto;bottom:50px;transform:none;left:25px;width:min(340px,calc(100vw - 50px))}.eyebrow{font-size:8px}.intro-clock{margin-top:18px}h1{font-size:76px;letter-spacing:-5px;line-height:1;margin:13px 0 18px}h1 svg{left:222px;top:73px;width:66px;height:66px}.intro-copy{font-size:11px;margin-bottom:17px}.feature-tags{margin-bottom:19px}.intro-footer{display:none}.start-button{min-height:51px;font-size:16px}.load-note{font-size:8px}.vignette{background:linear-gradient(0deg,#f3f3e7 0%,#f3f3e7dc 35%,#f3f3e730 80%)}.street-sign{top:88px;right:20px;padding:8px 11px;gap:8px}.street-sign strong{font-size:10px}.street-sign small{font-size:7px}.sign-arrow{font-size:23px}.minimap-wrap{display:none}.bottom-note{bottom:17px;font-size:6px;left:22px;right:22px}.bottom-note>span:last-child{max-width:45%;letter-spacing:0;text-align:right}.hud{top:90px;left:20px;width:230px}.time-card strong{font-size:32px}.time-card{gap:9px}.time-card .label{font-size:9px}.time-card>span:last-child{display:none}.score-card{font-size:16px;margin-top:3px}.score-card strong{font-size:20px}.score-divider{margin:0 4px}#lives{font-size:15px;letter-spacing:2px}.progress-track{margin-top:16px}.course-stations{font-size:7px}.controls{display:none}.touch-controls{position:absolute;bottom:54px;left:20px;right:20px;display:flex;align-items:center;justify-content:center;gap:10px}.touch-controls button{background:#f3f3e7da;border:1px solid #fff8;border-radius:12px;width:49px;height:49px;font-size:21px;touch-action:none;user-select:none;backdrop-filter:blur(10px)}.speedometer{bottom:125px;left:22px}.speedometer strong{font-size:35px}.speedometer>div{font-size:8px}.powers{top:218px;left:20px}.powers>span{padding:6px 9px;font-size:9px}.notice{top:40%;font-size:12px;width:max-content;max-width:88vw;line-height:1.6}.modal-card{padding:26px}.modal-card h2{font-size:34px}.garage-button{min-height:39px}.top-actions{gap:5px}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* Difficulty controls and in-race guidance */
+.difficulty{display:flex;padding:4px;gap:4px;border:1px solid #233c3526;border-radius:12px;background:#f8f7edb5;margin-bottom:13px}
+.difficulty button{flex:1;background:none;border-radius:8px;min-height:38px;font-size:13px;font-weight:700;color:#4c5d57;white-space:nowrap}
+.difficulty b{font:700 12px ui-monospace,monospace;margin-left:4px}
+.difficulty button[aria-pressed=true]{background:var(--orange);color:white;box-shadow:0 2px 4px #712f1f24}
+.intro-clock time{color:var(--orange);font-weight:800;font-size:20px;letter-spacing:.5px}
+.intro-copy{color:#354d45}.intro-panel h1 svg{left:2.74em;top:1.16em;width:.78em;height:.78em}
+.intro-panel h1{font-weight:900;-webkit-text-stroke:.025em}
+.garage-button{background:#fffdf55c;font-weight:600;font-size:12px}
+#load-note:empty,body:not(.playing) #pause,.playing .bottom-note,body:not(.driving) [data-action=brake],.driving .course-stations,.driving .progress-track,.driving #lives,.driving .score-divider{display:none}
+.playing .vignette{opacity:1;background:linear-gradient(180deg,#fff9e975,transparent 24%),linear-gradient(0deg,#162e3355,transparent 23%)}
+.playing .hud{background:#fffef0e8;border-radius:15px;padding:12px 18px;box-shadow:0 5px 20px #1834291a;width:280px;pointer-events:none}
+.progress-track{margin-top:12px;height:5px}.course-stations{padding-top:6px}.powers{top:265px;flex-wrap:wrap;max-width:300px;pointer-events:none}.speedometer{color:#fffef3;text-shadow:0 2px 8px #263c3899;pointer-events:none}
+.speedometer>div{opacity:1}.street-sign small{opacity:.85}.touch-controls,.hud,.street-sign,.minimap-wrap,.controls{user-select:none;pointer-events:none}.touch-controls button{pointer-events:auto}
+#cue,.notice{position:fixed;top:16%;left:50%;transform:translate(-50%,-50%);padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center;font-size:13px;font-weight:700;white-space:nowrap}
+#cue{background:#182f2b;color:#ecffa4;box-shadow:0 4px 0 #0002;font-size:18px;border:2px solid #ecffa4;z-index:4}
+#cue.crow{color:white;background:#ce4929;border-color:#ffe2aa}
+#cue:not(.hidden) + .notice{display:none}
+@media(max-width:1040px){.notice,#cue{top:32%}.playing .hud{width:220px;padding:10px 14px}.time-card>span:last-child{display:none}.time-card strong{font-size:30px}.score-card{margin-top:0}.playing .powers{top:235px}.controls{bottom:35px}.minimap-wrap{bottom:88px}}
+@media(max-width:800px),(pointer:coarse){.controls{display:none}.touch-controls{position:fixed;bottom:max(25px,env(safe-area-inset-bottom));left:10px;right:10px;display:flex;align-items:center;justify-content:center;gap:7px}.touch-controls button{width:min(14vw,56px);height:51px;background:#fffef1eb;border-radius:13px;font-size:21px;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #0e221f55}.touch-controls button:active{background:var(--lime);transform:translateY(2px)}.speedometer{bottom:98px}.minimap-wrap{display:none}}
+@media(max-width:800px){.intro-panel{width:min(325px,calc(100vw - 44px));left:22px;top:auto;bottom:8vh;transform:none}.vignette{background:linear-gradient(90deg,#f7f5e8ed 0,#f7f5e899 40%,transparent 76%),linear-gradient(0deg,#f7f5e8 0%,#f7f5e8e8 24%,transparent 50%)}.intro-panel h1{font-size:clamp(59px,14vw,82px);line-height:1.02}.intro-clock{margin-top:14px}.intro-footer{display:none}.intro-copy{font-size:12px;margin-bottom:14px}.difficulty button{min-height:33px}.intro-panel .start-button{min-height:49px}.intro-panel .garage-button{min-height:40px}.playing .brand-name,.playing .course-stations,.playing .time-card .label,.playing .edition{display:none}.playing .topbar{padding:11px 14px}.playing .brand-icon{width:32px;height:32px;font-size:25px;line-height:32px;border-radius:8px}.playing .hud{top:55px;left:12px;width:155px;padding:8px 11px;border-radius:10px}.score-card{gap:5px}.score-card strong,#lives{font-size:15px;letter-spacing:0}.coin-symbol{font-size:19px}.progress-track{margin-top:5px;height:4px}.playing .street-sign{top:57px;right:13px;max-width:calc(100vw - 190px);padding:9px;transform:none}.playing .street-sign strong{font-size:11px;letter-spacing:0}.street-sign small{font-size:9px;letter-spacing:0}.playing .powers{top:148px;left:12px;gap:4px}.playing .powers span{padding:5px;font-size:10px}.notice,#cue{top:29%;padding:8px 12px;font-size:12px;white-space:normal;max-width:90vw;width:max-content}#cue{font-size:15px}.driving .minimap-wrap{display:block;bottom:92px;width:125px;right:13px;border-radius:9px}.driving .map-heading,.driving .map-footer{display:none}.driving #minimap{height:87px}.driving .sign-arrow{display:none}.driving .speedometer{font-size:10px}.intro-panel .eyebrow{font-size:10px}}
+@media(max-height:680px){.intro-panel{top:auto;bottom:8%;transform:none}.intro-panel h1{font-size:min(12vh,68px);margin:10px 0 14px}.intro-clock{margin-top:8px}.intro-footer{display:none}.intro-panel .eyebrow{display:none}.intro-copy{margin-bottom:10px}.notice,#cue{top:30%}}
+@media(max-height:550px){.intro-panel{bottom:12px;left:18px;width:min(320px,90vw)}.intro-panel h1{font-size:clamp(32px,11vh,52px);margin:7px 0}.intro-panel h1 br,.intro-panel h1 svg,.bottom-note,.street-sign,body:not(.driving) .minimap-wrap,.playing .brand,.playing .powers{display:none}.intro-copy{font-size:11px;line-height:1.5}.intro-panel .start-button,.intro-panel .garage-button,.difficulty button{min-height:30px}.difficulty,.garage-button{margin:5px 0}.playing .hud{top:9px;left:10px;transform:scale(.8);transform-origin:top left}.playing .topbar{justify-content:flex-end}.playing .speedometer{bottom:12px;left:12px}.touch-controls{bottom:10px}.notice,#cue{top:15%}.modal-card{padding:16px;max-height:95vh;overflow:auto}.modal-card h2{margin:4px 0;font-size:26px}.result-stats{margin:8px 0}.modal-card .start-button{margin-top:6px;min-height:38px}}
+#cue.now{background:var(--lime);color:var(--ink);border-color:#fff}
 </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#932E38"/>
-        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
-      </svg>
-      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
-    </div>
-    <div class="actions">
-      <a id="home" href="./" hidden>← 全部地点</a>
-      <button id="source" aria-label="模型来源与许可">模型来源</button>
-    <nav aria-label="视角">
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
-      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
-      <button id="stills" aria-pressed="false" hidden>成片对照</button>
-    </nav>
-      <button id="quality" aria-pressed="false" title="切换到完整周边环境" hidden>轻量预览</button>
-      <button id="single" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>渲染单张</button>
-    </div>
+  <canvas id="scene" aria-label="校园街道上的三维跑酷游戏"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="早八快跑首页"><span class="brand-icon">8<span>↗</span></span><span class="brand-name">早八！快跑。<small>BNU MORNING RUSH</small></span></a>
+    <div class="edition"><span class="status-dot"></span>校园特别版 <span class="slash">/</span> VOL. 02</div>
+    <nav class="top-actions" aria-label="游戏设置"><button id="sound" class="icon-button" aria-label="开启游戏音效" title="音效 M">♪<span class="mute-line"></span></button><button id="help" class="icon-button" aria-label="查看玩法和素材说明">?</button><button id="pause" class="icon-button" aria-label="暂停游戏" title="暂停 P">Ⅱ</button></nav>
   </header>
-  <dialog id="credits">
-    <form method="dialog"><button aria-label="关闭来源">×</button></form>
-    <small>模型来源与许可</small>
-    <h2>风过木铎</h2>
-    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
-  </dialog>
-  <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
-    <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
-  </section>
-  <dialog id="exporter">
-    <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
-    <small>BLENDER　/　CYCLES</small>
-    <h2>渲染单张</h2>
-    <p id="camera-info"></p>
-    <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
-    <p id="job-note" role="status"></p>
-    <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
-    <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
-  </dialog>
-  <main>
-    <section id="gallery" aria-label="原作机位" hidden>
-      <img id="render" alt="" fetchpriority="high">
-      <button id="format" aria-pressed="false">全幅</button>
-      <button id="previous" aria-label="上一镜">‹</button>
-      <button id="next" aria-label="下一镜">›</button>
-      <div id="caption">
-        <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">返回漫游</button>
-      </div>
-    </section>
-    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
-    <div id="pins"></div>
-    <div id="notice" role="status">正在读取校园场景</div>
-    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
-    <div id="flight" hidden>
-      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
-      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
+  <main id="intro" class="intro-panel">
+    <div class="eyebrow"><span class="tiny-arrow">↗</span> 北京师范大学 · 海淀校园</div>
+    <div class="intro-clock"><time id="wake">07:59:10</time> <span>第一节课 · 08:00</span></div>
+    <h1>早八！<br><span>快跑。</span><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M15 80 80 15M22 15H80V73"/></svg></h1>
+    <p class="intro-copy">闹钟响了五遍。快从学八跑到图书馆！<br><span id="rule">双道封锁，整排跳滑，撞一次罚时 1.5 秒。</span></p>
+    <div class="difficulty" role="group" aria-label="跑酷难度">
+      <button data-level="normal" aria-pressed="false">普通 <b>90s</b></button>
+      <button data-level="rush" aria-pressed="true">踩点挑战 <b>50s</b></button>
     </div>
-    <div id="toolbar" aria-label="地图操作">
-      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    </div>
-    <aside id="details" hidden>
-      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <small id="category"></small>
-      <h2 id="label"></h2>
-      <p id="location"></p>
-      <p id="stats"></p>
-      <p id="budget"></p>
-    </aside>
+    <button id="start" class="start-button"><span>冲！去上课</span><span class="button-arrow">↗</span></button>
+    <button id="garage" class="garage-button"><svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2 14V8l3-6h14l3 6v6H2ZM2 8h20M4 14v3m16-3v3M5 11h3m8 0h3"/></svg> 课可以等，先去停车场 <span>→</span></button>
+    <div class="intro-footer"><span class="key-mini">SPACE</span> 跳跃 <span class="key-mini">← →</span> 变道 <span class="key-mini">↓</span> 滑铲</div>
+    <p id="load-note" class="load-note">正在唤醒校园…</p>
   </main>
-  <footer>
-    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
-    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
-    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
-  </footer>
-  <script type="module" src="assets/viewer-EODGHIXX.js"></script>
+  <section id="hud" class="hud hidden" aria-label="游戏状态">
+    <div class="time-card"><span class="label">距离上课</span><strong id="remaining">01:30</strong><span id="clock">07:58:30</span></div>
+    <div class="score-card"><span class="coin-symbol">✦</span><strong id="coins">000</strong><span class="score-divider"></span><span id="lives" aria-label="剩余三次机会">♥ ♥ ♥</span></div>
+    <div class="progress-track"><div id="progress-bar"></div></div>
+    <div class="course-stations"><span>学八宿舍</span><span>京师路</span><span>图书馆 ↗</span></div>
+  </section>
+  <div id="street-sign" class="street-sign"><span class="sign-arrow">↗</span><div><strong id="street-name">学八学九之间</strong><small id="street-sub">下一站 · 立身路</small></div></div>
+  <div id="cue" class="hidden" aria-hidden="true"></div>
+  <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+  <div id="powers" class="powers"></div>
+  <aside id="minimap-wrap" class="minimap-wrap"><div class="map-heading"><span>你的早八路线</span><span>↗ N</span></div><canvas id="minimap" width="360" height="252" aria-label="学八到图书馆的校园路线地图"></canvas><div class="map-footer"><span class="status-dot"></span><span id="map-status">学八 → 立身路 → 京师路 → 图书馆</span></div></aside>
+  <div id="speedometer" class="speedometer hidden"><strong id="speed">0</strong><span id="speed-unit">KM/H</span><div id="mode-label">赶课模式</div></div>
+  <footer id="controls" class="controls hidden"><span><kbd>←</kbd><kbd>→</kbd> 变道</span><span><kbd>SPACE</kbd> 跳跃</span><span><kbd>↓</kbd> 滑铲</span><span><kbd>E</kbd> 停车场</span><span><kbd>P</kbd> 暂停</span></footer>
+  <div class="bottom-note"><span>CAMPUS STREETS, BIG ADVENTURES.</span><span id="best">今日还没迟到过</span></div>
+  <div id="touch-controls" class="touch-controls hidden"><button data-action="left" aria-label="向左变道或转向">←</button><button data-action="slide" aria-label="滑铲或倒车">↓</button><button data-action="jump" aria-label="跳跃或加速">↑</button><button data-action="right" aria-label="向右变道或转向">→</button><button data-action="brake" aria-label="手刹">刹</button><button data-action="interact" aria-label="进入或离开停车场">E</button></div>
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-card"><div id="modal-kicker" class="eyebrow">TAKE A BREATH</div><h2 id="modal-title">歇口气？</h2><p id="modal-copy"></p><div id="result-stats" class="result-stats"></div><button id="resume" class="start-button">继续冲！ <span>↗</span></button><button id="restart" class="secondary-button">重新开始</button><button id="home" class="text-button">返回首页</button></div></div>
+  <dialog id="guide"><button id="close-guide" class="dialog-close" aria-label="关闭说明">×</button><span class="eyebrow">THE SURVIVAL GUIDE</span><h2>早八求生指南</h2><p>普通档 90 秒，踩点挑战 50 秒。沿校园道路抵达图书馆。撞到障碍会掉一颗心，三颗心耗尽或超过 08:00 就迟到。</p><dl><dt>← → / A D</dt><dd>切换跑道</dd><dt>空格 / ↑ / W</dt><dd>跳过路障和鸟屎</dd><dt>↓ / S</dt><dd>滑过横杆</dd><dt>E</dt><dd>进入停车场或返回跑道</dd><dt>P / Esc</dt><dd>暂停，切换页面也会自动暂停</dd><dt>M</dt><dd>切换合成音效</dd></dl><p>挑战档逐段加速，撞一次额外罚时 1.5 秒。跟随金币穿过双道封锁。整排木箱必须跳，整排横杆必须滑，注意提前出现的箭头提示。咖啡让你加速，磁铁帮你捡币，护盾抵挡一次碰撞。乌鸦会提前留下红色落点，赶紧变道或跳开。</p><h3>停车场特别行动</h3><p>W / ↑ 加速，S / ↓ 倒车，A D / ← → 转向，空格手刹。收集 8 枚金币后驶入青色车位完成挑战。E 返回跑道，赶课计时在停车场暂停。踩点挑战在首次开车后计时，40 秒内完成奖励 50 金币，超时仍可获得 25 金币。</p><h3>关于这片校园</h3><p class="credits">终点 · 图书馆　<a href="assets/2c00924bc62e6aa5aee41587.jpg" target="_blank" rel="noopener">原景图</a> · <a href="assets/892fe92e1edbb7d36487a2de.glb" download="library.glb">模型 GLB</a> · <a href="assets/85666d09beef30193ec6205a.hdr" download="sky.hdr">环境光 HDR</a></p><p>路线与建筑位置来自项目内的校园地图。美术是原创程序化简模，尺度为游戏作了适配，停车场玩法为虚构。路线不是校园交通建议。本版不含真实车辆、行人伤害或联机。</p><p class="credits">校园布局参考 Xiang-Sanshan《风过木铎》v2.0.0，CC BY 4.0。<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md" target="_blank" rel="noopener">查看来源说明 ↗</a> Three.js 遵循 MIT 许可。角色、车辆、道具及界面为本版本新建。本游戏与 Temple Run、GTA 无官方关联。</p></dialog>
+  <noscript>请启用 JavaScript 以游玩校园跑酷。</noscript>
+  <script type="module" src="assets/viewer-WS2GJKZW.js"></script>
 </body>
 </html>
