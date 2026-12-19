@@ -26,7 +26,7 @@
 | 京师秋日 | [snapulse.cn/bnu/p/jingshi-autumn/](https://snapulse.cn/bnu/p/jingshi-autumn/) | `v2` | 2026-12-19 20:42 | [`project/jingshi-autumn`](https://github.com/gdl1605/BNU/tree/project/jingshi-autumn) |
 | 早八！快跑 · 双人 PK | [snapulse.cn/bnu/p/morning-rush-pk/](https://snapulse.cn/bnu/p/morning-rush-pk/) | `v2` | 2026-12-19 20:35 | [`project/morning-rush-pk`](https://github.com/gdl1605/BNU/tree/project/morning-rush-pk) |
 | 北师微恐怪谈 | [snapulse.cn/bnu/p/chime-night/](https://snapulse.cn/bnu/p/chime-night/) | `v2` | 2026-12-19 21:26 | [`project/chime-night`](https://github.com/gdl1605/BNU/tree/project/chime-night) |
-| 雪人不在家 | [snapulse.cn/bnu/p/snowman/](https://snapulse.cn/bnu/p/snowman/) | `v1` | 2026-12-19 21:10 | [`project/snowman`](https://github.com/gdl1605/BNU/tree/project/snowman) |
+| 雪人不在家 | [snapulse.cn/bnu/p/snowman/](https://snapulse.cn/bnu/p/snowman/) | `v2` | 2026-12-19 21:32 | [`project/snowman`](https://github.com/gdl1605/BNU/tree/project/snowman) |
 
 <!-- /bnu:online-projects -->
 
