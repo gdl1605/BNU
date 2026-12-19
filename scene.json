@@ -6196,11 +6196,11 @@
   "raid": {
     "map": "assets/b9f0f37d3d2c774265618b53.glb",
     "cover": "assets/be3169cf9fccb69c288e3cda.jpg",
-    "player": "assets/3b44a9c690af063dbffb6bde.js"
+    "player": "assets/a04cb21874e1fad3729dc031.js"
   },
-  "viewer": "assets/viewer-5WSGR773.js",
-  "commit": "7d1eff05fd0f7b121c4c2b1f3e8dae2710a764a4",
+  "viewer": "assets/viewer-X66WNRNG.js",
+  "commit": "e89106acf81247904896a9c8865ab191b22c0b25",
   "project": "extraction",
-  "run": 57,
+  "run": 78,
   "attempt": 1
 }
