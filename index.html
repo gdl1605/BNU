@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快跑鸦！ · BNU RUN</title>
+<meta name="theme-color" content="#fafafa">
+<meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
+<link rel="icon" href="data:,">
+<style>:root {
+  --ink: #101010;
+  --paper: #fafafa;
+  --unit: clamp(2px, 0.35vh, 4px);
+  --hud: clamp(2px, min(0.183vw, 0.335vh), 3.8px);
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body,
+#game {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+#game {
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  touch-action: none;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+button:focus-visible {
+  outline: 3px dotted currentColor;
+  outline-offset: 8px;
+}
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+[hidden] {
+  display: none !important;
+}
+#world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+header {
+  position: absolute;
+  inset: max(4.5%, env(safe-area-inset-top)) max(4%, env(safe-area-inset-right)) auto
+    max(4%, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+#life,
+.scores,
+.tools {
+  display: flex;
+  align-items: center;
+}
+#hearts {
+  width: calc(var(--hud) * 53);
+  height: auto;
+}
+#amulet {
+  width: calc(var(--hud) * 17);
+  margin-left: 1.3vw;
+}
+.scores {
+  margin-left: auto;
+  gap: clamp(16px, 2.7vw, 70px);
+}
+#meter {
+  width: calc(var(--hud) * 48);
+}
+#hi {
+  width: calc(var(--hud) * 62);
+}
+.tools {
+  margin-left: 3.8vw;
+  gap: clamp(6px, 1.05vw, 24px);
+  pointer-events: auto;
+}
+.tool {
+  width: max(40px, calc(var(--hud) * 18));
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.tool canvas {
+  width: min(100%, calc(var(--hud) * 15));
+  height: auto;
+}
+.tool:active {
+  transform: translateY(2px);
+}
+#intro {
+  position: absolute;
+  top: 9.8%;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  pointer-events: none;
+}
+#game:not([data-phase='ready']) #intro {
+  display: none;
+}
+h1 {
+  margin: 0;
+  width: min(80vh, 73vw);
+  line-height: 0;
+}
+#logo {
+  width: 100%;
+}
+.en {
+  margin-top: 0.6vh;
+  display: flex;
+  align-items: center;
+  gap: min(2vh, 2vw);
+}
+#en {
+  width: min(17.5vh, 18vw);
+  height: auto;
+}
+.en i {
+  height: max(2px, 0.34vh);
+  width: min(8.5vh, 10vw);
+  background: var(--ink);
+  position: relative;
+}
+.en i:before {
+  content: '';
+  width: max(5px, 0.94vh);
+  aspect-ratio: 1;
+  background: var(--ink);
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.en i:last-child {
+  transform: rotate(180deg);
+}
+.primary,
+.minor {
+  --fill: var(--ink);
+  --edge: var(--ink);
+  --shade: #979892;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.83em;
+  background: var(--fill);
+  color: var(--paper);
+  font-size: clamp(16px, 2.4vh, 28px);
+  min-height: 2.55em;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  box-shadow:
+    0 calc(var(--unit) * 1.5) 0 var(--shade),
+    var(--unit) 0 0 var(--edge),
+    calc(-1 * var(--unit)) 0 0 var(--edge),
+    0 calc(-1 * var(--unit)) 0 var(--edge),
+    0 var(--unit) 0 var(--edge),
+    0 calc(var(--unit) * 2.5) 0 var(--edge),
+    var(--unit) var(--unit) 0 var(--edge),
+    calc(-1 * var(--unit)) var(--unit) 0 var(--edge);
+  padding: 0 1.2em;
+  transition: transform 0.07s;
+}
+.primary:after,
+.minor:after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--unit));
+  height: var(--unit);
+  background: var(--shade);
+}
+.minor {
+  --fill: var(--paper);
+  color: var(--ink);
+  --shade: #d1d1cb;
+  letter-spacing: 0.04em;
+}
+.triangle {
+  display: block;
+  width: 0.8em;
+  height: 0.94em;
+  background: currentColor;
+  clip-path: polygon(
+    0 0,
+    25% 0,
+    25% 14%,
+    50% 14%,
+    50% 28%,
+    75% 28%,
+    75% 42%,
+    100% 42%,
+    100% 58%,
+    75% 58%,
+    75% 72%,
+    50% 72%,
+    50% 86%,
+    25% 86%,
+    25% 100%,
+    0 100%
+  );
+}
+#play {
+  margin-top: 5.1vh;
+  pointer-events: auto;
+  min-width: 9.8em;
+}
+.primary:active,
+.minor:active {
+  transform: translateY(var(--unit));
+}
+@media (hover: hover) {
+  .primary:hover,
+  .minor:hover {
+    transform: translateY(calc(-1 * var(--unit)));
+  }
+  .tool:hover {
+    opacity: 0.63;
+  }
+  #keys button:hover kbd {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+footer {
+  position: absolute;
+  bottom: max(4.7%, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2vw;
+  white-space: nowrap;
+}
+footer button {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  font-size: clamp(14px, 1.95vh, 22px);
+  min-height: 44px;
+}
+#keys {
+  color: #292929;
+}
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  min-width: 2em;
+  height: 1.9em;
+  font: bold 1em/1 monospace;
+  box-shadow: 0 2px 0 #777873;
+  letter-spacing: 0;
+}
+.space {
+  padding: 0 0.68em;
+  letter-spacing: 0.06em;
+}
+.arr svg {
+  width: 0.84em;
+  height: 0.84em;
+}
+#keys button.pressed kbd {
+  transform: translateY(2px);
+  box-shadow: none;
+  background: var(--ink);
+  color: var(--paper);
+}
+.divider {
+  width: 1px;
+  height: 1.22em;
+  background: #bbbcb5;
+}
+.rise svg {
+  transform: rotate(180deg);
+}
+#keys small {
+  font-weight: 500;
+  margin-inline: -0.32em;
+}
+
+#curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #fafafabd;
+}
+#paper {
+  width: min(452px, 88vw);
+  position: relative;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow: 6px 6px var(--ink);
+  padding: 28px 32px 32px;
+  text-align: center;
+  max-height: 92%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#modalHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+#birdmark {
+  width: 54px;
+}
+h2 {
+  font-size: 26px;
+  letter-spacing: 0.06em;
+  margin: 0;
+  line-height: 1.3;
+}
+#manual {
+  border-block: 2px dashed #b2b2ad;
+  margin: 19px auto 27px;
+  display: grid;
+  gap: 16px;
+  padding: 18px 0;
+}
+#manual > div {
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 19px;
+}
+#manual canvas {
+  width: 68px;
+  flex-shrink: 0;
+}
+#manual p {
+  margin: 0;
+  line-height: 1.6;
+}
+#manual span {
+  display: block;
+  font-size: 14px;
+  color: #52534f;
+}
+#close {
+  position: absolute;
+  right: 9px;
+  top: 9px;
+}
+#close canvas {
+  width: 26px;
+}
+#result {
+  margin: 12px 0 24px;
+}
+#distance {
+  font: 900 clamp(34px, 7vh, 55px) / 1.4 monospace;
+}
+#summary {
+  margin: 5px 0;
+  font-size: 16px;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+.actions button {
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  min-width: 36%;
+  padding: 0 0.9em;
+}
+#say {
+  position: absolute;
+  clip-path: inset(100%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  :root {
+    --hud: clamp(1.3px, 0.21vw, 2px);
+  }
+  #intro {
+    top: 5%;
+  }
+  h1 {
+    width: 83vh;
+  }
+  .en {
+    margin-top: 0.5vh;
+  }
+  #en {
+    width: 19vh;
+  }
+  #play {
+    font-size: clamp(13px, 3.8vh, 17px);
+    margin-top: 4.6vh;
+    min-height: 2.25em;
+  }
+  header {
+    top: 2%;
+  }
+  .tools {
+    margin-left: 2.5vw;
+    gap: 2px;
+  }
+  footer {
+    bottom: 2%;
+  }
+  #paper {
+    padding: 12px 20px 18px;
+    width: min(89vw, 500px);
+  }
+  #manual {
+    margin: 7px 0 13px;
+    gap: 5px;
+    padding: 5px 0;
+  }
+  #manual canvas {
+    width: 45px;
+  }
+  #manual > div {
+    gap: 15px;
+    justify-content: center;
+  }
+  #manual p {
+    font-size: 14px;
+    min-width: 315px;
+  }
+  #manual span {
+    display: inline;
+    margin-left: 10px;
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  #birdmark {
+    width: 38px;
+  }
+  .actions button {
+    font-size: 14px;
+  }
+  #result {
+    margin: 6px 0 14px;
+  }
+}
+
+html,
+body {
+  background: #fafafa;
+}
+#game {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: min(100%, 86vw);
+  min-height: 0;
+}
+#keys {
+  gap: clamp(18px, 2.4vw, 42px);
+}
+#keys button {
+  letter-spacing: 0.06em;
+}
+#keys kbd {
+  border-radius: 2px;
+  box-shadow: 0 2px 0 #555;
+}
+#keys button.pressed kbd {
+  box-shadow: none;
+  color: #fff;
+}
+#play {
+  font-size: clamp(17px, min(2.45vh, 2.05vw), 31px);
+  margin-top: 4.1vh;
+  transition: transform 0.08s;
+}
+@media (max-aspect-ratio: 4/3), (max-height: 570px) {
+  .scores {
+    gap: 5px;
+    flex-direction: column-reverse;
+    align-items: end;
+  }
+  #intro {
+    top: 9%;
+  }
+  h1 {
+    width: min(68vh, 60vw);
+  }
+  #play {
+    font-size: clamp(13px, min(2.3vh, 2vw), 21px);
+    margin-top: min(3.7vh, 3vw);
+  }
+  #en {
+    width: min(16vh, 14vw);
+  }
+  .en {
+    gap: 1.3vw;
+    margin-top: 0.2vh;
+  }
+  .tools {
+    margin-left: 2.7vw;
+    gap: 4px;
+  }
+}
+@media (max-height: 500px) {
+  #intro {
+    top: 5%;
+  }
+  #play {
+    margin-top: 3.3vh;
+    min-height: 2.1em;
+  }
+  footer {
+    bottom: 1%;
+  }
+}
+@media (max-width: 850px) {
+  :root {
+    --hud: 1.65px;
+  }
+  footer {
+    bottom: 2%;
+  }
+  footer button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 620px) {
+  :root {
+    --hud: 1.4px;
+  }
+  header {
+    top: 1.5%;
+  }
+  #intro {
+    top: 10%;
+  }
+  h1 {
+    width: 55vw;
+  }
+  .en {
+    margin: 0;
+  }
+  .tool {
+    width: 28px;
+  }
+  #play {
+    font-size: 12px;
+    margin-top: 2.5vw;
+    min-height: 2.03em;
+  }
+  #keys {
+    gap: 2.2vw;
+    bottom: 1%;
+  }
+  footer button {
+    font-size: 11px;
+    min-height: 32px;
+  }
+}
+</style>
+</head>
+<body>
+<main id="game" aria-label="快跑鸦！北师大校园无尽跑酷游戏" data-phase="ready">
+  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲，P 暂停。"></canvas>
+  <header>
+    <div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
+    <div class="scores">
+      <canvas id="hi" width="62" height="9" aria-label="最高纪录 0 米"></canvas>
+      <canvas id="meter" width="48" height="9" aria-label="已跑 0 米"></canvas>
+    </div>
+    <div class="tools">
+      <button id="mute" class="tool" aria-label="关闭声音" title="关闭声音 (M)"><canvas width="18" height="18"></canvas></button>
+      <button id="more" class="tool" aria-label="玩法说明" title="玩法说明"><canvas width="18" height="18"></canvas></button>
+    </div>
+  </header>
+  <section id="intro" aria-label="游戏开始">
+    <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
+    <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
+    <button class="primary" id="play"><span class="triangle"></span><span>开始游戏</span></button>
+  </section>
+  <footer id="keys">
+    <button id="jumpKey" aria-label="跳跃"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>跳跃</button>
+    <span class="divider"></span>
+    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd>下蹲</button>
+    <span class="divider"></span>
+    <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
+  </footer>
+  <div id="curtain" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="paper">
+      <button id="close" aria-label="关闭" class="tool"><canvas width="18" height="18"></canvas></button>
+      <div id="modalHead"><canvas width="32" height="26" id="birdmark"></canvas><h2 id="modalTitle"></h2></div>
+      <div id="manual">
+        <div><canvas width="38" height="26" id="sample1"></canvas><p><b>跳过路障和鸟屎</b><span id="hint1"></span></p></div>
+        <div><canvas width="38" height="26" id="sample2"></canvas><p><b>低飞乌鸦，蹲下躲</b><span id="hint2"></span></p></div>
+        <div><canvas width="38" height="26" id="sample3"></canvas><p><b>跳起接住木铎</b><span>木铎能替你挡一次撞击。</span></p></div>
+      </div>
+      <div id="result" hidden><div id="distance"></div><p id="summary"></p></div>
+      <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
+    </section>
+  </div>
+  <output role="status" aria-live="polite" id="say"></output>
+</main>
+<script type="module" src="assets/viewer-6NLU3WVF.js"></script>
+</body>
+</html>
