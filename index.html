@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="campus" content="scene.json">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
+  <title>京师回收线 · BNU</title>
   <link rel="icon" href="data:,">
   <style>:root { color-scheme: light; --ink: #27302c; --red:#902f3b; --paper:#fffefa; --rule:#dbdcd4; }
 * { box-sizing:border-box; }
@@ -219,6 +219,209 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
   .tour #notice {top:53px}
 }
 @media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
+
+/* Full-screen game. The campus gallery retains its own layout on ?mode=places. */
+body.in-game {display:block;overflow:hidden;background:#0b151b}
+body.in-game > :not(#raid):not(#credits) {display:none}
+#raid {
+  --accent:#ff822f; --aqua:#66ffce; --gold:#ffca59; --edge:clamp(24px,5.9vw,124px);
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  position:fixed;inset:0;isolation:isolate;overflow:hidden;background:#0b151b;
+  color:#f7f7ef;font:15px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:none;
+}
+#raid [hidden] {display:none!important}
+#raid svg {width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#raid .symbols {position:absolute;width:0;height:0}
+#raid button {display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:color .17s,background-color .17s,filter .17s,transform .17s;touch-action:manipulation;border-radius:0;letter-spacing:.04em}
+#raid button:hover {background-color:transparent;color:var(--accent)}
+#raid button:active {transform:scale(.975)}
+#raid button:focus-visible {outline:2px solid white;outline-offset:4px}
+#raid button:disabled {cursor:default}
+#raid canvas {cursor:default}
+#field,#lobby,#art,#hud,#marks,#vignette,#modal {position:absolute;inset:0;width:100%;height:100%}
+#lobby {isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(24px,4.8vh,62px) var(--edge) clamp(17px,4vh,50px)}
+#art {object-fit:cover;object-position:62% center;z-index:-2}
+#lobby::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#020d13a6 0%,#020d1352 36%,transparent 66%),linear-gradient(0deg,#030e15ef,transparent 28%,transparent 77%,#050e153b)}
+.topline,.baseline,.identity,.utility,.mission,.mission>span,#raid .buttons,.eyebrow,.sector,#clock,#vitals .numbers {display:flex;align-items:center}
+.topline {justify-content:space-between}
+.identity {gap:10px;font-size:15px;font-weight:600;letter-spacing:.17em;color:#f3f4ec}
+.identity strong {font:italic 1000 29px/.95 Arial,sans-serif;letter-spacing:-.05em}
+#raid .identity svg {width:40px;height:34px;stroke:none;color:var(--accent)}
+#raid i {display:block;height:1.05em;width:1px;background:#f3fcff5e;margin:0 7px}
+.utility {gap:12px}
+.utility button {height:38px;min-width:34px;filter:drop-shadow(0 1px 4px #071316aa)}
+#raid .utility svg {width:22px;height:22px}
+#raid #funds {font:700 18px var(--mono);letter-spacing:.02em}
+#funds svg {color:var(--gold)}
+#raid .hero {position:relative;width:max-content;margin:-1vh 0 0}
+.eyebrow {font:700 clamp(11px,1vw,17px)/1.4 var(--mono);letter-spacing:.28em;gap:14px;color:var(--accent)}
+.eyebrow b,.sector b {display:block;transform:skew(-27deg);width:27px;height:13px;background:repeating-linear-gradient(90deg,currentColor 0 6px,transparent 6px 10px);margin-left:3px}
+#raid h1 {font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;letter-spacing:-.032em;line-height:1.16;font-size:clamp(58px,min(7.28vw,12.6vh),150px);font-weight:1000;transform:skew(-9deg);margin:1.4vh 0 2.9vh -.025em;-webkit-text-stroke:.028em #f7f7ef;text-shadow:0 4px 28px #05131850}
+.mission {font-size:clamp(14px,1.15vw,20px);letter-spacing:.07em;font-weight:550;color:#e3ebec;text-shadow:0 2px 4px #000;gap:clamp(7px,1vw,20px)}
+.mission>span {gap:9px}
+#raid .mission svg {width:1.17em;height:1.17em;color:#bdcdd2;stroke-width:1.9}
+#limit {font:600 1.06em var(--mono)}
+#raid .buttons {gap:clamp(12px,1.2vw,23px);margin-top:clamp(26px,6.7vh,82px)}
+#raid .cta,#raid .secondary {height:clamp(56px,7.5vh,84px);font-size:clamp(16px,1.28vw,22px);letter-spacing:.11em;font-weight:700;position:relative}
+#raid .cta {isolation:isolate;min-width:clamp(208px,18vw,344px);justify-content:space-between;padding:0 1.32em 0 1.65em;color:#161c1d;font-size:clamp(19px,1.53vw,27px);font-weight:850;background:linear-gradient(105deg,#ff963f,#ff7522);clip-path:polygon(0 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%)}
+#raid .cta:after {content:"";position:absolute;inset:0 0 0 64%;z-index:-1;background:repeating-linear-gradient(115deg,transparent 0 5px,#5127111a 5px 7px);mask-image:linear-gradient(90deg,transparent,black)}
+#raid .cta svg {width:1.32em;height:1.18em}
+#raid .cta:hover {filter:brightness(1.17);color:#101d22}
+#raid .cta:disabled {filter:saturate(.6)}
+#raid .secondary {min-width:clamp(162px,13vw,238px);padding:0 1em;border:1px solid #c8d9dc85;background:#0a1a21aa;backdrop-filter:blur(8px)}
+#raid .secondary:hover {border-color:var(--accent);background:#142127db}
+#raid .secondary svg {width:1.3em;height:1.3em}
+#load {position:absolute;left:0;top:calc(100% + 12px);font-size:13px;letter-spacing:.05em;color:#dfebec}
+#load div {width:165px;height:2px;background:#ffffff2a;margin-bottom:7px;overflow:hidden}
+#load div:before {display:block;width:60%;content:"";height:100%;background:var(--accent);animation:stream 1s linear infinite}
+@keyframes stream {from{transform:translateX(-100%)}to{transform:translateX(190%)}}
+.baseline {gap:clamp(20px,2.65vw,56px);font-size:clamp(13px,1vw,17px);color:#cedbde;font-weight:550}
+.baseline button {padding-block:10px}
+.baseline .rule {height:1px;flex:1;background:linear-gradient(90deg,#c1d2d231,#f2ffff4f)}
+.sector {font:12px var(--mono);letter-spacing:.18em;gap:15px;color:#bbccce}
+.sector b {width:50px;height:14px;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 6px);opacity:.7}
+
+#modal {z-index:5;display:grid;place-items:center;background:#020b11a1;backdrop-filter:blur(9px);padding:15px}
+#sheet {position:relative;width:min(520px,100%);max-height:100%;overflow:auto;padding:clamp(22px,4.2vh,42px);background:linear-gradient(125deg,#172830f7,#0a141bf7);border:1px solid #9bbdc23b;border-top:3px solid var(--accent);box-shadow:0 18px 95px #0007;touch-action:pan-y}
+#sheet.tactical {width:min(760px,100%)}
+#raid #dismiss {position:absolute;right:15px;top:12px;font:30px/1 Arial;width:36px;height:36px}
+#sheet .eyebrow {font-size:11px}
+#sheet h2 {font-size:clamp(24px,3.6vh,36px);letter-spacing:.06em;margin:8px 0 20px}
+#sheet p,#sheet li {font-size:14px;line-height:1.75;color:#cad8dd;margin:7px 0}
+#sheet a,#sheet em {color:var(--accent);font-style:normal}
+#sheet strong {color:white}
+#sheet .buttons {margin-top:24px}
+#sheet .cta,#sheet .secondary {min-width:0;flex:1;justify-content:center;font-size:16px;height:49px;padding:0 8px}
+#sheet .row {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #c6e0e21c;font-size:15px}
+#sheet small {display:block;color:#b4c5ce;font-size:13px;line-height:1.7}
+#sheet .row button {font-size:14px;background:#ecf7ff10;color:var(--gold);padding:8px 14px;white-space:nowrap}
+#sheet .row button:hover {background:#ff822f22;outline:1px solid var(--accent)}
+#sheet .row button:disabled {color:#91a4a8}
+#sheet .row button.selected {color:var(--aqua)}
+#sheet .money {color:var(--gold);font:700 20px var(--mono)}
+#sheet .report {font-size:15px;display:flex;justify-content:space-between;margin:12px 0 20px}
+#sheet .report strong {display:block;font:700 25px var(--mono);margin-top:4px}
+#sheet .map-layout {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}
+#sheet canvas {aspect-ratio:300/340;height:auto;max-height:52vh;object-fit:contain}
+#sheet kbd {color:white;border:1px solid #8ca3ab6b;padding:2px 5px;margin-right:5px;font:12px var(--mono)}
+#sheet .subhead {margin:16px 0 4px;font-size:12px;color:var(--accent);letter-spacing:.11em}
+
+#hud {pointer-events:none;text-shadow:0 2px 5px #03080b;--pad:clamp(16px,2.3vw,48px);font-weight:600}
+#marks {pointer-events:none}
+#vignette {box-shadow:inset 0 0 115px #030b12a1;background:radial-gradient(ellipse,transparent 45%,rgb(221 25 0 / var(--hurt,0)))}
+#hud button,#stick {pointer-events:auto;touch-action:none;-webkit-touch-callout:none}
+#radar,#clock,#stop,#objective,#vitals,#ammo,#helpbar,#toast,#context,#crosshair,#hitmark {position:absolute}
+#radar {left:var(--pad);top:var(--pad);border:1px solid #d8faff69;width:clamp(122px,11.2vw,196px);background:#0a1a21d9}
+#radar canvas {aspect-ratio:300/340}
+#raid #radar:hover {background:#112329}
+#clock,#stop,#objective {top:var(--pad);height:42px;font-size:14px;background:#08141cd1;padding:0 14px}
+#objective {left:50%;transform:translateX(-50%);display:flex;align-items:center;border-bottom:2px solid var(--accent);letter-spacing:.065em;white-space:nowrap}
+#clock {right:calc(var(--pad) + 49px);gap:9px;font:700 21px var(--mono)}
+#stop {right:var(--pad);width:42px;padding:0}
+#raid #stop:hover {background:#132832}
+#crosshair,#hitmark {left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:50%;background:currentColor;filter:drop-shadow(0 0 2px #000)}
+#crosshair::after,#crosshair::before,#hitmark::after,#hitmark::before {content:"";position:absolute;left:1px;top:-12px;width:2px;height:28px;background:linear-gradient(currentColor 27%,transparent 27% 73%,currentColor 73%)}
+#crosshair::after,#hitmark::after {transform:rotate(90deg)}
+#hitmark {transform:translate(-50%,-50%) rotate(45deg) scale(1.45);color:#ff7c3d;background:none}
+#toast,#context,#helpbar {left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center}
+#toast {width:max-content;top:15%;color:var(--gold);background:#0b131bc4;padding:6px 16px;max-width:90%;white-space:normal}
+#toast:empty {display:none}
+#context {bottom:21%;background:#07141ce6;padding:12px 19px;font-size:17px}
+.gauge {background:#e5f1fa33;height:5px;margin-top:8px}
+.gauge b {display:block;height:100%;background:var(--accent)}
+#vitals,#ammo {bottom:var(--pad);background:linear-gradient(90deg,#081620df,#08162069);padding:12px 18px;font-variant-numeric:tabular-nums}
+#vitals {left:var(--pad);min-width:205px}
+#ammo {right:var(--pad);text-align:right;min-width:178px;background:linear-gradient(-90deg,#081620df,#08162069)}
+#vitals .numbers {gap:9px}
+#hp,#ammo strong {font:800 28px/1.1 var(--mono)}
+#vitals .numbers b {color:var(--aqua);font-size:22px}
+#kits {margin-left:auto}
+#bag,#kits,#ammo small,#gun {font-size:13px}
+#bag {margin-top:10px;color:var(--gold)}
+#ammo strong {font-size:38px;margin-right:7px}
+#ammo small {color:#ffe099}
+#helpbar {bottom:var(--pad);font-size:12px;color:#e4edef;background:#04101788;padding:6px 10px}
+#touch {display:none}
+#hud.mobile #touch {display:block}
+#hud.mobile #helpbar {display:none}
+#stick,#stick div,#touch button {position:absolute;border-radius:50%;border:1px solid #daf3ff88;background:#101c2680}
+#stick {width:114px;height:114px;left:7%;bottom:15%}
+#stick div {width:50px;height:50px;left:31px;top:31px;background:#efffff66}
+#touch button {right:4%;bottom:calc(18% + 4px);width:60px;height:60px;text-shadow:0 1px 4px #000}
+#touch [data-key=fire] {width:81px;height:81px;background:#ed7229b8;font-size:18px;border:2px solid #ffce9a}
+#touch [data-key=aim] {right:calc(4% + 146px);bottom:calc(18% + 53px)}
+#touch [data-key=aim][aria-pressed=true] {border-color:var(--accent);background:#b4551bdd;color:#fff}
+#touch [data-key=KeyE] {right:calc(4% + 93px)}
+#touch [data-key=KeyR] {bottom:calc(18% + 97px)}
+#touch [data-key=KeyQ] {right:calc(4% + 72px);bottom:calc(18% + 83px)}
+#touch button:active {color:white;background:#ed7229d9}
+@media(max-width:1070px){#helpbar{display:none}}
+@media(max-width:700px), (max-height:520px){
+  #hud {--pad:10px}
+  #radar {width:90px}
+  #clock,#stop,#objective {font-size:12px;height:32px;padding:0 9px}
+  #objective {top:52px;left:auto;right:10px;transform:none;font-size:11px}
+  #toast {font-size:12px;top:24%}
+  #vitals,#ammo {padding:6px 10px;min-width:135px}
+  #hp,#ammo strong {font-size:20px}
+  #bag,#kits,#ammo small,#gun {font-size:10px}
+  #bag {margin-top:4px}
+  #context {bottom:27%;padding:8px;font-size:13px}
+  #sheet .map-layout{gap:12px}
+  #sheet .row{font-size:13px;padding:6px 0}
+  #sheet strong,#sheet small{font-size:12px}
+  #sheet h2{margin:5px 0 10px}
+  #sheet .buttons{margin-top:15px}
+}
+@media(max-width:700px){
+  #raid {--edge:6vw}
+  .utility {gap:4px}
+  .identity{gap:5px;font-size:12px}
+  .identity strong {font-size:21px}
+  #raid .identity svg {width:28px}
+  #raid .utility svg {width:19px}
+  #raid i {margin:0 3px}
+  #funds {gap:4px}
+  #lobby {padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  #art {object-position:79% center}
+  #lobby:before {background:linear-gradient(0deg,#031119 0%,#04131ae3 26%,#04131a59 57%,transparent 76%,#04131aab)}
+  #raid .hero {margin-top:auto;margin-bottom:11vh;width:100%}
+  #raid h1 {font-size:15.6vw;margin:12px 0 15px}
+  #raid .mission {font-size:clamp(11px,3.25vw,16px);gap:2.7vw}
+  .mission>span {gap:5px}
+  #raid .hero .buttons {margin-top:4.3vh}
+  #raid .hero .buttons button {min-width:0;height:54px}
+  #raid .hero .cta {flex:1.45;padding:0 5vw;font-size:17px}
+  #raid .hero .secondary {flex:1;padding:0 8px;font-size:14px;gap:6px}
+  .baseline {justify-content:space-between;gap:2px;font-size:12px}
+  #raid .baseline button {gap:6px}
+  #raid .baseline svg {width:16px}
+  .baseline .rule,.sector {display:none}
+  #stick {left:5%;bottom:16%;transform:scale(.88);transform-origin:left bottom}
+  #touch button {transform:scale(.85);transform-origin:right bottom}
+  #touch [data-key=aim] {right:calc(4% + 128px);bottom:calc(18% + 68px)}
+  #context {bottom:37%}
+  #sheet.tactical .map-layout {grid-template-columns:1fr}
+  #sheet.tactical canvas {max-height:34vh}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #lobby {padding:12px var(--edge)}
+  #raid .hero {margin:0}
+  #raid h1 {font-size:12.5vh;margin:6px 0 8px}
+  #raid .hero .buttons {margin-top:18px}
+  #raid .hero .buttons button {height:44px;min-width:137px;font-size:15px;padding:0 15px}
+  .identity strong {font-size:23px}
+  #raid .identity svg {width:30px}
+  .baseline {font-size:12px}
+  #stick {bottom:22%;width:100px;height:100px}
+  #stick div {left:24px;top:24px}
+  #touch button {bottom:20%;transform:scale(.83);transform-origin:right bottom}
+  #touch [data-key=KeyR] {bottom:calc(20% + 72px)}
+  #touch [data-key=KeyQ] {bottom:calc(20% + 67px)}
+  #touch [data-key=aim] {right:calc(4% + 136px);bottom:calc(20% + 53px)}
+  #load {left:calc(100% + 16px);bottom:0;top:auto;min-width:160px}
+}
 </style>
 </head>
 <body>
@@ -307,6 +510,94 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
     <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
-  <script type="module" src="assets/viewer-EODGHIXX.js"></script>
+  <section id="raid" hidden aria-label="京师回收线">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4v14l-5-4H3Z M16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="m3 9 4 0 5-4v14l-5-4H3Z M16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11M7 4.5l10 5v4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2q0-5 8-5t8 5v2Z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C8 3 5 4 2 4v15c3 0 6-1 10 2 4-3 7-2 10-2V4c-3 0-6-1-10 2Zm0 0v15"/></symbol>
+    <symbol id="i-credit" viewBox="0 0 24 24"><path d="m12 1 10 5.6v10.8L12 23 2 17.4V6.6Z"/><path fill="currentColor" stroke="none" d="m12 5 6 3.4v2.1l-6-3.3-4 2.3v5l4 2.3 6-3.3v2.1L12 19l-6-3.4V8.4Z"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24"><path d="M3 21h18M5 17v-5m7 5V3m7 14V8" stroke-width="2.4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 4v16m10 0V4" stroke-width="4"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 28 24"><path d="m4 3 9 9-9 9M15 3l9 9-9 9" stroke-width="3.6" stroke-linecap="square"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7v.5" stroke-width="2.5"/></symbol>
+  </svg>
+  <canvas id="field" aria-label="京师广场第一人称场景"></canvas>
+  <div id="lobby">
+    <img id="art" src="assets/be3169cf9fccb69c288e3cda.jpg" alt="" fetchpriority="high">
+    <div class="topline">
+      <div class="identity">
+        <svg viewBox="0 0 52 42" aria-hidden="true"><path fill="currentColor" d="M0 38 21 3h10L10 38Zm15 0L34 6l6 9-14 23Zm16 0 11-19 10 19H41l1-3-2 3Z"/></svg>
+        <strong>BNU</strong><i></i>平行校园
+      </div>
+      <div class="utility">
+        <button id="funds" title="回收币 · 战备仓库"><svg><use href="#i-credit"/></svg><span id="balance">0</span></button>
+        <i></i>
+        <button id="sound" aria-label="关闭音效" title="音效"><svg><use href="#i-sound"/></svg></button>
+        <button id="expand" aria-label="切换全屏" title="全屏"><svg><use href="#i-full"/></svg></button>
+      </div>
+    </div>
+    <div class="hero">
+      <div class="eyebrow"><b></b>JINGSHI EXTRACTION</div>
+      <h1>京师回收线</h1>
+      <div class="mission">
+        <span><svg><use href="#i-pin"/></svg>京师广场</span><i></i>
+        <span><svg><use href="#i-user"/></svg>单人搜打撤</span><i></i>
+        <span><svg><use href="#i-time"/></svg><span id="limit">04:00</span></span>
+      </div>
+      <div class="buttons">
+        <button class="cta" id="deploy" disabled>开始行动<svg><use href="#i-arrow"/></svg></button>
+        <button class="secondary" id="armory"><svg><use href="#i-box"/></svg>战备仓库</button>
+      </div>
+      <div id="load" hidden role="status"><div></div><span></span></div>
+    </div>
+    <div class="baseline">
+      <button id="guide"><svg><use href="#i-book"/></svg>行动指南</button>
+      <button id="history"><svg><use href="#i-stats"/></svg>行动记录</button>
+      <button id="attribution"><svg><use href="#i-info"/></svg>制作信息</button>
+      <span class="rule"></span>
+      <span class="sector">SECTOR &nbsp; 01 <b></b></span>
+    </div>
+  </div>
+  <div id="hud" hidden>
+    <canvas id="marks"></canvas>
+    <div id="vignette"></div>
+    <button id="radar" aria-label="战术地图与背包"><canvas id="mini" width="300" height="340"></canvas></button>
+    <div id="objective"></div>
+    <div id="clock"><svg><use href="#i-time"/></svg><span></span></div>
+    <button id="stop" aria-label="暂停行动"><svg><use href="#i-pause"/></svg></button>
+    <div id="crosshair"></div>
+    <div id="hitmark" hidden></div>
+    <div id="toast" role="status"></div>
+    <div id="context"><span></span><div class="gauge"><b></b></div></div>
+    <div id="vitals">
+      <div class="numbers"><b>✚</b><strong id="hp"></strong><span id="kits"></span></div>
+      <div class="gauge"><b></b></div>
+      <div id="bag"></div>
+    </div>
+    <div id="ammo"><span id="gun"></span><div><strong></strong><span id="reserve"></span></div><small></small></div>
+    <div id="helpbar">WASD 移动　 Shift 冲刺　 E 交互　 Q 治疗　 M 地图　 Esc 暂停</div>
+    <div id="touch">
+      <div id="stick"><div></div></div>
+      <button data-key="aim" aria-pressed="false">瞄准</button><button data-key="KeyQ">治疗</button><button data-key="KeyR">换弹</button>
+      <button data-key="KeyE">交互</button><button data-key="fire">开火</button>
+    </div>
+  </div>
+  <div id="modal" hidden>
+    <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <button id="dismiss" aria-label="关闭">×</button>
+      <div class="eyebrow"><b></b><span id="sheet-kicker"></span></div>
+      <h2 id="sheet-title"></h2>
+      <div id="bodycopy"></div>
+      <div class="buttons" id="choices"></div>
+    </section>
+  </div>
+</section>
+
+  <script type="module" src="assets/viewer-YARB3OCO.js"></script>
 </body>
 </html>

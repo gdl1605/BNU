@@ -6193,9 +6193,13 @@
       "rotation_z": 0
     }
   ],
-  "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "792c6513b603c06ea1bd4e4a0273dd54f475a05c",
+  "raid": {
+    "map": "assets/b9f0f37d3d2c774265618b53.glb",
+    "cover": "assets/be3169cf9fccb69c288e3cda.jpg"
+  },
+  "viewer": "assets/viewer-YARB3OCO.js",
+  "commit": "afbf028dae8a588e48248d10c1012e55fa8d46d2",
   "project": "extraction",
-  "run": 19,
+  "run": 23,
   "attempt": 1
 }
