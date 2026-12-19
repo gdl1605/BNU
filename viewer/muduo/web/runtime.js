@@ -1,0 +1,218 @@
+import { glBridge } from './webgl-bridge.js';
+const WIDTH=1280, HEIGHT=720, SAVE='bnu.muduo-echo.case1.save.v1';
+const $=id=>document.getElementById(id);
+const dec=new TextDecoder();
+
+function compositor(gl,worldTexture) {
+  // The campus stays on the GPU. Only the premultiplied BGRA HUD is uploaded.
+  const p=gl.createProgram();
+  function stage(type,src){
+    const s=gl.createShader(type);
+    gl.shaderSource(s,'#version 300 es\nprecision highp float;\n'+src);
+    gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p,s);gl.deleteShader(s);
+  }
+  stage(gl.VERTEX_SHADER,'out vec2 uv;void main(){vec2 q=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=vec2(q.x,1.-q.y);gl_Position=vec4(q*2.-1.,0.,1.);}');
+  stage(gl.FRAGMENT_SHADER,'in vec2 uv;uniform sampler2D hud,world;uniform float live;out vec4 outColor;void main(){vec4 t=texture(hud,uv).bgra;outColor=vec4(t.rgb+live*(1.-t.a)*texture(world,uv).rgb,1.);}');
+  gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+  gl.useProgram(p);
+  gl.uniform1i(gl.getUniformLocation(p,'hud'),11);
+  gl.uniform1i(gl.getUniformLocation(p,'world'),10);
+  const live=gl.getUniformLocation(p,'live'),hud=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0+10); gl.bindTexture(gl.TEXTURE_2D,worldTexture);
+  gl.activeTexture(gl.TEXTURE0+11); gl.bindTexture(gl.TEXTURE_2D,hud);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,WIDTH,HEIGHT);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  return (pixels,overlay)=>{
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    gl.viewport(0,0,WIDTH,HEIGHT);
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(p);
+    gl.uniform1f(live,overlay?1:0);
+    gl.activeTexture(gl.TEXTURE0+11);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,WIDTH,HEIGHT,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  };
+}
+function audioEngine(ctx){
+  let current=0,node=null;
+  return (source,buffer)=>{
+    current++;
+    node?.stop();node=null;
+    if(!source||!ctx)return;
+    const take=current;
+    const size=new DataView(buffer,source+4,4).getUint32(0,true)+8;
+    ctx.decodeAudioData(buffer.slice(source,source+size)).then(wav=>{
+      if(take!==current)return;
+      node=ctx.createBufferSource();node.buffer=wav;node.loop=wav.duration>12;
+      node.connect(ctx.destination);node.start();
+    }).catch(()=>{});
+  };
+}
+
+export function hasSave(){
+  try{return JSON.parse(localStorage.getItem(SAVE))?.length===76;}catch{return false;}
+}
+
+export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFail){
+  const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,preserveDrawingBuffer:false});
+  if(!gl)throw Error('浏览器未启用 WebGL 2，请开启硬件加速或下载桌面版。');
+  const play=$('play'),touch=$('touch');
+  let x,bytes,dx=0,dy=0,capture=false,playing=false,ending=false;
+  const bridge=glBridge(gl,()=>x.memory),sound=audioEngine(ctx);
+  const inputs={
+    ...bridge,sinf:Math.sin,cosf:Math.cos,sqrtf:Math.sqrt,fabsf:Math.abs,floorf:Math.floor,atan2f:Math.atan2,
+    host_dx:()=>dx,host_dy:()=>dy,
+    host_assets:(ptr,n)=>Number(ptr===x.data()&&n===meta.assets.size),
+    host_load(ptr,n){
+      try{
+        const b=JSON.parse(localStorage.getItem(SAVE));
+        if(!Array.isArray(b)||b.length!==n)return 0;
+        bytes.set(b,ptr);return 1;
+      }catch{return 0;}
+    },
+    host_save(ptr,n){
+      try{localStorage.setItem(SAVE,JSON.stringify(Array.from(bytes.subarray(ptr,ptr+n))));return 1;}catch{return 0;}
+    },
+    host_quit:()=>{ending=true;},
+    host_gl_error:ptr=>{throw Error('三维渲染初始化失败。'+dec.decode(bytes.subarray(ptr,bytes.indexOf(0,ptr))).slice(0,160));},
+    host_capture(v){
+      if(!!v===capture)return;
+      capture=!!v;touch.hidden=!capture;play.classList.toggle('explore',capture);
+      if(!capture&&document.pointerLockElement===canvas)document.exitPointerLock();
+    },
+    host_sound:p=>sound(p,x.memory.buffer),
+  };
+  const {instance}=await WebAssembly.instantiate(wasm,{env:inputs});
+  x=instance.exports;
+  bytes=new Uint8Array(x.memory.buffer);
+  const a=meta.assets;
+  if(a.size!==x.size())throw Error('场景和运行程序版本不一致，请刷新页面。');
+  const stream=new Blob([archive.subarray(a.offset,a.offset+a.compressed)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const reader=stream.getReader();
+  let pos=0;
+  while(true){
+    const {value,done}=await reader.read();if(done)break;
+    if(pos+value.length>a.size)throw Error('资源大小异常');
+    bytes.set(value,x.data()+pos);pos+=value.length;
+  }
+  if(pos!==a.size)throw Error('资源未能完整读取，请重试。');
+  progress(97,'正在布置光照和三维机位');
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  x.start();
+  const present=compositor(gl,bridge.texture(10));
+  const keys=bytes.subarray(x.keys(),x.keys()+512),pixels=bytes.subarray(x.pixels(),x.pixels()+WIDTH*HEIGHT*4);
+  let mx=-1,my=-1,gameTime=0,last=0,requestId=0,drag=null;
+  let dirty=true;
+  const down=k=>{if(!keys[k])keys[k+256]=1;keys[k]=1;dirty=true;};
+  const up=k=>{keys[k]=0;dirty=true;};
+  const tap=k=>{down(k);up(k);};
+  function eventKey(e){
+    return e.code?.startsWith('Numpad')?(e.code==='NumpadEnter'?13:+e.code.slice(6)+48):e.keyCode;
+  }
+  function reset(){keys.fill(0);dx=dy=0;drag=null;}
+  function key(e){
+    if(!playing||e.metaKey||e.ctrlKey||e.altKey||e.key==='F11'||e.key==='F5')return;
+    const k=eventKey(e);
+    if(!(k>0&&k<256))return;
+    e.preventDefault();
+    if(e.type==='keydown')down(k);else up(k);
+  }
+  function locate(e){
+    const r=canvas.getBoundingClientRect();
+    mx=Math.floor((e.clientX-r.left)*WIDTH/r.width);
+    my=Math.floor((e.clientY-r.top)*HEIGHT/r.height);
+    dirty=true;
+  }
+  function lockMouse(){
+    if(!canvas.requestPointerLock)return;
+    try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!playing)return;
+    canvas.focus({preventScroll:true});locate(e);
+    if(e.button===2){tap(2);return;}
+    if(e.button!==0)return;
+    if(capture&&document.pointerLockElement!==canvas){
+      drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    if(!capture)canvas.setPointerCapture(e.pointerId);
+    down(1);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!playing)return;
+    locate(e);
+    if(!capture)return;
+    if(document.pointerLockElement===canvas){
+      dx+=e.movementX;dy+=e.movementY;
+    }else if(drag&&drag.id===e.pointerId){
+      const factor=e.pointerType==='touch'?3:1.4;
+      dx+=factor*(e.clientX-drag.x);dy+=factor*(e.clientY-drag.y);
+      drag.x=e.clientX;drag.y=e.clientY;
+      if(Math.abs(dx)+Math.abs(dy)>1)drag.moved=true;
+    }
+  });
+  function release(e){
+    if(!playing)return;
+    if(drag&&e.pointerId===drag.id){
+      if(!drag.moved&&e.type==='pointerup'){
+        if(e.pointerType==='mouse')lockMouse();
+        else tap(69);
+      }
+      drag=null;
+    }
+    up(1);
+  }
+  canvas.addEventListener('pointerup',release);
+  canvas.addEventListener('pointercancel',release);
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  for(const button of touch.querySelectorAll('[data-k]')){
+    const k=+button.dataset.k;
+    button.onpointerdown=e=>{button.setPointerCapture(e.pointerId);down(k);e.preventDefault();};
+    button.onpointerup=button.onpointercancel=button.onlostpointercapture=()=>up(k);
+  }
+  document.addEventListener('pointerlockchange',()=>{
+    const locked=document.pointerLockElement===canvas;
+    play.classList.toggle('lock',locked);
+    if(locked&&!capture)document.exitPointerLock();
+    if(!locked&&playing&&capture)tap(27);
+  });
+  window.addEventListener('keydown',key);window.addEventListener('keyup',key);
+  window.addEventListener('blur',()=>{reset();if(playing&&capture)tap(27);});
+  document.addEventListener('visibilitychange',()=>{last=0;if(playing)(document.hidden?ctx?.suspend():ctx?.resume());});
+  function close(){
+    playing=false;ending=false;cancelAnimationFrame(requestId);reset();
+    if(capture)inputs.host_capture(0);
+    if(document.fullscreenElement===play)document.exitFullscreen()?.catch(()=>{});
+    ctx?.suspend();onClose();
+  }
+  function draw(ts){
+    if(!playing)return;
+    try{
+      const mode=x.status();
+      if(mode===0&&!dirty&&last&&ts-last<500){requestId=requestAnimationFrame(draw);return;}
+      if(!dirty&&last&&ts-last<(mode===4?14:32)){requestId=requestAnimationFrame(draw);return;}
+      gameTime+=last?Math.max(0,Math.min(200,ts-last)):16;last=ts;
+      const overlay=x.frame(gameTime|0,mx,my);
+      present(pixels,overlay);
+      keys.fill(0,256);dx=dy=0;dirty=x.status()!==mode;
+      if(ending)return close();
+      requestId=requestAnimationFrame(draw);
+    }catch(err){close();onFail(err);}
+  }
+  $('back').onclick=close;
+  $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else play.requestFullscreen?.()?.catch(()=>{});};
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();close();onFail(Error('显卡连接中断，请刷新页面以恢复调查。'));});
+  let first=true;
+  return (tour)=>{
+    if(!first)x.start();
+    first=false;last=0;playing=true;dirty=true;
+    play.hidden=false;canvas.focus({preventScroll:true});ctx?.resume();
+    tap(tour?71:13);
+    requestId=requestAnimationFrame(draw);
+  };
+}

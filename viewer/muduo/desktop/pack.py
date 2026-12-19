@@ -1,0 +1,55 @@
+"""Build unmodified texture sheets, waveform recordings and a glyph cache for both desktop ports."""
+from pathlib import Path
+from PIL import ImageFont
+import json,subprocess,os
+root=Path(__file__).resolve().parent
+os.chdir(root)
+d=json.load(open('case.json'))
+def q(v):return json.dumps(v,ensure_ascii=False)
+def array(key,values):
+ return 'static const char* const '+key+'[]={' + ','.join(map(q,values))+'};\n'
+words=''
+for attr in ['quote','name','extra']:
+ words+=array(attr,[l[attr] for l in d['openings']])
+words+=array('letters',['\n'.join(l['story'])for l in d['openings']])
+for attr in ['name','short','key','fact','result','after','riddle','title','story']:
+ words+=array('st_'+attr,[s[attr] for s in d['stations'].values()])
+words+=array('hints',[h for s in d['stations'].values() for h in s['hint']])
+words+=array('ending_text',[e for v in d['endings'] for e in v])
+words+=array('reveal',d['reveal'])
+words+=array('tagline',[d['last'],d['tag']])
+Path('script.h').write_text(words)
+import campus_assets
+chars=set(words+Path("field.h").read_text()+Path("walk.h").read_text()+Path("map.h").read_text()+Path("album.h").read_text()+json.dumps(campus_assets.shots,ensure_ascii=False)+Path('game.cpp').read_text()+Path('evidence.h').read_text()+'    !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_\u0060abcdefghijklmnopqrstuvwxyz{|}~')
+chars=sorted(c for c in chars if ord(c)>=32)
+buf=bytearray()
+def payload(bytes_):
+ buf.extend(bytes((-len(buf))%16))
+ start=len(buf)
+ buf.extend(bytes_)
+ return str(start)
+tracks=[payload(Path('sound/'+a+'.wav').read_bytes())for a in ['title','walk','end','test']]
+defs='static const int songs[]={'+','.join(tracks)+'};\n'
+defs+=campus_assets.add(payload)
+defs+='struct Glyph{unsigned off; short x,y,w,h,dx;};\n'
+defs+='static const int points[]={'+','.join(str(ord(c))for c in chars)+'};\n'
+defs+='static const Glyph glyphs[]['+str(len(chars))+']={\n'
+for i,(font,px) in enumerate([('SansCJK-Regular',16),('SansCJK-Regular',19),('SerifCJK-Regular',22),('SerifCJK-Bold',30),('SerifCJK-Bold',46),('SerifCJK-Bold',78)]):
+ path=Path(os.environ.get('NIGHTWALK_FONTS','/usr/share/fonts/opentype/noto'))/('Noto'+font+'.ttc')
+ ft=ImageFont.truetype(str(path),px,index=2,layout_engine=ImageFont.Layout.BASIC)
+ defs+='{'
+ for c in chars:
+  if i>=4 and c not in '新馆门口见0123456789:第九秒第二次点名我在旧图窗口八案卷。点名练习陌生人的信再听一遍夜归来':defs+='{0,0,0,0,0,0},';continue
+  bitmap,(x,y)=ft.getmask2(c,mode='L',anchor='ls')
+  sz=bitmap.size
+  entry=[len(buf),x,y,*sz,round(ft.getlength(c))]
+  buf.extend(bytes(bitmap))
+  defs+='{'+','.join(map(str,entry))+'},'
+ defs+='},\n'
+defs+='};\n'
+for symbol,path in [('geoOffset','cache/world.bin'),('textureOffset','cache/textures.bin'),('navOffset','nav_trees.bin')]:
+ defs+='static const int '+symbol+'='+payload(Path(path).read_bytes())+';\n'
+defs+='static const int assetsSize='+str(len(buf))+';\n'
+Path('asset_idx.h').write_text(defs)
+Path('assets.nw').write_bytes(buf)
+print('packed',len(chars),'codepoints and',len(buf),'bytes')

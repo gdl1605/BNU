@@ -1,0 +1,54 @@
+画面与资料来源   /   木铎疑声 · 新馆门口见
+
+一、三维校园与布局
+Xiang-Sanshan，《风过木铎》及《木铎金声 · 京师广场》项目
+原项目 https://github.com/Xiang-Sanshan/bnu-jingshi-blender
+v2.0.0 https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0
+许可 https://creativecommons.org/licenses/by/4.0/
+来源、原版声明和先前修改记录见 credits/Credits.txt、LICENSE.txt、Iterations.txt。
+
+本次读取的 BNU 校园共建版本为 leocql5184-dev/BNU 的 80e686adfc21ccaac8bd1a770a51e209267d16fd。
+该副本的项目说明指向 gdl1605/BNU。校园团队从 v2.0.0 的布局表整理了楼翼、地标与道路，重组模型图层并用 Cycles 重渲染校景。
+本作对 reference/v2/places.json 的范围作裁选，结合 campus/v2/layers.json 的模型边界及 campus/v2/views/shots.json 的机位矩阵绘制互动示意图，标出故事位置。
+三维探案版 Demo v1 采用该副本的木铎、广场、前主楼、京师学堂、图书馆、周边楼群、大门、道路、植被及校园设施。源码包的 models 目录保存采用的原始 GLB 和部分纹理，文件校验值见 场景清单.tsv。
+本版对原模型做裁剪和减面，以空间分组和实例化进行实时绘制。重建了树冠、部分材质、窗光与实时阴影，移开遮挡新地标的部分植被。步行碰撞面采样自楼体和道路网格，并补充树干、木铎护栏与道具的近似范围。部分非关键车辆、植被和小件只参与渲染。天空、石材、草坪和砂砾纹理沿用原项目采用的 Poly Haven 资源，详见 credits/Credits.txt。
+五四纪念碑、曦园的月洞门与竹石、校训碑及孔子像以校方文字资料和校园布局为参照，由本作另行建模。位置、比例、碑文字体、局部题字和周边陈设为剧情需要作估算或简化。碑上年代说明为游戏内提示。模型呈现现代海淀校园，剧情时间线单独交代。场景与步行边界仅供游戏。
+手套、信件、长椅、档案桌、灯、书包及录音笔等为本作制作的三维道具。两位人物由来信、口述摘录和物件呈现，身份、声音展、录音与案件均为虚构。
+游戏内的相册与开场定位题使用 campus/v2/views/01.jpg 至 12.jpg 共 12 张 Cycles 取景图，按纹理规格转码并加入取景资料。菜单和地图的场景预览由本作引擎从三维世界渲染。现场通过第一人称相机实时绘制。
+构建工具使用 meshoptimizer 部分源码，许可见 credits/Meshoptimizer.txt。
+原项目影片、旁白、音轨与脚本均未打包使用。配乐及拟音为本作用程序合成。实物建筑、雕塑、题刻、校名等各自权利仍属原权利人。本作是独立校园创作，未经学校委托或背书。
+中文字体采用 Noto CJK，字体信息及许可见 credits/Fonts.txt。
+
+二、北师大公开资料
+1. 建校百年纪念碑的两面  /  北师大校友会《北师景园荟》· 第 14 页
+https://xyh.bnu.edu.cn/docs/2022-03/950f113ea8204ff0bbe913ee2503b40b.pdf#page=14
+
+2. 五四亭、立碑与复建  /  北京师范大学《北京师范大学五四纪念碑》
+https://www.bnu.edu.cn/tt/87490.htm
+
+3. 曦园的竹与石  /  北师大校友会《北师景园荟》· 第 15 页
+https://xyh.bnu.edu.cn/docs/2022-03/950f113ea8204ff0bbe913ee2503b40b.pdf#page=15
+
+4. 曦园位置  /  北师大系统科学学院 · 校园参观记录
+https://sss.bnu.edu.cn/xwzx/xwdt1/f8a7bf5c8faa44a0a84da1858b04f9d7.htm
+
+5. 校训与勒碑  /  北师大校史研究室《开来继往师道贯其中》
+https://news.bnu.edu.cn/zx/mdwy/103199.htm
+
+6. 馆舍沿革  /  北师大图书馆 · 读者教育资料第 4 页
+https://psych.bnu.edu.cn/attachments/8ea0113366614aba951980f0e9b01a73.pdf#page=4
+
+7. 1989 年馆舍与目录卡片  /  京师文库《北京师范大学文库简介》
+https://wenku.bnu.edu.cn/gywk.jsp
+
+8. 2011 年 11 月 25 日开馆典礼  /  《北京师范大学年鉴 2011》· 图书管理
+https://sdxs.bnu.edu.cn/docs/20150327160516139207.pdf#page=419
+
+9. 京师广场至孔子像的参访次序  /  北师大新闻传播学院 · 海淀校区参访记录
+https://sjc.bnu.edu.cn/xwdt/xwzx/077adc8603ba47f59dc4968cdc440407.html
+
+三、玩法设计调研
+疑案追声   https://store.steampowered.com/app/942970/Unheard/?l=schinese
+The Case of the Golden Idol   https://www.playstack.com/games/goldenidol/
+Outer Wilds   https://www.mobiusdigitalgames.com/news/demaking-outer-wilds
+从作品和开发者介绍中研究声音顺序、场景证据与探索之间的关系。各游戏的角色、关卡、美术和音乐未用于本副本。

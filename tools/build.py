@@ -158,6 +158,20 @@ def main():
         print(f"海淀校园 · {len(scene['modules'])} 个分组 · "
               f"{sum(m['triangles'] for m in scene['modules']):,} 实例三角面")
     write_site(scene, dist, output/'campus.html' if args.offline else None, modules)
+    if not args.only and 'campus' in scene:
+        # Keep the original --only and --offline modeling previews intact.
+        sys.path.insert(0, str(ROOT))
+        from viewer.muduo.package_game import stage
+        game = ROOT / 'viewer/muduo'
+        media.update(stage(game, assets, scene))
+        entry = subprocess.check_output(
+            ['node', 'tools/bundle.mjs', assets, 'viewer/muduo/main.js'], text=True).strip()
+        scene['viewer'] = 'assets/' + entry
+        html = (game / 'index.html').read_text(encoding='utf-8')
+        html = html.replace('__ENTRY__', scene['viewer']).replace(
+            '__CSS__', (game / 'style.css').read_text(encoding='utf-8'))
+        (dist / 'index.html').write_text(html, encoding='utf-8')
+        (dist / 'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     # Use the current manifest as the file list even when a module has been removed.
     expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media
     for path in assets.iterdir():
