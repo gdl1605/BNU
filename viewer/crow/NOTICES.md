@@ -1,4 +1,6 @@
-# BNU Crow 0.2
+# BNU Crow
+
+本版的材质、模型与资料来源详见 [ASSETS.md](ASSETS.md)。
 
 校园外景与布局源自 Xiang-Sanshan [风过木铎 v2.0.0](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0)，在 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 下调整网格、材质和实例。第三方权利范围见 [原作说明](../../campus/v2/README.md)。
 

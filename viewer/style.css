@@ -74,6 +74,19 @@ canvas,
   font: 0.84em var(--serif);
   letter-spacing: 0.12em;
 }
+#boot button[hidden] {
+  display: none;
+}
+#boot button {
+  justify-self: start;
+  padding: 0.55em 1.1em;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+}
+#boot span {
+  max-width: 34em;
+  line-height: 1.65;
+}
 #menus {
   pointer-events: none;
   isolation: isolate;
@@ -386,7 +399,8 @@ h2 {
   gap: 0.2em;
   max-width: 85%;
 }
-.settings label {
+.settings label,
+.settings .grades {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -403,6 +417,31 @@ h2 {
 .settings input[type='checkbox'] {
   width: 1.3em;
   height: 1.3em;
+}
+.grades > div {
+  display: flex;
+  width: 49%;
+  border: 1px solid #ddd0ae61;
+  border-radius: 0.3em;
+  padding: 0.13em;
+}
+.grades button {
+  flex: 1;
+  justify-content: center;
+  padding: 0.22em 0;
+  text-align: center;
+  border-radius: 0.18em;
+  line-height: 1.55;
+}
+.grades button:hover {
+  background: #e7d4ae27;
+}
+.grades button[aria-pressed='true'] {
+  color: #19262a;
+  background: #f0debb;
+}
+.grades button:focus-visible {
+  outline: 2px solid #fff6dc;
 }
 .details {
   max-width: 90%;
@@ -527,5 +566,368 @@ h2 {
   }
   .keys {
     gap: 0.75em;
+  }
+}
+/* Game controls use real buttons so the same actions are available without pointer lock. */
+body:not([data-page='play']) #play-tools,
+#play-tools [hidden],
+#guide [hidden] {
+  display: none;
+}
+#play-tools {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font: 500 clamp(13px, 1.12vw, 17px) / 1.45 var(--sans);
+  --edge: clamp(12px, 2.2vh, 30px);
+}
+.quick-actions {
+  position: absolute;
+  bottom: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.quick-tip {
+  color: #fff8e7;
+  font-size: 0.96em;
+  text-align: center;
+  padding: 4px 2em;
+  background: linear-gradient(90deg, transparent, #101914a8 12%, #101914a8 88%, transparent);
+  text-shadow: 0 1px 3px #0f1812;
+}
+.quick-tip:empty,
+.quick-row:empty {
+  display: none;
+}
+.quick-row,
+.pause-key {
+  background: #14241ff0;
+  color: #fff8e9;
+  box-shadow: 0 3px 13px #0e181833;
+  border: 1px solid #eedab778;
+  border-radius: 9px;
+  backdrop-filter: blur(9px);
+}
+.quick-row {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  gap: 2px;
+}
+.quick-row button,
+.pause-key {
+  padding: 0 0.85em;
+  min-height: clamp(37px, 4.2vh, 48px);
+  gap: 0.58em;
+  transition:
+    color 0.16s,
+    background-color 0.16s;
+}
+.quick-row button {
+  border-radius: 6px;
+  position: relative;
+}
+.quick-row button + button::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 23%;
+  height: 54%;
+  width: 1px;
+  background: #e8d7af40;
+}
+#play-tools kbd,
+#guide kbd {
+  margin: 0;
+  min-width: 1.85em;
+  line-height: 1.45;
+  padding: 0.1em 0.42em;
+  color: var(--sun);
+  background: #ffe3ad0e;
+  border-color: #e5d3a966;
+  border-bottom-width: 2px;
+}
+.quick-row button:hover,
+.pause-key:hover {
+  background-color: #3a5446;
+  color: #fff;
+}
+.quick-row button.pressed,
+.quick-row button:active {
+  color: #17271e;
+  background: #e3cb9d;
+}
+.quick-row button.pressed kbd,
+.quick-row button:active kbd {
+  color: inherit !important;
+  border-color: #273e2f66 !important;
+}
+.pause-key {
+  position: absolute;
+  right: 1.7vw;
+  bottom: var(--edge);
+  min-height: clamp(40px, 4.7vh, 49px);
+}
+.pause-key span {
+  height: 0.92em;
+  width: 0.64em;
+  border-inline: 0.2em solid var(--sun);
+}
+#guide {
+  --rule: #dcc4964a;
+  margin: auto;
+  width: min(1000px, 93vw);
+  max-width: none;
+  max-height: 94dvh;
+  padding: clamp(18px, 3vw, 38px) clamp(20px, 3.1vw, 44px) clamp(16px, 2.25vw, 29px);
+  border: 1px solid #ddc28a82;
+  border-radius: 14px;
+  box-shadow: 0 22px 75px #09140e6e;
+  background: radial-gradient(ellipse at 85% 0, #364838, transparent 65%), #172922;
+  color: var(--paper);
+  font: clamp(14px, 1.06vw, 16px) / 1.52 var(--sans);
+  scrollbar-color: #c2a876 #1e3329;
+  overscroll-behavior: contain;
+}
+#guide::backdrop {
+  background: #0d181669;
+  backdrop-filter: blur(5px);
+}
+#guide header,
+#guide .guide-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#guide header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1.2em;
+}
+#guide header small {
+  color: var(--sun);
+  letter-spacing: 0.18em;
+}
+#guide h2 {
+  font: normal 2.6em/1.18 var(--script);
+  letter-spacing: 0.1em;
+  margin: 0.2em 0 0;
+}
+#guide [data-guide='close'] {
+  font: 30px/1 var(--sans);
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  border-radius: 50%;
+  color: #eee4d4;
+}
+#guide [data-guide='close']:hover {
+  background: #ffffff14;
+}
+.guide-body {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr 0.92fr;
+  gap: 2em;
+  padding: 1.35em 0;
+}
+.guide-body h3 {
+  font: normal 1.3em var(--serif);
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--sun);
+  margin-bottom: 0.55em;
+}
+.guide-body dl > div {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.44em 0;
+  min-height: 2.8em;
+  border-bottom: 1px solid #d5c89e18;
+}
+.guide-body dt {
+  flex-shrink: 0;
+}
+.guide-body dd {
+  font-size: 0.96em;
+}
+.guide-tip {
+  color: #dfd2b5;
+  letter-spacing: 0.03em;
+  font-size: 0.92em;
+}
+#guide .guide-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  margin-top: 1em;
+  padding-top: 1.15em;
+}
+.guide-actions button {
+  font-weight: 500;
+  border-radius: 6px;
+  padding: 0.68em 1.05em;
+  min-height: 45px;
+}
+#guide [data-guide='resume'] {
+  color: #14271d;
+  background: #edd6a8;
+  font-weight: 700;
+  margin-right: auto;
+}
+#guide [data-guide='resume']:hover {
+  background: #fae9c3;
+}
+#guide [data-guide='resume'] kbd {
+  color: inherit;
+  border-color: #1839255c;
+}
+.guide-actions button:hover {
+  background: #ffffff0d;
+}
+#guide .credits {
+  display: block;
+  margin-top: 1.5em;
+  font-size: 0.78em;
+  color: #bdc2ae;
+}
+.settings output {
+  color: var(--sun);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+  margin-left: auto;
+  margin-right: 1em;
+}
+body[data-page='settings'] .panel {
+  width: min(48vw, 710px);
+}
+body[data-page='settings'] .settings label,
+.settings .grades {
+  min-height: 6.75vh;
+}
+body[data-page='settings'] .settings input[type='range'] {
+  width: 42%;
+}
+body[data-page='settings'] .settings .grades > div {
+  width: 42%;
+}
+body[data-page='settings'] #menus:before {
+  background:
+    linear-gradient(90deg, #0d1816f5, #18251fe8 34%, transparent 72%),
+    linear-gradient(0deg, #11170de6, transparent 21%);
+}
+#play-tools button:focus-visible,
+#guide button:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid #ffe6b8;
+  outline-offset: 3px;
+}
+@media (max-width: 970px) {
+  .guide-body {
+    gap: 1em;
+  }
+  #guide {
+    font-size: 13px;
+    padding: 18px 22px;
+  }
+  .quick-row button,
+  .pause-key {
+    padding-inline: 0.62em;
+  }
+  #play-tools {
+    font-size: 12px;
+  }
+  .pause-key kbd {
+    display: none;
+  }
+  body[data-page='settings'] .panel {
+    width: 56vw;
+  }
+}
+@media (max-width: 795px) {
+  .guide-body {
+    grid-template-columns: 1fr 1fr;
+  }
+  .quick-row {
+    max-width: 58vw;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .quick-tip {
+    white-space: normal;
+    max-width: 52vw;
+  }
+  .pause-key {
+    right: 8px;
+  }
+  .guide-actions button {
+    padding: 0.55em 0.65em;
+  }
+}
+@media (max-width: 600px) {
+  .guide-body {
+    grid-template-columns: 1fr;
+  }
+  #guide .guide-actions {
+    gap: 4px;
+  }
+  #guide .guide-actions button {
+    min-height: 36px;
+  }
+  .quick-actions {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .quick-row button {
+    min-height: 29px;
+  }
+  .pause-key {
+    font-size: 10px;
+    min-height: 32px;
+  }
+  .quick-row {
+    max-width: 52vw;
+  }
+}
+@media (max-height: 640px) {
+  #guide {
+    padding-block: 14px;
+    font-size: 13px;
+  }
+  #guide header,
+  .guide-body {
+    padding-block: 0.6em;
+  }
+  #guide h2 {
+    font-size: 2em;
+  }
+  .guide-body dl > div {
+    padding: 0.24em 0;
+    min-height: 2.4em;
+  }
+  #guide .credits {
+    margin-top: 0.65em;
+  }
+  .pause-key {
+    min-height: 33px;
+    bottom: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  nav button,
+  .choice,
+  .quick-row button,
+  .pause-key {
+    animation: none;
+    transition: none;
   }
 }

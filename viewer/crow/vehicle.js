@@ -219,8 +219,8 @@ export function vehicle(game) {
     const length = path.length() * dt
     path.normalize()
     if (length)
-      for (const height of [0.27, 0.75]) {
-        const h = world.hit(p.clone().add(new V(0, height, 0)), path, 0.7 + length)
+      for (const [height,side] of [[.27,0],[.75,0],[.403,-.217],[.403,.217]]) {
+        const h = world.hit(p.clone().add(new V(-path.z*side,height,path.x*side)),path,0.7+length)
         if (!h || h.normal.y > 0.7) continue
         const impact = recoil(b, h.normal)
         v.reflect(h.normal).multiplyScalar(0.23)

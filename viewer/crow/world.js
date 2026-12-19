@@ -1,8 +1,15 @@
-import {decode} from './decode.js'
-import embedded from './textures.json'
+import { campusAssets } from './assets.js'
 import * as T from 'three'
 import { MeshBVH } from './bvh.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { treeLibrary, treeSpecies } from './graphics/leaves.js'
+import { terrain, reflectPlaza, rootMap } from './graphics/materials.js'
+import { surface,isGlass } from './graphics/surface.js'
+import { meadow } from './graphics/grass.js'
+import {viewFilter} from './graphics/distance.js'
+import {furnitureHull,signage} from './graphics/plaza.js'
+import {border} from './graphics/border.js'
+import {occluder,behindHall} from './graphics/visibility.js'
 
 const V = T.Vector3,
   down = new V(0, -1, 0)
@@ -15,7 +22,8 @@ export function unpack(buffer, layer) {
     offset += a.byteLength
     return a
   }
-  return meta.map(([name, n, count, length, uv, ends]) => {
+  const parts = []
+  for (const [name, n, count, length, uv, ends, level, grips,short] of meta) {
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.BufferAttribute(take(Float32Array, n * 3), 3))
     const bytes = take(Uint8Array, n * 8),
@@ -33,82 +41,149 @@ export function unpack(buffer, layer) {
     g.setAttribute('normal', new T.BufferAttribute(normal, 3, true))
     g.setAttribute('color', new T.BufferAttribute(color, 3, true))
     g.setAttribute('surface', new T.BufferAttribute(surface, 2))
-    g.setIndex(new T.BufferAttribute(take(Uint32Array, count), 1))
+    g.setIndex(new T.BufferAttribute(take(short?Uint16Array:Uint32Array,count),1))
+    if(short&&(count&1))offset+=2
     const poses = length ? take(Float32Array, length) : null
     if (uv) g.setAttribute('uv', new T.BufferAttribute(take(Float32Array, n * 2), 2))
     g.computeBoundingBox()
     g.computeBoundingSphere()
-    return { name, layer, g, poses, ends }
+    if (level) {
+      const parent = parts.at(-1)
+      if (parent.name !== name || parent.levels.length !== level) throw Error('Invalid tree LOD: ' + name)
+      parent.levels.push(g)
+    } else parts.push({ name, layer, g, poses, ends, grips, levels: [g] })
+  }
+  return parts
+}
+
+// Keep the original tree coordinates. The species of each group is an
+// estimate, not a botanical survey. Only split the materials, not the mesh.
+function splitSpecies(data) {
+  return data.flatMap(part=>{
+    if(!part.poses || !part.name.includes('Leaves | maple'))return part
+    const bins=[[],[]]
+    for(let offset=0;offset<part.poses.length;offset+=16){
+      const m=part.poses.subarray(offset,offset+16)
+      const ginkgo=m[12]>0 ? m[14]<-12 : Math.sin(m[14]*.034+m[12]*.12)>.25
+      bins[+ginkgo].push(...m)
+    }
+    return bins.flatMap((p,i)=>p.length?[{...part,poses:new Float32Array(p),name:i?part.name.replace('maple','ginkgo'):part.name}]:[])
   })
 }
 
-function terrain(maps) {
-  const loader = new T.TextureLoader()
-  const textures = ['stone.jpg', 'turf.jpg', 'gravel.jpg', 'flag.png', 'leaf.png'].map((f) => {
-    const t = loader.load(embedded[f] ?? maps[f])
-    if (f !== 'leaf.png') t.colorSpace = T.SRGBColorSpace
-    t.wrapS = t.wrapT = T.RepeatWrapping
-    t.anisotropy = 4
-    return t
-  })
-  const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, vertexColors: true })
-  mat.onBeforeCompile = (s) => {
-    textures.forEach((value, i) => (s.uniforms['detail' + i] = { value }))
-    const vars = 'varying vec2 kind; varying vec2 st; varying vec3 site;\n'
-    s.vertexShader =
-      vars +
-      'attribute vec2 surface;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-   #include <begin_vertex>
-   kind=surface; st=uv; site=position; vColor.rgb=pow(vColor.rgb,vec3(2.2));`,
-      )
-    s.fragmentShader =
-      vars +
-      textures.map((t, i) => 'uniform sampler2D detail' + i + ';').join('\n') +
-      '\n' +
-      s.fragmentShader
-        .replace(
-          '#include <color_fragment>',
-          `
-   #include <color_fragment>
-   if(kind.x>4.5) diffuseColor.rgb*=.54+.48*texture2D(detail4,st).g;
-   else if(kind.x>3.5) diffuseColor.rgb*=texture2D(detail3,st).rgb;
-   else if(kind.x>.5){
-    vec3 d=kind.x<1.5?texture2D(detail0,site.xz*.5).rgb:kind.x<2.5?texture2D(detail1,site.xz/3.).rgb:texture2D(detail2,site.xz*.5).rgb;
-    diffuseColor.rgb*=mix(vec3(1.),clamp(d*3.,.28,1.9),.62);
-   }`,
-        )
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(kind.y/255.,.25,1.);')
+function treeLevel(distanceSq, quality, shrub, last) {
+  const scale = (shrub ? 0.37 : 1) * (0.3 + 0.7 * quality)
+  // Keep the current level across a small distance band when circling a tree.
+  const close = last === 0 ? 16 : 14
+  const middle = last === 1 ? 43 : 39
+  return distanceSq < (close * scale) ** 2 ? 0 : distanceSq < (middle * scale) ** 2 ? 1 : 2
+}
+
+// Keep original window backs, curtains and frames visible through the panes.
+// Reorder within each detail band so distance culling and BVH hits keep the same ranges.
+function groupWindows(g, ends) {
+  const a = g.index.array,
+    types = g.attributes.surface.array
+  let start = 0
+  for (const end of ends) {
+    let front = start,
+      back = end
+    while (front < back) {
+      const kind = types[a[front] * 2] & 31
+      if (!isGlass(kind)) {
+        front += 3
+        continue
+      }
+      back -= 3
+      for (let j = 0; j < 3; j++) {
+        const swap = a[front + j]
+        a[front + j] = a[back + j]
+        a[back + j] = swap
+      }
+    }
+    if (front > start) g.addGroup(start, front - start, 0)
+    if (end > front) g.addGroup(front, end - front, 1)
+    start = end
   }
-  return mat
 }
 
 export class Campus {
-  constructor(scene, mat) {
+  constructor(scene, mat, leaves) {
     this.scene = scene
     this.mat = mat
+    this.leaves = leaves
     this.parts = []
+    this.templates=new Map()
     this.solid = []
+    this.visibleParts=[]
+    this.version=0
+    this.cull=viewFilter(this)
+    this.prepass=true
+    if(leaves)this.depthMat=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
   }
   add(data) {
-    for (const part of data) {
-      const { g, name, poses, layer } = part
+    for (const part of splitSpecies(data)) {
+      const { g, name, poses, layer, ends } = part
+      const fixture=layer==='furniture'
+      if(fixture&&!poses){
+        this.templates.set(name,g)
+        continue
+      }
+      if(fixture)part.collider=furnitureHull(name)
       const leaf = name.includes('Leaves'),
         wood = name.includes('Wood')
       const small = layer === 'hedge' || layer === 'plants' || /grass|flower|salvia|cosmos/.test(name)
       const car = /Saloon|CUV/.test(name),
         bike = name.startsWith('Parked')
-      const mesh = poses ? new T.InstancedMesh(g, this.mat, poses.length / 16) : new T.Mesh(g, this.mat)
-      mesh.receiveShadow = true
-      mesh.visible = false
-      if (poses) mesh.frustumCulled = false
-      mesh.matrixAutoUpdate = false
-      this.scene.add(mesh)
-      const range = small ? 27 : leaf || wood ? 83 : car ? 73 : bike ? 32 : poses ? 115 : 310
-      const collides = !leaf && !small && layer !== 'botany' && !/Glazing|Cabin|Tyres|Lamps/.test(name)
-      Object.assign(part, { mesh, range, collides, instances: [], car, bike, wood })
+      const tree = part.levels.length > 1
+      const species=treeSpecies(name)
+      const spray=tree && leaf && this.leaves?.species[species]
+      let mat = spray ? spray.mat : tree && wood && this.leaves ?
+        this.leaves.stems[species==='needles'?'pine':'bark'] : this.mat
+      const detail=name.startsWith('精修')
+      const fitting=name.startsWith('门窗配件')
+      const medallion=name.includes('同心圆')
+      if (layer === 'hall' && !detail && this.materials && ends.length) {
+        groupWindows(g, ends)
+        mat = [this.mat, this.materials.glass]
+      }
+      if(medallion && this.materials?.inlay)mat=this.materials.inlay
+      const meshes = part.levels.map((geometry) => {
+        const finish=wood&&this.leaves&&!geometry.hasAttribute('uv')?this.leaves.farWood:mat
+        const mesh = poses ? new T.InstancedMesh(geometry, finish, poses.length / 16) : new T.Mesh(geometry, finish)
+        if(spray)mesh.customDepthMaterial=spray.depth
+        if(poses){
+          mesh.candidates=[]
+          mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        }
+        mesh.name=name
+        mesh.receiveShadow = true
+        mesh.visible = false
+        mesh.matrixAutoUpdate = false
+        // Millimetre trim consumes two shadow passes but is below a shadow texel.
+        if (ends.length) {
+          let visibleRange
+          mesh.onBeforeShadow = () => {
+            visibleRange = geometry.drawRange.count
+            const shadowBand=layer==='hall'?0:layer==='square'?(/旗绸/.test(name)?3:2):0
+            geometry.setDrawRange(0, Math.min(visibleRange, ends[shadowBand]))
+          }
+          mesh.onAfterShadow = () => geometry.setDrawRange(0, visibleRange)
+        }
+        this.scene.add(mesh)
+        return mesh
+      })
+      const mesh = meshes[0]
+      const range = fitting?(name.endsWith('condenser')?22:56):fixture?(/drain/.test(name)?25:/sign|board|locker|bin/.test(name)?97:54):small ? (tree ? 33 : poses?15:41) : tree ? 136 : car ? 73 : bike ? 32 : poses ? 115 : 310
+      const skyline=!fitting&&(layer==='ground'||(layer==='city' && g.boundingSphere.radius>9)||
+        ['north','homes','south','stadium','district','library','hall','science','academy'].includes(layer)&&!detail)
+      const collides = !fitting && !leaf && (!small||(!poses&&layer==='plants')) && layer !== 'botany' && !/Glazing|Cabin|Tyres|Lamps|旗绸|散落的叶片/.test(name) &&
+        (!detail || /踏步|管|立柱|柱脚|钢梁/.test(name))
+      const lodSurface=this.materials?.distant&&!tree&&!fixture&&
+        ['ground','roads','city','library','district','homes','north','south','stadium','academy','court','science','street'].includes(layer)
+      Object.assign(part,{detail,medallion,leaf,fixture,skyline,lodSurface,fitting})
+      Object.assign(part, { mesh, meshes, range, collides, instances: [], car, bike, wood })
+      part.depth=occluder(part,this.scene,this.depthMat)
       if (poses) {
         for (let i = 0; i < poses.length; i += 16) {
           const matrix = new T.Matrix4().fromArray(poses, i)
@@ -127,35 +202,88 @@ export class Campus {
   // Update nearby collision candidates independently of camera orientation.
   update(p, quality = 1) {
     this.solid.length = 0
+    this.version++
+    this.visibleParts.length=0
+    this.birdPoint?.value.copy(p)
+    this.grass?.(p, quality)
+    this.flowerbed?.(p,quality)
+    const high=T.MathUtils.smoothstep(p.y,14,75)
     for (const part of this.parts) {
-      const { mesh, g, instances, poses, range, collides, ends, layer } = part
-      const far = range * (0.35 + 0.65 * quality)
+      const { meshes, g, instances, poses, range, collides, ends, layer } = part
+      const tree = meshes.length > 1
+      let far=range*(.35+.65*quality)+(tree && layer!=='hedge'?high*(130+95*quality):0)
+      if(part.skyline)far=Math.max(far,(layer==='ground'?428:332)+high*428)
       if (poses) {
-        let n = 0,
-          shadow = false
+        let any=false
+        for (const draw of meshes) {
+          draw.count = 0
+          draw.castShadow = false
+          draw.candidates.length=0
+        }
         for (const b of instances) {
           const d = (b.pos.x - p.x) ** 2 + (b.pos.z - p.z) ** 2
           if (d > far * far) continue
-          mesh.instanceMatrix.array.set(poses.subarray(b.offset, b.offset + 16), 16 * n++)
-          if (d < 32 ** 2) shadow = true
-          if (collides && d < 46 ** 2) this.solid.push({ part, ...b })
+          if(!tree && layer!=='city' && (p.y-b.pos.y)**2+d > (far+3)**2 && !part.fixture) continue
+          // The detail layer contains tall, regularly spaced tufts on top of
+          // the same square lawns. The new grass replaces those instances only.
+          if (part.name === 'Mown grass | tuft' && Math.abs(b.pos.x) < 56 && b.pos.z > -93) continue
+          b.level = tree
+            ? treeLevel(d + Math.max(0, p.y - b.pos.y - 9) ** 2, quality, layer === 'hedge', b.level)
+            : 0
+          const draw = meshes[b.level]
+          draw.instanceMatrix.array.set(poses.subarray(b.offset, b.offset + 16), 16 * draw.count++)
+          const dist=d+(p.y-b.pos.y)**2
+          b.cast=tree ? dist<(63*quality+high*42)**2 && !(layer==='hedge'&&part.wood) :
+            dist<(part.car?26:part.bike?9:part.fitting?11:24)**2 && layer!=='city' &&
+            (!part.car||/Shell/.test(part.name)) && (!part.bike||quality>.86) &&
+            !/grass|flower|cosmos|salvia/.test(part.name)
+          draw.castShadow||=b.cast
+          draw.candidates.push(b)
+          any=true
+          if (collides && d < 46 ** 2) {
+            b.part=part
+            this.solid.push(b)
+          }
         }
-        mesh.count = n
-        mesh.visible = n > 0
-        mesh.castShadow =
-          shadow && layer !== 'city' && layer !== 'grove' && ((!part.car && !part.bike) || quality > 0.9)
-        if (n) mesh.instanceMatrix.needsUpdate = true
+        if(any)this.visibleParts.push(part)
+        for (const draw of meshes) {
+          draw.visible = draw.count > 0
+          if (draw.visible) {
+            draw.instanceMatrix.clearUpdateRanges()
+            draw.instanceMatrix.addUpdateRange(0,draw.count*16)
+            draw.instanceMatrix.needsUpdate = true
+            draw.computeBoundingSphere()
+          }
+        }
       } else {
         const box = g.boundingBox,
           d = box.distanceToPoint(p)
-        mesh.visible = d < far
+        const hidden=d>104&&d<far&&layer!=='hall'&&behindHall(p,box)
+        if(part.depth)part.depth.visible=this.prepass&&d<87&&d<far
+        if(part.lodSurface){
+          const threshold=(52+quality*36)+(part.coarse?0:8)
+          part.coarse=d>threshold
+          part.mesh.material=part.coarse?this.materials.distant:this.mat
+        }
+        part.level = tree ? treeLevel(d * d, quality, false, part.level) : 0
+        for (const [i, draw] of meshes.entries()) {
+          draw.visible = !hidden && d < far && i === part.level
+          draw.castShadow =
+            d < (layer === 'hall' ? (part.detail?67:135) : 76 * quality) &&
+            !['roads', 'ground', 'city', 'street', 'court', 'peony'].includes(layer) &&
+            !(layer === 'square' && !/旗台|国旗杆|旗绸|坐凳|花池/.test(part.name))
+        }
         if (collides && d < 128) this.solid.push({ part, box })
-        mesh.castShadow = d < 26 * quality && !['roads', 'ground', 'street'].includes(layer)
         if (ends.length) {
           const broad = ['roads', 'ground', 'street'].includes(layer)
           const r =
             Math.max(d, broad ? 32 : (layer === 'bell' || layer === 'court') && p.y > 9 ? 24 : 0) / quality
-          g.setDrawRange(0, ends[r < 19 ? 3 : r < 52 ? 2 : r < 115 ? 1 : 0])
+          let lod=r<19?3:r<52?2:r<115?1:0
+          if(layer==='hall' && d<150)lod=d<24?3:d<86?2:1
+          if(part.detail)lod=r<19?3:r<48?2:r<127?1:0
+          if(layer==='square' && /国旗杆|花池|坐凳|旗台/.test(part.name))lod=Math.max(lod,2)
+          if(layer==='square' && /旗绸/.test(part.name))lod=3
+          g.setDrawRange(0,ends[lod])
         }
       }
     }
@@ -171,7 +299,7 @@ export class Campus {
       const { part, box, inverse, matrix } = body
       if (!bounds.intersectsBox(box) || !ray.intersectsBox(box)) continue
       if (!part.tree) {
-        const g = part.g,
+        const g = part.collider || part.g,
           range = g.drawRange.count
         g.setDrawRange(0, Infinity)
         part.tree = new MeshBVH(g, { indirect: true, maxLeafSize: 12 })
@@ -199,14 +327,66 @@ export class Campus {
   perch(p) {
     let best = null,
       cost = Infinity
+    const target=new V(), face=new V(), unit=new V(), start=new V(), across=new V()
+    for(const body of this.solid){
+      if(!body.part.grips?.length || body.box.distanceToPoint(p)>5.2)continue
+      for(const grip of body.part.grips) {
+        target.fromArray(grip)
+        face.fromArray(grip,3)
+        if(body.matrix){
+          target.applyMatrix4(body.matrix)
+          face.transformDirection(body.matrix)
+        }
+        const dy=p.y-target.y
+        const sideways=Math.hypot(p.x-target.x,p.z-target.z)
+        const score=dy+sideways*1.32
+        if(dy<.04 || dy>4.8 || sideways>1.55 || score>=cost)continue
+        // Verify headroom and approach against the same branch as flight.
+        const h=this.floor(target,.92,.067)
+        if(!h?.part.wood || h.normal.y<.5 || h.point.y>target.y+.049)continue
+        const lift=h.point.clone();lift.y+=.185
+        start.copy(p);start.y+=.185
+        unit.subVectors(lift,start)
+        const length=unit.length()
+        unit.normalize()
+        if(length>.2 && this.hit(start,unit,length))continue
+        if(sideways>.065){
+          // Sweep both shoulders along the approach and the level flare.
+          // A free line to the feet alone can pass through a narrow fork.
+          across.set(-unit.z,0,unit.x).normalize()
+          let blocked=false
+          for(const side of [0,-.118,.118]){
+            start.copy(p).addScaledVector(across,side)
+            start.y+=.185
+            if(this.hit(start,unit,length+.108)){blocked=true;break}
+            start.y=target.y+.478
+            const horizontal=new V(unit.x,0,unit.z).normalize()
+            if(this.hit(start,horizontal,sideways+.19)){blocked=true;break}
+          }
+          if(blocked)continue
+        }
+        best=h.point
+        best.bearing=Math.atan2(-face.x,-face.z)
+        cost=score
+      }
+    }
+    // Prefer an unmarked branch immediately beneath the feet to a distant
+    // marker on a lower tier. Never descend through a nearer foothold.
+    if(best&&cost<1.75)return best
+    const marked=!!best
     for (let i = 0; i < 39; i++) {
       const r = i * 0.042,
         ax = p.x + r * Math.cos(i * 2.4),
         az = p.z + r * Math.sin(i * 2.4)
       const h = this.floor(new V(ax, p.y, az), 0.23, 9)
-      if (!h || h.normal.y < 0.48) continue
+      if (!h || h.normal.y < 0.48 || h.point.y>p.y+.008) continue
+      if(marked && (!h.part.wood||h.dist>1.34))continue
       const score = h.dist + r * 1.7
       if (score < cost) {
+        if (h.part.wood) {
+          const head=this.floor(h.point,.91,.073)
+          if(!head||head.point.y-h.point.y>.024)continue
+        }
         cost = score
         best = h.point
       }
@@ -214,42 +394,120 @@ export class Campus {
     return best
   }
 }
-export async function loadCampus(scene, progress) {
-  const manifest=await fetch(document.querySelector('meta[name="campus"]').content,{cache:'no-cache'})
-  if(!manifest.ok)throw Error('场景清单加载失败 '+manifest.status)
-  const site=await manifest.json()
-  const world = new Campus(scene, terrain(site.campus.maps))
+export async function loadCampus(scene, progress, renderer,quality=1) {
+  const wind = { value: 0 }
+  const birdPoint={value:new V(0,5,8)},pending=[]
+  const { groups, texture, sky, model } = await campusAssets()
+  const low=quality<.7, scalable=[]
+  const maxAniso=renderer?.capabilities.getMaxAnisotropy()||4
+  function load(file,srgb=true,filter=low?2:8){
+    const tex=new T.Texture()
+    pending.push(texture(file).then(image=>{
+      tex.image=image
+      tex.needsUpdate=true
+    }))
+    if(srgb)tex.colorSpace=T.SRGBColorSpace
+    tex.wrapS=tex.wrapT=T.RepeatWrapping
+    tex.anisotropy=Math.min(maxAniso,filter)
+    if(/^(grass|town|bark|granite)(?:-nr)?(?:-1k)?\./.test(file))
+      scalable.push({tex,file:file.replace('-1k.','.')})
+    return tex
+  }
+  const probe = { value: null },
+    ground = rootMap()
+  const materials = terrain(probe, ground.texture, load,low,wind)
+  const world = new Campus(scene, materials.solid, treeLibrary(load,wind,birdPoint,low))
+  world.birdPoint=birdPoint
+  world.materials = materials
+  world.probe = probe
+  world.wind = wind
+  // Swap the whole PBR set atomically on a manual choice. The adaptive
+  // resolution loop never triggers extra downloads or evicts the current set.
+  world.lowMaps=low
+  let request=0
+  world.textureQuality=async q=>{
+    const target=q<.7, id=++request
+    if(world.lowMaps===target)return
+    try{
+      const images=await Promise.all(scalable.map(({file})=>
+        texture(target?file.replace('.','-1k.'):file)))
+      if(id!==request)return
+      scalable.forEach(({tex},i)=>{
+        tex.dispose()
+        tex.image=images[i]
+        tex.anisotropy=Math.min(maxAniso,target?2:8)
+        tex.needsUpdate=true
+      })
+      world.lowMaps=target
+    }catch(err){console.warn('贴图未加载，保留当前材质',err)}
+  }
   scene.background = new T.Color(0xaccfe4)
-  scene.fog = new T.FogExp2(0xc3d1db, 0.00355)
-  new HDRLoader().load(site.campus.shots[1].sky, (sky) => {
-    sky.mapping = T.EquirectangularReflectionMapping
-    scene.background = scene.environment = sky
-    scene.backgroundRotation.y = scene.environmentRotation.y = -1.88
-    scene.environmentIntensity = 0.37
-    scene.backgroundIntensity = 1.1
-  })
-  const groups = site.modules.filter(m=>m.id.startsWith('v2/crow-')).map(m=>({...m,id:m.id.replace('v2/crow-','v2/')}))
-  const files=new Map(groups.map(m=>[m.id.slice(3),m.url]))
-  if(files.size!==27)throw Error('乌鸦校园资源不完整，请刷新重试')
-  const initial = 'ground roads square hall gate street canopy trees grove hedge life district bell'.split(
+  scene.fog = new T.FogExp2(0xc3d1db, 0.00332)
+  // Blend the sky-only HDR into the same aerial perspective as the distant
+  // Haidian street mesh. Nothing below the horizon is sampled as scenery.
+  const haze=new T.Mesh(new T.SphereGeometry(1200,32,16),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,transparent:true,
+    uniforms:{hazeTint:{value:scene.fog.color}},
+    vertexShader:`varying vec3 horizon;
+      void main(){
+        horizon=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);
+      }`,
+    fragmentShader:`varying vec3 horizon;uniform vec3 hazeTint;
+      void main(){
+        gl_FragColor=vec4(hazeTint,1.-smoothstep(-.014,.146,normalize(horizon).y));
+        #include <colorspace_fragment>
+      }`
+  }))
+  haze.name='海淀天际线'
+  haze.renderOrder=-100
+  haze.frustumCulled=false
+  scene.add(haze)
+  const environment = sky(new HDRLoader())
+    .then((sky) => {
+      sky.mapping = T.EquirectangularReflectionMapping
+      scene.background = scene.environment = sky
+      // Brightest HDR sample is at 34.1 degrees east, 48 degrees up.
+      scene.backgroundRotation.y = scene.environmentRotation.y = -2.02
+      scene.environmentIntensity = 0.27
+      scene.backgroundIntensity = 0.86
+    })
+    .catch(() => console.warn('HDR unavailable, using daylight only'))
+  const initial = 'ground roads square hall furniture gate street canopy trees grove hedge life district bell'.split(
     ' ',
   )
-  const read = async (id) => {
-    const res = await fetch(files.get(id))
-    if (!res.ok) throw Error(id + ' ' + res.status)
-    world.add(unpack(await decode(await res.arrayBuffer()), id))
+  const read = async (id) => unpack(await model(id), id)
+  // Bound concurrent decompression. Publish in the same order on every
+  // machine so that colliders and seeds stay stable across quality presets.
+  const pool=new Map()
+  const prefetch=i=>{
+    if(i>=initial.length)return
+    const key=initial[i]
+    pool.set(key,read(key).catch(error=>({error})))
   }
-  let ready=0
-  const pending=initial.slice()
-  async function worker(){
-   while(pending.length){
-    const key=pending.shift()
-    progress(groups.find((m) => m.id === 'v2/' + key).name, ready / initial.length)
-    await read(key)
-    ready++
-   }
+  for(let i=0;i<3;i++)prefetch(i)
+  for (const [i, key] of initial.entries()) {
+    progress(groups.find((m) => m.id === 'v2/' + key).name, i / initial.length)
+    const data=await pool.get(key)
+    if(data.error)throw data.error
+    world.add(data)
+    pool.delete(key)
+    prefetch(i+3)
   }
-  await Promise.all([worker(),worker(),worker()])
+  for (const part of world.parts) {
+    if (!part.wood || part.levels.length < 2 || part.layer === 'hedge') continue
+    if (part.poses) for (const { pos } of part.instances) ground.mark(pos.x, pos.z)
+    else {
+      const center = part.g.boundingBox.getCenter(new V())
+      ground.mark(center.x, center.z)
+    }
+  }
+  world.rootMask=ground.texture
+  signage(world)
+  world.flowerbed=border(world)
+  world.grass=meadow(world,load)
+  await Promise.all([environment,...pending])
+  if (renderer) reflectPlaza(world, renderer)
   world.update(new V(0, 5, 8))
   const queue = groups.filter((m) => !initial.includes(m.id.slice(3)))
   let busy = false
@@ -261,7 +519,7 @@ export async function loadCampus(scene, progress) {
     if (next < 0) return
     busy = true
     try {
-      await read(queue[next].id.slice(3))
+      world.add(await read(queue[next].id.slice(3)))
       queue.splice(next, 1)
     } finally {
       busy = false
