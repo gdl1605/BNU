@@ -1,23 +1,31 @@
-画面与资料来源   /   木铎疑声 · 新馆门口见
+画面与资料来源   /   木铎疑声 · 第十三个座位　及　新馆门口见
 
 一、三维校园与布局
 Xiang-Sanshan，《风过木铎》及《木铎金声 · 京师广场》项目
 原项目 https://github.com/Xiang-Sanshan/bnu-jingshi-blender
 v2.0.0 https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0
-许可 https://creativecommons.org/licenses/by/4.0/
+原项目可授权的原创模型、材质等采用 CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+原项目代码采用 GNU GPL 第 3 版或后续版本
+https://www.gnu.org/licenses/gpl-3.0.html
 来源、原版声明和先前修改记录见 credits/Credits.txt、LICENSE.txt、Iterations.txt。
 
-本次读取的 BNU 校园共建版本为 leocql5184-dev/BNU 的 80e686adfc21ccaac8bd1a770a51e209267d16fd。
+v1 最初使用的 BNU 校园共建版本为 leocql5184-dev/BNU 的 80e686adfc21ccaac8bd1a770a51e209267d16fd。
 该副本的项目说明指向 gdl1605/BNU。校园团队从 v2.0.0 的布局表整理了楼翼、地标与道路，重组模型图层并用 Cycles 重渲染校景。
 本作对 reference/v2/places.json 的范围作裁选，结合 campus/v2/layers.json 的模型边界及 campus/v2/views/shots.json 的机位矩阵绘制互动示意图，标出故事位置。
 三维探案版 Demo v1 采用该副本的木铎、广场、前主楼、京师学堂、图书馆、周边楼群、大门、道路、植被及校园设施。源码包的 models 目录保存采用的原始 GLB 和部分纹理，文件校验值见 场景清单.tsv。
 本版对原模型做裁剪和减面，以空间分组和实例化进行实时绘制。重建了树冠、部分材质、窗光与实时阴影，移开遮挡新地标的部分植被。步行碰撞面采样自楼体和道路网格，并补充树干、木铎护栏与道具的近似范围。部分非关键车辆、植被和小件只参与渲染。天空、石材、草坪和砂砾纹理沿用原项目采用的 Poly Haven 资源，详见 credits/Credits.txt。
 五四纪念碑、曦园的月洞门与竹石、校训碑及孔子像以校方文字资料和校园布局为参照，由本作另行建模。位置、比例、碑文字体、局部题字和周边陈设为剧情需要作估算或简化。碑上年代说明为游戏内提示。模型呈现现代海淀校园，剧情时间线单独交代。场景与步行边界仅供游戏。
-手套、信件、长椅、档案桌、灯、书包及录音笔等为本作制作的三维道具。两位人物由来信、口述摘录和物件呈现，身份、声音展、录音与案件均为虚构。
+手套、信件、长椅、档案桌、灯、书包及录音笔等为本作制作的三维道具。旧案《新馆门口见》中的两位人物由来信、口述摘录和物件呈现，身份、声音展、录音与案件均为虚构。
 游戏内的相册与开场定位题使用 campus/v2/views/01.jpg 至 12.jpg 共 12 张 Cycles 取景图，按纹理规格转码并加入取景资料。菜单和地图的场景预览由本作引擎从三维世界渲染。现场通过第一人称相机实时绘制。
 构建工具使用 meshoptimizer 部分源码，许可见 credits/Meshoptimizer.txt。
 原项目影片、旁白、音轨与脚本均未打包使用。配乐及拟音为本作用程序合成。实物建筑、雕塑、题刻、校名等各自权利仍属原权利人。本作是独立校园创作，未经学校委托或背书。
-中文字体采用 Noto CJK，字体信息及许可见 credits/Fonts.txt。
+中文字体采用 Noto CJK，遵循 SIL Open Font License 1.1。字体信息及许可见 credits/Fonts.txt。
+
+v2 新增内容
+《第十三个座位》沿用上述校园模型。项目从 https://github.com/gdl1605/BNU 的 project/muduo-echo 分支组装场景，按场景清单.tsv 所列摘要核对共建资源。拍摄地点使用现代校园模型，剧情日光按站点调整。
+海棠园旁的老校钟、教七楼东侧的一二·九纪念碑由本作依据下列校方资料补建。实际使用的三维坐标、比例、护栏、铭文字形、周边陈设和游戏机位均作估算或简化。敬文讲堂南侧的露天课堂、黑板、十二把听课椅和一把可旋转的空椅是为推理设计的虚构展陈。
+故事中的第 17 格底片拍木铎，第 18 格拍校钟，第 19 格为合影。源码中的 print-19.png 是 AI 生成的虚构合影，仅作游戏证物。画面中的人像与历史人物无对应关系。人物、研习班、复拍、场记、教案、展览和拾铎社均为剧情创作。真实校史材料只提供校园背景及地标沿革。
 
 二、北师大公开资料
 1. 建校百年纪念碑的两面  /  北师大校友会《北师景园荟》· 第 14 页
@@ -46,6 +54,18 @@ https://sdxs.bnu.edu.cn/docs/20150327160516139207.pdf#page=419
 
 9. 京师广场至孔子像的参访次序  /  北师大新闻传播学院 · 海淀校区参访记录
 https://sjc.bnu.edu.cn/xwdt/xwzx/077adc8603ba47f59dc4968cdc440407.html
+
+10. 京师广场百年纪念碑及 2002 年启功题诗  /  北师大校史研究室
+https://sdxs.bnu.edu.cn/xsyj/ad0edf7f08274bc78dce2efe26b90b30.html
+
+11. 老校钟始建于 1906 年、2002 年重建，海棠园及一二·九纪念碑沿革  /  北师大校友会《北师景园荟》· PDF 第 15 页，印刷页 26–27
+https://xyh.bnu.edu.cn/docs/2022-03/950f113ea8204ff0bbe913ee2503b40b.pdf#page=15
+
+12. 一二·九纪念碑形制、碑头题字与碑文  /  北师大校史研究室《时代先声 垂教后世》
+https://sdxs.bnu.edu.cn/xsyj/03ee2008502148adb598398ca67e83da.html
+
+13. 一二·九纪念碑于 2005 年复建立于教七楼东侧  /  北京师范大学教育学部 · 校园巡礼活动记录
+https://fe.bnu.edu.cn/djgz/gzdt/dd43f15d924a4b45bf2df2502a49b030.htm
 
 三、玩法设计调研
 疑案追声   https://store.steampowered.com/app/942970/Unheard/?l=schinese

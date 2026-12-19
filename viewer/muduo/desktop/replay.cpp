@@ -7,8 +7,8 @@
 static Save testStore{};
 static U rgb[W*H];static int lastSound=-1;
 extern "C" int host_assets(void*p,int n){auto fp=fopen("assets.nw","rb");assert(fp);int ok=fread(p,1,n,fp)==(unsigned)n;fclose(fp);return ok;}
-extern "C" int host_save(const void*p,int n){assert(n==sizeof(Save));memcpy(&testStore,p,n);return 1;}
-extern "C" int host_load(void*p,int n){memcpy(p,&testStore,n);return 1;}
+extern "C" int host_save(const void*p,int n){if(n!=sizeof(Save))return 0;memcpy(&testStore,p,n);return 1;}
+extern "C" int host_load(void*p,int n){if(n!=sizeof(Save))return 0;memcpy(p,&testStore,n);return 1;}
 extern "C" void host_sound(const void*p){lastSound=-1;if(p){if(p==audible){lastSound=4;return;}assert(!memcmp(p,"RIFF",4));for(int i=0;i<4;i++)if(p==raw+songs[i])lastSound=i;assert(lastSound>=0);}}
 extern "C" void host_quit(){assert(0);}
 static int dx=0,dy=0,locked=0;
@@ -63,7 +63,7 @@ static void mobility(){
  assert(cam.eye.x<-50.f&&sameSide(0,1));frame('G');check(Title);assert(!canResume);
 }
 static void run(int b){
- game_init();if(!b)mobility();shot("01_title");check(Title);
+ game_init();Seat::active=false;if(!b)mobility();shot("01_title");check(Title);
  frame('H');check(Info);shot("02_rules");frame(27);check(Title);
  if(canResume){frame(13);check(End);frame(13);frame('N');check(Confirm);frame(13);}else frame(13);
  check(Choose);shot("03_choose");
@@ -94,7 +94,7 @@ static void run(int b){
   }
   frame(9);check(Notebook);if(i==1)shot("10_notes");frame(9);check(Explore);
   frame('F');check(Puzzle);shot(qq[n]);
-  if(i==1){frame(27);check(Explore);game_init();frame(13);check(Explore);assert(state.step==1);frame('F');check(Puzzle);}
+  if(i==1){frame(27);check(Explore);game_init();Seat::active=false;frame(13);check(Explore);assert(state.step==1);frame('F');check(Puzzle);}
   frame('H');frame('H');frame('H');
   switch(n){
    case 0:frame('4');check(Puzzle);frame(b?'3':'2');break;

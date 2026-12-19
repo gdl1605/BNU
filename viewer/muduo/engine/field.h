@@ -36,6 +36,11 @@ static constexpr S instruction[6][2]={
 };
 struct Block{float x,z,rx,rz;};
 static constexpr Block blocks[]={
+ {-164.10f,-243.4f,.54f,.3f},{-168.90f,-243.4f,.54f,.3f},
+ {-85,-270,1.57f,1.57f},{-71,-254,.83f,1.72f},
+ {-168.11f,-240.405f,1.35f,1.05f},{-164.89f,-240.405f,1.35f,1.05f},
+ {-166.5f,-242.38f,.60f,.60f},{-166.5f,-243.40f,1.99f,.36f},
+ {-167.46f,-242.64f,.51f,.38f},{-165.54f,-242.64f,.51f,.38f},
  {-34,-2,1.12f,.56f},{-230,-213,1.3f,.92f},{-227,-211.5f,1.14f,.56f},
  {-115.85f,-272.35f,1.06f,.47f},{-111.71f,-272.35f,1.05f,.47f},{-110.55f,-271,1.16f,1.02f},
  {-108.22f,-271,1.18f,.6f},{156,-45,3.7f,.91f},{151.6f,-44,.36f,.36f},
@@ -45,6 +50,7 @@ static constexpr Block blocks[]={
 static int floorCm(float x,float z){
  if(!(x>-310&&x<190&&z>-409&&z<71))return -32768;
  for(auto b:blocks)if(fabsf(b.x-x)<b.rx&&fabsf(b.z-z)<b.rz)return -32768;
+ if(fabsf(x+166.5f)<3.2f&&z>=-243.65f&&z<=-239.4f)return 18;
  return ((const short*)(raw+navOffset))[int((z+409)*4)*2000+int((x+310)*4)];
 }
 static float ground(float x,float z){return .01f*floorCm(x,z);}
@@ -58,11 +64,14 @@ static U still[12][W*H],live[W*H];
 static bool ready[12];
 static Camera lastCam;
 static float lastLight=-2;
+static bool lastComposite=false;
+static unsigned lastSceneRevision;
 static void paint(Camera c,float light,U*target){
- if(target!=live||lastLight!=light||lastCam.eye.x!=c.eye.x||lastCam.eye.y!=c.eye.y||lastCam.eye.z!=c.eye.z||
+ if(target!=live||lastLight!=light||lastComposite!=composite3D||lastSceneRevision!=R::sceneRevision||
+    lastCam.eye.x!=c.eye.x||lastCam.eye.y!=c.eye.y||lastCam.eye.z!=c.eye.z||
     lastCam.yaw!=c.yaw||lastCam.pitch!=c.pitch||lastCam.slope!=c.slope){
   R::render(c,composite3D?nullptr:target,light);
-  if(target==live){lastCam=c;lastLight=light;}
+  if(target==live){lastCam=c;lastLight=light;lastComposite=composite3D;lastSceneRevision=R::sceneRevision;}
  }
 }
 static const U* stillImage(int id){
@@ -73,7 +82,19 @@ static const U* stillImage(int id){
  }
  return still[id];
 }
+// Q follows a world point over a short arc. Crossing north never spins the
+// long way around, and any deliberate camera input hands control back.
+static bool focusing=false,lensMoving=false,heightMoving=false;
+static V3 focusPoint;
+static float focusProgress;
+static void focusOn(V3 p){
+ if(focusing&&focusPoint.x==p.x&&focusPoint.y==p.y&&focusPoint.z==p.z)return;
+ focusPoint=p;focusProgress=0;focusing=true;
+}
+static void cancelAim(){focusing=false;}
+static bool settling(){return focusing||lensMoving||heightMoving;}
 static void spawn(int n){
+ cancelAim();lensMoving=heightMoving=false;
  auto a=views[n];
  float y=ground(a.pos.x,a.pos.z);
  a.pos.y=y+1.67f;cam.look(a.pos,a.aim,.59f);lastFrame=0;
@@ -89,16 +110,43 @@ static void slide(float dx,float dz){
  }
 }
 static void aim(V3 p){
+ cancelAim();
  cam.look(cam.eye,p,cam.slope);
  cam.pitch=clampf(cam.pitch,-1.52f,1.52f);cam.axes();
 }
+// Stable approximation of 1 - exp(-x) at varying frame rates.
+static float damping(float x){return 1.f-1.f/(1.f+x+x*x*(.5f+x*.16666667f));}
+static float ease(float t){return t*t*(3.f-2.f*t);}
 static void move(){
  bool zoom=held['Z'];
- float dt=!lastFrame?0:clampf((now-lastFrame)*.001f,0,.125f);
- lastFrame=now;cam.slope=zoom?.251f:.59f;
- float sens=zoom?.0011f:.00235f;
- cam.yaw+=host_dx()*sens+dt*1.67f*(int(held[39])-int(held[37]));
- cam.pitch=clampf(cam.pitch-host_dy()*sens+dt*1.27f*(int(held[38])-int(held[40])),-1.52f,1.52f);
+ U elapsed=now-lastFrame;
+ float dt=!lastFrame?0:elapsed>250?.016f:clampf(elapsed*.001f,0,.125f);
+ lastFrame=now;
+ float lens=zoom?.251f:.59f;
+ cam.slope+=damping(24.f*dt)*(lens-cam.slope);
+ lensMoving=fabsf(lens-cam.slope)>.0007f;
+ if(!lensMoving)cam.slope=lens;
+ float sens=.00235f*cam.slope/.59f;
+ int dx=host_dx(),dy=host_dy();
+ int pan=int(held[39])-int(held[37]),tilt=int(held[38])-int(held[40]);
+ if(dx||dy||pan||tilt)cancelAim();
+ if(focusing){
+  V3 v=focusPoint-cam.eye;
+  float yaw=atan2f(v.x,-v.z),pitch=clampf(atan2f(v.y,sqrtf(v.x*v.x+v.z*v.z)),-1.52f,1.52f);
+  float delta=yaw-cam.yaw;
+  if(delta>3.141593f)delta-=6.2831853f;
+  if(delta< -3.141593f)delta+=6.2831853f;
+  float prev=ease(focusProgress);
+  focusProgress=clampf(focusProgress+dt/.26f,0,1);
+  if(focusProgress>=1.f||prev>=.99999f){
+   cam.yaw=yaw;cam.pitch=pitch;cancelAim();
+  }else{
+   float fraction=(ease(focusProgress)-prev)/(1.f-prev);
+   cam.yaw+=fraction*delta;cam.pitch+=fraction*(pitch-cam.pitch);
+  }
+ }
+ cam.yaw+=dx*sens+dt*1.67f*pan;
+ cam.pitch=clampf(cam.pitch-dy*sens+dt*1.27f*tilt,-1.52f,1.52f);
  if(cam.yaw>3.141593f)cam.yaw-=6.2831853f;
  if(cam.yaw< -3.141593f)cam.yaw+=6.2831853f;
  cam.axes();
@@ -108,8 +156,9 @@ static void move(){
  if(forward||side)slide((cam.r.x*side+cam.r.z*forward)*speed,(cam.r.z*side-cam.r.x*forward)*speed);
  moving=x!=cam.eye.x||z!=cam.eye.z;
  float y=ground(cam.eye.x,cam.eye.z)+1.67f;
- cam.eye.y+=clampf(14*dt,0,1)*(y-cam.eye.y);
- if(fabsf(y-cam.eye.y)<.004f)cam.eye.y=y;
+ cam.eye.y+=damping(16*dt)*(y-cam.eye.y);
+ heightMoving=fabsf(y-cam.eye.y)>=.004f;
+ if(!heightMoving)cam.eye.y=y;
 }
 static float distance(V3 a,V3 b){a.y=b.y=0;return length3(a-b);}
 static bool sameSide(int s,int k){
