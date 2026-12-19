@@ -14,6 +14,8 @@ func paint() -> void:
 	var right := 1548.0+offset.x
 	var top := 57.0-offset.y
 	var bottom := 846.0+offset.y
+	if game.has_method("in_team") and game.in_team():
+		game.lobby.paint_status(self,left,top)
 	if not p.hidden:
 		var name_text := ("教二楼走廊" if game.annex else "天井回廊") if room < 0 else str(game.campus.rooms[room].name)
 		var floor_text := "03F" if room<0 else str(game.campus.rooms[room].number)

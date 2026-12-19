@@ -14,6 +14,10 @@ func paint() -> void:
 	match game.screen:
 		"title":
 			_title()
+			if game.has_method("open_team"):
+				button(Rect2(128,756,312,53),"联机夜巡    /    1–4 人","team",true)
+		"lobby":
+			game.lobby.paint_menu(self)
 		"pause":
 			_pause()
 		"settings":
@@ -69,7 +73,10 @@ func _title() -> void:
 
 func _pause() -> void:
 	dim(0.72)
-	words("夜巡暂停",184,240,72,IVORY,brush)
+	if game.has_method("in_team") and game.in_team():
+		words("联机中  ·  调查仍在继续",184,240,42,BRASS,serif)
+	else:
+		words("夜巡暂停",184,240,72,IVORY,brush)
 	words("案卷  %06d      /      %s" % [game.case_seed,Data.timecode(game.rules.elapsed)],188,311,22,BRASS,mono)
 	rule(188,347,417,Color(BRASS,0.46))
 	var acts := ["back","book:2","settings","abandon"]
@@ -126,6 +133,9 @@ func _confirm() -> void:
 	var body := "本次调查进度将丢失，已收集的手记仍会保留。"
 	var action := "title"
 	var accept := "回到主菜单"
+	if game.has_method("in_team") and game.in_team():
+		title = "离开小队？"
+		body = "房主离开会解散房间，所有人的调查将结束。" if game.link.hosting else "其他队员可以继续本次调查。"
 	if game.screen == "quit":
 		title = "结束今晚的夜巡？"
 		body = "档案和设置已保存在本机。"
@@ -168,6 +178,13 @@ func _result() -> void:
 	words("行动特征",287,638,21,BRASS)
 	words(entity.trait,451,638,23,IVORY)
 	rule(287,704,1026,Color(BRASS,0.48))
+	if game.has_method("in_team") and game.in_team():
+		if game.link.hosting:
+			button(Rect2(288,750,340,61),"全队返回房间","regroup",true)
+		else:
+			words("等待房主返回房间",288,780,23,BRASS)
+		button(Rect2(1026,750,287,61),"离开小队","title")
+		return
 	button(Rect2(288,750,287,61),"随机新案","start",true)
 	button(Rect2(653,750,287,61),"重试此案","retry")
 	button(Rect2(1026,750,287,61),"主菜单","title")
