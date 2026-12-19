@@ -16,7 +16,7 @@
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `v3` | 2026-12-19 20:21 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
 | 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `v1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 | 北师异闻录 · 第十三声铃 | [snapulse.cn/bnu/p/mist-tape/](https://snapulse.cn/bnu/p/mist-tape/) | `v2` | 2026-12-19 17:11 | [`project/mist-tape`](https://github.com/gdl1605/BNU/tree/project/mist-tape) |
-| 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `v5` | 2026-12-19 21:09 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
+| 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `v6` | 2026-12-19 21:59 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
 | 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `v7` | 2026-12-19 20:46 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 | 午夜之前 | [snapulse.cn/bnu/p/midnight/](https://snapulse.cn/bnu/p/midnight/) | `v1` | 2026-12-19 17:01 | [`project/midnight`](https://github.com/gdl1605/BNU/tree/project/midnight) |
 | 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v2` | 2026-12-19 19:50 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
