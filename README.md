@@ -7,7 +7,7 @@
 | 项目 | 正式网址 | 线上版本 | 最后发布时间（北京时间） | 归属分支（PR 目标） |
 |---|---|---|---|---|
 | 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `#85.1` | 2026-12-19 16:40 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
-| 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `#78.1` | 2026-12-19 16:31 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
+| 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `#109.1` | 2026-12-19 17:12 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `#31.1` | 2026-12-19 14:20 | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `#44.1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
 | 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `#104.1` | 2026-12-19 17:00 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
