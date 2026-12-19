@@ -1,11 +1,11 @@
 import * as T from 'three'
+import {buildings} from './rewind-sim.mjs'
 
 // An imagined garden campus. The 4 × 4 plots remain in the same places
 // throughout the timeline so earlier buildings retain their character.
 const PI=Math.PI,half=PI/2
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
-const names=['学舍','师范讲堂','藏书楼','宿舍','实验楼','运动场','综合礼堂','信息中心','创新工坊']
-const periods=[1902,1915,1930,1955,1980,2000,2020]
+const names=buildings.map(b=>b.name)
 const plots=Array.from({length:16},(_,i)=>({x:(i%4-1.5)*54,z:((i>>2)-1.5)*48,code:'甲乙丙丁'[i>>2]+'一二三四'[i%4]}))
 const ivory='#fff1cb',gold='#e6a440',red='#b74d2f',timber='#874527',deep='#133f41',teal='#246358',slate='#3d555b',cream='#efd59c',glass='#3e7884'
 const foliage=['#d49b32','#83ae49','#5e993d','#94b146','#9cb942','#51894b','#326c4d','#ebae3d']
@@ -162,70 +162,15 @@ function compose(scene,geo,paint,land,era,crowd){
    }else if(type===4){
      const h=wall('#b45b3b',0,-4,32,14,L+1,null)
      wall('#e1c18d',-10,7,13,9,L,slate)
-     for(let i=0;i<3;i++)box('#497e95',-10,h+1.1,-8+i*4,9,.81,3.93,0,.241)
+     // A tiled laboratory wing with two brick flues, beside the observatory.
+     hip(slate,0,h+.35,-4,33,3.1,15)
+     for(const i of [-1,1])box('#9f4a2d',i*12,h+2,-7,1.35,5,1.35)
      round('#b85935',8,h*.52,4,15,h*1.05,15)
      round(cream,8,h+1.48,4,16,1.42,16)
      part('cap',teal,8,h+2,4,15,16,15)
      box(slate,8,h+7,9,2.22,2.19,12,0,-.73)
      box(ivory,8,h+10.75,13.16,3,3,1.6,0,-.73)
      box(deep,8,h+11.29,13.78,2.21,2.24,.69,0,-.73)
-   }else if(type===5){
-     const oval=(w,y,c)=>{
-       pad(c,0,0,13,w,y)
-       for(const s of [-1,1])round(c,s*6.5,y-.1,0,w,.2,w)
-     }
-     for(let j=0;j<3;j++){
-       oval(26-j*2,.31+j*.07,ivory);oval(25.62-j*2,.343+j*.07,'#bf5933')
-     }
-     oval(20,.56,'#4d9454')
-     for(const s of [-1,1]){
-       pad(ivory,s*11,0,.25,14,.61);pad(ivory,0,s*7,22,.25,.61)
-       box(ivory,s*11.01,2,0,.26,.26,4.68)
-       for(const dz of [-2.29,2.29])box(ivory,s*11.01,1.3,dz,.29,1.91,.29)
-     }
-     pad(ivory,0,0,.21,14,.61)
-     if(L>1)for(let i=0;i<4;i++)box(i%2?teal:ivory,0,.74+i*.44,-12.7-i,27,1.26+i,1.2)
-     if(L===3)for(const s of [-1,1])for(const a of [-1,1]){
-       box(slate,s*15,5.1,a*11,.41,10,.39);box(cream,s*15,10.67,a*11,4.23,2.01,.68)
-     }
-   }else if(type===6){
-     for(const side of [-1,1])wall(cream,side*11,-3,12,16,L+1,null)
-     const h=10+L*2.65
-     round(cream,0,h/2,0,23,h,23)
-     round(ivory,0,h,0,24,1.18,24)
-     part('cap','#307768',0,h+.44,0,22,13+L*1.25,22)
-     crown(gold,0,h+7.73+L*.63,0,1.78)
-     for(let j=-2;j<=2;j++)round(ivory,j*4.1,6,12,1.32,10.7,1.32)
-     hip('#aa5636',0,11.48,10,23,4.12,10)
-     sign(0,10.3,14.24,9)
-     steps(0,13,21)
-   }else if(type===7){
-     const h=14+L*5.34
-     for(const s of [-1,1]){
-       const ht=h+(s===1?0:-6)
-       box('#325f80',s*8,ht/2,s*3,13.4,ht,17.28)
-       for(let i=1;i<ht-1;i+=3.1)box('#5c99ad',s*8,i,s*3,13.67,1.42,17.52)
-       for(const k of [-1,1])box(ivory,s*8+k*6.54,ht/2,3*s,1,ht,18.13)
-       box(ivory,s*8,ht,s*3,15.24,1.06,19)
-     }
-     box(glass,0,h/2,0,6,4.72,11)
-     box(gold,0,h/2+2.52,0,5.8,.54,11)
-     part('tube',deep,9,h+3.39,0,.57,7,.57)
-     crown('#ed8241',9,h+7,0,1.29)
-     steps(8,11)
-   }else{
-     for(let j=0;j<3;j++){
-       const x=(j-1)*11,h=7+3.5*L+(j%2)*5
-       box('#377079',x,h/2,-2,10,h,21)
-       for(const side of [-1,1]){
-         box(gold,x,h*.5,-2+10.75*side,.72,Math.hypot(h,9),.72,0,0,j%2?.48:-.48)
-         box(cream,x+side*4.94,h*.5,-2,.65,h,22)
-       }
-       box(ivory,x,h,-2,11,1,22)
-       for(let k=0;k<4;k++)box('#295576',x,h+1.1,-10+4*k,8.9,.66,3.82,0,.19)
-     }
-     for(const s of [-1,1])box(gold,s*9.5,3.56,12,.65,7,.75)
-     box(gold,0,7.17,11,24,.97,6.54)
    }
  }
 
@@ -259,27 +204,20 @@ function compose(scene,geo,paint,land,era,crowd){
    if(s===1){
      pad('#e2cf9e',x,0,8,200,.12)
      pad('#e2cf9e',0,z,224,8,.125)
-     pad(era>=3?'#938e76':'#d5b57d',x,0,5,200,.148)
-     pad(era>=3?'#938e76':'#d5b57d',0,z,224,5,.151)
+     pad('#d5b57d',x,0,5,200,.148)
+     pad('#d5b57d',0,z,224,5,.151)
    }
    for(let k=0;k<4;k++){
      tree(x-3.9*s,(k-1.5)*48-16,4.7+rnd()*2.15)
      tree((k-1.5)*54+19,z+3.82*s,4.2+rnd()*2.21)
    }
    if(i>0&&i<4)for(let j=0;j<4;j++){
-     if(era>=3){
-       const Z0=(j-1.5)*48+16*s
-       box(slate,x+3.44*s,2.45,Z0,.22,5,.22)
-       box('#fff3b1',x+3.44*s,5.27,Z0,.88,.98,.88)
-       part('cone',deep,x+3.44*s,6,Z0,1.71,.61,1.71)
-     }else{
-       const Z0=(j-1.5)*48+10*s
-       box('#6a4936',x+3.59*s,1.43,Z0,.27,2.7,.24)
-       box('#aa5930',x+3.59*s,2.62,Z0,2.21,.99,.23)
-     }
+     const Z0=(j-1.5)*48+10*s
+     box('#6a4936',x+3.59*s,1.43,Z0,.27,2.7,.24)
+     box('#aa5930',x+3.59*s,2.62,Z0,2.21,.99,.23)
    }
  }
- // Wildlife edges, farm strips and neighbouring villages becoming urban blocks.
+ // The early school is surrounded by farm strips, streams and villages.
  for(let i=-6;i<=6;i++)for(let j=-8;j<=8;j++){
    const x=i*39,z=j*26
    if(Math.abs(x)<129&&Math.abs(z)<111||Math.abs(x-bend(z))<43||Math.abs(z-river(x))<37)continue
@@ -289,9 +227,8 @@ function compose(scene,geo,paint,land,era,crowd){
      const h=4+rnd()*5+era*1.6
      box(pick([cream,ivory,'#d28552','#e7b686']),x,h/2,z,24,h,13)
      for(let k=2;k<h;k+=3.6)box('#47686a',x,k,z,24.14,1.64,13.16)
-     if(era<4)hip(pick([slate,red,teal]),x,h+.43,z,26,3.27,15)
-     else box(ivory,x,h,z,25.22,1.1,14)
-   }else if(r<.57&&era<4){
+     hip(pick([slate,red,teal]),x,h+.43,z,26,3.27,15)
+   }else if(r<.57){
      pad(pick(['#d9b646','#c5c562','#e7b84f']),x,z,36,23,.051)
      for(let k=-4;k<5;k++)box(pick(['#efc95c','#caa647','#ddbc4f']),x+k*4,.34,z,2.99,.65,22)
      part('cone','#e6a441',x-13,1.62,z+9,4.6,4.2,4.6)
@@ -326,21 +263,11 @@ function compose(scene,geo,paint,land,era,crowd){
  box(red,0,10.74,101,17.54,1.64,3.49)
  hip(teal,0,12.32,101,18.7,3.63,8.12)
  sign(0,10.4,103,6.71)
- if(era>=2)for(const s of [-1,1]){
-   crown('#d84224',s*4.92,8.13,102.55,1.93,2.59)
-   box(gold,s*4.92,6.31,102.55,.27,2.03,.27)
- }
- if(era>=3)for(let j=0;j<3+era;j++){
-   const x=((j*3+1)%5-2)*54-1.12,z=(j%4-1.5)*48-5
-   box(pick([red,gold,ivory,teal]),x,1,z,2.07,1.09,4.81)
-   box(slate,x,1.7,z,1.92,.71,2.99)
-   box(ivory,x,2.1,z,1.95,.2,3)
-   for(const side of [-1,1])box('#394f4a',x,.55,z+side*1.49,2.22,.83,.91)
- }
+
  for(let k=0;k<crowd;k++){
    const x=(k%5-2)*54+Math.sin(k*3.7)*2.72,z=Math.sin(k*7.2)*94
    box(slate,x,.71,z,.56,1,.52)
-   box(pick(era<2?[deep,slate,timber,ivory]:[gold,ivory,red,teal]),x,1.49,z,.69,.82,.62)
+   box(pick([deep,slate,timber,ivory]),x,1.49,z,.69,.82,.62)
    crown('#efb478',x,2.13,z,.71)
    crown('#362f28',x,2.34,z,.72,.53)
  }
@@ -430,9 +357,9 @@ function flatMap(pins){
  canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
  pins.layer.prepend(canvas)
  const ctx=canvas.getContext('2d')
- const colors=['#427676','#ac5230','#377566','#c67846','#8a5a47','#d67145','#dc944d','#387891','#5a8b89']
+ const colors=['#427676','#ac5230','#377566','#c67846','#8a5a47']
  let startX=0,startY=0,sx=1,sy=1
- function draw(w,h,rect,land,selected,era){
+ function draw(w,h,rect,land,selected){
    const ratio=Math.min(devicePixelRatio||1,1.6)
    canvas.width=w*ratio;canvas.height=h*ratio
    ctx.scale(ratio,ratio)
@@ -450,7 +377,7 @@ function flatMap(pins){
      if(outer)ellipse('#eed092',x,y,.39*sx,.39*sy)
      else ellipse('#66b2aa',x,y,.34*sx,.34*sy)
    }
-   fill(era<3?'#d7b47a':'#aca386',startX-5,startY-5,4*sx+10,4*sy+10)
+   fill('#d7b47a',startX-5,startY-5,4*sx+10,4*sy+10)
    plots.forEach((_,id)=>{
      const x=startX+sx*(id%4+.5),y=startY+sy*((id>>2)+.5),item=land[id]
      const box=(color,a,b,d,e)=>fill(color,x+a*sx,y+b*sy,d*sx,e*sy)
@@ -459,15 +386,11 @@ function flatMap(pins){
      for(const side of [-1,1])for(let k=0;k<4;k++)ellipse(foliage[(k+id)%8],x+side*.38*sx,y+(-.32+k*.2)*sy,sx*.047,sy*.06)
      if(item){
        const c=colors[item.type]
-       if(item.type===5){
-         ellipse(c,x,y-3,.32*sx,.28*sy);ellipse('#5d964b',x,y-3,.26*sx,.2*sy)
-       }else{
-         const ht=.16+.05*item.level
-         box(ivory,-.26,-ht,.52,ht+.14)
-         box(c,-.3,-ht-.02,.60,.16)
-         for(let k=0;k<4;k++)box(deep,-.215+k*.12,.16-ht,.07,.08)
-         box(timber,-.04,.02,.08,.12)
-       }
+       const ht=.16+.05*item.level
+       box(ivory,-.26,-ht,.52,ht+.14)
+       box(c,-.3,-ht-.02,.60,.16)
+       for(let k=0;k<4;k++)box(deep,-.215+k*.12,.16-ht,.07,.08)
+       box(timber,-.04,.02,.08,.12)
      }
      pins.move(id,x,y+(item ? .263 : 0)*sy)
    })
@@ -525,7 +448,7 @@ export function rewindWorld(canvas,onSelect){
  function draw(){
    frame=0
    if(disposed||!rect)return
-   if(flat){flat.draw(w,h,rect,land,selected,era);return}
+   if(flat){flat.draw(w,h,rect,land,selected);return}
    for(const k of Object.keys(target)){
      if(touches.size||reduced.matches||Math.abs(view[k]-target[k])<.002)view[k]=target[k]
      else{view[k]+=(target[k]-view[k])*.237;request()}
@@ -569,7 +492,7 @@ export function rewindWorld(canvas,onSelect){
    selected=Number.isInteger(id)&&plots[id]?id:-1
    hover=-1
    land=state.land??blank()
-   era=Math.max(0,periods.filter(y=>state.year>=y).length-1)
+   era=state.year>=1915?1:0
    const crowd=Math.min(80,Math.round(Math.sqrt(Math.max(0,state.students||0))*1.68))
    const stamp=era+'|'+crowd+'|'+land.map(v=>v?v.type+'.'+v.level:'-').join('|')
    if(stamp!==key&&engine){
