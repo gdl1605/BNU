@@ -61,7 +61,7 @@ namespace Bnu
 #endif
 
     public sealed partial class CampusGame {
-        const int Port=27461,Version=2177;
+        const int Port=27461,Version=2178;
         const byte MsgCreateRoom=1,MsgJoinRoom=2,MsgControls=3,MsgRoomJoined=16,MsgSnapshot=17,MsgRoomError=18;
 
 #if !UNITY_WEBGL || UNITY_EDITOR
@@ -74,9 +74,9 @@ namespace Bnu
         bool IsLanClient=>client!=null;
         bool LanJoining=>connecting!=null;
 #else
-        bool IsLanHost=>false;
-        bool IsLanClient=>false;
-        bool LanJoining=>false;
+        bool IsLanHost=>direct&&owner&&ready;
+        bool IsLanClient=>direct&&!owner&&ready;
+        bool LanJoining=>direct&&menu;
 #endif
 
         enum OnlinePhase { None, Connecting, Handshaking, Joined }
@@ -90,6 +90,7 @@ namespace Bnu
         float connectingSince,syncIn,controlIn;
         int teamCount=4,queued;
         bool OnlineConnected=>online!=null && onlinePhase==OnlinePhase.Joined;
+        bool Shareable=>Connected&&!string.IsNullOrEmpty(activeRoomCode);
         bool IsRemoteClient=>IsLanClient || OnlineConnected;
         bool Connected=>IsLanHost || IsLanClient || online!=null;
         bool joining=>LanJoining || onlinePhase==OnlinePhase.Connecting || onlinePhase==OnlinePhase.Handshaking;
@@ -103,6 +104,8 @@ namespace Bnu
             client?.Dispose();client=null;
             foreach(var l in peers)l.Dispose();peers.Clear();
             listener?.Stop();listener=null;
+#else
+            EndDirect();
 #endif
             online?.Dispose();online=null;onlinePhase=OnlinePhase.None;
             if(!string.IsNullOrEmpty(activeRoomCode)){
@@ -121,6 +124,7 @@ namespace Bnu
         }
         public void JoinOnlineRoom(string code){
             string clean=(code??"").Trim().ToUpperInvariant();
+            if(!Uri.TryCreate(serverUrl.Trim(),UriKind.Absolute,out var endpoint)||(endpoint.Scheme!="ws"&&endpoint.Scheme!="wss")){status="请输入服务器地址";return;}
             if(clean.Length<4||clean.Length>12){status="请输入 4–12 位房间号";return;}
             Disconnect();
             roomCodeInput=clean;
@@ -138,7 +142,7 @@ namespace Bnu
             if(string.IsNullOrEmpty(activeRoomCode))return;
             string url=OnlineSocket.BuildShareUrl(activeRoomCode,serverUrl);
             OnlineSocket.CopyText(url);
-            if(me!=null)me.Tell("已复制邀请链接："+url,5);
+            if(me!=null)me.Tell("已复制邀请链接  /  "+activeRoomCode,5);
             status="已复制邀请链接："+url;
         }
         void SendOnlineFrame(Action<BinaryWriter> write){
@@ -225,11 +229,15 @@ namespace Bnu
             connection=connecting.ConnectAsync(ip,Port);status="正在连接…";
         }
         void Leave(int i){
-            var l=peers[i];var p=l.player;
+            var l=peers[i];RemovePlayer(l.player);l.Dispose();peers.RemoveAt(i);
+        }
+#endif
+        void RemovePlayer(Runner p){
+            p.Park(Map);
             foreach(int id in p.cards)Drop(p.pos,Item.Card,id);
             foreach(var other in players)other.cards.Remove(p.id);
             for(int k=loot.Count-1;k>=0;k--)if(loot[k].kind==Item.Card&&loot[k].value==p.id)RemoveLoot(k);
-            players.Remove(p);l.Dispose();peers.RemoveAt(i);
+            players.Remove(p);
         }
         static float Bounded(BinaryReader r,float limit){
             float n=r.ReadSingle();
@@ -239,7 +247,7 @@ namespace Bnu
         static void ReceiveKeys(Runner p,BinaryReader r){
             if(r.ReadInt32()!=Version)throw new InvalidDataException();
             var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
-            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink);
+            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink|Command.Ride);
             p.input=cmd;
         }
         void WriteSnapshot(BinaryWriter w,Runner self){
@@ -249,6 +257,7 @@ namespace Bnu
             foreach(var p in players){
                 w.Write(p.id);V(w,p.pos);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
             }
+            foreach(var bike in Map.bikes){V(w,bike.pos);w.Write(bike.yaw);w.Write((sbyte)bike.rider);}
             var a=self;var m=a.round;
             w.Write(m.Room);w.Write((int)m.Subject);w.Write(m.Remaining);w.Write(m.Length);w.Write(m.Reason??"");
             w.Write(m.Admin);w.Write(m.Tokens);for(int j=0;j<6;j++)w.Write(m.Level[j]);
@@ -266,11 +275,13 @@ namespace Bnu
             w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
             w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
         }
-#endif
 
         void Pump(){
             try{
                 if(online!=null){PumpOnline();return;}
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if(direct){PumpDirect();return;}
+#endif
 #if !UNITY_WEBGL || UNITY_EDITOR
                 if(connecting!=null){
                     if(Time.realtimeSinceStartup-connectingSince>8)throw new IOException();
@@ -309,6 +320,9 @@ namespace Bnu
             if((controlIn-=dt)>0)return;
             controlIn=.025f;
             try{
+#if UNITY_WEBGL && !UNITY_EDITOR
+                if(direct){SendDirect(upstream,null);return;}
+#endif
                 if(online!=null){
                     SendOnlineFrame(w=>{
                         w.Write(MsgControls);
@@ -327,6 +341,11 @@ namespace Bnu
         }
 
         void Broadcast(float dt){
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(direct&&owner&&ready&&(syncIn-=dt)<=0){
+                syncIn=.05f;foreach(var pair in guests)SendDirect(pair.Key,pair.Value);
+            }
+#endif
 #if !UNITY_WEBGL || UNITY_EDITOR
             if(listener==null||(syncIn-=dt)>0)return;
             syncIn=.05f;
@@ -360,10 +379,15 @@ namespace Bnu
                 int id=Count(r,17);var p=players.Find(q=>q.id==id);
                 if(p==null){p=new Runner(id,seed,teamCount);players.Add(p);}
                 p.frame=stamp;p.pos=V(r);float angle=r.ReadSingle();
-                if(id==mine)me=p;else p.yaw=angle;
+                if(id==mine){if(me!=p)p.yaw=angle;me=p;}else p.yaw=angle;
                 p.round.Restore(seconds,(Mode)Count(r,6),0,0,0,0);p.health=r.ReadSingle();p.serial=r.ReadInt32();
             }
             players.RemoveAll(p=>p.frame!=stamp);
+            foreach(var player in players)player.ride=-1;
+            for(int j=0;j<Map.bikes.Length;j++){
+                var bike=Map.bikes[j];bike.pos=V(r);bike.yaw=r.ReadSingle();bike.rider=r.ReadSByte();
+                if(bike.rider>=0){var rider=players.Find(candidate=>candidate.id==bike.rider);if(rider!=null)rider.ride=j;}
+            }
             var m=Match;
             m.Restore(seconds,m.State,r.ReadInt32(),(Course)Count(r,5),r.ReadSingle(),r.ReadSingle());m.Reason=r.ReadString();
             m.Admin=r.ReadBoolean();m.Tokens=r.ReadInt32();
@@ -412,7 +436,13 @@ namespace Bnu
                 var t=a.body.transform;
                 var y=a.monster?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
                 t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
-                float angle=30*Mathf.Sin(time*10+a.phase);
+                float speed=a.monster?1:Mathf.Clamp01(Vector3.Distance(t.position,a.pos)*10);
+                float angle=30*Mathf.Sin(time*10+a.phase)*speed;
+                if(!a.monster){
+                    a.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-angle)*1.3f+4,0,0);
+                    a.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,angle)*1.3f+4,0,0);
+                    a.elbowL.localRotation=a.elbowR.localRotation=Quaternion.Euler(-24,0,0);
+                }
                 a.left.localRotation=Quaternion.Euler(angle,0,0);a.right.localRotation=Quaternion.Euler(-angle,0,0);
                 if(a.armL)a.armL.localRotation=Quaternion.Euler(-angle*.8f,0,0);
                 if(a.armR)a.armR.localRotation=Quaternion.Euler(angle*.8f,0,0);

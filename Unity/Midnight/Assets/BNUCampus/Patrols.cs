@@ -18,6 +18,13 @@ namespace Bnu
         }
         void StreetPatrols()
         {
+            Patrol(P(-46,226),P(48,226),true);
+            Patrol(P(-19,219),P(17,231),true);
+            Patrol(P(4,209),P(4,233),true);
+            Patrol(P(-588,80),P(-473,80));
+            Patrol(P(-685,268),P(-620,268));
+            Patrol(P(-443,71),P(-384,71));
+
             // Crossings, approaches to the square and the two long north/south paths.
             Patrol(P(-88,42),P(-12,42));
             Patrol(P(13,48),P(125,48));
@@ -130,7 +137,7 @@ namespace Bnu
         {
             int index=Wave++;
             pendingBeasts=SwarmSize;
-            Notice("夜行兽  /  第 "+Wave+" 波   ·   "+WaveFrom(index)+"涌入");
+            Notice("灯鼓蛙  /  第 "+Wave+" 波   ·   "+WaveFrom(index)+"涌入");
         }
 
         // Neighbour grid, rebuilt once per step. Each member steers independently.

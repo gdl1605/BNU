@@ -10,12 +10,13 @@ namespace Bnu
         public float x,z,yaw,pitch;
         public int buttons;
         public const int Run=1, Study=2, Use=4, Next=8, Cast=16, Hit=32, Throw=64,
-            One=128, Two=256, Three=512, Drink=1024, Look=2048;
+            One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096;
         public bool Has(int flag)=>(buttons&flag)!=0;
         public void ClearEdges()=>buttons&=Run|Study|Hit|Throw|Look;
 #if !MIDNIGHT_SERVER
         public static Command FromKeys(float yaw,float pitch){
             int b=0;
+            if(Input.GetKeyDown(KeyCode.F))b|=Ride;
             if(Input.GetKey(KeyCode.LeftShift))b|=Run;
             if(Input.GetKey(KeyCode.E))b|=Study;
             if(Input.GetKeyDown(KeyCode.E))b|=Use;
@@ -31,6 +32,19 @@ namespace Bnu
                 yaw=yaw,pitch=pitch,buttons=b|Look};
         }
 #endif
+    }
+    // Owned by the map for one round. Shared by the desktop, web and dedicated simulation.
+    public sealed class Bike {
+        public Vector3 pos;
+        public int rider=-1;
+        public float yaw;
+        public bool electric;
+        public static Bike[] Park(){
+            var doors=new[]{P(-416,59),P(-416,14),P(-550,85),P(-550,194),P(-644,-20),P(-569,-20),P(-489,-20),P(-419,-20),P(-336,-20),P(-248,-20),P(-661,295),P(-661,228)};
+            var lot=new Bike[doors.Length*6];
+            for(int i=0;i<lot.Length;i++)lot[i]=new Bike{pos=doors[i/6]+P((i%6-2.5f)*1.45f,0),yaw=18,electric=i%2==1};
+            return lot;
+        }
     }
     public sealed class Runner
     {
@@ -53,14 +67,54 @@ namespace Bnu
                 round.Attendance=shared.Attendance;
                 round.Restore(shared.Seconds,Mode.Walk,0,0,0,0);
             }
-            pos=new[]{Spawn,P(29,50),P(-36,60),P(20,-12)}[team]+P(id/teams*1.7f,0);
+            pos=Campus.Starts[team]+P((id/teams)*1.65f,0);
+            yaw=team==3?180:0;
         }
         public void Tell(string msg,float duration=3){toast=msg;timeLeft=duration;}
         public void Award(){
             ammo+=24;weapon=Item.Chalk;
             Tell("学会 "+Round.Skills[(int)round.Subject]+"   ·   粉笔 +24");
         }
+        public int ride=-1;
+        public float velocity;
+        public void Park(Campus map){
+            if(ride<0)return;
+            var cycle=map.bikes[ride];
+            cycle.pos=pos;cycle.rider=-1;ride=-1;velocity=0;
+        }
+        public int Nearest(Campus map){
+            int n=-1;float d=2.6f;
+            for(int i=0;i<map.bikes.Length;i++){
+                var c=map.bikes[i];if(c.rider!=-1)continue;
+                float dist=Vector3.Distance(c.pos,pos);
+                if(dist<d&&map.Clear(c.pos,pos)){d=dist;n=i;}
+            }
+            return n;
+        }
+        bool Cycle(Campus map,float dt){
+            if(input.Has(Command.Ride)){
+                if(ride>=0){Park(map);Tell("已下车",1);return false;}
+                int i=Nearest(map);
+                if(i>=0){
+                    ride=i;map.bikes[i].rider=id;pos=map.bikes[i].pos;
+                    study=0;Tell("W S 加减速   鼠标转向   F 下车",2.6f);
+                }
+            }
+            if(ride<0)return false;
+            var bike=map.bikes[ride];
+            float target=(bike.electric?15:10.5f)*Mathf.Clamp(input.z,-.24f,1);
+            float dv=(target>velocity?(bike.electric?8f:6f):13f)*dt;
+            velocity+=Mathf.Clamp(target-velocity,-dv,dv);
+            float steer=Mathf.Repeat(yaw-bike.yaw+180,360)-180;
+            bike.yaw+=Mathf.Clamp(steer,-195*dt,195*dt);
+            var delta=Quaternion.Euler(0,bike.yaw,0)*Vector3.forward*(velocity*Mathf.Min(.15f,dt));
+            var old=pos;pos=map.Slide(pos,delta);bike.pos=pos;
+            if((pos-old).sqrMagnitude<delta.sqrMagnitude*.15f)velocity=0;
+            energy=Mathf.Min(100,energy+dt*3);prompt="";
+            return true;
+        }
         public void Move(float dt,Campus world){
+            if(Cycle(world,dt))return;
             var v=Vector3.ClampMagnitude(P(input.x,input.z),1);
             bool moving=v.sqrMagnitude>.04f;
             bool wantsRun=moving&&input.Has(Command.Run);

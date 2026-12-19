@@ -8,7 +8,7 @@ namespace Bnu
     {
         sealed class Walker {
             public GameObject body;
-            public Transform left,right,armL,armR,torso,tail;
+            public Transform left,right,kneeL,kneeR,armL,armR,elbowL,elbowR,torso,head,tail;
             public Vector3 pos,home;
             public bool student,monster,warden;
             public Rank rank;
@@ -21,7 +21,7 @@ namespace Bnu
             public float phase,speed,frozenUntil,birth;
             public List<Vector3> road;
             public bool HasRoute=>road!=null;
-            public string Title=>monster?"夜行兽":student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
+            public string Title=>monster?"灯鼓蛙":student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
         }
         Material eyes;
         readonly List<Walker> crowd=new List<Walker>();
@@ -37,11 +37,13 @@ namespace Bnu
             return eyes;
         }
         Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor){
-            var g=new GameObject(beast?"夜行兽":"校园行人");
+            var g=new GameObject(beast?"灯鼓蛙":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
             var a=new Walker {id=++entityId,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow()):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
-            a.left=rig.leftLeg;a.right=rig.rightLeg;a.armL=rig.leftArm;a.armR=rig.rightArm;a.torso=rig.torso;a.tail=rig.tail;
+            a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
+            a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
+            a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;
             crowd.Add(a);return a;
         }
         void RefreshCrowd(){
@@ -56,7 +58,7 @@ namespace Bnu
             previousSlot=s;NightStarted=Match.IsNight;
             for(int room=0;room<4;room++){
                 var door=Doors[room];
-                int n=Match.IsNight?1:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
+                int n=Match.IsNight?0:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
                 for(int j=0;j<n;j++){
                     var a=SpawnWalker(door+P((j%2==0?1:-1)*(8+6*(j/2)),-4-5*(j/2)),
                         Match.IsNight?new Color(.65f,.24f,.82f):new Color(.9f,.22f,.14f),false,
@@ -89,7 +91,7 @@ namespace Bnu
                     // A rooted monitor can't move but can still grab at arm's length.
                     if(a.rooted)foreach(var p in players)
                         if(p.Walking&&p.grace<=0&&Vector3.Distance(a.pos,p.pos)<1.3f&&Map.Clear(a.pos,p.pos)){
-                            p.study=0;p.round.Catch(a.rank);
+                            p.study=0;p.Park(Map);p.round.Catch(a.rank);
                         }
                     continue;
                 }
@@ -125,7 +127,7 @@ namespace Bnu
                     float sight=a.library?8:a.patrol?10:12;
                     if(active && dist<sight && Vector3.Distance(target,focus.pos)<(a.patrol?120:24)){
                         target=focus.pos;speed=4.65f+(int)a.rank*.65f;
-                        if(dist<1.32f && !a.warden){focus.study=0;focus.round.Catch(a.rank);}
+                        if(dist<1.32f && !a.warden){focus.study=0;focus.Park(Map);focus.round.Catch(a.rank);}
                     }
                 }
                 if(active && (a.monster||a.warden)&&dist<1.6f){
@@ -140,11 +142,27 @@ namespace Bnu
                     if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(9*leap,0,Mathf.Sin(time*6+a.phase)*8),dt*9);
                 }else a.body.transform.position=a.pos;
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.LookRotation(v);
-                float swing=30*Mathf.Sin(time*9+a.phase);
+                float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*4.5f));
+                float cyc=time*(a.monster?9.5f:8.2f)+a.phase;
+                float sVal=Mathf.Sin(cyc)*moveAmp;
+                float swing=32f*sVal;
                 a.left.localRotation=Quaternion.Euler(swing,0,0);
                 a.right.localRotation=Quaternion.Euler(-swing,0,0);
-                if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.8f,0,0);
-                if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.8f,0,0);
+                if(!a.monster){
+                    if(a.kneeL)a.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-sVal)*44f+4f,0,0);
+                    if(a.kneeR)a.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,sVal)*44f+4f,0,0);
+                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.85f,0,4f);
+                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.85f,0,-4f);
+                    if(a.elbowL)a.elbowL.localRotation=Quaternion.Euler(-28f-Mathf.Max(0,sVal)*26f,0,0);
+                    if(a.elbowR)a.elbowR.localRotation=Quaternion.Euler(-34f-Mathf.Max(0,-sVal)*22f,0,0);
+                    if(a.torso){
+                        a.torso.localPosition=new Vector3(0,.89f+Mathf.Abs(sVal)*.032f,0);
+                        a.torso.localRotation=Quaternion.Euler(5f*moveAmp,sVal*5f,0);
+                    }
+                }else{
+                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.9f,0,0);
+                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.9f,0,0);
+                }
                 if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
             }
         }
