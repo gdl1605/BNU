@@ -1,3 +1,4 @@
+import { nightResult, invitation, repairBoard } from './workshop.js'
 import {
   active,
   sites,
@@ -38,7 +39,7 @@ function challengeBoard(g, q, mine) {
     case 'numbers':
       return `<div class="chalk">${q.numbers.map((n) => (n === '?' ? '<b>' + (q.choices[picks[0]] || '？') + '</b>' : n)).join('　')}</div>`
     case 'dice':
-      return `<div class="chalk dice-line">${die(2, 40)} + ${die(4, 40)} <span>目标和　${q.sum}</span></div>`
+      return `<div class="chalk dice-line">${die(Math.floor(q.sum / 2), 40, '#c94037')} + ${die(Math.ceil(q.sum / 2), 40, '#2367ad')} <span>目标和　${q.sum}</span></div>`
     case 'path': {
       const r = traceRoute(q, picks)
       return `<div class="robot-panel"><div class="robot-grid">${Array.from(
@@ -93,7 +94,12 @@ export function lessonPage(g, mine) {
     q = currentLesson(g),
     picks = g.picks
   const skip = btn('skip', '旁听，领取 1 学分', 'link')
-  const banner = intro(s, '特殊触发 · ' + s.name, q.title, s.story, 'special')
+  const from = destination(p) === p.pos ? sites[p.quest] : null
+  const banner =
+    intro(s, '特殊触发 · ' + s.name, q.title, s.story, 'special') +
+    (from
+      ? '<div class="mission">' + icon('flag') + '来自' + from.name + '的任务 · ' + from.quest + '</div>'
+      : '')
   const prompt = `<div class="prompt">${q.task}</div>`
   const board = challengeBoard(g, q, mine)
   let controls = ''
@@ -129,6 +135,7 @@ export function reportPage(g, mine) {
     s = sites[p.pos],
     q = currentLesson(g),
     r = g.result
+  if (r.venue) return nightResult(g, mine)
   const outcome = r.chain ? '跨楼任务完成' : r.pass ? '挑战成功！' : '再练一次就更好了'
   const book = r.first
     ? `<div class="stamp-reward">${icon('badge', 28)}<div><strong>${s.name} · 新印章</strong><small>已集齐 ${p.stamps.length} / 18 枚，每 3 枚得 1 张选点券</small></div></div>`
@@ -145,6 +152,7 @@ export function reportPage(g, mine) {
     '</div>' +
     book +
     next +
+    (mine ? invitation(g) : '') +
     (mine ? btn('continue', '结束回合', 'primary') : waitFor(p))
   )
 }
@@ -178,6 +186,8 @@ export function eventPage(g, mine) {
     b = g.dorms[i]
   const opts = options(g)
   switch (g.phase) {
+    case 'repair':
+      return repairBoard(g, mine)
     case 'lesson':
       return lessonPage(g, mine)
     case 'report':

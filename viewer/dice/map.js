@@ -5,10 +5,10 @@ import { miniature, group, rect, path, circle, text } from './buildings.js'
 import { face } from './avatars.js'
 
 const layers = [
-  ['#2e835d', '#5cb675', '#97db86'],
-  ['#30766b', '#55a47c', '#7bc488'],
-  ['#a97b32', '#e8ad39', '#ffe175'],
-  ['#be6443', '#e68a54', '#ffc178'],
+  ['#ad6a29', '#eea839', '#ffe064'],
+  ['#bb8229', '#f7c342', '#ffe98c'],
+  ['#326e63', '#529077', '#96b871'],
+  ['#a14f2b', '#d66c37', '#ff9c4f'],
 ]
 function tree(palette) {
   const [dark, mid, light] = palette
@@ -23,9 +23,9 @@ function tree(palette) {
   )
 }
 const defs = `<defs>
-  <linearGradient id="lawn" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#c2df92"/><stop offset="1" stop-color="#9ed68f"/></linearGradient>
+  <linearGradient id="lawn" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#f1d99b"/><stop offset="1" stop-color="#d6c58a"/></linearGradient>
   <pattern id="grass" width="67" height="56" patternUnits="userSpaceOnUse">
-    <path d="M12 17l3 4 4-5M44 41l2 3 3-4" fill="none" stroke="#599c62" stroke-width="2" opacity=".36"/>
+    <path d="M12 17l3 4 4-5M44 41l2 3 3-4" fill="none" stroke="#b19653" stroke-width="2" opacity=".36"/>
     <circle cx="36" cy="9" r="1.5" fill="#e1f4b3"/><circle cx="57" cy="38" r="1.5" fill="#e1f4b3"/>
   </pattern>
   ${layers.map((p, i) => '<g id="tree' + i + '">' + tree(p) + '</g>').join('')}
@@ -45,7 +45,7 @@ function landscape() {
         v - h * 0.565,
         Math.max(w * 1.25, 5),
         Math.max(h * 1.13, 5),
-        '#f1ecc0',
+        '#fff1cf',
         2,
         'opacity=".86"',
       )
@@ -56,8 +56,8 @@ function landscape() {
     const u = 973 + x * 1.25 - w * 0.55,
       v = 758 - y * 1.13 - h * 0.51
     art +=
-      rect(u + 2, v + 3, w * 1.1, h * 1.02, '#6d965a', 3, 'opacity=".25"') +
-      rect(u, v, w * 1.1, h * 1.02, '#e4ce92', 3, 'opacity=".77"')
+      rect(u + 2, v + 3, w * 1.1, h * 1.02, '#89623a', 3, 'opacity=".25"') +
+      rect(u, v, w * 1.1, h * 1.02, '#d7b680', 3, 'opacity=".77"')
   }
   // A second track, a planted courtyard and a small garden break up the street grid.
   art += group(
@@ -83,15 +83,17 @@ function landscape() {
   art += group(
     848,
     72,
-    rect(-105, -22, 210, 47, '#467958', 14) +
+    rect(-105, -22, 210, 47, '#523627', 14) +
       rect(-105, -26, 210, 46, '#fff1c0', 13, 'stroke="#896238" stroke-width="2"') +
-      text(0, 5, '北京师范大学', '#355745', 24),
+      text(0, 5, '北京师范大学', '#673722', 24) +
+      rect(-78, 20, 156, 28, '#96392a', 9) +
+      text(0, 40, '银 杏 季', '#fff2cd', 20),
   )
-  for (let i = 0; i < 1150; i++) {
+  for (let i = 0; i < 930; i++) {
     const x = Math.floor(r() * 1280),
       y = Math.floor(r() * 886),
       inner = x > 35 && x < 1242 && y > 38 && y < 835
-    if (inner && r() > 0.48) continue
+    if (inner && r() > 0.35) continue
     if (
       sites.some(
         (s) => Math.abs(x - s.x) < (isDorm(sites.indexOf(s)) ? 52 : 68) && y > s.y - 80 && y < s.y + 45,
@@ -107,6 +109,12 @@ function landscape() {
           : 'tree' + (r() < 0.65 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 2))
     art += `<use href="#${sprite}" transform="translate(${x} ${y}) scale(${(0.53 + r() * 0.78).toFixed(2)})"/>`
   }
+  for (let j = 0; j < 125; j++) {
+    const x = Math.floor(r() * 1280),
+      y = Math.floor(r() * 864)
+    art += `<g transform="translate(${x} ${y}) rotate(${r() * 360}) scale(${0.5 + r() * 0.65})">
+    <path d="M0 3Q-9 1-8-5Q-4-10-1-7L0-3L2-8Q8-7 9-3Q6 1 0 3Z" fill="${j % 3 ? '#e99a33' : '#fef2a2'}"/><path d="M0 1v6" stroke="#ba6d2c"/></g>`
+  }
   return art
 }
 
@@ -118,12 +126,12 @@ function walkways() {
     const angle = (Math.atan2(b.y - s.y, b.x - s.x) * 180) / Math.PI
     const d = `M${s.x} ${s.y} L${b.x} ${b.y}`
     base +=
-      path(d, 'none', '#84654366', 35) + path(d, 'none', '#eccb8b', 31) + path(d, 'none', '#fff3ce', 24)
+      path(d, 'none', '#966f47a1', 37) + path(d, 'none', '#c99154', 32) + path(d, 'none', '#fff9e6', 26)
     const k = Math.abs(s.x - b.x) < 50 ? (b.y < s.y ? 0.67 : 0.34) : 0.5
     chevrons += group(
       s.x + (b.x - s.x) * k,
       s.y + (b.y - s.y) * k,
-      `<g transform="rotate(${angle})">${path('M-6 -5L0 0L-6 5M1-5L7 0L1 5', 'none', '#c5a469', 3)}</g>`,
+      `<g transform="rotate(${angle})">${path('M-6 -5L0 0L-6 5M1-5L7 0L1 5', 'none', '#aa6c39', 3)}</g>`,
     )
   })
   return base + chevrons
@@ -141,11 +149,11 @@ function stop(s, i) {
       -4,
       width,
       33,
-      dorm ? '#fff4d1' : i ? '#fffdf1' : '#ffcd4a',
+      dorm ? '#fff2d1' : i ? '#1c5059' : '#ffcd4a',
       10,
       'stroke="' + zoneColor + '" stroke-width="2" class="nameplate"',
     ) +
-    text(0, 19, s.name, '#303a2e', 19) +
+    text(0, 19, s.name, dorm || !i ? '#623320' : '#fff8de', 19) +
     `<g id="lot${i}" class="lot"></g><g id="hint${i}" class="spot-hint"></g>`
   return `<g class="stop ${dorm ? 'dorm' : 'place'}" role="button" tabindex="0" aria-label="${s.name}" data-site="${i}" transform="translate(${s.x} ${s.y})"><title>${s.name} · ${dorm ? '宿舍地产' : s.title}</title>${tile}</g>`
 }
@@ -171,6 +179,7 @@ export function refreshBoard(g, me = 0) {
     pos = p?.pos,
     phase = g?.phase,
     link = g?.players[me] ? destination(g.players[me]) : -1
+  document.getElementById('board').classList.toggle('routing', phase === 'route')
   let lines = ''
   sites.forEach((s, i) => {
     const b = g?.dorms[i],
@@ -190,7 +199,8 @@ export function refreshBoard(g, me = 0) {
     document.getElementById('hint' + i).innerHTML = mark ? badge(mark, color, 0, -83, 16) : ''
     if (!isDorm(i)) return
     if (!b) {
-      lot.innerHTML = g ? badge(String(purchaseCost(g, i)), '#3d6246', 36, -56, 15) : ''
+      lot.innerHTML =
+        g && (mark || pos === i) ? badge(String(purchaseCost(g, i)), '#783e2b', 36, -54, 15) : ''
       return
     }
     lot.innerHTML = badge(

@@ -22,6 +22,8 @@ import {
   destination,
 } from './game.js'
 import { acceptsPick, solved, hasLesson, lessonFor, traceRoute } from './lessons.js'
+import { circuit, maxTaps } from './pipes.js'
+import { venues, workshop, stipend } from './practice.js'
 import { district } from './board.js'
 import { settleRound, repairPrice, value, sellPrice, baseRent, revenue } from './dorms.js'
 const pair = () => game([player('春'), player('夏')], 12)
@@ -78,7 +80,8 @@ test('36 linked stations, 18 uniquely numbered dorms and 18 auto-triggered encou
 test('each possible opening throw offers a teaching building or a dorm', () => {
   for (let n = 1; n <= 6; n++) {
     const g = pair()
-    assert.ok(act(g, 'roll', () => (n - 0.1) / 6))
+    if (n <= 3) assert.ok(act(g, 'roll', () => (n - 0.1) / 3))
+    else assert.ok(act(g, 'step' + n))
     assert.equal(steps(g), n)
     assert.match(routeTo(g, n).site.name, /^教.楼$/)
     assert.ok(isDorm(routeTo(g, -n).index))
@@ -311,4 +314,186 @@ test('reject malformed snapshots before display', () => {
   g.phase = 'lesson'
   g.players[1].cash = '<img>'
   assert.ok(!roundTrip(g))
+})
+
+function solveCircuit({ cells, start, goal, left }) {
+  // Follow each possible simple path using only the visible connectors.
+  function visit(cell, incoming, seen, plan) {
+    if (cell < 0 || cell >= 9 || seen.includes(cell)) return null
+    let mask = cells[cell]
+    for (let k = 0; k < 4 && k + plan.length <= left; k++) {
+      if (mask & (1 << incoming)) {
+        const outgoing = [0, 1, 2, 3].find((d) => d !== incoming && mask & (1 << d))
+        const taps = [...plan, ...Array(k).fill(cell)]
+        if (cell === goal && outgoing === 1) return taps
+        const next = cell + [-3, 1, 3, -1][outgoing]
+        if (Math.abs((next % 3) - (cell % 3)) <= 1) {
+          const hit = visit(next, (outgoing + 2) % 4, [...seen, cell], taps)
+          if (hit) return hit
+        }
+      }
+      mask = ((mask << 1) & 15) | (mask >> 3)
+    }
+    return null
+  }
+  return visit(start, 3, [], [])
+}
+test('5,000 repair boards have an actual path in at most seven turns', () => {
+  for (let match = 0; match < 5000; match++) {
+    const g = { match, round: 1, work: { i: 35, taps: [] } }
+    const start = circuit(g)
+    assert.equal(start.lit, false)
+    const plan = solveCircuit(start)
+    assert.ok(plan && plan.length > 0 && plan.length <= maxTaps)
+    g.work.taps = plan
+    assert.ok(circuit(g).lit)
+  }
+})
+test('a hands-on repair stays in sync, consumes one management opportunity and costs nothing', () => {
+  for (const local of [true, false]) {
+    const g = pair(),
+      i = named('学15楼'),
+      p = active(g)
+    if (local) {
+      act(g, 'bus' + i)
+      act(g, 'buy')
+    } else g.dorms[i] = { owner: g.turn, level: 2, condition: 0 }
+    p.cash = 0
+    assert.ok(act(g, 'rewire' + i))
+    assert.ok(!act(g, 'restore') && !act(g, 'rotate10') && !act(g, 'outsource'))
+    assert.ok(!play(g, 1, g.seq, 'rotate0'))
+    const taps = solveCircuit(circuit(g))
+    for (const k of taps) {
+      assert.ok(act(g, 'rotate' + k))
+      assert.ok(roundTrip(g))
+    }
+    assert.ok(!act(g, 'rotate0'))
+    assert.ok(!act(g, 'sell' + i))
+    assert.ok(act(g, 'restore'))
+    assert.ok(!act(g, 'restore'))
+    assert.equal(g.dorms[i].condition, 3)
+    assert.equal(p.cash, 0)
+    assert.equal(g.work, null)
+    assert.equal(g.turn, local ? 1 : 0)
+    assert.equal(g.managed, !local)
+    assert.ok(roundTrip(g))
+    assert.ok(!act(g, 'sell' + i))
+  }
+})
+test('an unsolved job can be abandoned or paid, with the repair-week refund applied exactly once', () => {
+  for (const action of ['outsource', 'abandon']) {
+    const g = pair(),
+      i = named('学15楼'),
+      p = active(g)
+    g.round = 10
+    g.dorms[i] = { owner: 0, level: 3, condition: 1 }
+    const cost = repairPrice(g, i)
+    act(g, 'rewire' + i)
+    for (let n = 0; n < 7; n++) assert.ok(act(g, 'rotate4'))
+    assert.ok(!act(g, 'rotate4') && !act(g, 'restore'))
+    const bad = structuredClone(g)
+    bad.work.taps[0] = -1
+    assert.ok(!roundTrip(bad))
+    assert.ok(act(g, action))
+    assert.equal(p.cash, 780 - (action === 'outsource' ? Math.ceil(cost / 2) : 0))
+    assert.equal(g.dorms[i].condition, action === 'outsource' ? 3 : 1)
+    assert.ok(g.managed)
+    assert.ok(!act(g, 'rewire' + i))
+  }
+})
+test('each of the 18 successful activities has a distinct workshop that can be booked once', () => {
+  const titles = new Set()
+  for (const [k, s] of sites.entries()) {
+    if (isDorm(k)) continue
+    const g = pair(),
+      p = active(g),
+      host = g.players[1],
+      i = named('学15楼')
+    if (!k) {
+      p.pos = 1
+      host.pos = 2
+    }
+    g.dorms[i] = { owner: 1, level: (k % 3) + 1, condition: 2 }
+    const fee = Math.ceil(dues(g, i) / 2)
+    assert.ok(act(g, 'bus' + k))
+    assert.ok(!act(g, 'book' + i))
+    solve(g)
+    titles.add(workshop(k).title)
+    const card = p[s.card],
+      cash = p.cash,
+      quest = p.quest
+    assert.deepEqual(venues(g), [i])
+    assert.ok(!act(g, 'book1'))
+    assert.ok(act(g, 'book' + i))
+    assert.equal(p.cash, cash + stipend(g.dorms[i].level))
+    assert.equal(p.star, 3)
+    assert.equal(p.nights, 1)
+    assert.equal(p[s.card], card - 1)
+    assert.equal(p.pos, k)
+    assert.equal(p.quest, quest)
+    assert.equal(host.cash, 780 + fee)
+    assert.equal(host.collected, fee)
+    assert.equal(g.dorms[i].condition, 1)
+    assert.ok(roundTrip(g))
+    const snap = structuredClone(g)
+    assert.ok(!act(g, 'book' + i))
+    assert.deepEqual(g, snap)
+    assert.ok(act(g, 'continue'))
+    assert.equal(g.turn, 1)
+  }
+  assert.equal(titles.size, 18)
+})
+test('no self-rent or repeat workshops, closed buildings must reopen before the next booking', () => {
+  const g = game([player('春'), player('夏'), player('秋')]),
+    i = named('学15楼'),
+    j = named('学14楼')
+  g.dorms[i] = { owner: 2, condition: 2, level: 1 }
+  g.dorms[j] = { owner: 0, condition: 1, level: 1 }
+  act(g, 'bus1')
+  solve(g)
+  assert.ok(!act(g, 'book' + j))
+  assert.ok(act(g, 'book' + i))
+  act(g, 'continue')
+  act(g, 'bus2')
+  solve(g)
+  assert.ok(!act(g, 'book' + i))
+  assert.ok(act(g, 'book' + j))
+  assert.equal(dues(g, j), 0)
+  act(g, 'continue')
+  act(g, 'bus3')
+  solve(g)
+  assert.deepEqual(venues(g), [])
+  act(g, 'continue')
+  assert.equal(g.round, 2)
+  assert.deepEqual(g.booked, [])
+  assert.ok(act(g, 'quest'))
+  assert.ok(act(g, 'team'))
+  assert.ok(act(g, 'arrive'))
+  solve(g)
+  assert.deepEqual(venues(g), [i])
+  const state = structuredClone(g)
+  state.result.venue = { i, rent: 0 }
+  assert.ok(!roundTrip(state))
+})
+test('a failed class cannot be used for a booking even if the player has the right card', () => {
+  const g = pair(),
+    i = named('学15楼')
+  g.dorms[i] = { owner: 1, level: 2, condition: 2 }
+  act(g, 'bus1')
+  act(g, 'pick' + ((currentLesson(g).solution[0] + 1) % 4))
+  act(g, 'submit')
+  assert.ok(!g.result.pass)
+  assert.ok(!act(g, 'book' + i))
+  assert.ok(act(g, 'continue'))
+})
+test('walking skips no more than two stops; bikes and deliberate travel remain available', () => {
+  for (const [key, n] of [
+    ['roll', 3],
+    ['bike', 5],
+    ['step6', 6],
+  ]) {
+    const g = pair()
+    assert.ok(act(g, key, () => 0.9999))
+    assert.equal(steps(g), n)
+  }
 })

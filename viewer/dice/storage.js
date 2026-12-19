@@ -1,4 +1,4 @@
-import { validState, periods } from './game.js'
+import { validState, periods, version } from './game.js'
 
 // Sharing the snapulse.cn origin with other projects makes the namespace important.
 // Only local tables are saved. No connection descriptions, rejoin links or credentials.
@@ -42,6 +42,17 @@ export function getSave() {
     !Number.isFinite(s.time)
   )
     return null
+  // v2 tables used the same map, phases and economy. Upgrade a copy on read,
+  // and only persist it when the player takes their next action.
+  if (s.g.version === 2 && Array.isArray(s.g.players)) {
+    s.g = {
+      ...s.g,
+      version,
+      work: null,
+      booked: [],
+      players: s.g.players.map((p) => ({ ...p, nights: 0 })),
+    }
+  }
   const snapshot = { g: s.g, roster: s.g.players, my: 0, rounds: s.g.limit }
   if (!validState(snapshot)) return null
   if (s.g.players.some((p, i) => p.bot !== (i > 0 && s.mode === 'solo'))) return null
