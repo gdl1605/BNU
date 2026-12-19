@@ -251,6 +251,7 @@ namespace Jingshi
             camera.fieldOfView=Mathf.Lerp(45,39,phase);
             camera.transform.SetPositionAndRotation(origin,Quaternion.LookRotation(evacCraft.position-origin));
             sky.position=origin;
+            ReflectPavement();
         }
 
         void DisposeEvacuation()

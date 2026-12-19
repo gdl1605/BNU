@@ -11,7 +11,7 @@ namespace Jingshi
         OperatorRig portraitBody,portraitWeapon;
         Material pedestalFinish;
         string portraitRole;
-        int portraitGun=-1;
+        int portraitGun=-1,portraitTier=-1;
         bool portraitDragging;
         int inspectMode,builtMode=-1;
         bool inspectWeapon => inspectMode!=0;
@@ -47,9 +47,10 @@ namespace Jingshi
                 portraitCamera.allowHDR=false;
                 portraitCamera.allowMSAA=true;
             }
-            if(portraitRole==role.id && portraitGun==weapon.id && builtMode==inspectMode && portraitModel) return;
+            int tier=profile.ModTier(weapon.id);
+            if(portraitRole==role.id && portraitGun==weapon.id && portraitTier==tier && builtMode==inspectMode && portraitModel) return;
             ReleasePortraitModel();
-            portraitRole=role.id;portraitGun=weapon.id;builtMode=inspectMode;
+            portraitRole=role.id;portraitGun=weapon.id;portraitTier=tier;builtMode=inspectMode;
             portraitModel=new GameObject(inspectWeapon?"武器检视":"回收员检视");
             portraitModel.transform.position=new Vector3(0,-30,0);
             if(inspectWeapon)
@@ -59,7 +60,7 @@ namespace Jingshi
                 portraitWeapon=new OperatorRig();
                 mount.localRotation=inspectBlade?Quaternion.Euler(0,0,-68):Quaternion.Euler(0,90,0);
                 if(inspectBlade) portraitWeapon.BuildBlade(mount,role,false);
-                else portraitWeapon.Build(mount,weapon,role,false);
+                else portraitWeapon.Build(mount,weapon,role,false,tier);
                 var bounds=mount.GetComponent<MeshRenderer>().bounds;
                 mount.position+=portraitModel.transform.position-bounds.center;
                 framing=bounds.size.x*.65f;
@@ -74,7 +75,7 @@ namespace Jingshi
                 mount.localRotation=Quaternion.Euler(-10,-91,0);
                 mount.localScale=Vector3.one*.77f;
                 portraitWeapon=new OperatorRig();
-                portraitWeapon.Build(mount,weapon,role,false);
+                portraitWeapon.Build(mount,weapon,role,false,tier);
                 var pedestal=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 pedestal.name="装备展示台";
                 pedestal.transform.SetParent(portraitModel.transform,false);
@@ -144,11 +145,26 @@ namespace Jingshi
             if(inspectMode==next)return;
             inspectMode=next;portraitYaw=inspectWeapon?-18:16;portraitPitch=0;portraitZoom=1;
         }
+        void GunProgress(float x,float y,float w,Gun gun)
+        {
+            int runs=profile.GunRuns(gun.id),tier=profile.ModTier(gun.id);
+            string line=tier>=3?"带物资撤离 "+runs+" 次  ·  抑制器已实装":
+                "带物资撤离 "+runs+" / "+Profile.ModGoal(tier+1)+"  ·  下级 "+Profile.ModName(tier+1);
+            Text(x,y,w-105,28,line,13,tier>=3?gold:muted);
+            float right=x+w-94;
+            for(int i=0;i<6;i++)
+            {
+                bool milestone=i==0 || i==2 || i==5;
+                float h=milestone?8:5;
+                var tint=runs>i?(milestone?gold:mint):new Color(.22f,.31f,.34f);
+                Fill(right+i*16,y+15-h*.5f,11,h,tint);
+            }
+        }
         void Loadout()
         {
             Fill(0,0,width,height,new Color(.008f,.023f,.034f,.96f));
             float x=(width-1200)*.5f,y=(height-672)*.5f;
-            Text(x,y,700,28,"战备中心   /   越障突袭",14,orange,true);
+            Text(x,y,700,28,"战备中心   /   战地改装",14,orange,true);
             Text(x,y+29,640,57,"准备下一次撤离",32,white,true);
             Text(x+882,y+31,318,42,"回收币    "+profile.credits,23,gold,true,TextAnchor.MiddleRight);
             Fill(x,y+89,1200,1,new Color(.3f,.45f,.5f,.5f));
@@ -187,15 +203,16 @@ namespace Jingshi
                 if(ArmoryChoice(rx+(i%2)*253,y+144+(i/2)*79,241,70,g.name,detail,RaidView.ColorOf(g.color),profile.gun==g.id))
                 {profile.gun=g.id;SetInspect(1);Store();PlayTone("loot");}
             }
-            Text(rx,y+387,494,29,"永久升级",15,muted,true);
+            GunProgress(rx,y+381,494,weapon);
+            Text(rx,y+414,494,29,"永久升级",15,muted,true);
             for(int i=0;i<rules.upgrades.Length;i++)
             {
                 var u=rules.upgrades[i];bool owned=profile.Owns(u.id);
-                float uy=y+425+i*46;
-                Fill(rx,uy,494,40,owned?new Color(.06f,.15f,.14f):new Color(.028f,.066f,.084f));
-                Text(rx+13,uy,148,39,u.name,16,owned?mint:white,true);
-                Text(rx+157,uy,205,39,u.effect,13,muted);
-                if(Button(rx+370,uy+4,114,32,owned?"已装配":u.price+" 币"))
+                float uy=y+451+i*41;
+                Fill(rx,uy,494,35,owned?new Color(.06f,.15f,.14f):new Color(.028f,.066f,.084f));
+                Text(rx+13,uy,148,34,u.name,15,owned?mint:white,true);
+                Text(rx+157,uy,205,34,u.effect,12,muted);
+                if(Button(rx+370,uy+3,114,29,owned?"已装配":u.price+" 币"))
                 {
                     if(!owned && profile.credits>=u.price){profile.Buy(u);Store();PlayTone("loot");purchaseNotice="升级已装配";}
                     else purchaseNotice=owned?"装备已启用":"回收币 "+profile.credits+" / "+u.price;
@@ -206,7 +223,7 @@ namespace Jingshi
             if(Button(x,y+613,222,56,"返回大厅")){Store();portraitDragging=false;SetMode(ScreenMode.Lobby);return;}
             Text(cx,y+608,448,31,"生命 "+(role.hp+(profile.armor?30:0))+"    背包 "+(role.slots+(profile.pack?3:0))+"    治疗剂 "+(role.kits+(profile.med?2:0)),15,white,true);
             Text(cx,y+638,448,28,hardRaid?"高危合约   ·   03:00   ·   收益 ×1.6":"标准行动   ·   04:00   ·   免费进入",13,hardRaid?frontRed:muted);
-            if(Time.unscaledTime<purchaseNoticeUntil) Text(rx,y+568,494,24,purchaseNotice,14,gold,true);
+            if(Time.unscaledTime<purchaseNoticeUntil) Text(rx,y+571,494,21,purchaseNotice,13,gold,true);
             if(Button(rx,y+613,494,56,"确认配装并部署     〉〉",true)){portraitDragging=false;StartRound();}
         }
         void OnDestroy()

@@ -73,7 +73,7 @@ namespace Jingshi
             }
             else
             {
-                float gap=round.Blade?14:Mathf.Lerp(9+round.Recoil*5+round.Spread*480,4,blend);
+                float gap=round.Blade?14:Mathf.Lerp(9+round.Recoil*round.Stability*5+round.Spread*480,4,blend);
                 for(int i=-1;i<=1;i+=2)
                 {
                     Fill(x+i*gap-4,y-1,8,2,color);Fill(x-1,y+i*gap-4,2,8,color);

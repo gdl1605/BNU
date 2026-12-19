@@ -10,8 +10,8 @@ namespace Jingshi
         Camera mirror;
         RenderTexture reflection;
         Material paving;
-        Vector3 capturedAt,capturedForward;
-        float lastCapture=-1;
+        Matrix4x4 reflectedView;
+        static readonly Matrix4x4 ReflectY=Matrix4x4.Scale(new Vector3(1,-1,1));
 
         void BuildPavement()
         {
@@ -22,7 +22,7 @@ namespace Jingshi
             var renderer=floor.GetComponent<MeshRenderer>();
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             paving=renderer.sharedMaterial;
-            reflection=new RenderTexture(448,252,16,RenderTextureFormat.ARGB32) {
+            reflection=new RenderTexture(448,252,24,RenderTextureFormat.ARGB32) {
                 name="广场积水",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp
             };
             var obj=Group(field.transform,"水面反射");
@@ -36,29 +36,27 @@ namespace Jingshi
             mirror.allowMSAA=false;
             mirror.nearClipPlane=.16f;
             mirror.farClipPlane=350;
-            mirror.fieldOfView=82;
-            mirror.aspect=16f/9;
+            paving.SetTexture("_Water",reflection);
         }
 
         void ReflectPavement()
         {
+            // A previous frame projected onto flat pavement has the wrong parallax for
+            // everything above it. Capture the final pose of this frame, including lean and ADS.
+            var reflected=camera.worldToCameraMatrix*ReflectY;
+            float fov=camera.fieldOfView+6;
+            if(reflectedView==reflected && mirror.fieldOfView==fov && mirror.aspect==camera.aspect)return;
+            reflectedView=reflected;
             Vector3 p=camera.transform.position;
-            Vector3 view=camera.transform.forward;
-            if(lastCapture>=0)
-            {
-                if(Time.time-lastCapture<.10f)return;
-                if(Vector3.Dot(view,capturedForward)>.994f && (p-capturedAt).sqrMagnitude<.30f)return;
-            }
-            lastCapture=Time.time;capturedAt=p;capturedForward=view;
             mirror.transform.position=new Vector3(p.x,-p.y,p.z);
-            mirror.worldToCameraMatrix=camera.worldToCameraMatrix*Matrix4x4.Scale(new Vector3(1,-1,1));
+            mirror.worldToCameraMatrix=reflected;
+            mirror.aspect=camera.aspect;
+            mirror.fieldOfView=fov;
             var projection=GL.GetGPUProjectionMatrix(mirror.projectionMatrix,true)*mirror.worldToCameraMatrix;
             bool old=GL.invertCulling;
             try { GL.invertCulling=!old;mirror.Render(); }
             finally { GL.invertCulling=old; }
-            // Reproject the previous capture between renders so reflections stay fixed to the paving.
             paving.SetMatrix("_WetVP",projection);
-            paving.SetTexture("_Water",reflection);
         }
         void DisposePavement()
         {

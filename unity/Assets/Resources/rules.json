@@ -60,5 +60,5 @@
     {"id":"tech","name":"墨工","role":"工程师","trait":"背包 +2 格 · 换弹快 30%","hp":95,"move":1,"reload":0.7,"search":1,"kits":2,"slots":7,"heal":45,"mags":4,"color":"#ffcc5c"}
   ],
   "contract": {"id":"echo","name":"回声核心","value":2000,"bountyKills":3,"bounty":600},
-  "mobility": {"mantleSeconds":1,"mantleReach":1.42,"slideSeconds":0.68,"slideSpeed":12.3,"slideRecovery":0.9,"dashCooldown":3.2,"dashSpeed":24,"dashSeconds":0.22,"scanCooldown":16,"scanSeconds":5,"jamSeconds":2.8,"jamRadius":19}
+  "mobility": {"coyoteSeconds":0.12,"mantleSeconds":1,"mantleReach":1.42,"slideSeconds":0.68,"slideSpeed":12.3,"slideRecovery":0.9,"dashCooldown":3.2,"dashSpeed":24,"dashSeconds":0.22,"scanCooldown":16,"scanSeconds":5,"jamSeconds":2.8,"jamRadius":19}
 }

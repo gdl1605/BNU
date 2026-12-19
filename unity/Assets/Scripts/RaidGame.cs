@@ -68,6 +68,7 @@ namespace Jingshi
             coverArt=ReadCover();
             QualitySettings.vSyncCount=1;
             if(profile.sensitivity<=0) profile.sensitivity=1;
+            if(profile.adsSensitivity<=0)profile.adsSensitivity=profile.sensitivity;
             SetMode(Application.absoluteURL.Contains("mode=arena")?ScreenMode.ArenaMenu:ScreenMode.Lobby);
         }
 
@@ -180,7 +181,7 @@ namespace Jingshi
                 airlift=Mathf.Clamp01(airlift+Time.deltaTime/1.8f);
                 view.Departure(round,airlift);
                 if(airlift>=1 || pause || Input.GetKeyDown(KeyCode.Return))
-                { SetMode(ScreenMode.Results);PlayTone("exit"); }
+                { SetMode(ScreenMode.Results);PlayTone(profile.ModTier(round.Weapon.id)>round.ModTier?"upgrade":"exit"); }
                 return;
             }
             if (showingHelp) {if (pause) showingHelp=false;return;}
@@ -236,6 +237,7 @@ namespace Jingshi
             else if (Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Alpha3)) round.EquipBlade(true);
             else if(Input.GetKeyDown(KeyCode.V)||Mathf.Abs(Input.mouseScrollDelta.y)>.01f) round.EquipBlade(!round.Blade);
             if (Input.GetKeyDown(KeyCode.R)) round.StartReload();
+            if (Input.GetKeyDown(KeyCode.I)) view.Inspect(round);
             if (Input.GetKeyDown(KeyCode.Q)) round.Heal();
             var input=new Command {
                 move=moveKeys,
@@ -247,7 +249,7 @@ namespace Jingshi
             if(Input.GetKeyDown(KeyCode.C)) {crouchToggle=false; round.Burst(input.move);}
             if(Input.GetKeyDown(KeyCode.F)) round.Pulse();
             float dt=Time.deltaTime;
-            float sensitivity=1.3f*profile.sensitivity/(input.aim&&!round.Blade?round.Weapon.zoom:1);
+            float sensitivity=1.3f*(input.aim&&!round.Blade?profile.adsSensitivity/round.Weapon.zoom:profile.sensitivity);
             round.Yaw+=Input.GetAxisRaw("Mouse X")*sensitivity+dt*104*(Key(KeyCode.RightArrow)-Key(KeyCode.LeftArrow));
             round.Pitch=Mathf.Clamp(round.Pitch+Input.GetAxisRaw("Mouse Y")*sensitivity+
                 dt*75*(Key(KeyCode.UpArrow)-Key(KeyCode.DownArrow)),-78,78);
@@ -263,7 +265,7 @@ namespace Jingshi
                 dt-=step;
             }
             UpdateWaypoint();
-            view.Frame(round);
+            view.Frame(round,input);
             if (round.Result!=Outcome.Active) Finish();
             else if(pointerFreed!=round.SearchActive) SyncCursor();
         }

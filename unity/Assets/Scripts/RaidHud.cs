@@ -91,33 +91,14 @@ namespace Jingshi
             Fill(x,y,600,476,panel); Fill(x,y,600,3,orange);
             if (mode==ScreenMode.Paused)
             {
-                Text(x+38,y+29,500,64,"行动暂停",36,white,true);
-                Text(x+38,y+117,540,176,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\n空格 跳跃或攀箱    1 枪     3 切刀     M 地图     Esc 暂停\n\nX 蹲伏或滑铲    T 切目标     C 闪避     F 扫描     E 交互",18,muted);
-                SettingsRow(x+38,y+300);
+                Text(x+38,y+18,500,52,"行动暂停",31,white,true);
+                Text(x+38,y+70,540,152,"WASD 移动     Shift 冲刺     鼠标转向\n左键开火     右键瞄准     R 换弹     Q 治疗\n空格 跳跃或攀箱    1 枪    3 刀    I 检视    M 地图    Esc 暂停\n\nX 蹲伏或滑铲    T 切目标     C 闪避     F 扫描     E 交互",18,muted);
+                SettingsRow(x+38,y+232);
                 if (Button(x+38,y+375,250,56,"继续行动",true)) SetMode(ScreenMode.Action);
                 if (Button(x+308,y+375,250,56,"放弃本局物资")) {round.Result=Outcome.Abandoned;Finish();}
                 return;
             }
-            bool win=round.Result==Outcome.Extracted;
-            string msg=win?"撤离成功":round.Result==Outcome.Timeout?"信号中断":
-                round.Result==Outcome.Abandoned?"放弃行动":"行动失败";
-            Text(x+38,y+20,524,49,(win?"EXTRACTED":"MISSION ENDED")+(round.HighRisk?"     /     高危合约":"     /     标准行动"),16,orange,true);
-            Text(x+38,y+64,524,60,msg,38,white,true);
-            Text(x+38,y+136,524,57,"用时  "+Clock(round.Clock)+"     击落  "+round.Kills+"     击败对手  "+round.RivalKills+"     弱点  "+round.PrecisionHits,17,muted);
-            Text(x+38,y+195,524,58,win?"回收币    +"+round.Payout:"物资损失    "+round.Value,25,gold,true);
-            Text(x+38,y+243,524,34,(round.HasManuscript?"手稿  ":"")+(round.HasCore?"核心   ":"")+(round.HasAirdropCargo?"空投   ":"")+"物资 "+round.Value+"     赏金 "+(win?round.Bonus:0)+(win && round.HighRisk?"     ×1.6":""),16,round.HasCore?violet:muted);
-            Text(x+38,y+278,524,58,"仓库余额    "+profile.credits+"      累计撤离    "+profile.escapes+" / "+profile.runs,18,muted);
-            if (Button(x+38,y+375,250,56,"再次行动",true)) StartRound();
-            if (Button(x+308,y+375,250,56,"返回大厅")) SetMode(ScreenMode.Lobby);
-        }
-
-        void SettingsRow(float x,float y)
-        {
-            Text(x,y,237,46,"瞄准灵敏度   "+profile.sensitivity.ToString("0.0")+"×",16,white,true);
-            if(Button(x+190,y,52,43,"−")) {profile.sensitivity=Mathf.Max(.3f,profile.sensitivity-.1f);Store();}
-            if(Button(x+250,y,52,43,"+")) {profile.sensitivity=Mathf.Min(2.5f,profile.sensitivity+.1f);Store();}
-            if(Button(x+320,y,193,43,profile.muted?"音效  /  关闭":"音效  /  开启"))
-            {profile.muted=!profile.muted;Store();PlayTone("loot");}
+            Debrief(x,y);
         }
 
         void HelpPanel()
@@ -126,11 +107,11 @@ namespace Jingshi
             float x=width*.5f-368,y=height*.5f-278;
             Fill(x,y,736,556,panel);
             Fill(x,y,736,3,orange);
-            Text(x+35,y+27,640,58,"行动指南",32,white,true);
-            Text(x+35,y+95,675,98,"空格跳跃或攀箱，冲刺按 X 滑铲。左键射击，右键瞄准。\n1 切枪，3 切刀，滚轮切换。刀的左键横斩，右键重刺。\nX 蹲伏，R 换弹，Q 治疗，C 闪避，F 扫描，M 地图，T 切目标。",18,white);
-            Text(x+35,y+218,665,86,"靠近橙色箱子按住 E，扫描后自动入包。满包时自动保留价值高的物品。\n核心价值 2000，取得后触发追击。到 A 或 B 区按住 E 四秒撤离。\n击落 3 架再撤离可获赏金 600。高危合约限时 3 分钟，收益 ×1.6。",18,gold);
-            Text(x+35,y+324,660,35,"空投第 25 秒落地。射击敌机传感器可造成 1.6 倍伤害。",17,cyan);
-            SettingsRow(x+35,y+380);
+            Text(x+35,y+15,640,54,"灵敏度与设置",29,white,true);
+            Text(x+35,y+196,675,94,"空格跳跃或攀箱，冲刺按 X 滑铲。左键射击，右键瞄准。\n1 切枪，3 切刀，滚轮切换，I 检视。刀的左键横斩，右键重刺。\nX 蹲伏，R 换弹，Q 治疗，C 闪避，F 扫描，M 地图，T 切目标。",18,white);
+            Text(x+35,y+300,665,92,"靠近橙色箱子按住 E，扫描后自动入包。满包时自动保留价值高的物品。\n核心价值 2000，取得后触发追击。到 A 或 B 区按住 E 四秒撤离。\n击落 3 架再撤离可获赏金 600。高危合约限时 3 分钟，收益 ×1.6。",18,gold);
+            Text(x+35,y+400,660,35,"空投第 25 秒落地。射击敌机传感器可造成 1.6 倍伤害。",17,cyan);
+            SettingsRow(x+35,y+68);
             if (Button(x+35,y+464,190,52,"返回大厅",true)) showingHelp=false;
             Text(x+246,y+455,460,23,"校园模型改编自 Xiang-Sanshan《风过木铎》 · CC BY 4.0",14,muted);
             if(Button(x+246,y+486,206,32,"校园原作")) Application.OpenURL("https://github.com/Xiang-Sanshan/bnu-jingshi-blender");

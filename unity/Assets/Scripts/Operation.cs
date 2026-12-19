@@ -18,7 +18,7 @@ namespace Jingshi
         public float Stance, Bloom;
         public bool Crouched,Sprinting;
         public float Spread => (.012f*Bloom+(Sprinting?.014f:0)+(Grounded?0:.021f))*
-            (Crouched?.64f:1)*(Aiming?.24f:1);
+            (Crouched?.64f:1)*(Aiming?.24f:1)*Stability;
 
         void AddDrone(Vector3 position,string type)
         {
@@ -71,6 +71,7 @@ namespace Jingshi
             // Patrols investigate the firing point. Cover breaks the visual lock.
             float range=rules.operation.alertRadius*(HighRisk?1.26f:1f);
             if(Weapon.model=="sniper" || Weapon.model=="lmg") range+=7;
+            if(ModTier==3)range*=.5f;
             foreach(var rival in Rivals)
                 if(rival.Active && (rival.feet-Eye).sqrMagnitude<range*range)
                 {

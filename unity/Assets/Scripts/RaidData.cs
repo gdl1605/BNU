@@ -107,7 +107,7 @@ namespace Jingshi
     }
     [Serializable] public class Mobility
     {
-        public float mantleSeconds,mantleReach,slideSeconds,slideSpeed,slideRecovery;
+        public float coyoteSeconds,mantleSeconds,mantleReach,slideSeconds,slideSpeed,slideRecovery;
         public float dashCooldown,dashSpeed,dashSeconds,scanCooldown,scanSeconds,jamSeconds,jamRadius;
     }
 
@@ -137,10 +137,39 @@ namespace Jingshi
         public int gun, credits, runs, escapes, best, kills;
         public int riskWins, recoveredDrops, rivalsDown;
         public int duels,blueWins,redWins,cpuWins,cores;
-        public float sensitivity=1;
+        public float sensitivity=1,adsSensitivity;
         public bool muted;
         public string operatorId = "guide";
         public bool armor, med, pack;
+
+        // Saved by stable weapon ID, independently of loadout order.
+        [Serializable] public class WeaponRecord { public int id, escapes; }
+        public WeaponRecord[] weapons;
+        public int GunRuns(int id)
+        {
+            if(weapons!=null)
+                foreach(var record in weapons)
+                    if(record.id==id) return record.escapes;
+            return 0;
+        }
+        public static int ModGoal(int tier) => tier==3?6:tier==2?3:tier==1?1:0;
+        public static string ModName(int tier) => tier==3?"抑制器":tier==2?"制退器":tier==1?"快拔弹匣":"原厂";
+        public static string ModEffect(int tier) => tier==3?"枪声传播距离 −50%":tier==2?"后坐与散布 −25%":tier==1?"换弹用时 −15%":"";
+        public int ModTier(int id)
+        {
+            int count=GunRuns(id);
+            for(int t=3;t>0;t--) if(count>=ModGoal(t))return t;
+            return 0;
+        }
+        void CreditWeapon(int id)
+        {
+            if(weapons!=null)
+                foreach(var record in weapons)
+                    if(record.id==id) {record.escapes++;return;}
+            int at=weapons?.Length??0;
+            Array.Resize(ref weapons,at+1);
+            weapons[at]=new WeaponRecord{id=id,escapes=1};
+        }
 
         public bool Owns(string id) => id == "med" ? med : id == "pack" ? pack : armor;
 
@@ -160,6 +189,7 @@ namespace Jingshi
             rivalsDown += r.RivalKills;
             if (r.Result != Outcome.Extracted) return;
             escapes++;
+            CreditWeapon(r.Weapon.id);
             credits += r.Payout;
             if (r.HasCore) cores++;
             if (r.HighRisk) riskWins++;

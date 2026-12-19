@@ -362,7 +362,7 @@ namespace Jingshi
             }
         }
 
-        public float Build(Transform root,Gun weapon,Operator role,bool arms=true)
+        public float Build(Transform root,Gun weapon,Operator role,bool arms=true,int tier=0)
         {
             firearm=true;
             Telescopic=weapon.zoom>=2;
@@ -416,6 +416,7 @@ namespace Jingshi
             Optic(weapon.zoom>=2,sniper);
             Mechanism(model,length);
             FieldHardware(model);
+            FitMods(model,length,tier);
             // Reduce receiver bulk while keeping the optical axis and hand contact points fixed.
             for(int i=0;i<vertices.Count;i++) {
                 var v=vertices[i];
@@ -424,7 +425,7 @@ namespace Jingshi
             }
             if (arms) Arms();
             Bake(root);
-            return length;
+            return length+(tier==3?.184f:tier==2?.10f:0);
         }
 
         void Bake(Transform root)
@@ -447,11 +448,55 @@ namespace Jingshi
                 rounded[i]=n.sqrMagnitude>.001f?n.normalized:raw[i];
             }
             mesh.normals=rounded;
+            // Attribute whole connected shells, including low pull loops, to the removable magazine.
+            // Per-vertex clipping used to leave the upper half of a cap or loop fixed to the receiver.
             var animation=new List<Vector2>(vertices.Count);
-            for(int i=0;i<vertices.Count;i++) {
+            int rigidCount=firearm?(supportingStart>=0?supportingStart:vertices.Count):0;
+            var owners=new int[rigidCount];
+            for(int i=0;i<rigidCount;i++)owners[i]=i;
+            int Owner(int i)
+            {
+                while(owners[i]!=i){owners[i]=owners[owners[i]];i=owners[i];}
+                return i;
+            }
+            void Join(int a,int b)
+            {
+                int x=Owner(a),y=Owner(b);if(x!=y)owners[y]=x;
+            }
+            foreach(var group in welds.Values)
+            {
+                int first=-1;
+                foreach(int i in group)if(i<rigidCount)
+                {
+                    if(first<0)first=i;else Join(first,i);
+                }
+            }
+            for(int i=0;i<triangles.Count;i+=3)
+            {
+                int a=triangles[i],b=triangles[i+1],c=triangles[i+2];
+                if(a<rigidCount && b<rigidCount && c<rigidCount){Join(a,b);Join(a,c);}
+            }
+            var shells=new Dictionary<int,Bounds>();
+            for(int i=0;i<rigidCount;i++)
+            {
+                int owner=Owner(i);
+                if(shells.TryGetValue(owner,out var bounds)){bounds.Encapsulate(vertices[i]);shells[owner]=bounds;}
+                else shells.Add(owner,new Bounds(vertices[i],Vector3.zero));
+            }
+            var removable=new HashSet<int>();
+            foreach(var pair in shells)
+            {
+                var b=pair.Value;var c=b.center;
+                if(c.y<-.116f && c.z>.34f && c.z<.59f && Mathf.Abs(c.x)<.24f &&
+                    b.max.y<-.015f && b.min.z>.28f && b.max.z<.625f)removable.Add(pair.Key);
+            }
+            for(int i=0;i<vertices.Count;i++)
+            {
                 var v=vertices[i];
-                float magazine=firearm && (supportingStart<0 || i<supportingStart) && v.y<-.105f && v.z>.35f && v.z<.60f?1:0;
-                float hand=firearm && supportingStart>=0 && i>=supportingStart && i<firingStart?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.48f,v.z)):0;
+                float magazine=i<rigidCount && removable.Contains(Owner(i))?1:0;
+                // Distal glove vertices move as a unit, while forearm influence fades toward the fixed elbow.
+                float hand=firearm && supportingStart>=0 && i>=supportingStart && i<firingStart?
+                    Mathf.SmoothStep(0,1,Mathf.InverseLerp(.055f,.435f,v.z)):0;
                 animation.Add(new Vector2(magazine,hand));
             }
             mesh.SetUVs(1,animation);

@@ -8,11 +8,13 @@ namespace Jingshi
         public float Height, Vertical, Landing, DrawTime, CutTime;
         public float CutDuration => HeavyCut?.68f:.42f;
         bool contactDone;
+        float coyoteLeft;
 
         public void Jump()
         {
-            if (!Grounded || SearchActive || Mantling) return;
-            if(TryClimb())return;
+            if (SearchActive || Mantling || (!Grounded && coyoteLeft<=0)) return;
+            coyoteLeft=0;
+            if(Grounded && TryClimb())return;
             Sliding=false;OnContainer=false;
             Vertical=7.55f;
             Grounded=false;
@@ -41,7 +43,11 @@ namespace Jingshi
                     Vertical=Mathf.Min(0,Vertical);
                 }
             }
+            bool supported=Grounded;
             Grounded=Height<=floor;
+            // Only walking off a ledge opens the grace period. Jump() already cleared Grounded.
+            if(Grounded)coyoteLeft=0;
+            else coyoteLeft=Mathf.Max(0,(supported?rules.mobility.coyoteSeconds:coyoteLeft)-dt);
             if (Grounded)
             {
                 if (Vertical < -3) { Landing=.21f;Sound?.Invoke("land"); }
