@@ -29,6 +29,7 @@ export function parasol(parent, color = 0xe55a31) {
     new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: 0.53 }),
   )
   top.scale.y = 0.4
+  o.canopy = top
   for (let i = 0; i < 10; i++) {
     const a = i * Math.PI * 0.2
     stroke(

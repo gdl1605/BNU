@@ -132,9 +132,14 @@ export function hud(game, places) {
     icon('feather', 338, 45, 21, paper, 0.2)
     for (let j = 0; j < ammo.length; j++) {
       ammo[j] += (Number(j < b.ammo) - ammo[j]) * (1 - Math.exp(-dt * 14))
+      c.globalAlpha = 1
       icon('drop', 182 + 23 * j, 80, 15, '#272c26b5', 0.24)
       c.globalAlpha = ammo[j]
-      icon('drop', 182 + 23 * j, 80, 18 + 3 * sinPulse(ammo[j]), paper, 0.24)
+      const size = 18 + 3 * sinPulse(ammo[j])
+      icon('drop', 182 + 23 * j, 80, size, paper, 0.24)
+      c.shadowBlur = 0
+      icon('dropInk', 182 + 23 * j, 80, size, '#171a1c', 0.24)
+      c.shadowBlur = 5
     }
     c.globalAlpha = 1
     text(b.ammo + ' / ' + rules.capacity, 300, 81, 19, bright, 'left', numerals, 'italic')

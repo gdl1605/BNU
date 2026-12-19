@@ -52,12 +52,14 @@ export function uniform(game, idx, role, x, z, top) {
   const world = game.world
   world.cloth ??= fabric()
   const tint = new T.Color(top)
+  const surfaces = []
   function piece(parent, id) {
     const g = world.templates.get('student_' + id)
     if (!g) throw new Error('缺少行人网格 ' + id)
     const o = mesh(parent, g, world.cloth)
     o.name = '行人 • ' + id
     o.userData.dye = tint
+    if (id !== 'tail' && id !== 'specs') surfaces.push(o)
     return o
   }
   const ride = role === 'ride' || role === 'special'
@@ -69,9 +71,9 @@ export function uniform(game, idx, role, x, z, top) {
     legs = []
   piece(torso, 'torso')
   piece(torso, role === 'special' ? 'courier' : 'pack')
-  piece(head, 'head')
-  if (ride) piece(head, 'helmet')
-  else if (idx % 3 === 1 || idx % 5 === 0) piece(head, 'tail')
+  const hair = piece(head, 'head')
+  const crown = ride ? piece(head, 'helmet') : hair
+  if (!ride && (idx % 3 === 1 || idx % 5 === 0)) piece(head, 'tail')
   if (idx % 4 === 1 && !ride) piece(head, 'specs')
   for (const side of [-1, 1]) {
     const thigh = group(hip, 0.082 * side, 0, 0),
@@ -85,5 +87,5 @@ export function uniform(game, idx, role, x, z, top) {
     legs.push({ thigh, shin })
     arms.push({ arm, fore })
   }
-  return { root, ride, hip, torso, head, arms, legs }
+  return { root, ride, hip, torso, head, crown, surfaces, arms, legs }
 }

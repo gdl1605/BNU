@@ -8,7 +8,7 @@ const V = T.Vector3,
 const outfits = [0x235783, 0xe7d6b2, 0xc54a36, 0x397267, 0xffb62d, 0x864762, 0x33405a, 0xe7e5ec]
 function student(game, idx, mode, x, z, shield = false) {
   const top = mode === 'special' ? 0xe49328 : outfits[idx % outfits.length]
-  const { root, ride, hip, torso, head, arms, legs } = uniform(game, idx, mode, x, z, top)
+  const { root, ride, hip, torso, head, crown, surfaces, arms, legs } = uniform(game, idx, mode, x, z, top)
   const food = oval(arms[1].fore, 0xfdd284, 0, -0.3, 0, 0.081, 0.062, 0.071)
   const umbrella = parasol(root, [0x2c8f9a, 0xf15833, 0xd69b22, 0x74469c][idx % 4])
   umbrella.position.set(-0.18, 1.86, -0.22)
@@ -22,6 +22,8 @@ function student(game, idx, mode, x, z, shield = false) {
     mode,
     shield,
     umbrella,
+    crown,
+    surfaces,
     height: h * root.scale.y,
     home: new V(x, 0, z),
     time: rand(2, 6),
