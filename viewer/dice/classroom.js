@@ -1,4 +1,7 @@
 import { stampResult } from './album.js'
+import { talentPreview } from './talent-cards.js'
+import { talentOptions, talentAt } from './talents.js'
+import { teachingStage, filmIcon } from './teaching.js'
 import { facilityStatus, facilityPay } from './commissions.js'
 import { nightResult, invitation, repairBoard } from './workshop.js'
 import {
@@ -38,9 +41,7 @@ const slots = (q, picks) =>
 function challengeBoard(g, q, mine) {
   const picks = g.picks
   switch (q.kind) {
-    case 'numbers':
-      return `<div class="chalk">${q.numbers.map((n) => (n === '?' ? '<b>' + (q.choices[picks[0]] || '？') + '</b>' : n)).join('　')}</div>`
-    case 'dice':
+    case 'diceCount':
       return `<div class="chalk dice-line">${die(Math.floor(q.sum / 2), 40, '#c94037')} + ${die(Math.ceil(q.sum / 2), 40, '#2367ad')} <span>目标和　${q.sum}</span></div>`
     case 'path': {
       const r = traceRoute(q, picks)
@@ -51,11 +52,6 @@ function challengeBoard(g, q, mine) {
         ${i === r.history.at(-1) ? icon('bot', 27) : i === q.goal ? icon('flag', 25) : q.walls.includes(i) ? '×' : i === q.start ? '起' : '·'}</span>`,
       ).join('')}</div>
         <div><small>${r.blocked ? '撞到路障了，可撤销重排。' : '路线 · 可重复方向'}</small>${slots(q, picks)}</div></div>`
-    }
-    case 'balance': {
-      const weight = picks.reduce((t, k) => t + q.values[k], 0)
-      return `<div class="bridge-box"><div class="bridge" style="transform:rotate(${Math.max(-8, Math.min(8, weight - q.left))}deg)">
-        <span>${q.left} 克</span><span>${weight} 克</span></div><div class="pier"></div></div>`
     }
     case 'light':
     case 'mix': {
@@ -103,27 +99,35 @@ export function lessonPage(g, mine) {
       ? '<div class="mission">' + icon('flag') + '来自' + from.name + '的任务 · ' + from.quest + '</div>'
       : '')
   const prompt = `<div class="prompt">${q.task}</div>`
-  const board = challengeBoard(g, q, mine)
+  const board = teachingStage(g, q, mine, s) ?? challengeBoard(g, q, mine)
   let controls = ''
   if (!mine) controls = waitFor(p)
   else if (q.kind === 'timing') controls = skip
   else if (q.kind === 'memory' && !g.memoryShown)
     controls = btn('remember', '记住了，开始复原', 'primary') + skip
   else {
-    const choices = options(g)
-      .filter((o) => o.key.startsWith('pick'))
-      .map((o, i) => {
-        const selected = picks.includes(i) && !['memory', 'path'].includes(q.kind)
-        const text = q.kind === 'path' ? ['↑ 上', '→ 右', '↓ 下', '← 左'][i] : o.label
-        return btn(
-          o.key,
-          text,
-          'tile ' + (selected ? 'selected ' : '') + (q.kind === 'memory' ? 'sym' + i : ''),
-          o.disabled,
-        )
-      })
-      .join('')
-    controls = `<div class="tiles ${q.kind}">${choices}</div>
+    const choices =
+      q.kind === 'dice'
+        ? ''
+        : options(g)
+            .filter((o) => o.key.startsWith('pick'))
+            .map((o, i) => {
+              const selected = picks.includes(i) && !['memory', 'path'].includes(q.kind)
+              const text =
+                q.kind === 'path'
+                  ? ['↑ 上', '→ 右', '↓ 下', '← 左'][i]
+                  : s.id === 'landmark-009'
+                    ? filmIcon(i, o.label)
+                    : o.label
+              return btn(
+                o.key,
+                text,
+                'tile ' + (selected ? 'selected ' : '') + (q.kind === 'memory' ? 'sym' + i : ''),
+                o.disabled,
+              )
+            })
+            .join('')
+    controls = `${choices ? '<div class="tiles ' + q.kind + '">' + choices + '</div>' : ''}
     ${row(btn('undo', icon('rewind') + '撤销', '', !picks.length), btn('submit', '提交答案', 'primary', picks.length !== q.solution.length))}
     ${skip}`
   }
@@ -134,7 +138,10 @@ export function lessonPage(g, mine) {
     project.owned && !project.stamped
       ? ' · 解锁' + sites[project.dorm].name + project.title + '（在营每轮 +' + facilityPay + '）'
       : ''
-  const prize = `<div class="prize">${icon('badge')} 挑战成功　+${42 + bonus} 经费 · +2 学分 · ${cards[s.card].name}${extra}${feature}</div>`
+  const prize = `<div class="prize">${icon('badge')} 通关奖励　+${42 + bonus} 经费 · +2 学分 · ${cards[s.card].name}${extra}${feature}</div>`
+  if (talentAt(p.pos) && q.kind !== 'dice') {
+    return `<div class="school-lesson"><div class="class-board">${banner}${prompt}${board}</div><div class="class-controls">${controls}${prize}</div></div>`
+  }
   return banner + prompt + board + controls + prize
 }
 export function reportPage(g, mine) {
@@ -144,7 +151,15 @@ export function reportPage(g, mine) {
     r = g.result
   if (r.venue) return nightResult(g, mine)
   const outcome = r.chain ? '跨楼任务完成' : r.pass ? '挑战成功！' : '再练一次就更好了'
-  const book = r.first ? stampResult(g) : ''
+  const book = r.first ? stampResult(g) + talentPreview(p.pos, p, true) : ''
+  const redo =
+    mine && talentOptions(g).some((o) => o.key === 'replay')
+      ? btn(
+          'replay',
+          icon('rewind') + '教八楼 · 倒带重试<small>替换这次 1 学分 · 每局一次</small>',
+          'skill-action',
+        )
+      : ''
   const next =
     p.quest === p.pos && p.ride
       ? `<div class="mission">${icon('flag', 24)}<div><b>解锁后续 · ${sites[destination(p)].name}</b>${note(s.quest + ' 下回合可以搭任务专车。')}</div></div>`
@@ -156,6 +171,7 @@ export function reportPage(g, mine) {
     effect(r) +
     '</div>' +
     book +
+    redo +
     next +
     (mine ? invitation(g) : '') +
     (mine ? btn('continue', '结束回合', 'primary') : waitFor(p))

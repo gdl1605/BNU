@@ -1,8 +1,9 @@
 import { sites, isDorm, dormIndices, findSite, cards } from './board.js'
 import { opening, facilityStatus, facilityPay } from './commissions.js'
+import { validSpent, talentOptions, damaged, skillLine } from './talents.js'
 import { circuit, maxTaps } from './pipes.js'
 import { bookVenue, venues, venueFee, stipend } from './practice.js'
-import { lessonFor, acceptsPick, solved } from './lessons.js'
+import { lessonFor, diceCount, acceptsPick, solved } from './lessons.js'
 import {
   assets,
   holdings,
@@ -16,7 +17,7 @@ import {
 export { sites, cards, findSite, isDorm, dormIndices } from './board.js'
 export { assets, holdings, connectionBonus, dues } from './dorms.js'
 
-export const version = 4
+export const version = 5
 export const colors = ['#c64932', '#2466a9', '#8551a3', '#067457']
 export const names = ['小满', '阿柚', '木木', '星野']
 export const mascots = ['橘猫', '蓝鹊', '雪兔', '棕熊']
@@ -37,6 +38,7 @@ export function player(name, bot = false, skin = 0) {
     waiver: 0,
     repair: 0,
     stamps: [],
+    spent: [],
     distance: 0,
     collected: 0,
     quest: -1,
@@ -104,7 +106,8 @@ const validPlayer = (p) =>
   Array.isArray(p.stamps) &&
   p.stamps.length <= sites.length &&
   new Set(p.stamps).size === p.stamps.length &&
-  p.stamps.every((k) => index(k) && !isDorm(k))
+  p.stamps.every((k) => index(k) && !isDorm(k)) &&
+  validSpent(p)
 const phases = [
   'roll',
   'route',
@@ -118,7 +121,7 @@ const phases = [
   'rent',
   'end',
 ]
-const moves = ['roll', 'bike', 'ticket', 'bus', 'quest']
+const moves = ['roll', 'bike', 'ticket', 'bus', 'quest', 'visit']
 // Verify all peer and saved data that can reach the UI. Names and log entries are
 // also escaped at the rendering boundary. The host accepts no state from a guest.
 export function validState(m) {
@@ -199,7 +202,14 @@ export function validState(m) {
     return false
   const pos = g.players[g.turn].pos,
     b = g.dorms[pos]
-  if (g.phase === 'route' && (!g.die || ['bus', 'quest'].includes(g.mode))) return false
+  if (
+    g.legacyDice != null &&
+    (g.legacyDice !== true ||
+      sites[pos].id !== 'landmark-010' ||
+      !['lesson', 'report'].includes(g.phase))
+  )
+    return false
+  if (g.phase === 'route' && (!g.die || !['roll', 'bike', 'ticket'].includes(g.mode))) return false
   if (g.phase === 'estate' && (!isDorm(pos) || b)) return false
   if (g.phase === 'manage' && b?.owner !== g.turn) return false
   if (g.phase === 'repair') {
@@ -274,7 +284,8 @@ export function validState(m) {
 }
 
 export const active = (g) => g.players[g.turn]
-export const currentLesson = (g) => lessonFor(sites[active(g).pos].id, g.variant)
+export const currentLesson = (g) =>
+  g.legacyDice ? diceCount(g.variant) : lessonFor(sites[active(g).pos].id, g.variant)
 export const destination = (p) => (p.quest < 0 ? -1 : findSite(sites[p.quest].follow))
 export const steps = (g) => g.die + (g.mode === 'bike' ? 2 : 0)
 export const offset = (from, delta) => (from + delta + sites.length) % sites.length
@@ -308,6 +319,9 @@ export function bonusAt(g, i) {
   return 0
 }
 export function options(g) {
+  return [...standardOptions(g), ...talentOptions(g)]
+}
+function standardOptions(g) {
   const p = active(g),
     s = sites[p.pos]
   switch (g.phase) {
@@ -375,6 +389,9 @@ export function options(g) {
           key: 'pick' + i,
           disabled: !acceptsPick(q, g.picks, i),
         })),
+        ...(q.kind === 'dice'
+          ? g.picks.map((k) => ({ key: 'unpick' + k, label: '取消' + q.choices[k] }))
+          : []),
         { label: '撤销', key: 'undo', disabled: !g.picks.length },
         { label: '提交', key: 'submit', disabled: g.picks.length !== q.solution.length },
         skip,
@@ -395,6 +412,7 @@ function add(g, line) {
   g.log.length = Math.min(24, g.log.length)
 }
 function finish(g) {
+  delete g.legacyDice
   g.picks = []
   g.result = null
   g.meet = null
@@ -439,7 +457,7 @@ function arrive(g) {
     add(g, '特殊触发 · ' + s.name + '「' + currentLesson(g).title + '」')
   }
 }
-function move(g, to, dir) {
+function move(g, to, dir, partner = null) {
   const p = active(g),
     from = p.pos,
     count = dir ? steps(g) : 0
@@ -451,7 +469,7 @@ function move(g, to, dir) {
   }
   p.distance += count
   add(g, p.name + (dir ? ' 走了 ' + count + ' 格' : ' 乘车') + ' · ' + sites[to].name)
-  const other = g.players.findIndex((v, k) => k !== g.turn && v.pos === to)
+  const other = partner ?? g.players.findIndex((v, k) => k !== g.turn && v.pos === to)
   if (other >= 0) {
     g.meet = { other, a: 0, b: 0, delta: 0, choice: '' }
     g.phase = 'meet'
@@ -593,17 +611,77 @@ function visit(g, key) {
     p.waiver--
     add(g, p.name + ' 使用免租券，省下 ' + dues(g, i) + ' 经费')
   } else {
-    const pay = Math.min(p.cash, dues(g, i))
+    const rent = dues(g, i)
+    const pay = key === 'debate' ? Math.ceil(rent / 2) : Math.min(p.cash, rent)
+    const support = key === 'debate' ? rent - pay : 0
     p.cash -= pay
-    owner.cash += pay
-    owner.collected += pay
+    owner.cash += pay + support
+    owner.collected += pay + support
     if (pay) {
       b.condition--
       if (!b.condition) add(g, sites[i].name + ' 停租，等待房主修缮')
-      add(g, p.name + ' 向 ' + owner.name + ' 支付 ' + pay + ' 租金')
+      add(
+        g,
+        p.name +
+          ' 向 ' +
+          owner.name +
+          ' 支付 ' +
+          pay +
+          ' 租金' +
+          (support ? '，学校补足 ' + support : ''),
+      )
     }
   }
   finish(g)
+}
+
+function useTalent(g, o, rng) {
+  const p = active(g),
+    t = o.talent
+  const line = p.name + ' 使用' + skillLine(t)
+  p.spent.push(t.i)
+  switch (t.key) {
+    case 'adjust':
+    case 'reroll': {
+      const old = g.die
+      // Pick uniformly from the five other faces. Neither option consumes a second bike.
+      g.die = t.key === 'adjust' ? old + o.delta : 1 + ((old + Math.floor(rng() * 5)) % 6)
+      add(g, line + '，骰子 ' + old + ' → ' + g.die)
+      return
+    }
+    case 'visit': {
+      const other = g.players[o.peer]
+      g.mode = 'visit'
+      g.die = 0
+      move(g, other.pos, 0, o.peer)
+      add(g, line + '，与' + other.name + '在' + sites[other.pos].name + '会合')
+      return
+    }
+    case 'debate':
+      add(g, line)
+      visit(g, t.key)
+      return
+    case 'replay':
+      p.star -= g.result.star
+      g.phase = 'lesson'
+      g.result = null
+      g.picks = []
+      g.memoryShown = false
+      add(g, line + '，撤回 1 学分，重试' + sites[p.pos].name + '挑战')
+      return
+    case 'poem': {
+      const other = g.players[o.peer]
+      p.star += 2
+      other.star++
+      add(g, line + '，' + p.name + ' +2 学分，' + other.name + ' +1 学分')
+      return
+    }
+    case 'bridge': {
+      const lots = damaged(g)
+      for (const i of lots) g.dorms[i].condition++
+      add(g, line + '，' + lots.length + ' 栋宿舍耐久各 +1')
+    }
+  }
 }
 
 // Host-authoritative and revision-checked: clients send only a move, never a balance or score.
@@ -613,6 +691,10 @@ export function play(g, i, seq, key, rng = Math.random) {
   if (!o || o.disabled) return false
   const p = active(g)
   g.seq++
+  if (o.talent) {
+    useTalent(g, o, rng)
+    return true
+  }
   switch (g.phase) {
     case 'roll':
       if (key.startsWith('bus') || key === 'quest') {
@@ -672,6 +754,7 @@ export function play(g, i, seq, key, rng = Math.random) {
         finish(g)
       } else if (key === 'remember') g.memoryShown = true
       else if (key === 'undo') g.picks.pop()
+      else if (key.startsWith('unpick')) g.picks.splice(g.picks.indexOf(Number(key.slice(6))), 1)
       else if (key === 'submit') grade(g)
       else if (key.startsWith('hit')) {
         g.picks.push(Number(key.slice(3)))
@@ -719,12 +802,21 @@ export function auto(g) {
     choices = options(g).filter((o) => !o.disabled)
   switch (g.phase) {
     case 'roll': {
+      const poem = choices
+        .filter((o) => o.talent?.key === 'poem')
+        .sort((a, b) => score(g, a.peer) - score(g, b.peer))[0]
+      if (poem) return poem.key
+      if (choices.some((o) => o.key === 'bridge')) return 'bridge'
       if (!g.managed) {
         const damaged = holdings(g, g.turn).find((i) => g.dorms[i].condition <= 1)
         const option = choices.find((o) => o.key === 'fixCard' + damaged || o.key === 'fix' + damaged)
         if (option) return option.key
       }
       if (p.ride && g.round % 2 === 0) return 'quest'
+      const visit = choices
+        .filter((o) => o.talent?.key === 'visit')
+        .find((o) => routeValue(g, routeTo(g, g.players[o.peer].pos - p.pos)) >= 110)
+      if (visit) return visit.key
       if (p.bus && g.round > 1 && g.round < g.limit) {
         const opportunity = holdings(g, g.turn)
           .map((i) => facilityStatus(g, g.turn, i))
@@ -746,10 +838,18 @@ export function auto(g) {
       }
       return p.bike && g.round % 3 === 0 ? 'bike' : 'roll'
     }
-    case 'route':
-      return routeValue(g, routeTo(g, steps(g))) >= routeValue(g, routeTo(g, -steps(g)))
-        ? 'forward'
-        : 'reverse'
+    case 'route': {
+      const pair = (n) => [routeValue(g, routeTo(g, n)), routeValue(g, routeTo(g, -n))]
+      const [forward, reverse] = pair(steps(g))
+      const best = Math.max(forward, reverse)
+      const adjusted = choices
+        .filter((o) => o.delta)
+        .map((o) => ({ key: o.key, value: Math.max(...pair(steps(g) + o.delta)) }))
+        .sort((a, b) => b.value - a.value)[0]
+      if (adjusted && adjusted.value > best + 20) return adjusted.key
+      if (best < 70 && choices.some((o) => o.key === 'reroll')) return 'reroll'
+      return forward >= reverse ? 'forward' : 'reverse'
+    }
     case 'meet':
       return g.round % 2 ? 'team' : 'duel'
     case 'meetReport':
@@ -767,7 +867,7 @@ export function auto(g) {
         )?.key || 'done'
       )
     case 'rent':
-      return choices.at(-1).key
+      return choices.find((o) => o.key === 'waive')?.key || choices.at(-1).key
     case 'repair':
       return circuit(g).lit
         ? 'restore'
@@ -775,6 +875,7 @@ export function auto(g) {
           ? 'outsource'
           : 'abandon'
     case 'report': {
+      if (choices.some((o) => o.key === 'replay')) return 'replay'
       const venue = venues(g).find((i) => stipend(g.dorms[i].level) + 35 >= venueFee(g, i))
       const keep = sites[p.pos].card
       return venue != null && (p[keep] > 1 || g.round === g.limit || !['bus', 'ticket'].includes(keep))

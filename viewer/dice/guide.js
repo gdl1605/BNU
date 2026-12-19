@@ -1,6 +1,7 @@
 import { sites, isDorm, destination, purchaseCost, offset, steps } from './game.js'
 import { facilities, facilityAt } from './commissions.js'
 import { lessonFor } from './lessons.js'
+import { talentAt } from './talents.js'
 
 // The player can take either direction around the same ring. These suggestions
 // never spend a card or change the authoritative state of a table.
@@ -87,6 +88,8 @@ function words(s, i) {
   else {
     const q = lessonFor(s.id)
     names.push(q.title, s.title)
+    const t = talentAt(i)
+    if (t) names.push(t.title)
     const n = numbers.indexOf(s.name.slice(1, -1))
     if (s.name.startsWith('教') && n > 0)
       names.push('教' + n + '楼', '教学楼' + n, '第' + numbers[n] + '教学楼')

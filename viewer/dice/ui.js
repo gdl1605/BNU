@@ -1,4 +1,5 @@
 import { dormFeature, travelStrip } from './album.js'
+import { talentOptions, skillLine } from './talents.js'
 import { guideFor, directionHint } from './guide.js'
 import { facilityStatus, facilityPay } from './commissions.js'
 import { icon, die } from './icons.js'
@@ -219,6 +220,17 @@ export function sidebar(g, mode, my, mine, goal = guideFor(g, g.turn)) {
   } else {
     controls = `<div class="turn-head">${ownerName(p)}<span>${s.name}</span></div>
    <h2>${phaseName[g.phase]}</h2>${btn('view-event', '继续操作', 'primary')}`
+  }
+  if (mine && (g.phase === 'roll' || g.phase === 'route')) {
+    const ready = [...new Set(talentOptions(g).map((o) => o.talent))]
+    if (ready.length) {
+      const caption = ready.length === 1 ? skillLine(ready[0]) : ready.map((t) => t.title).join(' / ')
+      controls += btn(
+        'abilities',
+        icon('caps', 20) + '<span>' + caption + '</span><strong>使用 ›</strong>',
+        'skill-strip',
+      )
+    }
   }
   const owned = holdings(g, recipient)
   const broken = owned.filter((k) => g.dorms[k].condition < 2).length

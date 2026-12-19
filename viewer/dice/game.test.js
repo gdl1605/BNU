@@ -293,7 +293,7 @@ test('all player counts and game lengths finish with equal turns and valid wire 
       const rng = () => 0.371
       while (g.phase !== 'end') {
         const move = auto(g)
-        if (g.phase === 'roll' && /^(step|roll|bike|bus|quest)/.test(move)) turns[g.turn]++
+        if (g.phase === 'roll' && /^(step|roll|bike|bus|quest|visit)/.test(move)) turns[g.turn]++
         assert.ok(act(g, move, rng), g.phase + ' ' + move)
         assert.ok(g.seq <= count * limit * 14)
         assert.ok(roundTrip(g))
@@ -739,9 +739,10 @@ test('saved local tables keep separate goals and migrate older games without wri
     assert.ok(!('marks' in getSave().g))
     assert.ok(!saveTable('guest', table, [4, 5]))
     assert.deepEqual(getSave().marks, [0, 1])
-    for (const v of [2, 3]) {
+    for (const v of [2, 3, 4]) {
       const old = structuredClone(table)
       old.version = v
+      old.players.forEach((p) => delete p.spent)
       if (v === 2) {
         delete old.work
         delete old.booked

@@ -5,6 +5,8 @@ import { active, colors, destination, steps, routeTo, purchaseCost } from './gam
 import { face } from './avatars.js'
 import { extraIncome } from './commissions.js'
 import { guideFor } from './guide.js'
+import { talentAt, available, learned } from './talents.js'
+import { classroomIcon } from './teaching.js'
 import { lessonFor } from './lessons.js'
 import { circle, path, rect, group, text, miniature, buildingPicture } from './buildings.js'
 import { btn, esc, label } from './ui.js'
@@ -331,6 +333,10 @@ export function areaPage(g, index, me = g?.turn, goal = guideFor(g, me)) {
     .map((i) => {
       const s = sites[i],
         b = g?.dorms[i]
+      const t = talentAt(i)
+      const award = t ? (p && learned(p, t) ? (available(p, t) ? '待用' : '已用') : '首通') : ''
+      const art = t ? classroomIcon(t) : buildingPicture(s, 100)
+      const skill = t ? '<span class="class-prize">' + award + ' · ' + t.title + '</span>' : ''
       let meta = isDorm(i)
         ? b
           ? esc(g.players[b.owner].name) + ' · ' + (b.condition ? 'Lv.' + b.level : '停租')
@@ -345,7 +351,7 @@ export function areaPage(g, index, me = g?.turn, goal = guideFor(g, me)) {
       else if (goal?.i === i) meta = '目标 · ' + meta
       return btn(
         'site' + i,
-        buildingPicture(s, 100) + '<strong>' + s.name + '</strong><small>' + meta + '</small>',
+        art + '<strong>' + s.name + '</strong><small>' + meta + '</small>' + skill,
         'area-tile' +
           (isDorm(i) ? ' lot-tile' : '') +
           (p?.pos === i ? ' is-here' : '') +
