@@ -951,6 +951,72 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 }
 @media(max-height:430px){.walking #stick{width:73px;height:73px;bottom:12px}.walking #visit{bottom:14px}.walking #walkUI .walk-tip{bottom:4px;max-width:47vw;font-size:10px}}
 @media(pointer:fine) and (min-width:851px){.walking #walkUI .walk-tip{bottom:12%}}
+
+/* Ten-year closing film */
+#farewell{position:absolute;inset:0;z-index:10;isolation:isolate;overflow:hidden;color:#fffbed;user-select:none;--gutter:clamp(18px,4vw,76px);--foot:max(18px,3.5vh,env(safe-area-inset-bottom));background:linear-gradient(#101c245e,transparent 19%,transparent 56%,#091e25ac 85%,#071a22e6);text-shadow:0 1px 7px #14242bcc}
+#farewell button{color:#fffbef;white-space:nowrap;gap:5px;border-radius:22px;font-size:14px;padding:9px 15px}
+#farewell button:focus-visible{outline:2px solid #ffefbe;outline-offset:3px}
+.film-header,.film-foot{position:absolute;left:var(--gutter);right:var(--gutter);display:flex;align-items:center;justify-content:space-between;z-index:1}
+.film-header{top:max(18px,3.6vh,env(safe-area-inset-top))}
+.film-header span,.film-header div{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;letter-spacing:.1em}
+.film-header span i{width:1px;height:13px;background:#fff3}
+#farewell .film-header button{font-size:13px;background:#122e30a8;border:1px solid #fffcdf42}
+#farewell .film-header button:hover{background:#174844}
+#farewell [hidden]{display:none}
+.film-foot{bottom:var(--foot);gap:20px}
+.film-foot span{font:600 12px Georgia,serif;white-space:nowrap;letter-spacing:.14em}
+#farewell .film-foot button{background:#fcf3da;color:#123b39;font-weight:bold;padding:10px 17px}
+#farewell .film-foot button:hover{background:#ffe5a6}
+.scene-line{flex:1;display:flex;gap:6px}
+.scene-line i{display:block;flex:1;height:2px;background:#fffcf554}
+.scene-line i b{display:block;height:100%;transform-origin:left;background:#ffda96}
+.closing-copy{position:absolute;bottom:calc(var(--foot) + 62px);left:var(--gutter);right:var(--gutter);text-align:center;pointer-events:none}
+.closing-copy>b{font-size:14px;letter-spacing:.19em;color:#ffe4a8;font-weight:600}
+.closing-copy p{font:600 clamp(18px,1.7vw,30px)/1.62 KaiTi,STKaiti,'Noto Serif SC',serif;margin:8px auto 0;max-width:34em;letter-spacing:.055em;text-wrap:balance}
+.closing-copy dl{margin:17px auto 0;display:flex;justify-content:center;gap:0}
+.closing-copy dl>div{padding:0 clamp(18px,2.6vw,55px)}
+.closing-copy dl>div+div{border-left:1px solid #fff5}
+.closing-copy dt{font-size:13px;color:#fff1d3;letter-spacing:.12em}
+.closing-copy dd{font:bold clamp(18px,1.6vw,27px)/1.3 Georgia,'Microsoft YaHei',sans-serif;margin:5px 0 0}
+#farewell[data-shot="0"] .closing-copy>b{font:700 clamp(27px,3.8vw,62px) KaiTi,serif;letter-spacing:.23em;color:#fff8db}
+#farewell[data-shot="0"] .closing-copy p{font:500 15px/1.5 system-ui;letter-spacing:.14em}
+#farewell[data-shot="4"] .closing-copy{bottom:21%;animation:lastWords 1.7s .9s ease both;animation-play-state:var(--film-state,running)}
+#farewell[data-shot="4"] .closing-copy p{font-size:clamp(24px,4.65vw,76px);letter-spacing:.14em;text-shadow:0 3px 12px #372413}
+#farewell[data-shot="4"] .closing-copy b{letter-spacing:.55em}
+@keyframes lastWords{from{opacity:0}to{opacity:1}}
+#farewell[data-shot="0"],#farewell[data-shot="1"]{background:linear-gradient(#0f23335e,transparent 23%,transparent 45%,#0a252aad 79%,#0a2029ec)}
+#farewell[data-shot="4"]{background:linear-gradient(#1b1e244d,transparent 21%,transparent 43%,#27172c9c 75%,#1d1d26ba)}
+.paper-key{display:none}
+.flat-mode #farewell{background:linear-gradient(#1a302c4d,#102e32dc 74%),var(--campus-view,none) center/cover,#123338}
+.flat-mode #farewell:is([data-shot="1"],[data-shot="2"],[data-shot="3"]) .paper-key{display:block;position:absolute;top:34%;left:50%;width:clamp(90px,22vh,240px);aspect-ratio:.78;transform:translate(-50%,-50%) rotate(-6deg);border:2px solid #e9c675;background:#15584c;box-shadow:-6px 2px 0 #132d34,0 5px 0 #ffedbc,0 18px 40px #050b0b70;text-align:center;padding-top:4vh;letter-spacing:.06em;color:#f1d18d}
+.paper-key i{display:block;margin:2vh auto;width:4vh;height:4vh;border:3px solid;border-radius:50%}
+.paper-key i:after{content:"";display:block;width:3px;height:6vh;transform:translateY(3.5vh);margin:auto;background:currentColor;box-shadow:3px 1vh currentColor}
+.farewell-replay{width:100%;padding:10px 14px;gap:8px;background:#e6eee5;color:#14584d;margin:9px 0;border-radius:11px;font-weight:600}
+@media(max-width:640px),(max-height:520px){
+ #farewell{--gutter:14px;--foot:max(12px,env(safe-area-inset-bottom))}
+ .film-header{top:max(12px,env(safe-area-inset-top))}
+ .film-header span,.film-header div{font-size:11px;gap:5px;letter-spacing:0}
+ #farewell .film-header button,#farewell .film-foot button{font-size:12px;padding:8px 11px}
+ .film-foot{gap:10px}
+ .closing-copy{bottom:calc(var(--foot) + 45px)}
+ .closing-copy p{font-size:16px;letter-spacing:.025em;line-height:1.5}
+ .closing-copy>b{font-size:12px}
+ .closing-copy dl{margin-top:12px}
+ .closing-copy dl>div{padding:0 10px}
+ .closing-copy dd{font-size:15px;white-space:nowrap}
+ .closing-copy dt{font-size:11px}
+ #farewell[data-shot="0"] .closing-copy p{font-size:12px}
+ #farewell[data-shot="4"] .closing-copy p{white-space:nowrap}
+}
+@media(max-height:520px){
+ #farewell{--foot:8px}
+ .film-header{top:6px}
+ .closing-copy{bottom:42px}
+ .closing-copy p{font-size:14px;line-height:1.35;margin-top:3px;max-width:96%}
+ .closing-copy dl{margin-top:5px}
+ .closing-copy dl>div{display:flex;align-items:baseline;gap:4px}
+ .closing-copy dd{font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -964,5 +1030,5 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
   <div id="notice" role="status"></div>
   <div id="loading" role="status" aria-live="polite"><strong>京师校长</strong><span id="progress">正在布置海淀校园…</span><div class="loadbar"></div><button id="retry" hidden>重新载入</button><a class="boot-retry" href="./">加载过久？点此重试</a></div>
 </main>
-<script type="module" src="assets/viewer-3BI4F57M.js"></script>
+<script type="module" src="assets/viewer-NTTCG7GU.js"></script>
 </body></html>
