@@ -49,7 +49,7 @@ def assemble_web(root: Path, preview: bool):
     page += '\n<!-- '+license_text.replace('--','—')+' -->\n'
     scene = dict(title='北师微恐怪谈', project='chime-night', viewer=entry, modules=[],
                  commit=os.getenv('GITHUB_SHA','local'), run=int(os.getenv('GITHUB_RUN_NUMBER','0')),
-                 attempt=int(os.getenv('GITHUB_RUN_ATTEMPT','1')), version='0.8', acts=[1,2,3],
+                 attempt=int(os.getenv('GITHUB_RUN_ATTEMPT','1')), version='0.11', acts=[1,2,3,4],
                  unity=dict(loader=player,cover=image,packs=packs))
     if os.getenv('BNU_PROJECT','chime-night')!='chime-night':
         raise ValueError('Wrong release target for the Unity player')
@@ -63,4 +63,4 @@ def assemble_web(root: Path, preview: bool):
         review.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(dist/'scene.json',review/'scene.json')
         shutil.copyfile(src/'cover.jpg',review/'classroom.jpg')
-    print('Unity WebGL v0.8, acts 1–3,',len(kept),'assets')
+    print('Unity WebGL v0.11, acts 1–4,',len(kept),'assets')
