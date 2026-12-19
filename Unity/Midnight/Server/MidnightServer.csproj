@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <DefineConstants>$(DefineConstants);MIDNIGHT_SERVER</DefineConstants>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Assets\BNUCampus\Round.cs" Link="Shared\Round.cs" />
+    <Compile Include="..\Assets\BNUCampus\Runner.cs" Link="Shared\Runner.cs" />
+    <Compile Include="..\Assets\BNUCampus\Campus.cs" Link="Shared\Campus.cs" />
+  </ItemGroup>
+</Project>

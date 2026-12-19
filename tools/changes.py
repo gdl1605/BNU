@@ -27,7 +27,7 @@ def runtime_file(path):
 
 
 def affects_site(path):
-    return path in SITE or (runtime_file(path) and path.startswith(
+    return path in SITE or path == 'Unity/Midnight/WebPlayer.js.gz' or path.startswith('Unity/Midnight/web_chunks/') or (runtime_file(path) and path.startswith(
         ('viewer/', 'campus/v2/', 'shared/', 'buildings/', 'landscape/')))
 
 
