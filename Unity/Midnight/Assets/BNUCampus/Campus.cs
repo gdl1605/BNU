@@ -346,6 +346,11 @@ namespace Bnu
             if(p.x < -738 || p.x>169 || p.z < -39 || p.z>365) return false;
             var v=new Vector2(p.x,p.z);
             foreach(var r in Walls)if(r.Contains(v))return false;
+            var tr=CampusTrunks.Data;
+            for(int i=0;i<tr.Length;i+=3){
+                float dx=p.x-tr[i],dz=p.z-tr[i+1];
+                if(dx*dx+dz*dz<tr[i+2])return false;
+            }
             return true;
         }
         public Vector3 Slide(Vector3 p,Vector3 delta){
