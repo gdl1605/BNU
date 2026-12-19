@@ -8,5 +8,10 @@
     "title": "京师回收线",
     "branch": "project/extraction",
     "owner": "gdl1605"
+  },
+  "skydive": {
+    "title": "Skydive 2048",
+    "branch": "project/skydive",
+    "owner": "gdl1605"
   }
 }
