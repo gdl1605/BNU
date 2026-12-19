@@ -14,6 +14,11 @@
     "branch": "project/morning-rush",
     "owner": "RayZhang12345"
   },
+  "morning-rush-pk": {
+    "title": "早八！快跑 · 双人 PK",
+    "branch": "project/morning-rush-pk",
+    "owner": "gdl1605"
+  },
   "extraction": {
     "title": "京师回收线",
     "branch": "project/extraction",
