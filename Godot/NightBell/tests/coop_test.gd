@@ -60,17 +60,29 @@ func _start() -> void:
 	for i in 6: await process_frame
 	_snap("join")
 	await process_frame
-	var port := int(args[2])
+	var runfile := out+"/room-"+args[2]+".txt"
 	var who := ["夜巡甲","夜巡乙","夜巡丙","夜巡丁"][seat] as String
 	g.lobby.who.text = who
-	g.lobby.address.text = "127.0.0.1"
+	var started_at := Time.get_ticks_msec()
 	if seat==0:
-		if visual and port==s.PORT: click_menu("host")
-		else: s.create(who,port)
+		if visual: click_menu("host")
+		else: s.create(who)
+		while s.mode=="creating" and Time.get_ticks_msec()-started_at<22000:
+			await process_frame
+		if s.mode!="room":
+			_stop(false,"create "+s.reason)
+			return
 		s.configure(0,0)
+		var file := FileAccess.open(runfile,FileAccess.WRITE)
+		file.store_string(s.code)
+		file.close()
 	else:
-		if visual and port==s.PORT: click_menu("join")
-		else: s.join(who,"127.0.0.1",port)
+		while not FileAccess.file_exists(runfile) and Time.get_ticks_msec()-started_at<25000:
+			await process_frame
+		var code := FileAccess.get_file_as_string(runfile)
+		g.lobby.digits.text = code
+		if visual: click_menu("join")
+		else: s.join(who,code)
 	boot = Time.get_ticks_msec()
 
 func _stop(ok: bool, why: String) -> void:
@@ -94,7 +106,7 @@ func _walk(dest: Vector2,dt: float) -> Dictionary:
 func _process(delta: float) -> bool:
 	if not boot or exiting: return false
 	var now := Time.get_ticks_msec()
-	if now-boot>55000:
+	if now-boot>78000:
 		_stop(false,"timeout "+s.reason)
 		return false
 	var dt := clampf(delta,0.001,0.08)
@@ -178,7 +190,7 @@ func _process(delta: float) -> bool:
 			if round_no==2 and (not g.result.dead or not seen_hunt or not seen_warning):
 				_stop(false,"desynced hunt")
 			phase_mark=now
-		if seat==0 and now-phase_mark>1200:
+		if seat==0 and now-phase_mark>2400:
 			phase_mark=0
 			if round_no==1:
 				s.regroup()

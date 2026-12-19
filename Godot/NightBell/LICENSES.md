@@ -26,3 +26,7 @@
 ## 引擎
 
 使用 Godot Engine 4.5.1。Godot 引擎的 MIT 许可和第三方声明见随附的 Godot-Notices.txt，也可访问 <https://godotengine.org/license/> 和 <https://github.com/godotengine/godot/blob/4.5.1-stable/COPYRIGHT.txt>。上述许可适用于对应的引擎与第三方组件。
+
+## 房间码联机
+
+使用 [Godot WebRTC Native 1.2.2](https://github.com/godotengine/webrtc-native/releases/tag/1.2.2-stable) 的 Windows x64 发行库。原始库未修改，仅保留 Windows x64 导入配置。MIT 许可及随库第三方声明见安装目录 licenses。包含 [libdatachannel 0.24.6 源代码](https://github.com/paullouisageneau/libdatachannel/tree/v0.24.6)（MPL 2.0）及其依赖。

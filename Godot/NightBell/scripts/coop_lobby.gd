@@ -3,14 +3,14 @@ extends RefCounted
 var game
 var net
 var who := LineEdit.new()
-var address := LineEdit.new()
+var digits := LineEdit.new()
 var display_font := SystemFont.new()
 
 func mount(controller) -> void:
 	game = controller
 	net = game.link
 	display_font.font_names = PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","SimHei"])
-	for edit in [who,address]:
+	for edit in [who,digits]:
 		game.ui.menu.add_child(edit)
 		edit.add_theme_font_override("font",display_font)
 		edit.add_theme_font_size_override("font_size",25)
@@ -26,42 +26,40 @@ func mount(controller) -> void:
 	who.max_length = 10
 	who.text = "调查员%03d" % randi_range(1,999)
 	who.select_all_on_focus = true
-	address.max_length = 15
-	address.placeholder_text = "例如 192.168.1.25"
-	address.text_submitted.connect(func(_value): act("join"))
-	who.text_submitted.connect(func(_value): address.grab_focus())
+	digits.max_length = 12
+	digits.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	digits.select_all_on_focus = true
+	digits.placeholder_text = "输入或粘贴 6 位房间码"
+	digits.text_submitted.connect(func(_value): act("join"))
+	who.text_submitted.connect(func(_value): digits.grab_focus())
 
 func editing() -> bool:
-	return who.has_focus() or address.has_focus()
+	return who.has_focus() or digits.has_focus()
 
 func over_input(point: Vector2) -> bool:
-	for edit in [who,address]:
+	for edit in [who,digits]:
 		if edit.visible and edit.get_global_rect().has_point(point): return true
 	return false
 
 func refresh() -> void:
 	var visible: bool = game.screen=="lobby" and net.mode=="off"
 	who.visible = visible
-	address.visible = visible
+	digits.visible = visible
 	if game.screen=="lobby":
 		game.ui.menu.activate("host" if visible else "proceed")
 
 func act(action: String) -> void:
 	match action:
 		"host": net.create(who.text)
-		"join": net.join(who.text,address.text)
+		"join": net.join(who.text,digits.text)
 		"room_site": net.configure(net.site+1,net.difficulty)
 		"room_level": net.configure(net.site,net.difficulty+1)
 		"proceed":
 			if net.hosting: net.launch()
 			elif net.mode=="room": net.ready_up.rpc_id(1,not net.prepared.get(net.me,false),net.revision)
-		"copy_ip":
-			DisplayServer.clipboard_set(net.address)
-			net.reason = "地址已复制"
-		"next_ip":
-			net.ip_index = (net.ip_index+1)%net.addresses.size()
-			net.address = net.addresses[net.ip_index]
-			net.reason = ""
+		"copy_code":
+			DisplayServer.clipboard_set(net.code)
+			net.reason = "房间码已复制"
 		"back": game.back()
 
 func paint_menu(m) -> void:
@@ -77,17 +75,17 @@ func paint_menu(m) -> void:
 		_room(m)
 	else:
 		who.position = m.offset+Vector2(238,335)
-		address.position = m.offset+Vector2(877,335)
+		digits.position = m.offset+Vector2(877,335)
 		m.words("01    你的名字",238,293,25,m.BRASS,m.serif)
-		m.words("02    房主地址",877,293,25,m.BRASS,m.serif)
-		m.words("房主创建房间后，把显示的地址发给队友。",238,443,21,m.ASH)
-		m.words("填写房主的局域网地址或可直连的 IPv4。",877,443,21,m.ASH)
+		m.words("02    房间码",877,293,25,m.BRASS,m.serif)
+		m.words("创建房间后，复制房间码发给队友。",238,443,21,m.ASH)
+		m.words("所有队友使用同一个房间码。",877,443,21,m.ASH)
 		if net.mode=="off":
 			m.button(Rect2(238,498,482,66),"创建房间","host",true)
 			m.button(Rect2(877,498,482,66),"加入房间","join")
 		else:
-			m.words("正在连接  ·  "+net.address,238,532,26,m.SIGNAL)
-		m.words("同一网络或可直连的电脑    /    UDP  31413    /    需要相同的游戏版本",238,625,21,m.ASH)
+			m.words("正在创建房间…" if net.hosting else "正在加入  ·  "+net.code,238,532,26,m.SIGNAL)
+		m.words("联机需要网络连接    /    请使用相同版本    /    仅向朋友分享房间码",238,625,21,m.ASH)
 		m.words(net.reason if net.reason else "先填写名字，再创建或加入房间。",238,739,22,m.RED if net.reason else m.ASH)
 
 func _room(m) -> void:
@@ -100,14 +98,16 @@ func _room(m) -> void:
 		m.words("房主" if id==1 else ("已准备" if net.prepared[id] else "等待准备"),755,y,21,m.SIGNAL if net.prepared[id] else m.ASH,m.sans,2)
 		m.rule(238,y+31,519,Color(m.ASH,0.2))
 		row += 1
-	m.words("房主地址    /    UDP 31413",868,292,22,m.BRASS,m.serif)
-	m.words(net.address,868,349,24,m.IVORY,m.mono,0,490)
+	m.words("房间码",868,286,22,m.BRASS,m.serif)
+	m.words(" ".join(net.code.split("")),868,340,44,m.IVORY,m.mono,0,280)
+	if not net.hosting or net.directory.online:
+		m.button(Rect2(1168,304,190,58),"已复制" if net.reason else "复制房间码","copy_code")
+	else:
+		m.words("正在重连…",1168,340,21,m.RED)
 	if net.hosting:
 		m.button(Rect2(868,390,238,55),"调查地点   "+game.FieldData.PLACES[net.site],"room_site")
 		m.button(Rect2(1120,390,238,55),"难度   "+game.FieldData.DIFFICULTIES[net.difficulty],"room_level")
-		m.button(Rect2(868,473,225,48),net.reason if net.reason else "复制地址","copy_ip")
-		if net.addresses.size()>1:
-			m.button(Rect2(1110,473,248,48),"切换地址   %d / %d" % [net.ip_index+1,net.addresses.size()],"next_ip")
+		m.words("更改地点或难度后，队友需要重新准备。",868,497,20,m.ASH)
 		var waiting: bool = net.prepared.values().has(false)
 		m.button(Rect2(868,559,490,66),"等待全员准备" if waiting else "开始夜巡","" if waiting else "proceed",true)
 	else:

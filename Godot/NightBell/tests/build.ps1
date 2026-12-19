@@ -35,6 +35,13 @@ Invoke-NightBellEngine -Arguments @('--export-release', 'Windows Desktop', $Exec
 Copy-Item -LiteralPath (Join-Path $Project "LICENSES.md") -Destination $Destination -Force
 Get-ChildItem -LiteralPath (Join-Path $Project "assets\type") -Filter 'OFL-*.txt' -File |
     Copy-Item -Destination $Destination -Force
+$Rtc = Join-Path $Project 'addons/webrtc_native'
+$Licenses = Join-Path $Destination 'licenses'
+New-Item -ItemType Directory -Force -Path $Licenses | Out-Null
+Get-ChildItem -LiteralPath $Rtc -Filter 'LICENSE.*' -File | Copy-Item -Destination $Licenses -Force
+if (!(Test-Path (Join-Path $Destination "libwebrtc_native.windows.template_release.x86_64.dll"))) {
+    throw "Missing WebRTC extension in export"
+}
 $Manual = [System.IO.File]::ReadAllText((Join-Path $Project "PLAY.md"))
 [System.IO.File]::WriteAllText((Join-Path $Destination "玩法说明.txt"), $Manual, [System.Text.UTF8Encoding]::new($true))
 Get-FileHash -Algorithm SHA256 -LiteralPath $Executable | Format-List Path,Hash

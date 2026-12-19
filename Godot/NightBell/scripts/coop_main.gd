@@ -58,6 +58,7 @@ func return_from_team(message_text: String) -> void:
 		open_team()
 
 func _input(event: InputEvent) -> void:
+	if link.mode=="loading": return
 	if link.mode=="playing" and screen=="field" and event is InputEventKey and event.pressed and not event.echo and event.physical_keycode==KEY_G:
 		link.ping()
 		return
