@@ -63,7 +63,7 @@ setTimeout(()=>{if(!$('loading').hidden){
 const map=setupMap(select,staticMap=>{
  flat=staticMap;$('loading').hidden=true
  if(!canSave)toast('存档不可用，本局已从新任期开始')
- else if(flat)toast('已切换至固定视角，建筑与经营功能可正常使用')
+ else if(flat)toast('使用备用地图，仍可经营。在设置中可重试三维地图。')
 })
 function hud(){
  if(s.t!==lastTerm){seasonOverride=null;lastTerm=s.t}
@@ -107,6 +107,7 @@ function hud(){
    return `<button data-action="select" data-id="${id}" class="pin ${b.color} ${inPlan?'pending':''} ${id===selected?'chosen':''}" title="${b.name} · Lv.${s.levels[id]}" aria-label="${b.name} 等级${s.levels[id]}"><span>${i(inPlan?'build':b.icon,17)}<b>${b.name}</b>${inPlan?'<em>筹建</em>':s.levels[id]>1?'<em>Lv.'+s.levels[id]+'</em>':''}</span><u></u></button>`
  }).join('')
  document.body.classList.toggle('spring',!final()&&s.t%2===1)
+ if(document.body.classList.contains('scenic'))$('hud').querySelector('[data-action=photo]')?.setAttribute('aria-label','退出观景模式')
  document.body.dataset.phase=phase
  map.update(s,selected,scenery(),phase)
 }
@@ -314,6 +315,7 @@ function settings(){
  show('游戏设置','gear',`
  <div class="prefs">
  ${button('sound',sound?'关闭操作音效':'开启操作音效',sound?'sound':'mute','切换音效')}
+ ${flat?button('retry','重新加载三维地图','reset','重试下载模型'):button('power',map.economy?'省电模式 · 已开启':'省电模式 · 已关闭','leaf','调整渲染精度和人群帧率')}
  ${button('labels',labels?'隐藏地标名称':'显示地标名称','labels','地标显示')}
  ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
  ${button('guide','校长手册','book','校长手册')}
@@ -378,6 +380,8 @@ function handle(action,id){
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    chime('ok');hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
+ case 'power':map.control('power');settings();break
+ case 'retry':location.reload();break
  case 'screen':
    (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).then(settings).catch(()=>toast('浏览器暂不支持全屏'));break
  case 'labels':
