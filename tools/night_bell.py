@@ -32,19 +32,24 @@ def build(preview):
             raise ValueError('Windows ZIP 不完整')
     # Project hosting supports JS and JPEG. Use content-addressed string
     # literals for data, fetched only on request and never executed.
-    digest = sha256()
-    chunks = []
-    with package.open('rb') as stream:
-        while block := stream.read(3 * 1024 * 1024):
-            digest.update(block)
-            chunks.append(publish('night-bell-zip', b'"' + b64encode(block) + b'"'))
-    download = dict(name=package.name, bytes=package.stat().st_size,
+    def resource(path, label):
+        digest = sha256()
+        chunks = []
+        with path.open('rb') as stream:
+            while block := stream.read(3 * 1024 * 1024):
+                digest.update(block)
+                chunks.append(publish(label, b'"' + b64encode(block) + b'"'))
+        return dict(name=path.name, bytes=path.stat().st_size,
                     sha256=digest.hexdigest(), chunks=chunks)
+
+    download = resource(package, 'night-bell-zip')
+    movie = resource(SOURCE / 'gameplay.mp4', 'night-bell-video')
     script = (SOURCE / 'download.js').read_text(encoding='utf-8')
-    entry = publish('night-bell', ('const release = ' + json.dumps(download) + ';\n' + script).encode())
+    config = json.dumps(dict(release=download, movie=movie))
+    entry = publish('night-bell', ('const {release, movie} = ' + config + ';\n' + script).encode())
     page = (SOURCE / 'index.html').read_text(encoding='utf-8')
     page = page.replace('__STYLE__', (SOURCE / 'style.css').read_text(encoding='utf-8'))
-    page = page.replace('__ENTRY__', entry).replace('__SHA__', digest.hexdigest())
+    page = page.replace('__ENTRY__', entry).replace('__SHA__', download['sha256'])
     page = page.replace('__SIZE__', f"{download['bytes']/1_000_000:.1f} MB")
     mark = b64encode((SOURCE / 'wordmark.png').read_bytes()).decode()
     page = page.replace('__MARK__', 'data:image/png;base64,' + mark)
@@ -52,7 +57,7 @@ def build(preview):
         page = page.replace('__' + photo.stem.upper() + '__',
                             publish(photo.stem, photo.read_bytes(), 'jpg'))
     scene = dict(project='night-bell', title='第十三声', viewer=entry, modules=[],
-                 commit=os.getenv('GITHUB_SHA', 'local'), download=download,
+                 commit=os.getenv('GITHUB_SHA', 'local'), download=download, movie=movie,
                  run=int(os.getenv('GITHUB_RUN_NUMBER', '0')),
                  attempt=int(os.getenv('GITHUB_RUN_ATTEMPT', '1')))
     (DIST / 'index.html').write_text(page, encoding='utf-8')
@@ -66,4 +71,4 @@ def build(preview):
         review.mkdir(exist_ok=True, parents=True)
         for path in (manifest, SOURCE / 'title.jpg', SOURCE / 'arrival.jpg'):
             shutil.copyfile(path, review / path.name)
-    print(package.name, download['bytes'], digest.hexdigest())
+    print(package.name, download['bytes'], download['sha256'])

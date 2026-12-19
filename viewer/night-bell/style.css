@@ -46,6 +46,36 @@ small{font-size:12px}
 .close{position:absolute;right:10px}
 #guide .close{top:10px}
 #lightbox img{width:min(90vw,138vh);max-height:calc(90dvh - 60px);object-fit:contain}
+.actions,#watch,.movie-heading{display:flex;align-items:center}
+.actions{gap:32px}
+#watch{gap:12px;letter-spacing:.1em;text-shadow:0 1px 6px black}
+#watch svg{color:var(--gold)}
+#watch span,.movie-heading span{color:#c6c9bb;font:13px monospace;letter-spacing:.1em}
+#cinema{width:min(1100px,92vw,132dvh)}
+.movie-heading{height:62px;padding:0 20px;gap:20px}
+.movie-heading h2{font-size:20px}
+.screen{position:relative;background:black}
+.screen video{display:block;width:100%;aspect-ratio:16/9}
+#buffer:not([hidden]){position:absolute;inset:0;background:#020809b8;display:flex;align-items:center;justify-content:center;gap:18px}
+#buffer button{color:var(--gold);text-decoration:underline}
+#chapters{display:flex;flex-wrap:wrap;padding:0 12px}
+#chapters button{flex:1 0 100px;font-size:14px;border-top:2px solid transparent;min-height:56px;color:#b9c6be}
+#chapters button:disabled{opacity:.6;cursor:wait}
+#chapters button:hover,#chapters button[aria-current=true]{color:var(--gold);background:#e1b8730a;border-color:var(--gold)}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:850px){
+ #chapters{padding:6px}
+ #chapters button{font-size:13px;min-height:42px}
+ .movie-heading{padding:0 12px;gap:10px;height:52px}
+ .movie-heading h2{font-size:16px}
+ .movie-heading span{font-size:11px}
+}
+@media(max-width:620px){
+ #watch{margin-top:12px;gap:9px;font-size:14px;order:1;align-self:flex-start;min-height:44px}
+ #watch svg{width:32px;height:32px}
+ main{display:flex;flex-direction:column}
+ .actions{display:contents}
+}
 @media(max-aspect-ratio:1/1){
  body{padding:0 6vw}
  body:before{background:linear-gradient(0deg,#040a0b 23%,#040a0bbc 38%,transparent 49%,transparent 59%,#040a0ba6 70%,#040a0be0 92%),url(__SCHOOL__) 77% top/auto 77% no-repeat}
