@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {eventFor,eventChoose,eventView} from './events.mjs'
 import {academicChoose,academicView} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
@@ -32,6 +33,7 @@ function toast(message){
 try{
  const data=localStorage.getItem(storeKey)
  if(data)s=restore(JSON.parse(data))
+ if(!data||!data.includes('"seed"'))localStorage.setItem(storeKey,JSON.stringify(s))
  sound=localStorage.getItem('bnu.audio')==='on'
 }catch{canSave=false}
 function save(){
@@ -91,6 +93,7 @@ function hud(){
  <nav class="dock shell">
  ${button('sites','校园建设'+(count?'<sup>'+count+'</sup>':''),'build','校园建设')}
  ${button('acad','学术发展'+(s.job||s.intake?'<sup>✓</sup>':''),'cap','学术发展')}
+ ${button('inbox','校务来信'+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
  ${button('finance','财务处','wallet','财务处')}
  ${button('rank','高校排名','trophy','高校排名')}
  ${button('history','校长日志','history','校长日志')}</nav>
@@ -193,18 +196,29 @@ function stats(){
 }
 function league(){
  const years=Math.floor(s.t/2)
- const list=rankings(s.official,years)
+ const list=rankings(s.official,years,s)
+ const last=rankings(s.history[years*2-3]?.points??score(start(0).stats),Math.max(0,years-1),s)
+ const movement=r=>{
+   const jump=last.find(x=>x.name===r.name).rank-r.rank
+   return jump?'<em class="'+(jump>0?'pos':'red')+'">'+(jump>0?'↑':'↓')+Math.abs(jump)+'</em>':'—'
+ }
  const diff=(list[0].points-s.official).toFixed(2)
  show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
- <div class="ranks"><div class="thead"><span>名次</span><span>学校</span><span>综合分</span></div>
- ${list.map(r=>`<div class="${r.self?'own':''}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':''}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
+ <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
+ ${list.map(r=>`<div class="${r.self?'own':''}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
  hint('游戏虚构榜单，每年春季学期结束后更新。')+cta('stats','评分详情'))
+}
+function inbox(scroll=0){
+ if(final())return history()
+ show('校务来信','flag',eventView(s,forecast),row('预计结余',money(forecast(s).cash))+cta('close','返回校园','check'),true)
+ modal.querySelector('article').scrollTop=scroll
 }
 function history(){
  const log=s.history.slice().reverse().map(h=>`<div class="log">
    <div><b>${term(h.t)}</b><small>${policies[h.policy].name}</small><strong>全国第 ${h.rank} 名</strong></div>
    <p>${h.plan.map(p=>sites[p.id].name+' · '+p.work).join('，')||'本学期未安排建设'}</p>
+   ${h.decisionNote?'<p>'+h.decisionNote+'</p>':''}
    ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
    <small>综合分 ${h.points.toFixed(2)}　净收支 ${signed(h.change)} 万　期末 ${money(h.cash)}</small></div>`).join('')
  show('校长日志','history',`
@@ -222,6 +236,7 @@ function next(){
  ${projects||'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>'}
  ${row('预算方针',policies[s.policy].name)}
  ${f.academic?'<p class="campus-note">'+f.academic+'</p>':'<button class="text-btn" data-action="acad">进入学术发展安排本期计划 '+i('chev',15)+'</button>'}
+ <button data-action="inbox" class="letter-line">${i('flag',17)}${f.decisionNote||eventFor(s).title+' · 按常规处理'}${i('chev',16)}</button>
  ${heading('wallet','经费结算')}
  ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
  ${row('预计结余',money(f.cash),'sum')}${row('综合分',score(s.stats).toFixed(2)+' → '+f.points.toFixed(2))}
@@ -240,6 +255,7 @@ function report(){
  ${h.plan.map(p=>row(sites[p.id].name,p.work)).join('')||hint('本期没有新建项目。')}
  <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
  ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
+ ${h.decisionNote?'<p class="campus-note">'+h.decisionNote+'</p>':''}
  ${row('学期净收支',signed(h.change)+' 万','sum')}
  ${done&&s.rank>1?hint('未达成全国第一的任期目标。可以回看校长日志，或重新规划下一段十年。'):''}`,
  cta(done?'history':'stats',done?'校长日志':'办学指标','chart','quiet')+cta(done?'resetGame':'close',done?'再来一局':'进入'+term(s.t).replaceAll(' ','')))
@@ -250,7 +266,7 @@ function guide(){
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。第 20 学期结束时排名第一即获胜。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
@@ -290,6 +306,11 @@ function handle(action,id){
  case 'sky':phase=(phase+1)%3;hud();break
  case 'sites':list();break
  case 'guide':guide();break
+ case 'inbox':inbox();break
+ case 'decision':{
+   const y=modal.querySelector('article').scrollTop
+   s=eventChoose(s,id,forecast);save();hud();inbox(y);break
+ }
  case 'acad':academicPanel();break
  case 'acadtab':academicPanel(id);break
  case 'acadjob':case 'acadintake':{
