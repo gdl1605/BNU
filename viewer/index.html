@@ -1,99 +1,27 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="campus" content="scene.json">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
-  <link rel="icon" href="data:,">
-  <style>__CSS__</style>
-</head>
-<body>
-  <header>
-    <div class="brand">
-      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#932E38"/>
-        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
-      </svg>
-      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
+  <head>
+    <meta name="campus" content="scene.json" />
+    <meta charset="utf-8" />
+    <title>模拟乌鸦 · BNU</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bca477' d='M2 30L8 14Q17 2 31 1Q29 26 9 24L26 6Z'/%3E%3C/svg%3E"
+    />
+    <style>__CSS__</style>
+  </head>
+  <body data-page="boot">
+    <canvas id="campus"></canvas>
+    <canvas id="view"></canvas>
+    <canvas id="hud"></canvas>
+    <main id="menus"></main>
+    <div id="boot">
+      <small>北京师范大学　 /　 海淀校园</small>
+      <h1>模拟乌鸦 <em>BNU</em></h1>
+      <div><i></i></div>
+      <span>展开羽翼…</span>
     </div>
-    <div class="actions">
-      <a id="home" href="./" hidden>← 全部地点</a>
-      <button id="source" aria-label="模型来源与许可">模型来源</button>
-    <nav aria-label="视角">
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
-      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
-      <button id="stills" aria-pressed="false" hidden>成片对照</button>
-    </nav>
-      <button id="quality" aria-pressed="false" title="切换到完整周边环境" hidden>轻量预览</button>
-      <button id="single" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>渲染单张</button>
-    </div>
-  </header>
-  <dialog id="credits">
-    <form method="dialog"><button aria-label="关闭来源">×</button></form>
-    <small>模型来源与许可</small>
-    <h2>风过木铎</h2>
-    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
-  </dialog>
-  <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
-    <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
-  </section>
-  <dialog id="exporter">
-    <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
-    <small>BLENDER　/　CYCLES</small>
-    <h2>渲染单张</h2>
-    <p id="camera-info"></p>
-    <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
-    <p id="job-note" role="status"></p>
-    <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
-    <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
-  </dialog>
-  <main>
-    <section id="gallery" aria-label="原作机位" hidden>
-      <img id="render" alt="" fetchpriority="high">
-      <button id="format" aria-pressed="false">全幅</button>
-      <button id="previous" aria-label="上一镜">‹</button>
-      <button id="next" aria-label="下一镜">›</button>
-      <div id="caption">
-        <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">返回漫游</button>
-      </div>
-    </section>
-    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
-    <div id="pins"></div>
-    <div id="notice" role="status">正在读取校园场景</div>
-    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
-    <div id="flight" hidden>
-      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
-      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
-    </div>
-    <div id="toolbar" aria-label="地图操作">
-      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    </div>
-    <aside id="details" hidden>
-      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <small id="category"></small>
-      <h2 id="label"></h2>
-      <p id="location"></p>
-      <p id="stats"></p>
-      <p id="budget"></p>
-    </aside>
-  </main>
-  <footer>
-    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
-    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
-    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
-  </footer>
-  <script type="module" src="__ENTRY__"></script>
-</body>
+    <script type="module" src="__ENTRY__"></script>
+  </body>
 </html>
