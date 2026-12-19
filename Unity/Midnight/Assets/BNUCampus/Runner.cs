@@ -68,7 +68,7 @@ namespace Bnu
         public float health=100,energy=100,yaw=6,pitch,grace=4,cooldown,math,study,coffee,observe,forecast;
         public float bioCd,bioBoost,eduCd,engCd,aiCd,aiScan,astroCd;
         public const int CritterMagSize=15,MouseShotgunMagSize=6;
-        public const float CritterReloadTime=1.25f;
+        public const float CritterReloadTime=1.65f;
         public static int CritterMagCap(int kind)=>kind==3?MouseShotgunMagSize:CritterMagSize;
         public int critterKind=-1,critterMag;
         public float critterReload,adsBlend,fireRecoil;

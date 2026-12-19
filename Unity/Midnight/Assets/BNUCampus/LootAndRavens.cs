@@ -86,7 +86,7 @@ namespace Bnu
                         p.weapon=Item.Critter;
                         break;
                 }
-                string cTip=p.critterKind==2?"右键双耳瞄准  左键连射  R 挤压换弹":p.critterKind==3?"3发散射喷子  右键瞄准  R 拽尾弹耳换弹":"右键瞄准  左键连射  R 弹脑袋瓜换弹";
+                string cTip=p.critterKind==2?"右键双耳瞄准  左键连射  R 挤压换弹":p.critterKind==3?"3发散射喷子  右键瞄准  R 拉尾换弹":"右键瞄准  左键连射  R 捧腹大笑换弹";
                 p.Tell(l.kind==Item.Critter?("已拾取 "+itemLabel+"  ·  "+cTip):("已拾取 "+itemLabel),l.kind==Item.Critter?3.5f:2.5f);
                 RemoveLoot(idx);p.prompt="";
             }

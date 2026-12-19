@@ -273,8 +273,8 @@ namespace Bnu
                         for (int pk = 0; pk < pellets; pk++)
                         {
                             Vector3 dir = isShotgun ? (showcaseGun.transform.rotation * Quaternion.Euler(pOff[pk], yOff[pk], 0f) * Vector3.forward) : showcaseGun.transform.forward;
-                            Vector3 end = start + dir * 10f;
-                            var bolt = Map.Part(PrimitiveType.Sphere, start, new Vector3(.052f, .052f, .24f), col);
+                            Vector3 end = start + dir * 9f;
+                            var bolt = Map.Part(PrimitiveType.Sphere, start, isShotgun ? new Vector3(.074f, .074f, .30f) : new Vector3(.052f, .052f, .24f), col);
                             bolt.transform.rotation = Quaternion.LookRotation(end - start);
                             SetLayerRecursive(bolt, ShowcaseLayer);
                             scBolts.Add((bolt, 0f, start, end));
@@ -285,8 +285,9 @@ namespace Bnu
                 {
                     var b = scBolts[i];
                     b.age += dt;
-                    if (b.age >= 0.14f) { if (b.go) Destroy(b.go); scBolts.RemoveAt(i); }
-                    else { if (b.go) b.go.transform.position = Vector3.Lerp(b.start, b.end, b.age / 0.14f); scBolts[i] = b; }
+                    float life = scCritIdx == 3 ? 0.26f : 0.14f;
+                    if (b.age >= life) { if (b.go) Destroy(b.go); scBolts.RemoveAt(i); }
+                    else { if (b.go) b.go.transform.position = Vector3.Lerp(b.start, b.end, b.age / life); scBolts[i] = b; }
                 }
 
                 if (scCritMode == 3)
@@ -465,8 +466,8 @@ namespace Bnu
                 {
                     bool sel = scCritMode == i;
                     string modeLabel = (i == 2 && scCritIdx == 3) ? "3 发散射喷子开火"
-                        : (i == 3 && scCritIdx == 3) ? "R 拽尾弹双耳换弹"
-                        : (i == 3 && scCritIdx != 2) ? "R 弹脑袋瓜换弹"
+                        : (i == 3 && scCritIdx == 3) ? "R 拉尾回弹叫两声换弹"
+                        : (i == 3 && scCritIdx != 2) ? "R 转身捧腹大笑换弹"
                         : ScCritModes[i];
                     if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, modeLabel, sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
                     {
@@ -478,12 +479,10 @@ namespace Bnu
                 Label(lx + 16, 498, 300, "观察视角切换", 14, Fog);
                 if (Tap(lx + 14, 528, 152, 36, "第一人称视角", scFirstPerson ? Gold : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
                 if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
-                string reloadTip = scCritIdx == 2
-                    ? "左手握前两条腿 · 右手握后两条腿\n双耳居中对准单点 · R 挤压换弹"
-                    : scCritIdx == 3
-                    ? "3发散射喷子(近一枪死/远衰减散射)\nR 拽尾巴并弹左右双耳换弹"
-                    : "左手握前两条腿 · 右手握后两条腿\n双眼/双耳对准单点 · R 弹脑袋瓜换弹";
-                Label(lx + 16, 576, 310, reloadTip, 12, Fog);
+                string tip1 = scCritIdx == 2 ? "左手握前两条腿 · 右手握后两条腿" : scCritIdx == 3 ? "3发散射喷子 (近一枪死 / 远衰减散射)" : "左手握前两条腿 · 右手握后两条腿";
+                string tip2 = scCritIdx == 2 ? "双耳居中对准单点 · R 挤压换弹" : scCritIdx == 3 ? "R 长拉尾巴弹回 · 转身叫两声换弹" : "R 转过来面朝玩家捧腹大笑换弹";
+                Label(lx + 16, 574, 310, tip1, 12, Fog);
+                Label(lx + 16, 596, 310, tip2, 12, Fog);
             }
             else
             {

@@ -249,7 +249,7 @@ namespace Bnu
                 string cname=Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)];
                 int mCap=Runner.CritterMagCap(me.critterKind);
                 if(me.critterReload>0f){
-                    string rMsg=me.critterKind==2?"  ·  挤压换弹中…":me.critterKind==3?"  ·  拽尾弹双耳换弹中…":"  ·  弹脑袋瓜换弹中…";
+                    string rMsg=me.critterKind==2?"  ·  挤压换弹中…":me.critterKind==3?"  ·  拉尾回弹叫两声换弹中…":"  ·  转身捧腹大笑换弹中…";
                     Center(614,cname+rMsg,17,Gold);
                 }else{
                     RightLabel(width/2-83,607,76,me.critterMag+"/"+mCap,26,me.critterMag>(me.critterKind==3?1:3)?White:Danger);
@@ -284,109 +284,89 @@ namespace Bnu
                 return;
             }
             if(kind==3){
-                // 奶鼠喷子：左手托稳，右手先拽一下尾巴（拉伸回弹），再依次弹右耳与左耳！
+                // 奶鼠喷子：左手托稳，右手像拉皮筋一样把尾巴拉得很长再松手弹回 -> 奶鼠自己转向玩家叫两声 -> 转回去换弹完成！
                 float mLift=Mathf.Sin(u*Mathf.PI);
                 if(firstPerson){
-                    gunRoot.localPosition=new Vector3(.08f-.03f*mLift,-.25f+.03f*mLift,.42f);
-                    gunRoot.localRotation=Quaternion.Euler(-6f*mLift,-10f+16f*mLift,5f*mLift);
+                    gunRoot.localPosition=new Vector3(.06f-.04f*mLift,-.25f+.03f*mLift,.40f-.02f*mLift);
+                    gunRoot.localRotation=Quaternion.Euler(-6f*mLift,-8f+10f*mLift,0f);
                 }
-                if(handL){handL.localPosition=new Vector3(-.082f,.022f,hzF);handL.localRotation=restRotL;}
+                if(handL){handL.localPosition=new Vector3(-.088f,.015f,hzF*.85f);handL.localRotation=restRotL;}
                 Vector3 mRestR=new Vector3(.085f,.02f,hzB);
                 Vector3 tailGrab=new Vector3(.125f,.040f,-.086f); Quaternion tailGrabRot=Quaternion.Euler(36f,-18f,42f);
-                Vector3 tailPull=new Vector3(.188f,.032f,-.168f); Quaternion tailPullRot=Quaternion.Euler(50f,-8f,54f);
-                Vector3 rEarCock=new Vector3(.112f,.272f,-.128f); Quaternion rEarCockRot=Quaternion.Euler(-58f,-8f,24f);
-                Vector3 rEarHit =new Vector3(.064f,.260f,-.022f); Quaternion rEarHitRot =Quaternion.Euler(52f,-22f,8f);
-                Vector3 lEarCock=new Vector3(-.022f,.272f,-.132f); Quaternion lEarCockRot=Quaternion.Euler(-58f,12f,12f);
-                Vector3 lEarHit =new Vector3(-.064f,.260f,-.022f); Quaternion lEarHitRot =Quaternion.Euler(52f,18f,-8f);
+                Vector3 tailMax =new Vector3(.285f,.012f,-.255f); Quaternion tailMaxRot =Quaternion.Euler(54f,-4f,62f);
+                Vector3 tailSnap=new Vector3(.215f,.035f,-.175f); Quaternion tailSnapRot=Quaternion.Euler(22f,-22f,44f);
+                Vector3 watchR  =new Vector3(.102f,.005f,-.035f); Quaternion watchRot   =Quaternion.Euler(24f,-30f,34f);
                 Vector3 mPos=mRestR; Quaternion mRot=restRotR;
-                if(u<0.12f){float a=Mathf.SmoothStep(0,1,u/0.12f);mPos=Vector3.Lerp(mRestR,tailGrab,a);mRot=Quaternion.Slerp(restRotR,tailGrabRot,a);}
-                else if(u<0.27f){float a=Mathf.Sin(((u-0.12f)/0.15f)*Mathf.PI*0.5f);mPos=Vector3.Lerp(tailGrab,tailPull,a);mRot=Quaternion.Slerp(tailGrabRot,tailPullRot,a);}
-                else if(u<0.36f){float a=Mathf.SmoothStep(0,1,(u-0.27f)/0.09f);mPos=Vector3.Lerp(tailPull,rEarCock,a);mRot=Quaternion.Slerp(tailPullRot,rEarCockRot,a);}
-                else if(u<0.46f){float a=Mathf.SmoothStep(0,1,(u-0.36f)/0.10f);mPos=Vector3.Lerp(rEarCock,rEarCock+new Vector3(.01f,.012f,-.02f),a);mRot=rEarCockRot;}
-                else if(u<0.52f){float a=Mathf.Sin(((u-0.46f)/0.06f)*Mathf.PI*0.5f);mPos=Vector3.Lerp(rEarCock,rEarHit,a);mRot=Quaternion.Slerp(rEarCockRot,rEarHitRot,a);}
-                else if(u<0.65f){float a=Mathf.SmoothStep(0,1,(u-0.52f)/0.13f);mPos=Vector3.Lerp(rEarHit,lEarCock,a);mRot=Quaternion.Slerp(rEarHitRot,lEarCockRot,a);}
-                else if(u<0.73f){float a=Mathf.SmoothStep(0,1,(u-0.65f)/0.08f);mPos=Vector3.Lerp(lEarCock,lEarCock+new Vector3(-.01f,.012f,-.02f),a);mRot=lEarCockRot;}
-                else if(u<0.79f){float a=Mathf.Sin(((u-0.73f)/0.06f)*Mathf.PI*0.5f);mPos=Vector3.Lerp(lEarCock,lEarHit,a);mRot=Quaternion.Slerp(lEarCockRot,lEarHitRot,a);}
-                else{float a=Mathf.SmoothStep(0,1,(u-0.79f)/0.21f);mPos=Vector3.Lerp(lEarHit,mRestR,a);mRot=Quaternion.Slerp(lEarHitRot,restRotR,a);}
-                if(handR){handR.localPosition=mPos;handR.localRotation=mRot;}
-                // 尾巴拉伸回弹 + 右耳弹动 + 左耳弹动
-                float tailYank=0f;
-                if(u>=0.12f&&u<0.27f)tailYank=Mathf.Sin(((u-0.12f)/0.15f)*Mathf.PI*0.5f);
-                else if(u>=0.27f&&u<0.37f)tailYank=Mathf.Exp(-(u-0.27f)*28f);
-                float earR=0f,earL=0f;
-                if(u>=0.50f&&u<0.92f){float t=(u-0.50f)/0.42f;earR=Mathf.Exp(-t*4.2f)*Mathf.Sin(t*Mathf.PI*3.4f);}
-                if(u>=0.77f&&u<=1f){float t=(u-0.77f)/0.23f;earL=Mathf.Exp(-t*3.8f)*Mathf.Sin(t*Mathf.PI*2.8f);}
-                if(bodyPivot){
-                    bodyPivot.localPosition=new Vector3(.006f*tailYank,0f,-.022f*tailYank);
-                    bodyPivot.localRotation=Quaternion.Euler(-10f*tailYank+8f*(earR+earL),0f,12f*earR-12f*earL);
-                    bodyPivot.localScale=new Vector3(1f-.05f*tailYank,1f+.04f*tailYank,1f+.10f*tailYank);
+                if(u<0.09f){float a=Mathf.SmoothStep(0,1,u/0.09f);mPos=Vector3.Lerp(mRestR,tailGrab,a);mRot=Quaternion.Slerp(restRotR,tailGrabRot,a);}
+                else if(u<0.34f){
+                    float a=Mathf.SmoothStep(0,1,(u-0.09f)/0.25f);
+                    // 越拉越紧的微小发力颤抖
+                    float tremor=a*a*0.004f*Mathf.Sin(u*95f);
+                    mPos=Vector3.Lerp(tailGrab,tailMax,a)+new Vector3(tremor,tremor*0.6f,-tremor);
+                    mRot=Quaternion.Slerp(tailGrabRot,tailMaxRot,a);
                 }
-                Students.SetNaiwaPose(meshRenderer,4f,tailYank,earR,earL);
+                else if(u<0.44f){float a=Mathf.SmoothStep(0,1,(u-0.34f)/0.10f);mPos=Vector3.Lerp(tailMax,tailSnap,a);mRot=Quaternion.Slerp(tailMaxRot,tailSnapRot,a);}
+                else if(u<0.54f){float a=Mathf.SmoothStep(0,1,(u-0.44f)/0.10f);mPos=Vector3.Lerp(tailSnap,watchR,a);mRot=Quaternion.Slerp(tailSnapRot,watchRot,a);}
+                else if(u<0.88f){mPos=watchR;mRot=watchRot;}
+                else{float a=Mathf.SmoothStep(0,1,(u-0.88f)/0.12f);mPos=Vector3.Lerp(watchR,mRestR,a);mRot=Quaternion.Slerp(watchRot,restRotR,a);}
+                if(handR){handR.localPosition=mPos;handR.localRotation=mRot;}
+                // 尾巴像皮筋一样长拉 + 松手猛烈弹性回弹
+                float tailYank=0f;
+                if(u>=0.09f&&u<0.34f){
+                    float a=(u-0.09f)/0.25f;
+                    tailYank=1.25f*Mathf.Pow(a,0.85f);
+                }else if(u>=0.34f&&u<0.56f){
+                    float t=(u-0.34f)/0.22f;
+                    tailYank=1.25f*Mathf.Exp(-t*4.8f)*Mathf.Cos(t*Mathf.PI*4.5f);
+                }
+                // 奶鼠自己转向玩家 (0 -> 180°)，叫两声，再转回去 (180° -> 0°)
+                float yawTurn=0f;
+                if(u>=0.44f&&u<0.56f)yawTurn=180f*Mathf.SmoothStep(0,1,(u-0.44f)/0.12f);
+                else if(u>=0.56f&&u<0.86f)yawTurn=180f;
+                else if(u>=0.86f)yawTurn=180f*(1f-Mathf.SmoothStep(0,1,(u-0.86f)/0.14f));
+                // 面向玩家“吱！吱！”叫两声
+                float squeak=0f,sqTilt=0f;
+                if(u>=0.57f&&u<0.70f){squeak=Mathf.Sin(((u-0.57f)/0.13f)*Mathf.PI);sqTilt=9f*squeak;}
+                else if(u>=0.72f&&u<0.85f){squeak=Mathf.Sin(((u-0.72f)/0.13f)*Mathf.PI);sqTilt=-9f*squeak;}
+                float yankStretch=Mathf.Max(0f,tailYank);
+                if(bodyPivot){
+                    bodyPivot.localPosition=new Vector3(.006f*tailYank,.014f*squeak,-.026f*yankStretch);
+                    bodyPivot.localRotation=Quaternion.Euler(-12f*yankStretch-11f*squeak,yawTurn,sqTilt);
+                    bodyPivot.localScale=new Vector3(1f-.06f*yankStretch-.05f*squeak,1f+.04f*yankStretch+.10f*squeak,1f+.12f*yankStretch-.04f*squeak);
+                }
+                Students.SetNaiwaPose(meshRenderer,4f,tailYank,squeak,0f);
                 return;
             }
-            // 奶蛙·黄/粉：左手托稳身体，右手抬起连续两次手弹脑袋瓜！
-            float headY=kind==3?0.255f:0.278f;
-            float liftAmt=Mathf.Sin(u*Mathf.PI);
+            // 奶蛙·黄/粉：把奶蛙转过来 180° 面朝玩家，看他双手捧腹大笑后再转回去！
+            float fLift=Mathf.Sin(u*Mathf.PI);
             if(firstPerson){
-                gunRoot.localPosition=new Vector3(.09f-.04f*liftAmt,-.26f+.025f*liftAmt,.42f);
-                gunRoot.localRotation=Quaternion.Euler(-7f*liftAmt,-9f+15f*liftAmt,6f*liftAmt);
+                gunRoot.localPosition=new Vector3(.05f-.03f*fLift,-.255f+.025f*fLift,.38f-.02f*fLift);
+                gunRoot.localRotation=Quaternion.Euler(-5f*fLift,-6f+6f*fLift,0f);
             }
+            float fYaw=0f;
+            if(u<0.18f)fYaw=180f*Mathf.SmoothStep(0,1,u/0.18f);
+            else if(u<0.82f)fYaw=180f;
+            else fYaw=180f*(1f-Mathf.SmoothStep(0,1,(u-0.82f)/0.18f));
+            float laughEnv=0f;
+            if(u>=0.15f&&u<0.27f)laughEnv=Mathf.SmoothStep(0,1,(u-0.15f)/0.12f);
+            else if(u>=0.27f&&u<0.73f)laughEnv=1f;
+            else if(u>=0.73f&&u<0.85f)laughEnv=1f-Mathf.SmoothStep(0,1,(u-0.73f)/0.12f);
+            // 玩家双手退到奶蛙下方两侧托稳，完全不遮挡奶蛙捧腹大笑的双手与表情
+            float spreadH=Mathf.Clamp01(laughEnv+Mathf.Sin(u*Mathf.PI)*0.4f);
             if(handL){
-                handL.localPosition=new Vector3(-.082f,.022f,hzF);
-                handL.localRotation=restRotL;
+                handL.localPosition=Vector3.Lerp(new Vector3(-.085f,.02f,hzF),new Vector3(-.108f,-.012f,.010f),spreadH);
+                handL.localRotation=Quaternion.Slerp(restRotL,Quaternion.Euler(18f,18f,-24f),spreadH);
             }
-            Vector3 restPosR=new Vector3(.085f,.02f,hzB);
-            Vector3 readyPos=new Vector3(.068f,headY+.018f,-.095f);
-            Quaternion readyRot=Quaternion.Euler(-34f,-14f,18f);
-            Vector3 cockPos=new Vector3(.088f,headY+.034f,-.140f);
-            Quaternion cockRot=Quaternion.Euler(-62f,-10f,26f);
-            Vector3 strikePos=new Vector3(.010f,headY-.004f,-.018f);
-            Quaternion strikeRot=Quaternion.Euler(52f,-24f,8f);
-            Vector3 rPos=restPosR;
-            Quaternion rRot=restRotR;
-            if(u<0.16f){
-                float a=Mathf.SmoothStep(0f,1f,u/0.16f);
-                rPos=Vector3.Lerp(restPosR,readyPos,a);rRot=Quaternion.Slerp(restRotR,readyRot,a);
-            }else if(u<0.28f){
-                float a=Mathf.SmoothStep(0f,1f,(u-0.16f)/0.12f);
-                rPos=Vector3.Lerp(readyPos,cockPos,a);rRot=Quaternion.Slerp(readyRot,cockRot,a);
-            }else if(u<0.35f){
-                float a=Mathf.Sin(((u-0.28f)/0.07f)*Mathf.PI*0.5f);
-                rPos=Vector3.Lerp(cockPos,strikePos,a);rRot=Quaternion.Slerp(cockRot,strikeRot,a);
-            }else if(u<0.48f){
-                float a=Mathf.SmoothStep(0f,1f,(u-0.35f)/0.13f);
-                rPos=Vector3.Lerp(strikePos,readyPos,a);rRot=Quaternion.Slerp(strikeRot,readyRot,a);
-            }else if(u<0.60f){
-                float a=Mathf.SmoothStep(0f,1f,(u-0.48f)/0.12f);
-                rPos=Vector3.Lerp(readyPos,cockPos,a);rRot=Quaternion.Slerp(readyRot,cockRot,a);
-            }else if(u<0.67f){
-                float a=Mathf.Sin(((u-0.60f)/0.07f)*Mathf.PI*0.5f);
-                rPos=Vector3.Lerp(cockPos,strikePos,a);rRot=Quaternion.Slerp(cockRot,strikeRot,a);
-            }else if(u<0.82f){
-                float a=Mathf.SmoothStep(0f,1f,(u-0.67f)/0.15f);
-                rPos=Vector3.Lerp(strikePos,readyPos,a);rRot=Quaternion.Slerp(strikeRot,readyRot,a);
-            }else{
-                float a=Mathf.SmoothStep(0f,1f,(u-0.82f)/0.18f);
-                rPos=Vector3.Lerp(readyPos,restPosR,a);rRot=Quaternion.Slerp(readyRot,restRotR,a);
-            }
-            if(handR){handR.localPosition=rPos;handR.localRotation=rRot;}
-            // 弹到脑袋瓜瞬间的弹性晃动与闭眼吃痛表情
-            float bonk=0f,wobble=0f,sideWob=0f;
-            if(u>=0.32f&&u<0.64f){
-                float t=(u-0.32f)/0.32f;
-                float d=Mathf.Exp(-t*4.5f);
-                bonk=d;wobble=d*Mathf.Sin(t*Mathf.PI*3.0f);sideWob=d*Mathf.Sin(t*Mathf.PI*2.4f);
-            }else if(u>=0.64f&&u<=1f){
-                float t=(u-0.64f)/0.36f;
-                float d=Mathf.Exp(-t*4.2f);
-                bonk=d*1.12f;wobble=d*1.12f*Mathf.Sin(t*Mathf.PI*3.2f);sideWob=-d*Mathf.Sin(t*Mathf.PI*2.6f);
+            if(handR){
+                handR.localPosition=Vector3.Lerp(new Vector3(.085f,.02f,hzB),new Vector3(.108f,-.012f,.010f),spreadH);
+                handR.localRotation=Quaternion.Slerp(restRotR,Quaternion.Euler(18f,-18f,24f),spreadH);
             }
             if(bodyPivot){
                 bodyPivot.localPosition=Vector3.zero;
-                bodyPivot.localRotation=Quaternion.Euler(20f*wobble,0f,10f*sideWob);
-                bodyPivot.localScale=new Vector3(1f+.09f*bonk,1f-.11f*bonk,1f+.07f*bonk);
+                bodyPivot.localRotation=Quaternion.Euler(-6f*laughEnv,fYaw,0f);
+                bodyPivot.localScale=Vector3.one;
             }
-            Students.SetNaiwaPose(meshRenderer,bonk>0.01f?3f:0f,wobble,bonk,sideWob);
+            Students.SetNaiwaPose(meshRenderer,laughEnv>0.01f?1f:0f,u*36f,laughEnv,0f);
         }
     }
 }

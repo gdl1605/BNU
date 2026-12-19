@@ -239,7 +239,7 @@ namespace MidnightServer
                         p.weapon = Item.Critter;
                         break;
                 }
-                string cTip = p.critterKind == 2 ? "右键双耳瞄准  左键连射  R 挤压换弹" : p.critterKind == 3 ? "3发散射喷子  右键瞄准  R 拽尾弹耳换弹" : "右键瞄准  左键连射  R 弹脑袋瓜换弹";
+                string cTip = p.critterKind == 2 ? "右键双耳瞄准  左键连射  R 挤压换弹" : p.critterKind == 3 ? "3发散射喷子  右键瞄准  R 拉尾换弹" : "右键瞄准  左键连射  R 捧腹大笑换弹";
                 p.Tell(l.kind == Item.Critter ? ("已拾取 " + itemLabel + "  ·  " + cTip) : ("已拾取 " + itemLabel), l.kind == Item.Critter ? 3.5f : 2.5f);
                 loot.RemoveAt(idx);
                 p.prompt = "";
@@ -490,7 +490,7 @@ namespace MidnightServer
                 if (wantsReload || (input.Has(Hit) && p.critterMag <= 0 && p.critterReload <= 0f))
                 {
                     p.critterReload = Runner.CritterReloadTime; p.aiming = false;
-                    p.Tell(p.critterKind == 2 ? "挤压换弹中…" : p.critterKind == 3 ? "拽尾弹双耳换弹中…" : "弹脑袋瓜换弹中…", 1.1f);
+                    p.Tell(p.critterKind == 2 ? "挤压换弹中…" : p.critterKind == 3 ? "拉尾回弹叫两声换弹中…" : "转身捧腹大笑换弹中…", 1.4f);
                     return;
                 }
                 p.aiming = p.critterReload <= 0f && input.Has(Throw);
