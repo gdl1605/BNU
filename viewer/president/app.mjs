@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {rivalsChoose,rivalsView} from './rivals.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
@@ -231,6 +232,10 @@ function stats(){
  <div class="statbars">${dimensions.map((name,j)=>`<div><label>${name}<small>权重 ${weights[j]}%</small></label><div><span style="width:${s.stats[j]}%"></span></div><strong>${s.stats[j]}${delta(f.stats[j]-s.stats[j])}</strong></div>`).join('')}</div>
  ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国排名。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','高校排名'))
 }
+function competitors(tab=0,y=0){
+ show('高校竞争 · 模拟','globe',rivalsView(s,tab,forecast),cta('rank','名次升降','chart','quiet')+cta('close','返回校园','check'),true)
+ modal.querySelector('article').scrollTop=y
+}
 function league(){
  const years=Math.floor(s.t/2)
  const list=rankings(s.official,years,s)
@@ -242,9 +247,10 @@ function league(){
  const diff=(list[0].points-s.official).toFixed(2)
  show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
+ <div class="issues">${button('rivals','校际引才','users','校际引才')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
  <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
  ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
- hint('游戏虚构榜单，每年春季学期结束后更新。')+cta('stats','评分详情'))
+ hint('每年春季末更新。所有排名、动态和成绩均为游戏模拟。')+cta('stats','评分详情'))
 }
 let nextLetter=false
 modal.addEventListener('close',()=>{
@@ -270,6 +276,7 @@ function history(){
    <div><b>${term(h.t)}</b><small>${policies[h.policy].name}</small><strong>全国第 ${h.rank} 名</strong></div>
    <p>${h.plan.map(p=>sites[p.id].name+' · '+p.work).join('，')||'本学期未安排建设'}</p>
    ${h.decisionNote?'<p>'+h.decisionNote+'</p>':''}
+   ${h.bidNote?'<p>'+h.bidNote+'</p>':''}
    ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
    <small>综合分 ${h.points.toFixed(2)}　净收支 ${signed(h.change)} 万　期末 ${money(h.cash)}</small></div>`).join('')
  show('校长日志','history',`
@@ -288,6 +295,7 @@ function next(){
  ${row('预算方针',policies[s.policy].name)}
  ${f.academic?'<p class="campus-note">'+f.academic+'</p>':'<button class="text-btn" data-action="acad">进入学术发展安排本期计划 '+i('chev',15)+'</button>'}
  <button data-action="inbox" class="letter-line">${i('flag',17)}${f.decisionNote||eventFor(s).title+' · 按常规处理'}${i('chev',16)}</button>
+ ${f.bidNote?'<p class="campus-note">'+f.bidNote+'</p>':''}
  ${heading('wallet','经费结算')}
  ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
  ${row('预计结余',money(f.cash),'sum')}${row('综合分',score(s.stats).toFixed(2)+' → '+f.points.toFixed(2))}
@@ -340,6 +348,7 @@ function report(){
  <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
  ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
  ${h.decisionNote?'<p class="campus-note">'+h.decisionNote+'</p>':''}
+ ${h.bidNote?'<p class="campus-note">'+h.bidNote+'</p>':''}
  ${row('学期净收支',signed(h.change)+' 万','sum')}
  ${done&&s.rank>1?hint('未达成全国第一的任期目标。可以回看校长日志，或重新规划下一段十年。'):''}`,
  cta(done?'history':'stats',done?'校长日志':'办学指标','chart','quiet')+cta(done?'resetGame':'close',done?'再来一局':'进入'+term(s.t).replaceAll(' ','')))
@@ -416,6 +425,13 @@ function handle(action,id){
  case 'annual':annual();break
  case 'medals':medals();break
  case 'history':history();break
+ case 'rivals':competitors();break
+ case 'global':competitors(2);break
+ case 'rivaltab':competitors(id);break
+ case 'bid':{
+   const y=modal.querySelector('article').scrollTop
+   s=rivalsChoose(s,id,forecast);save();hud();competitors(0,y);break
+ }
  case 'rank':league();break
  case 'settings':settings();break
  case 'next':next();break
