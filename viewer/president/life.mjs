@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {gather} from './commons.mjs'
 
 // Follow the kerbs and pedestrian paths from world.mjs. Distances are in
 // world units, so a walker keeps the same pace on straight paths and bends.
@@ -44,6 +45,8 @@ const paths=[
  ...[26,27.35,28.63].map((r,i)=>circuit(-141,-9,2*r,31+2*r,r,.32-.03*i,5,3.45+i*.21,'run'))
 ]
 
+// Short loops cover library, faculty entrance and the dining hall.
+const routes=[circuit(84,10,6,40,2,.17,12,1.43),circuit(143,21.7,32,6,2,.17,10,1.48),circuit(-54,160,35,5,2,.17,8,1.37)]
 const shirts=[0x168c98,0xd33c30,0xffbb27,0xfff3d8,0x3c77ca,0x24645c,0xf68464,0x5675a3]
 const ink=0x1c3241,sun=0xffaf12,pale=0xfff0cc,red=0xed5031
 
@@ -68,14 +71,14 @@ export function campusLife(world){
    batches.push(batch)
    return batch
  }
- const box=make(new T.BoxGeometry(),3600)
- const ball=make(new T.IcosahedronGeometry(.52,0),700)
+ const box=make(new T.BoxGeometry(),4400)
+ const ball=make(new T.IcosahedronGeometry(.52,0),1120)
  const tire=new T.TorusGeometry(.45,.058,4,12)
  tire.rotateY(halfPi)
  const wheel=make(tire,50)
  const disk=new T.CircleGeometry(.5,9)
  disk.rotateX(-halfPi)
- const shade=make(disk,180,new T.MeshBasicMaterial({color:0x173437,transparent:true,opacity:.32,depthWrite:false}))
+ const shade=make(disk,260,new T.MeshBasicMaterial({color:0x173437,transparent:true,opacity:.32,depthWrite:false}))
  const matrix=new T.Matrix4(),colors=new Map()
  let originX,originZ,sin,cos,recolor=true,stamp=''
  function face(x,z,a){
@@ -136,16 +139,99 @@ export function campusLife(world){
    for(const a of [-1,1])piece(box,pale,0,h-drop-2.3,travel+a*1.46,2.71,1.45,.31)
    piece(ball,night?0xffeac7:red,0,h+8.3,0,.85,.91,.85)
  }
+ // Students at stops share geometry, material and buffers with the walking crowd.
+ function atStop(g,t,season){
+   const {kind,x,z,count}=g,grad=kind==='graduate'
+   const floor=kind==='blossom'&&x===82?.64:.17
+   if(kind==='snow'){
+     face(x,z,0)
+     piece(ball,0xfffffb,0,.88,0,1.55,1.63,1.55)
+     piece(ball,0xfaffff,0,1.89,0,1.13,1.12,1.15)
+     piece(box,red,0,1.46,0,1.22,.18,1.18)
+     piece(box,red,.3,1.21,.65,.26,.51,.15)
+     piece(box,ink,0,2.34,0,1.2,.1,1.1)
+     piece(box,ink,0,2.58,0,.72,.44,.66)
+     piece(box,0xe66c27,0,1.86,.59,.14,.12,.27)
+     for(const s of [-1,1])piece(ball,ink,.2*s,2.02,.49,.1,.1,.1)
+   }
+   if(kind==='club'||grad){
+     face(x,z-1,0)
+     if(grad){
+       piece(box,0x61483c,0,.42,1.55,6.8,.50,1.41)
+       piece(box,0xe9c69a,0,.71,1.55,6.85,.08,1.46)
+     }else{
+     piece(box,0xf2d39a,0,1.21,0,4,.19,1.07)
+     for(const d of [-1,1])piece(box,ink,1.6*d,.71,0,.18,1.05,.64)
+     for(let i=-3;i<=3;i++)piece(box,i%2?red:pale,i*.5,1.36,0,.43,.09,.65)
+     }
+   }
+   for(let i=0;i<count;i++){
+     const pair=kind==='pair',meal=kind==='meal',book=kind==='books'||kind==='class'||kind==='reading'
+     const side=i%2?1:-1,cl=grad?0x172c3a:shirts[(i+kind.length)%shirts.length]
+     const ox=grad?(i%5-2+(i>4?.5:0))*1.28:kind==='snow'?side*1.36:pair?side*.55:side*(.79+.12*(i%3))
+     const oz=grad?Math.floor(i/5)*1.58+.53:Math.floor(i/2)*1.64
+     const a=grad?-.036*ox:pair?-.3*side:kind==='blossom'?-.8:-side*1.24
+     face(x+ox,z+oz,a)
+     const base=floor+(grad&&i<5?.58:0)
+     const y=base+Math.sin(t*1.71+i)*.016
+     const skin=i%3?0xf3b471:0xffd3a4
+     piece(shade,null,.09,base+.015,.05,1.45,1,1.17)
+     for(const d of [-1,1]){
+       piece(box,ink,d*.184,y+.52,0,.26,.9,.28)
+       piece(box,pale,d*.19,y+.09,.05,.28,.16,.41)
+       piece(box,cl,d*.44,y+1.26,.09,.22,.6,.27,-.35)
+       piece(ball,skin,d*.43,y+1,.21,.23,.24,.25)
+     }
+     piece(box,cl,0,y+1.28,0,.73,grad?1.21:.84,.49)
+     if(grad){
+       const hair=[0x40322a,0x262c30,0x292321][i%3]
+       piece(box,skin,0,y+1.95,0,.58,.61,.55)
+       piece(box,hair,0,y+2.2,-.02,.68,.22,.64)
+       piece(box,hair,0,y+1.98,-.24,.62,i%2?.62:.33,.17)
+       for(const d of [-1,1])piece(box,hair,d*.298,y+2.05,-.03,.06,.29,.39)
+       piece(box,0x983e32,0,y+1.83,.29,.12,.02,.025)
+     }else{
+       piece(ball,skin,0,y+1.95,0,.68,.77,.66)
+       piece(ball,ink,0,y+2.16,-.05,.77,.51,.72)
+     }
+     for(const d of [-1,1])piece(box,ink,d*.12,y+1.97,grad?.286:.312,.047,.05,.04)
+     if(season===1&&!grad)piece(box,i%2?red:sun,0,y+1.64,0,.78,.16,.58)
+     if(grad){
+       piece(box,ink,0,y+2.345,0,.63,.13,.6)
+       piece(box,ink,0,y+2.45,0,.97,.105,.93)
+       piece(box,sun,.41,y+2.27,.39,.038,.4,.038)
+       piece(box,[0x338681,0x28628c,0x90363a][i%3],0,y+1.56,.24,.68,.26,.07)
+       piece(box,0x9c2c22,0,y+1,.33,.76,.48,.09)
+       piece(box,sun,0,y+1.1,.388,.37,.041,.018)
+       piece(box,sun,0,y+.99,.388,.22,.028,.018)
+     }else if(meal||book){
+       piece(box,meal?0xfff2c2:0x945934,0,y+1,.37,.83,meal?.1:.4,.28)
+       piece(box,meal?0xbd4938:pale,0,y+(meal?1.1:1.23),.4,.69,.09,.2)
+     }else if(kind==='blossom'){
+       piece(box,0x243142,.22,y+1.42,.42,.47,.3,.35)
+       piece(ball,0x4a98b9,.22,y+1.44,.62,.2,.2,.19)
+     }else if(pair&&i===1){
+       piece(box,0x426844,-.43,y+1.24,.29,.04,.68,.05)
+       piece(ball,0xf06469,-.43,y+1.58,.3,.34,.34,.34)
+     }
+   }
+ }
  const point={}
- function update(t,season,night,plan=[]){
-   const key=season+'|'+Number(night)+'|'+plan.join()
+ let groups=[],lanes=paths
+ function update(t,season,day,plan=[],s){
+   const night=day===2
+   const key=season+'|'+day+'|'+plan.join()+'|'+(s?.levels[1]||1)+'|'+s?.t+'|'+s?.care+'|'+s?.history.at(-1)?.care
+   if(stamp!==key){
+     groups=s?gather(s,season,day):[]
+     lanes=paths.concat(routes.map((r,j)=>({...r,people:j===0?3+(s?.levels[1]||1)*2:j===1?(day?3:10):day?8:3})))
+   }
    recolor=key!==stamp;stamp=key
    for(const b of batches)b.index=0
    let n=0
-   for(const path of paths){
+   for(const path of lanes){
      const run=path.type==='run',bike=path.type==='bike'
      for(let i=0;i<path.people;i++,n++){
-       if(night&&n%3!==0)continue
+       if(night&&n%3!==0||run&&day!==1&&n%2)continue
        const jitter=Math.sin(n*13.21)*.26
        const distance=path.speed*t+path.length*(i+.43+jitter)/path.people
        path.at(distance,point)
@@ -193,6 +279,7 @@ export function campusLife(world){
        }
      }
    }
+   for(const g of groups)atStop(g,t,season)
    for(const id of plan)if(sites[id])crane(id,t,night)
    for(const {mesh,index} of batches){
      mesh.count=index

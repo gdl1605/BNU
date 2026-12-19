@@ -512,6 +512,21 @@ export async function landscape(world){
    world.add(mesh)
  }))
 }
+export function graduationBanner(world){
+ const sheet=document.createElement('canvas');sheet.width=1024;sheet.height=128
+ const ctx=sheet.getContext('2d')
+ ctx.fillStyle='#15473f';ctx.fillRect(0,0,1024,128)
+ ctx.strokeStyle='#d9b77a';ctx.lineWidth=3;ctx.strokeRect(6,6,1012,116)
+ ctx.font='bold 66px STKaiti,KaiTi,serif';ctx.textAlign='center';ctx.fillStyle='#ffebbc'
+ ctx.fillText('木 铎 毕 业 典 礼',512,87)
+ const tex=new T.CanvasTexture(sheet);tex.colorSpace=T.SRGBColorSpace
+ const board=new T.Mesh(new T.PlaneGeometry(8.6,1.075),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}))
+ board.position.set(0,3.76,42.6);board.visible=false;world.add(board)
+ const posts=new T.InstancedMesh(new T.BoxGeometry(.082,4.3,.082),new T.MeshLambertMaterial({color:'#745531'}),2)
+ for(let i=0;i<2;i++)posts.setMatrixAt(i,new T.Matrix4().makeTranslation(i?4.3:-4.3,-1.45,0))
+ board.add(posts)
+ return board
+}
 // Permanent map details after each completed project.
 export function construction(world){
  const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(.5,16,10),rod=new T.CylinderGeometry(.5,.5,1,10)
@@ -544,6 +559,15 @@ export function construction(world){
      block('#d57d42',x,21,z,10.5,4.2,9.7);block(blue,x,21,z+4.8,9.3,3.3,.24)
      block(ivory,x,23.5,z,11,1,10.7)
      for(const k of [-1,0,1])block(pine,x+k*3.1,24.3,z,2.9,.6,7)
+      // Each new reading bay adds a covered terrace and a row of shaded seats.
+      block('#23615e',x,5.32,-10.7,10.7,.46,4.9)
+      block(ivory,x,5.64,-10.7,10.8,.21,5.1)
+      for(const d of [-1,1]){
+        block(pine,x+d*4.6,2.8,-8.7,.28,5.55,.28)
+        block('#bd6843',x+d*2.78,.82,-9.7,3.2,.32,1.05)
+        block('#71452d',x+d*2.78,1.31,-10.12,3.2,.86,.2)
+        for(const k of [-1,1])block('#385246',x+d*2.78+k*1.19,.46,-9.7,.19,.8,.66)
+      }
    }else if(id===2){
      const x=stage===1?23:-5,z=stage===2?-96:-114
      part(rod,blue,x,27,z,10,3,10);part(ball,ivory,x,29,z,10.7,11,10.7)

@@ -14,7 +14,8 @@ import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
-import {academicChoose,academicView,meetView} from './academics.mjs'
+import {gather,reply,colleague} from './commons.mjs'
+import {academicChoose,academicView,meetView,resident} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
@@ -323,6 +324,7 @@ function next(){
 }
 let finishFilm=null
 function settle(){
+ const previous=s,seasonBefore=scenery()
  s=advance(s);save();hud()
  const h=s.history.at(-1),won=final()&&s.rank===1
  const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
@@ -338,16 +340,31 @@ function settle(){
  if(lesson||!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
  modal.close()
  title.duck(2500)
+ const graduation=h.care===5&&!won
+ const compare=h.plan.length&&!festival&&!special
+ map.update(compare?{...s,levels:previous.levels}:s,-1,seasonBefore,phase)
+ if(graduation)map.ceremony(true)
  const film=document.createElement('div')
  film.className='reveal film-'+tier
- film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':(special?lead:festival||projects.join('　/　')||h.academic))+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':(graduation?'木铎毕业典礼 · 广场留影':special?lead:festival||projects.join('　/　')||h.academic))+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
  document.body.classList.add('filming')
  $('hud').inert=true;$('game').append(film)
  map.highlight(won?0:({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
  film.querySelector('button').focus({preventScroll:true})
- const end=setTimeout(()=>finishFilm?.(),won?2900:1950)
+ let change
+ if(compare){
+   const site=h.plan[0].id,label=film.querySelector('.headline small')
+   label.textContent='建成前 · '+sites[site].name+' Lv.'+previous.levels[site]
+   change=setTimeout(()=>{
+     map.update(s,-1,seasonBefore,phase)
+     label.textContent='建成后 · '+sites[site].name+' Lv.'+s.levels[site]
+   },1140)
+ }
+ const end=setTimeout(()=>finishFilm?.(),graduation?3350:won||compare?2800:1950)
  finishFilm=(quiet=false)=>{
-   clearTimeout(end);finishFilm=null
+   clearTimeout(change);clearTimeout(end);finishFilm=null
+   if(graduation)map.ceremony(false)
+   map.update(s,-1,scenery(),phase)
    film.remove();$('hud').inert=false;document.body.classList.remove('filming')
    map.control('reset')
    if(!quiet)finish()
@@ -361,7 +378,7 @@ function report(){
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
  <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
- ${explain(s)}
+ ${explain(s)}${reply(h)}
  ${s.t===6?gate(s):''}
  ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
@@ -594,6 +611,16 @@ function handle(action,id){
  case 'loadGames':slotMenu();break
  case 'about':about();break
  case 'meet':meet(id);break
+ case 'colleague':{
+   const prof=resident(s,id)
+   if(prof)show('故园重逢','cap',colleague(s,prof),cta('close','继续漫游','walk','quiet')+cta('people','教师发展','users'))
+   break
+ }
+ case 'campusTalk':{
+   const g=gather(s,scenery(),phase)[id]
+   if(g)show(g.title,'users','<p class="old-letter">“'+g.line+'”</p><p class="hint">学生满意度 '+s.stats[5]+'%　·　'+foliage[scenery()]+' '+sunlight[phase]+'</p>',cta('close','继续漫游','walk','quiet')+cta('people','师生事务','users'))
+   break
+ }
  case 'appoint':{
    const next=academicChoose(s,'acadjob',id+1,forecast)
    if(next!==s){s=next;save();hud();meet(id);response(action,before)}
