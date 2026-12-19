@@ -18,11 +18,22 @@ namespace Jingshi
                 float step=Mathf.Min(left,1f/60);
                 a.Step(step,mine.held);
                 if(a.Result==Outcome.Active && b.Result==Outcome.Active)b.Step(step,remote);
+                if(a.Coop && a.Result==Outcome.Active && b.Result==Outcome.Active)
+                {
+                    bool beforeA=a.Downed,beforeB=b.Downed;
+                    a.CoopPatrol(step);
+                    if(!beforeA && a.Downed)a.FallForAid();
+                    if(!beforeB && b.Downed)b.FallForAid();
+                    if(a.Downed && b.Downed)a.Result=b.Result=Outcome.Down;
+                }
                 left-=step;
             }
             if(a.Result!=Outcome.Active || b.Result!=Outcome.Active)
             {
                 if(a.Result==Outcome.Timeout || b.Result==Outcome.Timeout)a.Result=b.Result=Outcome.Timeout;
+                else if(a.Coop && (a.Result==Outcome.Extracted || b.Result==Outcome.Extracted))
+                    a.Result=b.Result=Outcome.Extracted;
+                else if(a.Coop)a.Result=b.Result=Outcome.Down;
                 else if(a.Result==Outcome.Extracted)b.Result=Outcome.Outrun;
                 else if(b.Result==Outcome.Extracted)a.Result=Outcome.Outrun;
                 else if(a.Result==Outcome.Down)b.Result=Outcome.Victory;
@@ -32,6 +43,7 @@ namespace Jingshi
             poseWait-=dt;
             if(poseWait>0 && a.Result==Outcome.Active && !outgoing.shot)return;
             poseWait=.04f;
+            if(a.Coop)outgoing.fieldState.Capture(a);
             outgoing.host.Capture(a);
             outgoing.guest.Capture(b);
             outgoing.cargo.Capture(b);
@@ -59,6 +71,7 @@ namespace Jingshi
         void ReceiveSnapshot(RoomState state)
         {
             var remote=round.Opponent;
+            if(round.Coop)state.fieldState.Apply(round);
             int ammo=remote.Ammo;
             state.host.Apply(remote,false);
             if(remote.Ammo<ammo)PlayTone("shot");

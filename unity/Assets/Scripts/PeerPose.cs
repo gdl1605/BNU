@@ -10,7 +10,7 @@ namespace Jingshi
         public Vector3 eye,hitPoint,dashDirection,slideDir,ledge,climbDir,takeOff;
         public string notice;
         public float[] f=new float[29];
-        public int[] n=new int[13];
+        public int[] n=new int[15];
         public int flags;
 
         public void Capture(Round r)=>r.CapturePeerPose(this);
@@ -40,7 +40,7 @@ namespace Jingshi
             n[5]=HitDamage;n[6]=PrecisionHits;n[7]=RivalKills;n[8]=(int)Result;
             n[9]=Target==null?-1:Bots.IndexOf(Target);
             n[10]=RivalTarget==null?-1:Rivals.IndexOf(RivalTarget);
-            n[11]=PeerDamage;n[12]=PeerHits;
+            n[11]=PeerDamage;n[12]=PeerHits;n[13]=Revives;n[14]=Zone==null?-1:Array.IndexOf(map.exits,Zone);
             p.flags=(Grounded?1:0)|(Blade?2:0)|(HeavyCut?4:0)|(Aiming?8:0)|
                 (Crouched?16:0)|(Sprinting?32:0)|(Destroyed?64:0)|(Critical?128:0)|
                 (RivalHit?256:0)|(Mantling?512:0)|(Sliding?1024:0)|(OnContainer?2048:0)|
@@ -67,7 +67,7 @@ namespace Jingshi
             HitDamage=n[5];PrecisionHits=n[6];RivalKills=n[7];Result=(Outcome)n[8];
             Target=n[9]>=0 && n[9]<Bots.Count?Bots[n[9]]:null;
             RivalTarget=n[10]>=0 && n[10]<Rivals.Count?Rivals[n[10]]:null;
-            PeerDamage=n[11];PeerHits=n[12];
+            PeerDamage=n[11];PeerHits=n[12];Revives=n[13];Zone=n[14]>=0 && n[14]<map.exits.Length?map.exits[n[14]]:null;
             Grounded=(bits&1)!=0;Blade=(bits&2)!=0;HeavyCut=(bits&4)!=0;Aiming=(bits&8)!=0;
             Crouched=(bits&16)!=0;Sprinting=(bits&32)!=0;Destroyed=(bits&64)!=0;Critical=(bits&128)!=0;
             RivalHit=(bits&256)!=0;Mantling=(bits&512)!=0;Sliding=(bits&1024)!=0;OnContainer=(bits&2048)!=0;

@@ -16,9 +16,9 @@ namespace Jingshi
             var opponent=r.Opponent;
             if(opponent==null)return;
             peerRound=opponent;
-            peerRoot=Group(root,"对手回收员");
+            peerRoot=Group(root,r.Coop?"协作队员":"对手回收员");
             peerActor=new RivalActor(peerRoot,opponent.Role.id=="rock",opponent.Role);
-            peerActor.PeerLivery();
+            peerActor.PeerLivery(r.Coop);
             peerFeet=peerLastFeet=new Vector3(opponent.Eye.x,opponent.Height,opponent.Eye.z);
             peerLastAmmo=opponent.Ammo;
             peerFlash=Part(peerRoot,Vector3.zero,new Vector3(.075f,.075f,.18f),"#ffe0a1",true).transform;
@@ -44,7 +44,9 @@ namespace Jingshi
             peerLastFeet=peerFeet;
             if(dt>0)peerSpeed=Mathf.Lerp(peerSpeed,delta.magnitude/dt,1-Mathf.Exp(-dt*16));
             if(o.Grounded && !o.Sliding)peerGait+=delta.magnitude;
-            if(o.Hp<=0 || o.Result==Outcome.Down)peerDeath=Mathf.Min(1,peerDeath+dt*1.4f);
+            bool down=o.Hp<=0 || !r.Coop && o.Result==Outcome.Down;
+            if(down)peerDeath=Mathf.Min(1,peerDeath+dt*1.4f);
+            else if(r.Coop)peerDeath=Mathf.MoveTowards(peerDeath,0,dt*2.8f);
             bool gone=o.Result==Outcome.Extracted || o.Result==Outcome.Abandoned || o.Result==Outcome.Timeout;
             peerActor.Show(!gone);
             float searching=o.SearchActive || o.PeerSearching?1:0;
@@ -85,12 +87,12 @@ namespace Jingshi
         Material peerIdentificationCloth;
 
         // Small physical cloth tabs identify the opponent while preserving the model's original palette.
-        public void PeerLivery()
+        public void PeerLivery(bool cooperative=false)
         {
             if(peerIdentification)return;
-            peerIdentification=Joint(pelvis,"对手识别织带",Vector3.zero);
+            peerIdentification=Joint(pelvis,cooperative?"队友识别织带":"对手识别织带",Vector3.zero);
             peerIdentificationCloth=new Material(Resources.Load<Shader>("Field"));
-            peerIdentificationCloth.color=new Color(.54f,.285f,.16f,1);
+            peerIdentificationCloth.color=cooperative?new Color(.31f,.65f,.52f,1):new Color(.54f,.285f,.16f,1);
             peerIdentificationCloth.SetFloat("_Mode",0);
             PeerClothTab(new Vector3(.047f,.393f,.197f),new Vector3(.091f,.026f,.0035f));
             PeerClothTab(new Vector3(0,.373f,-.248f),new Vector3(.108f,.027f,.0035f));

@@ -14,6 +14,7 @@ namespace Jingshi
         public void Execute(Round r)
         {
             r.Yaw=yaw; r.Pitch=pitch;
+            if(r.Downed){taps=0;held=default;return;}
             if(r.SearchActive || r.Mantling)
             {
                 if(r.SearchActive && ((taps&Cancel)!=0 || held.move.sqrMagnitude>0))r.CloseSearch();

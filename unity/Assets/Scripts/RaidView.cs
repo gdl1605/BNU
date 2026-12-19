@@ -234,8 +234,8 @@ namespace Jingshi
             lower=Mathf.MoveTowards(lower,r.SearchActive || r.TurningDial || survey?1:0,dt*5);
             float holster=Mathf.Max(lower,Mathf.Clamp01(r.DrawTime/.22f));
             if(r.Mantling)zoom=0;
-            gun.gameObject.SetActive(!r.Mantling && !r.Blade && !(rig.Telescopic && zoom>.81f));
-            blade.gameObject.SetActive(!r.Mantling && r.Blade);
+            gun.gameObject.SetActive(!r.Downed && !r.Mantling && !r.Blade && !(rig.Telescopic && zoom>.81f));
+            blade.gameObject.SetActive(!r.Downed && !r.Mantling && r.Blade);
             sky.position=r.Eye;
             float kick=r.Recoil*r.Stability;
             camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-kick*.43f,0,lean));

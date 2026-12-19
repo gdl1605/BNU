@@ -47,7 +47,7 @@ namespace Jingshi
             float cx=width*.5f,cy=height*.5f;
             if(!round.SearchActive)
             {
-                if(!round.Mantling)
+                if(!round.Mantling && !(round.Coop && round.Hp<=0))
                 {
                     Sight(cx,cy);
                     FieldPeerAim(cx,cy);
@@ -56,26 +56,31 @@ namespace Jingshi
             }
             DrawInstruments(cx,cy);
 
-            Text(width-148,22,126,18,round.Opponent!=null?"好友对抗":"行动剩余",13,muted,false,TextAnchor.MiddleRight);
+            Text(width-148,22,126,18,round.Coop?"双人协作":round.Opponent!=null?"好友对抗":"行动剩余",13,muted,false,TextAnchor.MiddleRight);
             Text(width-145,40,123,35,Clock(round.TimeLeft),27,round.TimeLeft<31?frontRed:white,true,TextAnchor.MiddleRight);
             if(round.Opponent!=null)FieldPeerRules();
             else if(round.HighRisk)Text(width-150,77,128,24,"高危 ×1.6",13,gold,false,TextAnchor.MiddleRight);
-            if(!round.SearchActive)
+            if(!round.SearchActive && !(round.Coop && round.Hp<=0))
             {
                 FieldWorldHints(cx,cy);
-                if(round.Opponent==null)
+                if(round.Opponent==null || round.Coop)
                 {
                     DrawRivals(cx,cy);
                     Incoming(cx,cy);
                 }
-                if(round.Grounded && (round.Near!=null || round.AtExit))
+                if(round.Coop && round.CanRevive)
+                    FieldInteraction(cx,height*.72f,"E","救援队友","持续按住 2.5 秒",round.Progress,mint,
+                        round.Progress>0?((1-Mathf.Clamp01(round.Progress))*2.5f).ToString("0.0")+" 秒":"");
+                else if(round.Coop && round.Returning && round.Zone!=null && !round.TeamInZone)
+                    FieldInteraction(cx,height*.72f,"","等待队友会合","两人进入同一撤离圈",0,mint,"");
+                else if(round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     bool extraction=round.AtExit;
                     var chest=round.Near;
                     string action=extraction?"撤离":chest.roof?"搜索情报匣":chest.archive?(round.ArchiveOpening>=1?"搜索密匣":"开启密匣"):
                         chest.rivalPack?"搜索背包":chest.airdrop?"搜索空投":chest.core && !round.HasCore?"取回声核心":"搜索物资";
                     var tint=extraction?mint:chest.archive?gold:orange;
-                    FieldInteraction(cx,height*.72f,"E",action,extraction?"按住四秒":"持续按住",round.Progress,tint,
+                    FieldInteraction(cx,height*.72f,"E",action,extraction?(round.Coop?"一人按住四秒 · 全队撤离":"按住四秒"):"持续按住",round.Progress,tint,
                         extraction && round.Progress>0?Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds).ToString()+" 秒":"");
                 }
                 else if(round.FindLedge(out _,out _) && !round.Aiming)
@@ -87,8 +92,15 @@ namespace Jingshi
                 }
             }
             FieldVitals();
-            FieldWeapon();
-            if(!round.SearchActive)
+            if(round.Coop && round.Hp<=0)
+            {
+                FieldVeil(cx-195,height*.68f,390,76);
+                Center(cx-190,height*.68f,380,34,"等待队友救援",23,white);
+                Center(cx-190,height*.68f+37,380,25,"队友靠近后按住 E 即可救起",14,muted);
+            }
+            else FieldWeapon();
+            FieldCoopStatus();
+            if(!round.SearchActive && !(round.Coop && round.Hp<=0))
             {
                 if(round.Crouched)
                     Center(cx-70,height-87,140,23,round.Sliding?"滑铲":"蹲伏",13,muted);
@@ -113,8 +125,12 @@ namespace Jingshi
             Text(x+68,y+31,77,22,"/ "+round.MaxHp,14,muted);
             Stroke(x+3,y+61,x+245,y+61,2,new Color(.82f,.9f,.88f,.19f));
             Stroke(x+3,y+61,x+3+242*Mathf.Clamp01(round.Hp/(float)round.MaxHp),y+61,2.5f,round.Hp<round.MaxHp*.30f?frontRed:mint);
-            Keycap(x+174,y+23,23,"Q");
-            Text(x+204,y+23,46,24,"× "+round.Kits,15,round.Kits>0?white:muted);
+            if(round.Coop && round.Hp<=0)Text(x+161,y+23,89,24,"等待救援",13,frontRed,false,TextAnchor.MiddleRight);
+            else
+            {
+                Keycap(x+174,y+23,23,"Q");
+                Text(x+204,y+23,46,24,"× "+round.Kits,15,round.Kits>0?white:muted);
+            }
             // Bag icon and remaining space are visible independently of the cash figure.
             float by=y+74;
             Stroke(x,by+2,x+10,by+2,1,muted);Stroke(x,by+2,x,by+12,1,muted);Stroke(x+10,by+2,x+10,by+12,1,muted);Stroke(x,by+12,x+10,by+12,1,muted);
@@ -160,7 +176,7 @@ namespace Jingshi
             float left=cx-137;
             FieldVeil(left-9,y-5,292,64);
             float keyWidth=key.Length>1?47:28;
-            Keycap(left,y+9,keyWidth,key);
+            if(key.Length>0)Keycap(left,y+9,keyWidth,key);
             Text(left+keyWidth+14,y,197-keyWidth,29,action,18,white,true);
             Text(left+keyWidth+14,y+28,172,23,hint,13,muted);
             if(count.Length>0)Text(cx+79,y+2,58,29,count,17,tint,false,TextAnchor.MiddleRight);
@@ -182,7 +198,7 @@ namespace Jingshi
                 else if(!c.archive && (round.Scan>0 || (c.position-round.Eye).sqrMagnitude<56))
                     Ping(c.position+Vector3.up*1.43f,c.core?violet:c.loot.pool=="rare"?gold:orange);
             }
-            if(round.Opponent==null)foreach(var bot in round.Bots)
+            if(round.Opponent==null || round.Coop)foreach(var bot in round.Bots)
             {
                 if(bot.hp<=0)continue;
                 if(bot.alert || bot.jam>0)
@@ -217,23 +233,29 @@ namespace Jingshi
         {
             if(!round.SearchActive)
             {
-                var to=round.FirstTurn()-round.Eye;
+                var guide=round.FirstTurn();
+                var goal=round.Destination;
+                string teamGoal=FieldTeamGoal(ref guide,ref goal);
+                var to=guide-round.Eye;
                 float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
                 var tint=round.AtExit?mint:round.PathColor;
                 bool atCase=round.Near!=null && (round.Near.archive || !round.Returning && waypoint==null);
                 string title=round.AtExit?"已进入撤离区":atCase?(round.Near.roof?"箱顶情报匣":round.Near.archive?"密匣":round.Near.rivalPack?"对手背包":"物资箱"):objective;
 
-                if(round.Mantling)Center(cx-150,26,300,29,"正在攀爬",17,white);
-                else if(atCase || round.AtExit)
+                if(teamGoal.Length>0)title=teamGoal;
+                if(round.Coop && round.Hp<=0)Center(cx-150,26,300,29,"等待队友救援",17,white);
+                else if(round.Coop && round.CanRevive)Center(cx-150,26,300,29,"救援队友",17,mint);
+                else if(round.Mantling)Center(cx-150,26,300,29,"正在攀爬",17,white);
+                else if(teamGoal.Length==0 && (atCase || round.AtExit))
                 {
                     Center(cx-150,26,300,29,title,17,white);
-                    if(round.AtExit)Center(cx-130,53,260,21,"持有物资 · 接应就绪",13,mint);
+                    if(round.AtExit)Center(cx-130,53,260,21,round.Coop?(round.TeamInZone?"全队到齐 · 一人按住 E 撤离":"等待队友进入同一撤离圈"):"持有物资 · 接应就绪",13,mint);
                     else Center(cx-130,53,260,21,"可以搜索",13,muted);
                 }
                 else
                 {
                     Text(cx-144,23,207,29,title,17,white);
-                    Text(cx+64,23,79,29,Range(round.Destination)+" m",16,tint,false,TextAnchor.MiddleRight);
+                    Text(cx+64,23,79,29,Range(goal)+" m",16,tint,false,TextAnchor.MiddleRight);
                     Stroke(cx-143,57,cx+143,57,1,new Color(.83f,.9f,.9f,.14f));
                     var prior=GUI.matrix;var center=new Vector2(cx-131,69);
                     Turn(bearing,center);
@@ -249,15 +271,15 @@ namespace Jingshi
                     FieldVeil(cx-w*.5f,91,w,27);
                     Center(cx-w*.5f,91,w,26,round.Notice,14,gold);
                 }
-                if(round.Opponent==null && round.ArchiveAlarm>0 && !round.AtExit)
+                if((round.Opponent==null || round.Coop) && round.ArchiveAlarm>0 && !round.AtExit)
                 {
                     FieldVeil(width-236,110,216,33);
                     Text(width-233,112,210,26,"档案馆警报  "+Mathf.CeilToInt(round.ArchiveAlarm)+" 秒",14,gold,false,TextAnchor.MiddleRight);
                 }
                 float y=height-53;
-                if(round.Hp<round.MaxHp*.46f && round.Kits>0)
+                if(round.Hp>0 && round.Hp<round.MaxHp*.46f && round.Kits>0)
                     Center(cx-100,y-59,200,24,"Q  使用治疗剂",14,mint);
-                if(!round.AtExit && round.Near==null && !round.Aiming && !round.InArchive && !round.Mantling)
+                if(round.Hp>0 && !round.AtExit && round.Near==null && !round.Aiming && !round.InArchive && !round.Mantling)
                 {
                     Ability(cx-108,y,"C 闪避",round.DashCooldown,rules.mobility.dashCooldown,orange);
                     Ability(cx+8,y,"F 扫描",round.ScanCooldown,rules.mobility.scanCooldown,cyan);
@@ -274,6 +296,11 @@ namespace Jingshi
         void FieldPeerRules()
         {
             const float y=79;
+            if(round.Coop)
+            {
+                Text(width-319,y,297,24,"两人会合撤离 · 可以救援队友",13,muted,false,TextAnchor.MiddleRight);
+                return;
+            }
             FieldVeil(width-294,y-2,274,26);
             Text(width-297,y,275,24,"先带货撤离或击倒对手",13,muted,false,TextAnchor.MiddleRight);
             float protection=Mathf.Max(0,3-round.Clock);
@@ -286,7 +313,7 @@ namespace Jingshi
 
         void FieldPeerAim(float cx,float cy)
         {
-            if(round.Opponent==null || !round.OnPlayerTarget || round.HitTime>0)return;
+            if(round.Coop || round.Opponent==null || !round.OnPlayerTarget || round.HitTime>0)return;
             var tint=round.Clock<3?gold:orange;
             Fill(cx-1.3f,cy-1.3f,2.6f,2.6f,tint);
             // Target confirmation follows the combat ray and therefore respects walls and cover.
@@ -297,6 +324,7 @@ namespace Jingshi
 
         void FieldPeerBearing()
         {
+            if(round.Coop)return;
             var peer=round.Opponent;
             if(peer==null || peer.Hp<=0 || peer.Result!=Outcome.Active)return;
             var to=peer.Eye-round.Eye;to.y=0;
@@ -306,6 +334,52 @@ namespace Jingshi
                 absolute<112.5f?(bearing>0?"右侧":"左侧"):absolute<157.5f?(bearing>0?"右后方":"左后方"):"后方";
             FieldVeil(21,204,229,27);
             Text(27,205,217,24,"对手  "+direction+" · "+Mathf.RoundToInt(to.magnitude)+" m",13,orange);
+        }
+
+        string FieldTeamGoal(ref Vector3 guide,ref Vector3 goal)
+        {
+            if(!round.Coop || round.Opponent==null)return "";
+            var peer=round.Opponent;
+            if(peer.Hp<=0)
+            {
+                guide=goal=peer.Eye;
+                return "救援队友";
+            }
+            if(!round.Returning || round.TeamInZone)return "";
+            var destination=peer.Zone ?? round.Zone;
+            if(peer.Zone!=null && round.Zone!=null && string.CompareOrdinal(round.Zone.id,peer.Zone.id)<0)destination=round.Zone;
+            if(destination==null)return "";
+            guide=goal=destination.position;
+            return round.Zone==destination?"等待队友会合":"前往队友撤离区";
+        }
+
+        void FieldCoopStatus()
+        {
+            if(!round.Coop || round.Opponent==null)return;
+            var peer=round.Opponent;
+            bool down=peer.Hp<=0;
+            var tint=down?frontRed:mint;
+            float y=round.Scan>0?208:184;
+            FieldVeil(20,y-3,209,59);
+            Stroke(28,y+10,38,y+10,2,tint);Stroke(33,y+5,33,y+15,2,tint);
+            Text(46,y-2,125,23,down?"队友倒地":"队友 · "+peer.Role.name,14,tint);
+            Text(165,y-2,51,23,down?"0":peer.Hp.ToString(),15,tint,true,TextAnchor.MiddleRight);
+            Fill(47,y+25,169,1,new Color(.85f,.94f,.91f,.20f));
+            if(!down)Fill(47,y+25,169*Mathf.Clamp01(peer.Hp/(float)peer.MaxHp),1.7f,mint);
+            var to=peer.Eye-round.Eye;to.y=0;
+            float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
+            string direction=Mathf.Abs(bearing)<25?"前方":Mathf.Abs(bearing)>155?"后方":bearing>0?"右侧":"左侧";
+            Text(47,y+30,177,23,direction+"  ·  "+Mathf.RoundToInt(to.magnitude)+" m"+(down?"  ·  前往救援":""),13,muted);
+            var point=peer.Eye+Vector3.up*(down?-.60f:.24f);
+            var at=cam.WorldToScreenPoint(point);
+            float x=at.x/scale,sy=height-at.y/scale;
+            if(at.z>0 && x>224 && x<width-150 && sy>118 && sy<height-145)
+            {
+                float size=down?6:4;
+                Stroke(x-size,sy,x+size,sy,down?2:1.4f,tint);
+                Stroke(x,sy-size,x,sy+size,down?2:1.4f,tint);
+                Text(x+11,sy-11,70,22,down?"需要救援":"队友",13,tint);
+            }
         }
 
         void Ability(float x,float y,string name,float remaining,float cooldown,Color tint)

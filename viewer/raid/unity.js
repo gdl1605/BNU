@@ -213,10 +213,10 @@ function createRaidRoomUI(actions) {
   const label = el('span', 'eyebrow', '京师回收线');
   const close = el('button', 'close', '×');
   close.type = 'button';
-  close.setAttribute('aria-label', '关闭双人对抗');
-  const title = el('h2', 'title', '双人对抗 · 京师广场');
+  close.setAttribute('aria-label', '关闭好友联机');
+  const title = el('h2', 'title', '好友联机 · 京师广场');
   title.id = 'raid-room-title';
-  const rule = el('p', 'rule', '三分钟内，率先携物撤离或击倒对方即可获胜。');
+  const rule = el('p', 'rule', '连接成功后，由房主选择一起撤离或互相对抗。');
   const content = el('div', 'content');
   const privacy = el('p', 'privacy', '邀请与回执含直连网络信息，请私发好友。');
   const notice = el('p', 'notice');
@@ -346,8 +346,10 @@ function createRaidRoomUI(actions) {
       waiting('正在建立连接，请保持此页打开。');
       back();
     } else if (state === 'ready') {
-      const ready = section('✓', '好友已连入', '两人将从不同地点进入京师广场。');
-      ready.append(button('开始对局', () => call('start'), true));
+      const coop = section('01', '双人协作', '四分钟内共同搜索、击落巡逻机，两人会合撤离。');
+      coop.append(button('一起撤离', () => call('start', 'team'), true));
+      const versus = section('02', '好友对抗', '三分钟内，率先带物资撤离或击倒对方即可获胜。');
+      versus.append(button('对抗开局', () => call('start', 'duel')));
       back();
     } else {
       const error = section('!', '连接中断', '重新开始后，可以创建或加入好友的对局。');
@@ -445,7 +447,7 @@ function installRaidSession(canvas) {
       if (state === 'open') {
         if (!opened) {
           opened = true; put(role === 'host' ? '@host' : '@guest');
-          show('waiting', '', '好友已连接，正在准备京师广场。');
+          show('waiting', '', '好友已连接，等待房主选择玩法。');
         }
       } else if (state === 'failed' || state === 'closed') {
         const wasOpen = opened;
@@ -498,11 +500,11 @@ function installRaidSession(canvas) {
         }
       }
     },
-    start: () => {
+    start: mode => {
       if (!peer || !opened || role !== 'host' || !ready) return;
       ready = false;
       show('waiting', '', '正在进入战区。');
-      put('@start');
+      put(mode==='team'?'@squad':'@start');
     },
     back: () => reset(true),
     close: () => reset(false)

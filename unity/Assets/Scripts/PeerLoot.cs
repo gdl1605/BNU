@@ -62,7 +62,7 @@ namespace Jingshi
                 var cache=Chests[c];
                 if(cache.open)packet.opened[c/32]|=1<<(c%32);
                 if(cache.playerClaimed)packet.claimed[c/32]|=1<<(c%32);
-                if(cache.searchSlots==null)continue;
+                if(cache.searchSlots==null || cache.open && cache!=SearchCache)continue;
                 var scan=new PeerLoot.Scan {cache=c,time=cache.searchTime,slots=new PeerLoot.Slot[cache.searchSlots.Count]};
                 for(int n=0;n<scan.slots.Length;n++)
                 {
