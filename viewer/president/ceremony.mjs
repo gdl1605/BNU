@@ -173,7 +173,7 @@ export function annualView(s){
  ${vignette(win)}</div>
  <div class="ks-ledger">${stats.map(([name,value])=>`<div><small>${name}</small><b>${value}</b></div>`).join('')}</div>
  <div class="ks-columns"><div><div class="ks-caption">校园纪事</div>${bulletin(autumn)}${bulletin(end)}</div>
- <div><div class="ks-caption">历年全国排名</div>${trajectory(years)}
+ <div><div class="ks-caption">历年模拟排名</div>${trajectory(years)}
  <p class="ks-economy">${projects?'本学年完成 '+projects+' 项校园建设，投入 '+fmt(autumn.spent+end.spent)+' 万元。':'本学年未安排新建设。'}${done?'十年间最高排名为全国第 '+Math.min(...years.map(h=>h.rank))+' 名。':''}</p></div></div>
  <div class="ks-colophon"><strong>${motto}</strong><span>${schoolName} · 海淀校园</span><span>模拟校报</span></div></section>`
 }

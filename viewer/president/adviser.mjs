@@ -27,7 +27,7 @@ export function advice(s,f){
  if(!f.mission?.qualifies){
    if(s.route===1&&f.cash>5100)return action('推进本期研究','科研专项有助于积累科研实力，也符合本校的年度方向。若在准备课题，可以先比较两种计划。','finance')
    if(s.route===2&&f.cash>4600)return action('建设师范课程','教育强校可用教学专项支持课堂建设。也可以引进教育学教师，达成同一期目标。','finance')
-   if(s.route===3&&!lock(s,3))return action('打开国际交流窗口','京师学堂可以举办国际交流活动。另一个选择是到高校排名里参与校际引才。','select',3,4)
+   if(s.route===3&&!lock(s,3))return action('打开国际交流窗口','京师学堂可以举办国际交流活动。另一个选择是到「模拟排名」里参与校际合作。','select',3,4)
    if(s.route===4&&!s.care)return action('听取学生提案','社团开放日和宿舍微改造都符合幸福校园的年度方向。','peopletab',1,2)
  }
  if(!s.job){

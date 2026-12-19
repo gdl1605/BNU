@@ -128,7 +128,7 @@ function hud(){
  ${metric('可用经费',bill(available()),'money','finance')}
  ${metric('在校学生',fmt(students(s)),'cap','stats')}
  ${metric('学生满意度',s.stats[5]+'%','smile','stats')}
- ${metric('全国排名','第 '+s.rank+' 名','trophy','rank')}</div>
+ ${metric('模拟排名','第 '+s.rank+' 名','trophy','rank')}</div>
  <div class="tools">
  <div class="weather shell">
  <span class="season-read" title="学期开始 60 秒后自动换季，春入夏，秋入冬">${i('leaf',16)}<span id="seasonName" aria-live="polite">${foliage[scenery()]}</span></span>
@@ -151,7 +151,7 @@ function hud(){
  ${button('people','师生'+(s.care?'<sup>✓</sup>':!final()?dot:''),'users','师生发展')}
  ${button('inbox',(!final()&&isMajor(s)?'重大校务':'校务来信')+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
  ${button('finance','财务处','wallet','财务处')}
- ${button('rank','高校排名','trophy','高校排名')}
+ ${button('rank','模拟排名','trophy','模拟排名')}
  ${button('history','校长日志','history','校长日志')}</nav>
  <div class="turn shell"><button class="season" data-action="history">${token(((final()?19:s.t)%2)?'spring':'fall')}<span><b>${period()}</b><small>${final()?'十年任期已完成':'本学期建设　'+count+' / 2'}</small></span></button>
  <button data-action="${final()?'report':'next'}" class="next">${final()?'任期总结':'下一学期'}${i('next',21)}</button></div>
@@ -258,10 +258,10 @@ function finance(scroll=0){
 function stats(){
  const f=forecast(s)
  show('办学指标','chart',`<div class="summary">${kpi('综合分',score(s.stats))}${kpi('在校学生',fmt(students(s)),delta(f.count-students(s)))}${kpi('满意度',s.stats[5]+'%',delta(f.stats[5]-s.stats[5]))}</div>
- ${row('校园舆论',sentiment(s)+' / 100','opinion')}
+ ${row('校园口碑',sentiment(s)+' / 100','opinion')}
  ${heading('chart','七项排名指标')}
  <div class="statbars">${dimensions.map((name,j)=>`<div><label>${name}<small>权重 ${weights[j]}%</small></label><div><span style="width:${s.stats[j]}%"></span></div><strong>${s.stats[j]}${delta(f.stats[j]-s.stats[j])}</strong></div>`).join('')}</div>
- ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国排名。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','高校排名'))
+ ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国模拟榜。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','模拟排名'))
 }
 let peopleTab=0
 function peoplePanel(tab=0,y=0){
@@ -270,7 +270,7 @@ function peoplePanel(tab=0,y=0){
  modal.querySelector('article').scrollTop=y
 }
 function competitors(tab=0,y=0){
- show('高校竞争 · 模拟','globe',rivalsView(s,tab,forecast),cta('rank','名次升降','chart','quiet')+cta('close','返回校园','check'),true)
+ show('校际交流 · 模拟榜单','globe',rivalsView(s,tab,forecast),cta('rank','名次升降','chart','quiet')+cta('close','返回校园','check'),true)
  modal.querySelector('article').scrollTop=y
 }
 function league(){
@@ -282,10 +282,10 @@ function league(){
    return jump?'<em class="'+(jump>0?'pos':'red')+'">'+(jump>0?'↑':'↓')+Math.abs(jump)+'</em>':'—'
  }
  const diff=(list[0].points-s.official).toFixed(2)
- show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · ${schoolName}</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
- <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
+ show('全国高校模拟榜','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · ${schoolName}</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
+ <span><small>模拟综合分</small><b>${s.official.toFixed(2)}</b></span></div>
  <p class="score-note">${target(s).detail}</p>
- <div class="issues">${button('rivals','校际引才','users','校际引才')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
+ <div class="issues">${button('rivals','校际合作','users','校际合作')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
  <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
  ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
  hint('每年春季末更新。校名均为虚构，排名与动态仅供游戏模拟。')+cta('stats','评分详情'))
@@ -321,7 +321,7 @@ function next(){
  if(final())return report()
  const f=forecast(s)
  const projects=s.plan.map(n=>row(sites[n].name+' · '+project(s,n).work,money(project(s,n).amount))).join('')
- show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新全国排名':'下学期末更新排名'}</em></div>
+ show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新模拟排名':'下学期末更新排名'}</em></div>
  ${documentNote(f.dispatch,true,!lesson)}${routeStatus(f.mission,true)}
  ${pending(duties(s))}
  ${heading('build','本期建设　'+s.plan.length+'/2')}
@@ -377,7 +377,7 @@ function settle(){
  if(graduation)map.ceremony(true)
  const film=document.createElement('div')
  film.className='reveal film-'+tier
- film.innerHTML='<div class="headline"><small>'+i('press',19)+term(h.t)+'　京师快讯'+'</small><b>'+(graduation?'木铎毕业典礼 · 广场留影':special?lead:festival||projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ film.innerHTML='<div class="headline"><small>'+i('press',19)+term(h.t)+'　京师快讯 · 模拟新闻</small><b>'+(graduation?'木铎毕业典礼 · 广场留影':special?lead:festival||projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
  document.body.classList.add('filming')
  $('hud').inert=true;$('game').append(film)
  map.highlight(({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
@@ -405,9 +405,9 @@ function report(){
  const h=s.history.at(-1)
  if(!h)return history()
  const done=final(),diff=h.oldRank-h.rank
- const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'新榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
+ const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'模拟榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
- <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
+ <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新模拟排名'}</p></div>
   ${done?button('farewell','回看交接典礼','history','回看交接典礼','farewell-replay'):''}
  <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
  ${documentNote(h.dispatch,false,!done&&!lesson)}${done?routeEpilogue(s):h.mission?.qualifies?routeStatus(h.mission):''}${explain(s)}${newly(s)}${reply(h)}
@@ -433,7 +433,7 @@ function guide(){
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。漫步时看师生头顶提示，按 '+pretty(prefs.keys.talk)+' 交谈。靠近建筑按 '+pretty(prefs.keys.visit)+' 查看建设方案。用方向键选择，Enter 确认，Esc 关闭。手机直接轻触提示。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。开新档时可选择经营难度和办学方向。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，到 1919 年回顾十八年办学成果。五四运动单独设有史实纪念页。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，全国模拟榜按七项指标的加权总分排列，榜上还有 20 所虚构高校。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。开新档时可选择经营难度和办学方向。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，到 1919 年回顾十八年办学成果。五四运动单独设有史实纪念页。')}
  ${heading('flag','05　校务预警')}${hint('前两学期不触发新增惩罚。财务、宿舍、满意度和科研问题先提醒、再预警，连续三期未处理才扣分。结算前可以补救。教师留任按个人意愿判断，已有流失不会重复扣分。校长日志的成就馆可查看题名与近期函件。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击上方的「校园漫步」进入第三人称。移动鼠标即可环视，按住 Alt 操作界面，松开继续环视。手机用左侧摇杆移动，滑动画面转头。在顶部切换视角，齿轮中可调整按键和灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
@@ -456,7 +456,7 @@ function settings(){
  </div>
  ${hint(canSave?'当前使用本机浏览器自动存档。请用同一浏览器和地址访问，清除站点数据会删除进度。':'当前浏览器不支持自动存档。')}
  <details><summary>关于游戏与模型来源</summary>
- <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
+ <p>《京师校长》是非官方校园经营游戏。所有校名、角色、校务与榜单均为虚构。校园经过缩尺和重新布局。</p>
  <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
  bindControls(modal,()=>{
    title.volume();soundBoard.mix(sound)
@@ -500,7 +500,7 @@ function mainMenu(){
  home=true;map.menu(true);drawTitle()
 }
 function about(){
- show('关于游戏','book','<div class="hero"><small>'+motto+'</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>京师大学与其他院校均为虚构。校园根据模型缩尺重排，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自校园共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
+ show('关于游戏','book','<div class="hero"><small>'+motto+'</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>本游戏为非官方创作。京师大学和其他院校、人物、校务及排名均为虚构。回溯中的史实纪念页另附资料来源。游戏在当前浏览器本地保存进度。</p><p>校园素材来自校园共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
 }
 function remember(scene,unit,part){
  if(!practice)checkpoint(slot,s,scene,unit,part)
@@ -677,7 +677,7 @@ function response(action,old){
  const caption=hire?(who||'新')+'教授 · 已签约':move?'课题申报已安排':{
    decision:s.decision?'批复已记录':'已撤回批复',care:s.care?'师生事务已安排':'已撤销安排',
    acadjob:s.job?'学科建设已安排':'已撤销学术计划',acadintake:'招生计划已更新',
-   policy:policies[s.policy].name+' · 已生效',bid:s.bid?'校际引才已安排':'已撤回引才计划'
+   policy:policies[s.policy].name+' · 已生效',bid:s.bid?'校际合作已安排':'已撤回合作计划'
  }[action]
  const diff=forecast(s).cash-forecast(old).cash
  soundBoard.cue(hire?'sign':move?'build':'stamp')
@@ -746,7 +746,7 @@ function handle(action,id){
  case 'sites':list();break
  case 'guide':guide();break
  case 'advice':
-   if(!final())show('办学建议','book',briefing(s,forecast(s)),cta('rank','高校排名','trophy','quiet')+cta('close','返回校园','check'))
+   if(!final())show('办学建议','book',briefing(s,forecast(s)),cta('rank','模拟排名','trophy','quiet')+cta('close','返回校园','check'))
    break
  case 'inbox':inbox();break
  case 'decision':{

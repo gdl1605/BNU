@@ -7,7 +7,7 @@ const discipline=[1,2,0,2,1,0,2,0,1,2,2,2,1,1,2,0,1,0,2,1]
 const speakers=['方明远','程思南','夏亦宁','秦海舟','田静言','杜星原','卢晴川','赵岳宁','沈文初','顾秋实','彭知遥','贺子安','梁云生','宋时雨','曹清月','许慕白','姜安然','徐以恒','温书衡','韩知夏']
 const interests=['教师成长','认知与行为','智能课堂']
 const topics=['师范生实践基地','青少年心理健康','教育大模型评测']
-const activities=['延揽学者','启动课题','争取生源']
+const activities=['邀请学者','启动课题','开放招生']
 const tabs=['校际动态','全国','国际',...fields]
 const measures=['科研','教学','师资','国际影响','毕业发展','满意度','校园环境']
 const money=n=>n.toLocaleString('zh-CN')+' 万'
@@ -40,11 +40,11 @@ const offers=s=>{
  const items=[
    {id:1,i:guest.i,k:guest.k,title:'邀请'+speakers[guest.i],text:names[guest.i]+' · '+interests[guest.k],detail:'本期师资 +1，连续两学期'+measures[[1,0,3][guest.k]]+' +1',fee:1850+(guest.i%4)*150,stats:{2:1}},
    {id:2,i:lab.i,k:lab.k,title:'共建联合课题',text:names[lab.i]+' · '+topics[lab.k],detail:'科研 +1，国际影响 +1',fee:1450+lab.k*120,stats:{0:1,3:1}},
-   {id:3,i:classroom.i,k:classroom.k,title:'设立拔尖班',text:names[classroom.i]+' 也在招募'+fields[classroom.k]+'新生',detail:'教学 +1，毕业发展 +1',fee:1350+classroom.k*100,stats:{1:1,4:1}}
+   {id:3,i:classroom.i,k:classroom.k,title:'设立拔尖班',text:names[classroom.i]+' 同期开设'+fields[classroom.k]+'交流课',detail:'教学 +1，毕业发展 +1',fee:1350+classroom.k*100,stats:{1:1,4:1}}
  ]
  if(renewal){
    const {i,k}=renewal
-   items.push({id:4,i,k,title:'续聘'+speakers[i],text:names[i]+' 邀请其返校，聘期本学期结束',detail:'续签两学期，每期'+measures[[1,0,3][k]]+' +1',fee:1150,stats:{}})
+   items.push({id:4,i,k,title:'续聘'+speakers[i],text:names[i]+' 的访学教师本学期届满',detail:'续签两学期，每期'+measures[[1,0,3][k]]+' +1',fee:1150,stats:{}})
  }
  return items
 }
@@ -220,10 +220,10 @@ function exchange(s,forecast){
  }
  const news=activity(s,s.t).map(({i,k,type})=>`<div class="rv-story"><span>${['人才','科研','招生'][type]}</span><b>${names[i]}</b><small>${fields[k]} · ${activities[type]}</small></div>`).join('')
  return intro+(note?'<div class="rv-note">'+note+'</div>':'')+
-  '<div class="rv-sub"><b>本期机会</b><small>任选一项，学期末生效</small></div>'+
+  '<div class="rv-sub"><b>本期合作</b><small>任选一项，学期末生效</small></div>'+
   (items[3]?card(items[3]):'')+'<div class="rv-offers">'+items.slice(0,3).map(card).join('')+'</div>'+
   '<div aria-live="polite" class="rv-note">'+(s.bid?'已安排'+items.find(x=>x.id===s.bid).title+'，费用已计入财务处。':'访学名额独立于正式教授，交流期满可选择续聘一次。')+'</div>'+
-  '<div class="rv-sub"><b>高校动向</b><small>近四学期的投入影响分榜</small></div><div class="rv-news">'+news+'</div>'
+  '<div class="rv-sub"><b>校际动态</b><small>近四学期的投入影响分榜</small></div><div class="rv-news">'+news+'</div>'
 }
 export function rivalsView(s,tab,forecast){
  if(!Number.isInteger(tab)||!tabs[tab])tab=0
