@@ -41,9 +41,10 @@ function mapJointNameToSlot(name) {
   if (/rightleg|rightfoot|righttoe/.test(n)) return 5;
   if (/leftshoulder|leftarm/.test(n)) return 6;
   if (/rightshoulder|rightarm/.test(n)) return 7;
-  if (/leftforearm|lefthand/.test(n)) return 8;
-  if (/rightforearm|righthand/.test(n)) return 9;
-  return 0; // Hips / Spine / Spine1 / Spine2
+  if (/leftforearm|lefthand|leftfinger/.test(n)) return 8;
+  if (/rightforearm|righthand|rightfinger/.test(n)) return 9;
+  if (/hips|spine/.test(n)) return 0;
+  throw new Error(`Unmapped joint name: ${name}`);
 }
 
 // Convert 1 or 2 WebP buffers into a single compact JPEG atlas via Python Pillow
@@ -306,22 +307,27 @@ function processGlb(filePath, targetHeight) {
         finalIdx = simpIdx;
       }
 
-      // Compact used vertices
+      // Compact used vertices and convert glTF (RH, +X=left) -> Unity (LH, -X=left)
+      // Negating X mirrors handedness, so swap (i1, i2) to preserve outward CW Unity faces.
       const remap = new Int32Array(vc).fill(-1);
       const baseOut = allPos.length / 3;
       let nextV = 0;
+      const triRemapped = new Int32Array(finalIdx.length);
       for (let i = 0; i < finalIdx.length; i++) {
         const oi = finalIdx[i];
         let ni2 = remap[oi];
         if (ni2 < 0) {
           ni2 = nextV++;
           remap[oi] = ni2;
-          allPos.push(skinnedPos[oi * 3], skinnedPos[oi * 3 + 1], skinnedPos[oi * 3 + 2]);
-          allNor.push(skinnedNor[oi * 3], skinnedNor[oi * 3 + 1], skinnedNor[oi * 3 + 2]);
+          allPos.push(-skinnedPos[oi * 3], skinnedPos[oi * 3 + 1], skinnedPos[oi * 3 + 2]);
+          allNor.push(-skinnedNor[oi * 3], skinnedNor[oi * 3 + 1], skinnedNor[oi * 3 + 2]);
           allUv.push(mappedUV[oi * 2], mappedUV[oi * 2 + 1]);
           allB0.push(slotB0[oi]); allB1.push(slotB1[oi]); allW0.push(slotW0[oi]);
         }
-        allInds.push(baseOut + ni2);
+        triRemapped[i] = baseOut + ni2;
+      }
+      for (let i = 0; i < triRemapped.length; i += 3) {
+        allInds.push(triRemapped[i], triRemapped[i + 2], triRemapped[i + 1]);
       }
     }
   }
@@ -339,12 +345,12 @@ function processGlb(filePath, targetHeight) {
     allPos[i + 2] *= sc;
   }
 
-  // Compute exact normalized positions for Unity's 10 RigJoints
+  // Compute exact normalized positions for Unity's 10 RigJoints (negate X for glTF RH -> Unity LH)
   const jointNames = ['Spine', 'Head', 'LeftUpLeg', 'RightUpLeg', 'LeftLeg', 'RightLeg', 'LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm'];
   const joints10 = jointNames.map(jn => {
     const idx = g.nodes.findIndex(n => n.name === jn);
     const p = idx >= 0 ? new T.Vector3().setFromMatrixPosition(worldRelaxed[idx]) : new T.Vector3(0, 1, 0);
-    return [p.x * sc, (p.y - minY) * sc, p.z * sc];
+    return [-p.x * sc, (p.y - minY) * sc, p.z * sc];
   });
 
   return {
