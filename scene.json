@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "5b8c1e03f4f3e2048c37159a7bca67fb0fa8ef33",
+  "commit": "151b6bc776ddf04b0f5f88e0acdd3f38d2dab33c",
   "project": "main",
   "projects": {
     "horror": {
@@ -6240,8 +6240,12 @@
     "campus-dice": {
       "title": "京师大富翁",
       "path": "p/campus-dice/"
+    },
+    "midnight": {
+      "title": "午夜之前",
+      "path": "p/midnight/"
     }
   },
-  "run": 85,
+  "run": 102,
   "attempt": 1
 }
