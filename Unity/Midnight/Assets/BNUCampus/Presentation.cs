@@ -52,28 +52,56 @@ namespace Bnu
         }
         void RoomPanel(){
             float x=width-483;
-            Box(x,124,418,455,Ink);
-            Label(x+28,149,360,"局域网联机",24,Mint);
-            Label(x+28,203,366,"创建房间  /  按加入顺序分队",15,Fog);
-            var style=new GUIStyle(GUI.skin.button){font=font,fontSize=17};
-            GUI.enabled=!joining&&client==null;
-            if(GUI.Button(new Rect(x+28,247,172,49),"3v3v3v3  开房",style))Host(4);
-            if(GUI.Button(new Rect(x+215,247,172,49),"6v6v6  开房",style))Host(3);
-            Label(x+28,337,364,"输入房主 IPv4 地址  ·  TCP 27461",16,White);
-            GUI.SetNextControlName("address");
-            address=GUI.TextField(new Rect(x+28,383,226,43),address,15,new GUIStyle(GUI.skin.textField){fontSize=20,alignment=TextAnchor.MiddleLeft});
-            ipFocus=GUI.GetNameOfFocusedControl()=="address";
-            if(GUI.Button(new Rect(x+264,383,123,43),"加入",style))Join();
-            GUI.enabled=true;
-            Label(x+28,443,360,status,15,Gold);
-            if(GUI.Button(new Rect(x+28,504,359,41),"单人试玩",style)){
-                Disconnect();menu=false;Lock();
+            Box(x,70,432,578,Ink);Box(x,70,432,4,Gold);
+#if !UNITY_WEBGL || UNITY_EDITOR
+            var prevBg=GUI.backgroundColor;
+            GUI.backgroundColor=netTab==0?Mint:Fog;
+            if(GUI.Button(new Rect(x+28,94,182,36),"公网联机（房间号）",btnStyle))netTab=0;
+            GUI.backgroundColor=netTab==1?Mint:Fog;
+            if(GUI.Button(new Rect(x+222,94,182,36),"局域网联机（TCP）",btnStyle))netTab=1;
+            GUI.backgroundColor=prevBg;
+#else
+            netTab=0;
+            Label(x+28,96,376,"公网联机  ·  房间号与网址分享",22,Mint);
+#endif
+            GUI.enabled=!joining&&!IsRemoteClient;
+            if(netTab==0){
+                Label(x+28,146,376,"创建房间  /  生成房间号与邀请网址",15,Fog);
+                if(GUI.Button(new Rect(x+28,178,180,46),"3v3v3v3  建房",btnStyle))CreateOnlineRoom(4);
+                if(GUI.Button(new Rect(x+224,178,180,46),"6v6v6  建房",btnStyle))CreateOnlineRoom(3);
+                Label(x+28,244,376,"输入好友房间号加入",16,White);
+                GUI.SetNextControlName("roomCode");
+                roomCodeInput=GUI.TextField(new Rect(x+28,278,240,42),roomCodeInput,12,fieldStyle).ToUpperInvariant();
+                if(GUI.Button(new Rect(x+278,278,126,42),"加入房间",btnStyle))JoinOnlineRoom(roomCodeInput);
+                Label(x+28,340,376,"联机服务器地址（默认自动匹配）",14,Fog);
+                GUI.SetNextControlName("serverUrl");
+                serverUrl=GUI.TextField(new Rect(x+28,370,376,36),serverUrl,128,fieldStyle);
+                Label(x+28,416,376,"进房后按 F9 或 Esc 复制分享链接发给好友",14,Mint);
+            }else{
+#if !UNITY_WEBGL || UNITY_EDITOR
+                Label(x+28,146,376,"创建局域网房间  /  按加入顺序分队",15,Fog);
+                if(GUI.Button(new Rect(x+28,178,180,46),"3v3v3v3  开房",btnStyle))Host(4);
+                if(GUI.Button(new Rect(x+224,178,180,46),"6v6v6  开房",btnStyle))Host(3);
+                Label(x+28,258,376,"输入房主 IPv4 地址  ·  TCP 27461",16,White);
+                GUI.SetNextControlName("address");
+                address=GUI.TextField(new Rect(x+28,294,240,42),address,15,fieldStyle);
+                if(GUI.Button(new Rect(x+278,294,126,42),"加入",btnStyle))Join();
+#endif
             }
+            string focused=GUI.GetNameOfFocusedControl();
+            ipFocus=focused=="address"||focused=="roomCode"||focused=="serverUrl";
+            GUI.enabled=true;
+            Label(x+28,458,376,status,15,Gold);
+            if(joining && GUI.Button(new Rect(x+28,496,376,36),"取消连接",btnStyle))BackToMenu("已取消连接");
+            if(GUI.Button(new Rect(x+28,554,376,44),"单人试玩",btnStyle))EnterSinglePlayer();
+            Label(x+28,608,376,"支持浏览器与 Windows 同房联机",13,Fog);
         }
         void DrawKit(){
             if(Connected){
-                string room=(listener!=null?"房主 "+hostAddress:address)+"  /  P"+(me.id+1)+" 第"+(me.team+1)+"队  ·  "+players.Count+"/"+(teamCount==4?12:18)+"  F10 退出";
-                Box(width/2-220,25,440,37,Ink);Center(30,room,15,Mint);
+                string room=OnlineConnected
+                    ?"房间 "+activeRoomCode+"  /  P"+(me.id+1)+" 第"+(me.team+1)+"队  ·  "+players.Count+"/"+(teamCount==4?12:18)+"  F9分享  F10退"
+                    :(IsLanHost?"房主 "+hostAddress:address)+"  /  P"+(me.id+1)+" 第"+(me.team+1)+"队  ·  "+players.Count+"/"+(teamCount==4?12:18)+"  F10 退出";
+                Box(width/2-265,25,530,37,Ink);Center(30,room,15,Mint);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
                 Pin(p.pos+Vector3.up*2.2f,"P"+(p.id+1)+"   "+(int)p.health,p.team==me.team?Mint:Danger,90);
@@ -82,7 +110,7 @@ namespace Bnu
             Center(624,"1 粉笔 ×"+me.ammo+"    2 签字笔 "+(me.pen?"✓":"—")+"    3 书 "+(me.bookOwned?"✓":"—")+"    /    "+Gear[(int)me.weapon],17,White);
             string msg=me.stained?"鸟粪命中  ·  去教三楼领取咖啡和书":me.cup?"按 C 喝咖啡":me.coffee>0?"体力充沛  "+Mathf.CeilToInt(me.coffee)+" 秒":"左键攻击   /   持书右键投掷";
             Center(657,msg,16,Gold);
-            if(Connected)Label(32,560,260,"余额 "+me.cash+"   /   学生卡 "+(client==null?me.cards.Count:me.cardCount),16,White);
+            if(Connected)Label(32,560,260,"余额 "+me.cash+"   /   学生卡 "+(IsRemoteClient?me.cardCount:me.cards.Count),16,White);
         }
     }
 }

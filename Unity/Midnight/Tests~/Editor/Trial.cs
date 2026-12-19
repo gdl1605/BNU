@@ -52,7 +52,9 @@ public static class Trial {
      r.Tick(60);Require(!r.Escape(),"early");r.Tick(1725);Require(r.IsNight&&r.Escape(),"night");
      var late=new Round(seed);late.Tick(2400);Require(late.State==Mode.LockedOut&&!late.Escape(),"midnight");
     }
-    g.VerifyGameplay();g.VerifyNetwork();
+    g.VerifyGameplay();g.VerifyNetwork();g.VerifyWebChunks();
+    string ws=Environment.GetEnvironmentVariable("BNU_TEST_WS");
+    if(!string.IsNullOrEmpty(ws))g.VerifyOnlineWebSocket(ws);
     EditorApplication.Exit(err?3:0);
   }catch(Exception e){Debug.LogException(e);EditorApplication.Exit(2);}
  }

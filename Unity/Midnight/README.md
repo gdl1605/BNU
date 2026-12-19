@@ -13,6 +13,17 @@ Unity Hub 打开 Unity/Midnight，使用 2022.3.62f3c1、内置渲染管线与�
 
 已有本地工程和打包版都已带模型，可直接运行。模型来源及改动见 Assets/BNUCampus/NOTICE.txt。主要建筑使用平面碰撞，室内使用共用教室，角色为原型造型。
 
+## 网页版与公网多人联机
+
+详见 [WebAndOnline.md](WebAndOnline.md)。简要流程（在 `Unity/Midnight` 目录执行）：
+
+1. 生成 WebGL 分块资源（由 `campus.bnu` 压缩为约 11.7 MB 的 42 个渐进区块）：
+   `dotnet run -c Release --project Tools/PackWebCampus/PackWebCampus.csproj -- Assets/StreamingAssets/BNUCampus/campus.bnu Assets/StreamingAssets/BNUCampus/web`
+2. 在安装好同版 WebGL Build Support 的 Unity 中执行菜单 `BNU 午夜之前 → 构建 WebGL 网页版`（或 `-executeMethod Bnu.MidnightBuild.BuildWebGL`），输出到 `Build/WebGL`。
+3. 启动内置静态托管 + WebSocket 权威多人房间服务：
+   `dotnet run -c Release --project Server/MidnightServer.csproj -- --host 0.0.0.0 --port 8080 --webroot Build/WebGL`
+4. 浏览器访问服务器网址即可单人游玩、创建 6 位房间号、通过 `?room=<房间号>` 链接邀请好友直接进房，且支持浏览器与 Windows 端跨平台同房联机。
+
 ## 组队
 
 - 单人按 Enter。局域网由一人点 3v3v3v3 或 6v6v6 开房，对局立即开始，允许中途加入。其余玩家输入房主局域网 IPv4 后点加入。每个成员使用同版程序。同机第二个进程用 127.0.0.1。

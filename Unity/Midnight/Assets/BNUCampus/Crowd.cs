@@ -40,7 +40,9 @@ namespace Bnu
                     Part(PrimitiveType.Cube,i*.3f,1.57f,.38f,.18f,.43f,.17f,coat).localRotation=Quaternion.Euler(0,0,-i*25);
                     var eye=Part(PrimitiveType.Sphere,i*.2f,1.2f,.81f,.2f,.145f,.12f,Color.yellow);
                     if(!eyes) {
-                        eyes=new Material(Shader.Find("Standard"));
+                        var sh=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
+                        eyes=new Material(sh);
+                        eyes.color=Color.yellow;
                         eyes.EnableKeyword("_EMISSION");
                         eyes.SetColor("_EmissionColor",new Color(2f,.64f,.025f));
                     }

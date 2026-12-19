@@ -13,6 +13,7 @@ namespace Bnu
             One=128, Two=256, Three=512, Drink=1024, Look=2048;
         public bool Has(int flag)=>(buttons&flag)!=0;
         public void ClearEdges()=>buttons&=Run|Study|Hit|Throw|Look;
+#if !MIDNIGHT_SERVER
         public static Command FromKeys(float yaw,float pitch){
             int b=0;
             if(Input.GetKey(KeyCode.LeftShift))b|=Run;
@@ -29,6 +30,7 @@ namespace Bnu
             return new Command{x=Input.GetAxisRaw("Horizontal"),z=Input.GetAxisRaw("Vertical"),
                 yaw=yaw,pitch=pitch,buttons=b|Look};
         }
+#endif
     }
     public sealed class Runner
     {

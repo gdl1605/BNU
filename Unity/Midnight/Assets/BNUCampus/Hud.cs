@@ -5,10 +5,21 @@ namespace Bnu
     public sealed partial class CampusGame
     {
         Font font;
-        GUIStyle text;
+        GUIStyle text,btnStyle,primaryBtnStyle,fieldStyle;
         static readonly Color Ink=new Color(.025f,.062f,.10f,.93f),Fog=new Color(.71f,.8f,.85f),
             Mint=new Color(.38f,.98f,.82f),Gold=new Color(1,.8f,.39f),Danger=new Color(1,.41f,.29f),White=Color.white;
         float width;
+        void EnsureStyles(){
+            if(text==null)text=new GUIStyle(GUI.skin.label){font=font,clipping=TextClipping.Clip,padding=new RectOffset()};
+            if(btnStyle==null)btnStyle=new GUIStyle(GUI.skin.button){font=font,fontSize=17};
+            if(primaryBtnStyle==null){
+                primaryBtnStyle=new GUIStyle(GUI.skin.button){font=font,fontSize=21,fontStyle=FontStyle.Bold};
+                primaryBtnStyle.normal.textColor=Ink;
+                primaryBtnStyle.hover.textColor=Ink;
+                primaryBtnStyle.active.textColor=Ink;
+            }
+            if(fieldStyle==null)fieldStyle=new GUIStyle(GUI.skin.textField){font=font,fontSize=19,alignment=TextAnchor.MiddleLeft};
+        }
         void Box(float x,float y,float w,float h,Color c){
             GUI.color=c;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=White;
         }
@@ -24,17 +35,32 @@ namespace Bnu
             float x=width*v.x,y=(1-v.y)*720;
             Box(x-w/2,y,w,26,Ink);Box(x-2,y+26,4,6,tint);Label(x-w/2,y,w,desc,14,tint,true);
         }
+        void DrawLoadingScreen(){
+            float h=Screen.height*width/Screen.width;
+            Box(0,0,width,h,new Color(.018f,.045f,.078f,1));
+            float px=(width-560)/2f,py=185;
+            Box(px,py,560,310,Ink);Box(px,py,560,4,Mint);
+            Label(px+36,py+28,488,"B N U    /    海 淀 校 园",16,Mint);
+            Label(px+36,py+68,488,"午夜之前",46,White);
+            Label(px+36,py+144,488,loadStatus,18,Gold);
+            Box(px+36,py+190,488,12,new Color(.14f,.24f,.30f,1));
+            Box(px+36,py+190,488*Mathf.Clamp01(loadProgress),12,Mint);
+            Label(px+36,py+212,488,Mathf.RoundToInt(loadProgress*100)+"%  ·  首次加载校园外景模型",15,Fog);
+            if(!string.IsNullOrEmpty(campusError)){
+                Label(px+36,py+242,488,campusError,14,Danger);
+                if(GUI.Button(new Rect(px+36,py+268,180,34),"重试加载",btnStyle))RetryLoadCampus();
+            }
+        }
         void OnGUI(){
-            if(Match==null)return;
-            float flash=me.flash,hp=me.health,stamina=me.energy,toastTime=me.timeLeft,study=me.study,mathCD=me.math,observe=me.observe,forecast=me.forecast;
-            string toast=me.toast,prompt=me.prompt;
-            if(text==null)text=new GUIStyle(GUI.skin.label){font=font,clipping=TextClipping.Clip,padding=new RectOffset()};
             float k=Mathf.Min(Screen.height/720f,Screen.width/1080f);
             if(k<=0)return;
             width=Screen.width/k;
             GUI.matrix=Matrix4x4.Scale(new Vector3(k,k,1));
-            if(menu)RoomPanel();
-            if(Event.current.type!=EventType.Repaint)return;
+            EnsureStyles();
+            if(!campusReady){DrawLoadingScreen();return;}
+            if(Match==null)return;
+            float flash=me.flash,hp=me.health,stamina=me.energy,toastTime=me.timeLeft,study=me.study,mathCD=me.math,observe=me.observe,forecast=me.forecast;
+            string toast=me.toast,prompt=me.prompt;
             if(menu||paused||Match.Finished){
                 if(!menu)Box(0,0,width,Screen.height/k,new Color(.01f,.03f,.06f,.34f));
                 Box(52,70,510,578,Ink);Box(52,70,510,4,Mint);
@@ -44,14 +70,44 @@ namespace Bnu
                 Label(90,232,440,Match.Finished?"离场时间    "+Round.Clock(Match.Minute)+"    /    夜间波次    "+Wave:"学习技能，避开追捕。21:30 后从东门撤离。",18,Gold);
                 string[] lines={"WASD  行走     Shift  冲刺     鼠标  环顾","E  交互、听课、撤离       Tab  按住看地图","Q  数学分析      R  图书馆换书      Esc  暂停","躲开路巡班委，图书馆旁长按 E 自学。"};
                 for(int i=0;i<lines.Length;i++)Label(90,292+40*i,440,lines[i],17,Fog);
-                Box(90,493,421,57,Mint);
-                Label(90,502,421,Connected&&!menu&&!paused?"F10   离开联机":"Enter      "+(menu?"单人进入校园":paused?"继续探索":"返回菜单"),22,Ink,true);
-                Label(90,568,440,Connected?"联机中  /  F10 退出，房主退出会结束房间":"40 分钟    /    校园外景  Xiang-Sanshan",14,Fog);
+
+                if(menu){
+                    GUI.enabled=!joining&&!IsRemoteClient;
+                    var prevBg=GUI.backgroundColor;GUI.backgroundColor=Mint;
+                    if(GUI.Button(new Rect(90,485,421,54),"点击或按 Enter   单人进入校园",primaryBtnStyle))EnterSinglePlayer();
+                    GUI.backgroundColor=prevBg;GUI.enabled=true;
+                    RoomPanel();
+                }else if(paused){
+                    var prevBg=GUI.backgroundColor;GUI.backgroundColor=Mint;
+                    if(GUI.Button(new Rect(90,468,421,48),"点击或按 Enter   继续探索",primaryBtnStyle)){paused=false;Lock();}
+                    GUI.backgroundColor=prevBg;
+                    if(OnlineConnected){
+                        if(GUI.Button(new Rect(90,524,205,40),"复制邀请链接 (F9)",btnStyle))CopyCurrentShareUrl();
+                        if(GUI.Button(new Rect(306,524,205,40),"离开房间 (F10)",btnStyle))BackToMenu("已退出联机");
+                    }else if(Connected){
+                        if(GUI.Button(new Rect(90,524,421,40),"离开联机 (F10)",btnStyle))BackToMenu("已退出联机");
+                    }
+                }else if(Match.Finished){
+                    if(Connected){
+                        if(OnlineConnected && GUI.Button(new Rect(90,468,421,42),"复制邀请链接 (F9)",btnStyle))CopyCurrentShareUrl();
+                        if(GUI.Button(new Rect(90,518,421,48),"离开联机 (F10)",btnStyle))BackToMenu("已退出联机");
+                    }else{
+                        var prevBg=GUI.backgroundColor;GUI.backgroundColor=Mint;
+                        if(GUI.Button(new Rect(90,493,421,54),"点击或按 Enter   返回菜单",primaryBtnStyle)){Restart();menu=true;Release();}
+                        GUI.backgroundColor=prevBg;
+                    }
+                }
+
+                string footer=OnlineConnected?"公网房间 "+activeRoomCode+"  /  F9 复制链接  F10 退出":Connected?"局域网联机中  /  F10 退出，房主退出会结束房间":"40 分钟    /    校园外景  Xiang-Sanshan";
+                Label(90,576,440,footer,14,Fog);
 #if UNITY_EDITOR
-                Label(90,598,440,"单机  F4 杏坛路   F5 教三楼   F6 课   F7 夜   F8 东门",14,Gold);
+                Label(90,602,440,"单机  F4 杏坛路   F5 教三楼   F6 课   F7 夜   F8 东门",14,Gold);
 #endif
+                if(toastTime>0 && !menu){Box(width/2-240,18,480,38,Ink);Center(22,toast,16,Gold);}
+                if(!Map.AllChunksLoaded) Label(width-260,684,240,$"外围建筑加载中 {Map.LoadedChunks}/{Map.TotalChunks}",14,Fog);
                 return;
             }
+            if(Event.current.type!=EventType.Repaint)return;
             if(Match.State!=Mode.Walk){
                 Box(0,0,width,80,Ink);Box(0,554,width,166,Ink);
                 Center(18,Match.Reason+"     /     "+Round.Clock(Match.Minute),22,White);
@@ -85,7 +141,7 @@ namespace Bnu
             Box(width-281,22,257,66,Ink);
             Label(width-265,28,235,"Tab   校园地图与课表",18,Mint);
             Label(width-265,57,238,Match.Admin?"已解锁全校课表":"前主楼教务处可查全校课表",14,Fog);
-            if(toastTime>0){Box(width/2-212,109,424,39,Ink);Center(112,toast,17,Gold);}
+            if(toastTime>0){Box(width/2-230,109,460,39,Ink);Center(112,toast,17,Gold);}
             if(prompt!=""){Box(width/2-206,543,412,50,Ink);Center(551,prompt,20,Mint);}
             if(study>0){
                 Box(width/2-206,593,412,6,Ink);
@@ -96,6 +152,7 @@ namespace Bnu
             Box(40,648,216,6,Fog);Box(40,648,2.16f*hp,6,Mint);Box(40,668,216,6,Fog);Box(40,668,2.16f*stamina,6,Gold);
             string hint=Match.Level[0]>0?(mathCD>0?"数学分析冷却 "+Mathf.CeilToInt(mathCD)+" s":"Q  眩晕瘫坐"):"E  交互     Shift  冲刺";
             Box(width-281,643,257,54,Ink);Label(width-263,654,229,hint,17,White);
+            if(!Map.AllChunksLoaded) Label(width-260,614,240,$"外围建筑加载中 {Map.LoadedChunks}/{Map.TotalChunks}",13,Fog);
             if(Match.Level[5]>0&&Match.IsNight){
                 string side=WaveFrom(Wave);
                 string msg=observe>0?"观测中  "+Mathf.CeilToInt(3-observe)+" s":"露天仰望夜空 3 秒";

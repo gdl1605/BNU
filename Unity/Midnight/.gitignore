@@ -5,7 +5,10 @@
 /Build*/
 /UserSettings/
 /.vs/
-*.csproj
-*.sln
+/*.csproj
+/*.sln
+**/bin/
+**/obj/
 /Assets/StreamingAssets/BNUCampus/campus.bnu*
+/Assets/StreamingAssets/BNUCampus/web/
 /preview.png

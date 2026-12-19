@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -20,29 +21,81 @@ namespace Bnu
         Runner me;
         public Round Match=>me?.round;
         public Vector3 Position=>me.pos;
-        float time,bob;
+        float time,bob,lockedAt;
         bool menu=true,paused,showMap;
+        bool campusReady,campusLoading;
+        float loadProgress;
+        string loadStatus="正在初始化校园…",campusError="";
         int previousSlot=-2;
         public int Wave {get;private set;}
         public int Departed {get;private set;}
         const double Dusk=2025,WaveInterval=40;
         double nextWave;
         bool NightStarted;
+        bool embeddedFont;
+
         void Start(){
             Application.runInBackground=true;
-            Map=new Campus(gameObject);
-            font=Font.CreateDynamicFontFromOSFont(new []{"Microsoft YaHei","SimHei","Noto Sans CJK SC","Arial"},22);
+            serverUrl=OnlineSocket.GetDefaultServerUrl();
+            font=Resources.Load<Font>("BNUFont");
+            if(font) embeddedFont=true;
+            else {
+#if !UNITY_WEBGL || UNITY_EDITOR
+                font=Font.CreateDynamicFontFromOSFont(new []{"Microsoft YaHei","SimHei","Noto Sans CJK SC","Arial"},22);
+#endif
+            }
+            if(Campus.HasLegacyFile){
+                Map=new Campus(gameObject,true);
+                OnCampusReady();
+            }else{
+                Map=new Campus(gameObject,false);
+                BeginWebLoad();
+            }
+        }
+        void BeginWebLoad(){
+            campusReady=false;campusLoading=true;campusError="";loadProgress=0;loadStatus="正在准备加载校园…";
+            StartCoroutine(LoadCampusRoutine());
+        }
+        IEnumerator LoadCampusRoutine(){
+            yield return Map.LoadWebChunks(
+                (p,msg)=>{loadProgress=p;loadStatus=msg;},
+                ()=>{
+                    campusLoading=false;
+                    OnCampusReady();
+                },
+                err=>{
+                    campusLoading=false;
+                    campusError=err;
+                    loadStatus="校园资源加载失败";
+                    Debug.LogError("BNU LOAD ERROR: "+err);
+                });
+        }
+        void RetryLoadCampus(){
+            if(campusLoading)return;
+            StopAllCoroutines();
+            Map?.Dispose();
+            Map=new Campus(gameObject,false);
+            BeginWebLoad();
+        }
+        void OnCampusReady(){
+            campusReady=true;
             Restart();menu=true;Release();
             Debug.Log("BNU READY: "+Map.MeshCount+" meshes");
+            string initialRoom=OnlineSocket.GetInitialRoomCode();
+            if(!string.IsNullOrEmpty(initialRoom)){
+                roomCodeInput=initialRoom;
+                JoinOnlineRoom(initialRoom);
+            }
         }
         void OnDestroy(){
             Disconnect();Release();Map?.Dispose();
-            if(font)Destroy(font);if(eyes)Destroy(eyes);
+            if(font && !embeddedFont)Destroy(font);
+            if(eyes)Destroy(eyes);
         }
         static void Release(){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
-        static void Lock(){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;}
+        void Lock(){Cursor.lockState=CursorLockMode.Locked;Cursor.visible=false;lockedAt=Time.realtimeSinceStartup;}
         void OnApplicationFocus(bool focus){
-            if(!focus&&!menu&&me!=null&&!Match.Finished){me.study=0;paused=true;Release();}
+            if(!focus&&campusReady&&!menu&&me!=null&&!Match.Finished){me.study=0;paused=true;Release();}
         }
         void Restart(){
             foreach(var a in crowd)Destroy(a.body);
@@ -56,20 +109,33 @@ namespace Bnu
             RefreshCrowd();Lighting();CameraPose();
         }
         void Notice(string s,float seconds=3)=>me.Tell(s,seconds);
+        void EnterSinglePlayer(){
+            Disconnect();menu=false;paused=false;Lock();
+        }
         void Update(){
+            if(!campusReady||me==null)return;
             bool wasDead=Match.Finished;
             float dt=Time.deltaTime;
             Pump();
             if(menu){
-                if(!joining && client==null && Input.GetKeyDown(KeyCode.Return)&&GUIFocusFree()){menu=false;Lock();}
+                if(!joining && !IsRemoteClient && Input.GetKeyDown(KeyCode.Return)&&GUIFocusFree()){EnterSinglePlayer();}
                 return;
             }
             if(Connected && Input.GetKeyDown(KeyCode.F10)){BackToMenu("已退出联机");return;}
+            if(OnlineConnected && Input.GetKeyDown(KeyCode.F9)){CopyCurrentShareUrl();}
             if(!Connected && Match.Finished){
                 if(Input.GetKeyDown(KeyCode.Return)){Restart();menu=true;Release();}
                 return;
             }
-            if(Input.GetKeyDown(KeyCode.Escape)||(paused&&Input.GetKeyDown(KeyCode.Return))){
+            bool escPressed=Input.GetKeyDown(KeyCode.Escape);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Browsers consume Esc to exit Pointer Lock without always forwarding KeyDown to Unity.
+            if(!paused && !showMap && me.Walking && !Match.Finished &&
+               Time.realtimeSinceStartup-lockedAt>0.35f && Cursor.lockState!=CursorLockMode.Locked){
+                escPressed=true;
+            }
+#endif
+            if(escPressed||(paused&&Input.GetKeyDown(KeyCode.Return))){
                 paused=!paused;
                 if(paused)Release();else Lock();
             }
@@ -91,7 +157,7 @@ namespace Bnu
                 }
 #endif
             }
-            if(client!=null){
+            if(IsRemoteClient){
                 SendControls(dt);RenderReplica(dt);
             }else{
                 Simulate(dt);Broadcast(dt);

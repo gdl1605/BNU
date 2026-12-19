@@ -4,3 +4,6 @@ https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt
 https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt
 CC BY 4.0 for the licensed model content: https://creativecommons.org/licenses/by/4.0/
 Changes: selected exterior layers, converted axes and baked flat material colors for Unity, simplified collisions, procedural trees. Original third-party rights and exclusions remain.
+
+Embedded UI font (Assets/BNUCampus/Resources/BNUFont.ttf): subset of Noto Sans SC (Weight 500), licensed under the SIL Open Font License 1.1.
+https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE

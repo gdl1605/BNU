@@ -1,12 +1,16 @@
 using System;
 using System.IO;
-using System.Net;
-using System.Net.Sockets;
 using System.Collections.Generic;
 using UnityEngine;
 using static Bnu.Campus;
+#if !UNITY_WEBGL || UNITY_EDITOR
+using System.Net;
+using System.Net.Sockets;
+#endif
+
 namespace Bnu
 {
+#if !UNITY_WEBGL || UNITY_EDITOR
     // Trusted LAN only. Length-prefixed frames, bounded buffers; the host only accepts controls.
     sealed class Link : IDisposable {
         public readonly Socket socket;
@@ -54,31 +58,156 @@ namespace Bnu
             }
         }
     }
+#endif
+
     public sealed partial class CampusGame {
         const int Port=27461,Version=2177;
+        const byte MsgCreateRoom=1,MsgJoinRoom=2,MsgControls=3,MsgRoomJoined=16,MsgSnapshot=17,MsgRoomError=18;
+
+#if !UNITY_WEBGL || UNITY_EDITOR
         TcpListener listener;
         TcpClient connecting;
         System.Threading.Tasks.Task connection;
-        float connectingSince,syncIn,controlIn;
         Link client;
         readonly List<Link> peers=new List<Link>();
+        bool IsLanHost=>listener!=null;
+        bool IsLanClient=>client!=null;
+        bool LanJoining=>connecting!=null;
+#else
+        bool IsLanHost=>false;
+        bool IsLanClient=>false;
+        bool LanJoining=>false;
+#endif
+
+        enum OnlinePhase { None, Connecting, Handshaking, Joined }
+        OnlineSocket online;
+        OnlinePhase onlinePhase;
+        int pendingOnlineTeams;
+        string serverUrl="ws://127.0.0.1:8080/ws",roomCodeInput="",activeRoomCode="";
+        float onlineSince,onlineLastRx;
+        int netTab; // 0 = Online Room, 1 = LAN TCP
+
+        float connectingSince,syncIn,controlIn;
         int teamCount=4,queued;
-        bool Connected=>listener!=null||client!=null;
-        bool joining=>connecting!=null;
+        bool OnlineConnected=>online!=null && onlinePhase==OnlinePhase.Joined;
+        bool IsRemoteClient=>IsLanClient || OnlineConnected;
+        bool Connected=>IsLanHost || IsLanClient || online!=null;
+        bool joining=>LanJoining || onlinePhase==OnlinePhase.Connecting || onlinePhase==OnlinePhase.Handshaking;
         string address="127.0.0.1",status="",hostAddress="";
         bool ipFocus;
         bool GUIFocusFree()=>!ipFocus;
+
         void Disconnect(){
-            connecting?.Close();connecting=null;connection=null;queued=0;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            connecting?.Close();connecting=null;connection=null;
             client?.Dispose();client=null;
             foreach(var l in peers)l.Dispose();peers.Clear();
             listener?.Stop();listener=null;
+#endif
+            online?.Dispose();online=null;onlinePhase=OnlinePhase.None;
+            if(!string.IsNullOrEmpty(activeRoomCode)){
+                activeRoomCode="";
+                OnlineSocket.SyncBrowserRoomUrl("");
+            }
+            queued=0;
         }
         void BackToMenu(string why){
             Disconnect();Restart();menu=true;status=why;Release();
         }
+        public void CreateOnlineRoom(int teams){
+            Disconnect();
+            pendingOnlineTeams=teams==3?3:4;
+            StartOnlineConnect("正在连接联机服务器并建房…");
+        }
+        public void JoinOnlineRoom(string code){
+            string clean=(code??"").Trim().ToUpperInvariant();
+            if(clean.Length<4||clean.Length>12){status="请输入 4–12 位房间号";return;}
+            Disconnect();
+            roomCodeInput=clean;
+            pendingOnlineTeams=0;
+            StartOnlineConnect("正在加入房间 "+clean+"…");
+        }
+        void StartOnlineConnect(string msg){
+            online=new OnlineSocket();
+            onlinePhase=OnlinePhase.Connecting;
+            onlineSince=onlineLastRx=Time.realtimeSinceStartup;
+            status=msg;
+            online.Connect((serverUrl??"").Trim());
+        }
+        public void CopyCurrentShareUrl(){
+            if(string.IsNullOrEmpty(activeRoomCode))return;
+            string url=OnlineSocket.BuildShareUrl(activeRoomCode,serverUrl);
+            OnlineSocket.CopyText(url);
+            if(me!=null)me.Tell("已复制邀请链接："+url,5);
+            status="已复制邀请链接："+url;
+        }
+        void SendOnlineFrame(Action<BinaryWriter> write){
+            if(online==null)return;
+            using(var ms=new MemoryStream())
+            using(var w=new BinaryWriter(ms)){
+                write(w);
+                var buf=ms.ToArray();
+                if(!online.Send(buf,buf.Length))throw new IOException("发送失败");
+            }
+        }
+        void PumpOnline(){
+            if(online==null)return;
+            var st=online.State;
+            if(st==SocketState.Error){
+                BackToMenu(string.IsNullOrEmpty(online.LastError)?"公网联机失败":online.LastError);
+                return;
+            }
+            if(onlinePhase==OnlinePhase.Connecting){
+                if(Time.realtimeSinceStartup-onlineSince>10){BackToMenu("连接服务器超时");return;}
+                if(st==SocketState.Closed){BackToMenu("无法连接到联机服务器");return;}
+                if(st!=SocketState.Open)return;
+                onlinePhase=OnlinePhase.Handshaking;
+                onlineSince=onlineLastRx=Time.realtimeSinceStartup;
+                if(pendingOnlineTeams>0){
+                    status="正在创建房间…";
+                    SendOnlineFrame(w=>{w.Write(MsgCreateRoom);w.Write(Version);w.Write((byte)pendingOnlineTeams);});
+                }else{
+                    status="正在进入房间 "+roomCodeInput+"…";
+                    SendOnlineFrame(w=>{w.Write(MsgJoinRoom);w.Write(Version);w.Write(roomCodeInput);});
+                }
+                return;
+            }
+            if(st==SocketState.Closed){
+                BackToMenu(string.IsNullOrEmpty(online.LastError)?"与服务器断开连接":online.LastError);
+                return;
+            }
+            if(onlinePhase==OnlinePhase.Handshaking && Time.realtimeSinceStartup-onlineSince>10){
+                BackToMenu("服务器响应超时");return;
+            }
+            if(onlinePhase==OnlinePhase.Joined && Time.realtimeSinceStartup-onlineLastRx>18){
+                BackToMenu("房间连接超时");return;
+            }
+            while(online!=null && online.TryDequeue(out var frame)){
+                onlineLastRx=Time.realtimeSinceStartup;
+                using(var r=new BinaryReader(new MemoryStream(frame,false))){
+                    byte kind=r.ReadByte();
+                    if(kind==MsgRoomJoined){
+                        activeRoomCode=r.ReadString();
+                        teamCount=r.ReadByte();
+                        onlinePhase=OnlinePhase.Joined;
+                        Restart();menu=true;
+                        OnlineSocket.SyncBrowserRoomUrl(activeRoomCode);
+                        status="房间 "+activeRoomCode+" 已就绪，等待同步…";
+                    }else if(kind==MsgSnapshot){
+                        ReadSnapshot(r);
+                    }else if(kind==MsgRoomError){
+                        string err=r.ReadString();
+                        BackToMenu(string.IsNullOrEmpty(err)?"加入房间失败":err);
+                        return;
+                    }else throw new InvalidDataException("未知消息类型");
+                }
+            }
+        }
+
+#if !UNITY_WEBGL || UNITY_EDITOR
         void Host(int teams,IPAddress listen=null){
             try{
+                Disconnect();
                 teamCount=teams;listener=new TcpListener(listen??IPAddress.Any,Port);
                 listener.Start(18);Restart();
                 hostAddress="127.0.0.1";
@@ -91,12 +220,59 @@ namespace Bnu
             if(!IPAddress.TryParse(address,out var ip)||ip.AddressFamily!=AddressFamily.InterNetwork){
                 status="请输入房主的 IPv4 地址";return;
             }
+            Disconnect();
             connecting=new TcpClient();connectingSince=Time.realtimeSinceStartup;
             connection=connecting.ConnectAsync(ip,Port);status="正在连接…";
         }
+        void Leave(int i){
+            var l=peers[i];var p=l.player;
+            foreach(int id in p.cards)Drop(p.pos,Item.Card,id);
+            foreach(var other in players)other.cards.Remove(p.id);
+            for(int k=loot.Count-1;k>=0;k--)if(loot[k].kind==Item.Card&&loot[k].value==p.id)RemoveLoot(k);
+            players.Remove(p);l.Dispose();peers.RemoveAt(i);
+        }
+        static float Bounded(BinaryReader r,float limit){
+            float n=r.ReadSingle();
+            if(float.IsNaN(n)||Mathf.Abs(n)>limit)throw new InvalidDataException();
+            return n;
+        }
+        static void ReceiveKeys(Runner p,BinaryReader r){
+            if(r.ReadInt32()!=Version)throw new InvalidDataException();
+            var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
+            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink);
+            p.input=cmd;
+        }
+        void WriteSnapshot(BinaryWriter w,Runner self){
+            w.Write(Version);w.Write(Match.Seed);w.Write(teamCount);w.Write(self.id);
+            w.Write(Match.Seconds);w.Write(time);w.Write(Wave);w.Write(nextWave);
+            w.Write(players.Count);
+            foreach(var p in players){
+                w.Write(p.id);V(w,p.pos);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
+            }
+            var a=self;var m=a.round;
+            w.Write(m.Room);w.Write((int)m.Subject);w.Write(m.Remaining);w.Write(m.Length);w.Write(m.Reason??"");
+            w.Write(m.Admin);w.Write(m.Tokens);for(int j=0;j<6;j++)w.Write(m.Level[j]);
+            for(int j=0;j<4;j++)w.Write(m.Papers.Contains(j));
+            w.Write(a.energy);w.Write(a.math);w.Write(a.forecast);w.Write(a.observe);w.Write(a.study);w.Write(a.flash);
+            w.Write(a.toast);w.Write(a.timeLeft);w.Write(a.prompt);w.Write(a.hitTimer);w.Write(a.attackAnim);
+            w.Write((int)a.weapon);w.Write(a.ammo);w.Write(a.pen);w.Write(a.bookOwned);w.Write(a.cup);
+            w.Write(a.coffee);w.Write(a.stained);w.Write(a.rescuable);w.Write(a.cash);w.Write(a.cards.Count);
+            w.Write(crowd.Count);
+            foreach(var npc in crowd){
+                w.Write(npc.id);V(w,npc.pos);w.Write(npc.body.transform.eulerAngles.y);
+                w.Write(npc.size);w.Write(npc.frozenUntil);w.Write(npc.rooted);
+                w.Write((byte)(npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
+            }
+            w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
+            w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
+        }
+#endif
+
         void Pump(){
             try{
-                if(joining){
+                if(online!=null){PumpOnline();return;}
+#if !UNITY_WEBGL || UNITY_EDITOR
+                if(connecting!=null){
                     if(Time.realtimeSinceStartup-connectingSince>8)throw new IOException();
                     if(!connection.IsCompleted)return;
                     connection.GetAwaiter().GetResult();
@@ -124,71 +300,45 @@ namespace Bnu
                         if(Time.realtimeSinceStartup-link.last>.4f)link.player.input=default;
                     }catch(Exception){Leave(i);}
                 }
+#endif
             }catch(Exception){BackToMenu("连接失败、房间已满或房主退出");}
         }
-        void Leave(int i){
-            var l=peers[i];var p=l.player;
-            foreach(int id in p.cards)Drop(p.pos,Item.Card,id);
-            foreach(var other in players)other.cards.Remove(p.id);
-            for(int k=loot.Count-1;k>=0;k--)if(loot[k].kind==Item.Card&&loot[k].value==p.id)RemoveLoot(k);
-            players.Remove(p);l.Dispose();peers.RemoveAt(i);
-        }
+
         void SendControls(float dt){
             queued|=me.input.buttons;
             if((controlIn-=dt)>0)return;
             controlIn=.025f;
             try{
+                if(online!=null){
+                    SendOnlineFrame(w=>{
+                        w.Write(MsgControls);
+                        w.Write(Version);w.Write(queued);queued=0;
+                        w.Write(me.input.x);w.Write(me.input.z);w.Write(me.yaw);w.Write(me.pitch);
+                    });
+                    return;
+                }
+#if !UNITY_WEBGL || UNITY_EDITOR
                 client.Send(w=>{
                     w.Write(Version);w.Write(queued);queued=0;
                     w.Write(me.input.x);w.Write(me.input.z);w.Write(me.yaw);w.Write(me.pitch);
                 });
-            }catch(Exception){BackToMenu("房主已断开");}
+#endif
+            }catch(Exception){BackToMenu("连接已断开");}
         }
-        static float Bounded(BinaryReader r,float limit){
-            float n=r.ReadSingle();
-            if(float.IsNaN(n)||Mathf.Abs(n)>limit)throw new InvalidDataException();
-            return n;
-        }
-        static void ReceiveKeys(Runner p,BinaryReader r){
-            if(r.ReadInt32()!=Version)throw new InvalidDataException();
-            var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
-            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink);
-            p.input=cmd;
-        }
+
         void Broadcast(float dt){
+#if !UNITY_WEBGL || UNITY_EDITOR
             if(listener==null||(syncIn-=dt)>0)return;
             syncIn=.05f;
             for(int i=peers.Count-1;i>=0;i--){
                 var l=peers[i];
                 try{l.Send(w=>WriteSnapshot(w,l.player));}catch(Exception){Leave(i);}
             }
+#endif
         }
+
         static void V(BinaryWriter w,Vector3 p){w.Write(p.x);w.Write(p.z);}
         static Vector3 V(BinaryReader r)=>P(r.ReadSingle(),r.ReadSingle());
-        void WriteSnapshot(BinaryWriter w,Runner self){
-            w.Write(Version);w.Write(Match.Seed);w.Write(teamCount);w.Write(self.id);
-            w.Write(Match.Seconds);w.Write(time);w.Write(Wave);w.Write(nextWave);
-            w.Write(players.Count);
-            foreach(var p in players){
-                w.Write(p.id);V(w,p.pos);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
-            }
-            var a=self;var m=a.round;
-            w.Write(m.Room);w.Write((int)m.Subject);w.Write(m.Remaining);w.Write(m.Length);w.Write(m.Reason??"");
-            w.Write(m.Admin);w.Write(m.Tokens);for(int j=0;j<6;j++)w.Write(m.Level[j]);
-            for(int j=0;j<4;j++)w.Write(m.Papers.Contains(j));
-            w.Write(a.energy);w.Write(a.math);w.Write(a.forecast);w.Write(a.observe);w.Write(a.study);w.Write(a.flash);
-            w.Write(a.toast);w.Write(a.timeLeft);w.Write(a.prompt);w.Write(a.hitTimer);w.Write(a.attackAnim);
-            w.Write((int)a.weapon);w.Write(a.ammo);w.Write(a.pen);w.Write(a.bookOwned);w.Write(a.cup);
-            w.Write(a.coffee);w.Write(a.stained);w.Write(a.rescuable);w.Write(a.cash);w.Write(a.cards.Count);
-            w.Write(crowd.Count);
-            foreach(var npc in crowd){
-                w.Write(npc.id);V(w,npc.pos);w.Write(npc.body.transform.eulerAngles.y);
-                w.Write(npc.size);w.Write(npc.frozenUntil);w.Write(npc.rooted);
-                w.Write((byte)(npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
-            }
-            w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
-            w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
-        }
         static int Count(BinaryReader r,int limit){
             int n=r.ReadInt32();if(n<0||n>limit)throw new InvalidDataException();return n;
         }
@@ -202,6 +352,7 @@ namespace Bnu
             if(menu){
                 foreach(var localNpc in crowd)Destroy(localNpc.body);crowd.Clear();replicas.Clear();
                 while(loot.Count>0)RemoveLoot(0);
+                while(birds.Count>0)RemoveBird(0);
                 players.Clear();menu=false;Lock();
             }
             stamp++;

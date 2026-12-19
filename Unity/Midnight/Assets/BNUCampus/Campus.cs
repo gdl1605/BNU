@@ -1,8 +1,13 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 using System;
 using System.Collections.Generic;
+#if !MIDNIGHT_SERVER
+using System.Collections;
 using System.IO;
+using System.IO.Compression;
+using UnityEngine.Networking;
+using UnityEngine.Rendering;
+#endif
 
 namespace Bnu
 {
@@ -15,14 +20,32 @@ namespace Bnu
         };
         public static readonly string[] Labels={"教二楼","教四楼","教八楼","教十楼","前主楼 · 教务","东门","图书馆","教三楼","杏坛路","学八楼","总务处"};
         public static readonly Vector3 Spawn=P(-9,16);
+        public static readonly Vector3 Studio=new Vector3(0,600,0);
         public readonly List<Rect> Walls=new List<Rect>();
+#if MIDNIGHT_SERVER
+        public Campus(){Boundaries();}
+#else
+        const uint ChunkMagic=0x32554E42; // "BNU2"
         readonly GameObject root;
         readonly List<UnityEngine.Object> assets=new List<UnityEngine.Object>();
         readonly Dictionary<Color,Material> paints=new Dictionary<Color,Material>();
+        Material exteriorPaint;
+        Shader solidShader;
         public Camera View;
         public Light Sun;
         public int MeshCount;
-        public Campus(GameObject owner) {
+        public int TotalChunks {get;private set;}
+        public int LoadedChunks {get;private set;}
+        public bool AllChunksLoaded=>TotalChunks==0||LoadedChunks>=TotalChunks;
+        static readonly VertexAttributeDescriptor[] Layout={
+            new VertexAttributeDescriptor(VertexAttribute.Position),
+            new VertexAttributeDescriptor(VertexAttribute.Normal),
+            new VertexAttributeDescriptor(VertexAttribute.Color,VertexAttributeFormat.UNorm8,4)
+        };
+        [Serializable] struct WebChunkInfo { public string file; public int meshes; public long bytes; public int verts; public bool core; }
+        [Serializable] struct WebManifest { public int version; public int totalMeshes; public long totalBytes; public int coreChunks; public long coreBytes; public WebChunkInfo[] chunks; }
+
+        public Campus(GameObject owner,bool loadSync=true) {
             root=owner;
             View=Camera.main;
             if(!View) {
@@ -37,43 +60,214 @@ namespace Bnu
             RenderSettings.sun=Sun;
             RenderSettings.ambientMode=AmbientMode.Flat;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
-            Geometry();Boundaries();Decorate();Classroom();
+            exteriorPaint=new Material(Resources.Load<Shader>("BNUExterior"));
+            assets.Add(exteriorPaint);
+            solidShader=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
+            Boundaries();Decorate();Classroom();
+            if(loadSync) LoadLegacySync();
         }
         public void Dispose(){
-            foreach(var a in assets)UnityEngine.Object.Destroy(a);
+            foreach(var a in assets)if(a)UnityEngine.Object.Destroy(a);
+            assets.Clear();paints.Clear();
         }
-        void Geometry(){
-            var paint=new Material(Resources.Load<Shader>("BNUExterior"));
-            assets.Add(paint);
+        public static bool HasLegacyFile{
+            get{
+#if UNITY_WEBGL && !UNITY_EDITOR
+                return false;
+#else
+                return File.Exists(Path.Combine(Application.streamingAssetsPath,"BNUCampus","campus.bnu"));
+#endif
+            }
+        }
+        void AddMesh(int v,int k,byte[] verts,byte[] inds,bool use16){
             var flags=MeshUpdateFlags.DontRecalculateBounds|MeshUpdateFlags.DontValidateIndices;
-            var layout=new[]{
-                new VertexAttributeDescriptor(VertexAttribute.Position),
-                new VertexAttributeDescriptor(VertexAttribute.Normal),
-                new VertexAttributeDescriptor(VertexAttribute.Color,VertexAttributeFormat.UNorm8,4)
-            };
+            var m=new Mesh {name="Campus "+MeshCount++}; assets.Add(m);
+            m.SetVertexBufferParams(v,Layout);
+            m.SetVertexBufferData(verts,0,0,v*28,0,flags);
+            m.SetIndexBufferParams(k,use16?IndexFormat.UInt16:IndexFormat.UInt32);
+            m.SetIndexBufferData(inds,0,0,k*(use16?2:4),flags);
+            m.subMeshCount=1;
+            m.SetSubMesh(0,new SubMeshDescriptor(0,k){vertexCount=v},flags);
+            m.RecalculateBounds();
+            m.UploadMeshData(true);
+            var o=new GameObject(m.name);
+            o.transform.SetParent(root.transform);
+            o.AddComponent<MeshFilter>().sharedMesh=m;
+            var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=exteriorPaint;
+            if(m.bounds.size.y<1 || m.bounds.size.x>400)r.shadowCastingMode=ShadowCastingMode.Off;
+        }
+        public void LoadLegacySync(){
             using(var data=new BinaryReader(File.OpenRead(Path.Combine(Application.streamingAssetsPath,"BNUCampus","campus.bnu")))){
                 while(true){
                     int v=data.ReadInt32();
                     if(v==0)break;
                     int k=data.ReadInt32();
                     if(v<0 || v>8000000 || k<3 || k>24000000)throw new InvalidDataException();
-                    var m=new Mesh {name="Campus "+MeshCount++}; assets.Add(m);
-                    m.SetVertexBufferParams(v,layout);
-                    m.SetVertexBufferData(data.ReadBytes(v*28),0,0,v*28,0,flags);
-                    m.SetIndexBufferParams(k,IndexFormat.UInt32);
-                    m.SetIndexBufferData(data.ReadBytes(k*4),0,0,k*4,flags);
-                    m.subMeshCount=1;
-                    m.SetSubMesh(0,new SubMeshDescriptor(0,k){vertexCount=v},flags);
-                    m.RecalculateBounds();
-                    m.UploadMeshData(true);
-                    var o=new GameObject(m.name);
-                    o.transform.SetParent(root.transform);
-                    o.AddComponent<MeshFilter>().sharedMesh=m;
-                    var r=o.AddComponent<MeshRenderer>();r.sharedMaterial=paint;
-                    if(m.bounds.size.y<1 || m.bounds.size.x>400)r.shadowCastingMode=ShadowCastingMode.Off;
+                    AddMesh(v,k,data.ReadBytes(v*28),data.ReadBytes(k*4),false);
                 }
             }
         }
+        public int LoadWebChunkBytes(byte[] gzBytes){
+            using(var ms=new MemoryStream(gzBytes,false))
+            using(var gz=new GZipStream(ms,CompressionMode.Decompress))
+            using(var br=new BinaryReader(gz)){
+                if(br.ReadUInt32()!=ChunkMagic)throw new InvalidDataException("Bad chunk magic");
+                int count=br.ReadInt32();
+                if(count<0||count>2000)throw new InvalidDataException("Bad chunk mesh count");
+                for(int m=0;m<count;m++) DecodeMesh(br);
+                return count;
+            }
+        }
+        static void WriteFloatLE(byte[] dst,int offset,float val){
+            var b=BitConverter.GetBytes(val);
+            dst[offset]=b[0];dst[offset+1]=b[1];dst[offset+2]=b[2];dst[offset+3]=b[3];
+        }
+        void DecodeMesh(BinaryReader br){
+            int v=br.ReadInt32();
+            int k=br.ReadInt32();
+            byte flags=br.ReadByte();
+            bool use16=(flags&1)!=0;
+            if(v<=0||v>8000000||k<3||k>24000000)throw new InvalidDataException("Invalid mesh counts");
+            float minX=br.ReadSingle(),minY=br.ReadSingle(),minZ=br.ReadSingle();
+            float maxX=br.ReadSingle(),maxY=br.ReadSingle(),maxZ=br.ReadSingle();
+            float sx=(maxX-minX)/65535f,sy=(maxY-minY)/65535f,sz=(maxZ-minZ)/65535f;
+
+            byte[] qx=br.ReadBytes(v*2),qy=br.ReadBytes(v*2),qz=br.ReadBytes(v*2);
+            byte[] nx=br.ReadBytes(v),ny=br.ReadBytes(v),nz=br.ReadBytes(v);
+            byte[] col=br.ReadBytes(v*4);
+            byte[] verts=new byte[v*28];
+            const float invN=1f/127f;
+            for(int i=0;i<v;i++){
+                int o=i*28,q=i*2,c=i*4;
+                ushort ux=(ushort)(qx[q]|(qx[q+1]<<8));
+                ushort uy=(ushort)(qy[q]|(qy[q+1]<<8));
+                ushort uz=(ushort)(qz[q]|(qz[q+1]<<8));
+                WriteFloatLE(verts,o,minX+ux*sx);
+                WriteFloatLE(verts,o+4,minY+uy*sy);
+                WriteFloatLE(verts,o+8,minZ+uz*sz);
+                WriteFloatLE(verts,o+12,((sbyte)nx[i])*invN);
+                WriteFloatLE(verts,o+16,((sbyte)ny[i])*invN);
+                WriteFloatLE(verts,o+20,((sbyte)nz[i])*invN);
+                verts[o+24]=col[c];verts[o+25]=col[c+1];verts[o+26]=col[c+2];verts[o+27]=col[c+3];
+            }
+            byte[] inds;
+            if(use16){
+                byte[] raw=br.ReadBytes(k*2);
+                inds=new byte[k*2];
+                ushort acc=0;
+                for(int i=0;i<k;i++){
+                    int p=i*2;
+                    ushort d=(ushort)(raw[p]|(raw[p+1]<<8));
+                    acc=unchecked((ushort)(acc+d));
+                    inds[p]=(byte)(acc&0xFF);inds[p+1]=(byte)(acc>>8);
+                }
+            }else{
+                byte[] raw=br.ReadBytes(k*4);
+                inds=new byte[k*4];
+                uint acc=0;
+                for(int i=0;i<k;i++){
+                    int p=i*4;
+                    uint d=(uint)(raw[p]|(raw[p+1]<<8)|(raw[p+2]<<16)|(raw[p+3]<<24));
+                    acc=unchecked(acc+d);
+                    inds[p]=(byte)(acc&0xFF);inds[p+1]=(byte)((acc>>8)&0xFF);
+                    inds[p+2]=(byte)((acc>>16)&0xFF);inds[p+3]=(byte)((acc>>24)&0xFF);
+                }
+            }
+            AddMesh(v,k,verts,inds,use16);
+        }
+        public IEnumerator LoadWebChunks(Action<float,string> onProgress,Action onCoreReady,Action<string> onError){
+            string baseUrl=Application.streamingAssetsPath.TrimEnd('/')+"/BNUCampus/web";
+#if !UNITY_WEBGL || UNITY_EDITOR
+            if(!baseUrl.Contains("://"))baseUrl="file:///"+baseUrl.Replace('\\','/');
+#endif
+            onProgress?.Invoke(0.02f,"正在读取校园资源清单…");
+            string manifestJson;
+            using(var req=UnityWebRequest.Get(baseUrl+"/manifest.json")){
+                yield return req.SendWebRequest();
+                if(req.result!=UnityWebRequest.Result.Success){
+                    onError?.Invoke("资源清单加载失败："+req.error);
+                    yield break;
+                }
+                manifestJson=req.downloadHandler.text;
+            }
+            WebManifest manifest;
+            try{manifest=JsonUtility.FromJson<WebManifest>(manifestJson);}
+            catch(Exception e){onError?.Invoke("资源清单解析失败："+e.Message);yield break;}
+            if(manifest.chunks==null||manifest.chunks.Length==0){
+                onError?.Invoke("校园资源清单为空");
+                yield break;
+            }
+            TotalChunks=manifest.chunks.Length;
+            LoadedChunks=0;
+            int coreTarget=manifest.coreChunks>0?Mathf.Min(manifest.coreChunks,TotalChunks):TotalChunks;
+            bool coreSignaled=false;
+            for(int i=0;i<TotalChunks;i++){
+                var chunk=manifest.chunks[i];
+                if(!coreSignaled){
+                    float p=(float)i/coreTarget;
+                    onProgress?.Invoke(Mathf.Lerp(0.05f,0.98f,p),$"正在加载校园核心建筑 {i+1}/{coreTarget}…");
+                }
+                byte[] gzBytes;
+                using(var req=UnityWebRequest.Get(baseUrl+"/"+chunk.file)){
+                    var op=req.SendWebRequest();
+                    while(!op.isDone){
+                        if(!coreSignaled){
+                            float p=(i+req.downloadProgress)/coreTarget;
+                            onProgress?.Invoke(Mathf.Lerp(0.05f,0.98f,p),$"正在下载校园区块 {i+1}/{coreTarget}…");
+                        }
+                        yield return null;
+                    }
+                    if(req.result!=UnityWebRequest.Result.Success){
+                        if(!coreSignaled){onError?.Invoke($"区块 {chunk.file} 下载失败：{req.error}");yield break;}
+                        Debug.LogWarning("Background chunk failed: "+chunk.file+" "+req.error);
+                        continue;
+                    }
+                    gzBytes=req.downloadHandler.data;
+                }
+                // Decode chunk meshes with frame-time budget so browser UI stays responsive
+                MemoryStream ms=null;GZipStream gz=null;BinaryReader br=null;
+                int meshCount=0;
+                string decodeErr=null;
+                try{
+                    ms=new MemoryStream(gzBytes,false);
+                    gz=new GZipStream(ms,CompressionMode.Decompress);
+                    br=new BinaryReader(gz);
+                    if(br.ReadUInt32()!=ChunkMagic)throw new InvalidDataException("区块格式无效");
+                    meshCount=br.ReadInt32();
+                }catch(Exception e){decodeErr=e.Message;}
+                if(decodeErr!=null){
+                    br?.Dispose();gz?.Dispose();ms?.Dispose();
+                    if(!coreSignaled){onError?.Invoke("模型解压失败："+decodeErr);yield break;}
+                    continue;
+                }
+                float slice=Time.realtimeSinceStartup;
+                for(int m=0;m<meshCount;m++){
+                    try{DecodeMesh(br);}
+                    catch(Exception e){decodeErr=e.Message;break;}
+                    if(Time.realtimeSinceStartup-slice>0.014f){
+                        yield return null;
+                        slice=Time.realtimeSinceStartup;
+                    }
+                }
+                br.Dispose();gz.Dispose();ms.Dispose();
+                if(decodeErr!=null){
+                    if(!coreSignaled){onError?.Invoke("模型解码失败："+decodeErr);yield break;}
+                    continue;
+                }
+                LoadedChunks=i+1;
+                if(!coreSignaled && LoadedChunks>=coreTarget){
+                    coreSignaled=true;
+                    onProgress?.Invoke(1f,"核心校园加载完成");
+                    onCoreReady?.Invoke();
+                }
+                yield return null;
+            }
+            if(!coreSignaled){
+                onProgress?.Invoke(1f,"校园加载完成");
+                onCoreReady?.Invoke();
+            }
+        }
+#endif
         void Boundaries(){
             // Simplified collision footprints, shared by first person and NPC navigation.
             Wall(-161,-37,-68,24);Wall(67,-43,141,36);
@@ -141,14 +335,16 @@ namespace Bnu
             }
             return path;
         }
+#if !MIDNIGHT_SERVER
         public GameObject Part(PrimitiveType type,Vector3 pos,Vector3 size,Color color,Transform parent=null){
             var g=GameObject.CreatePrimitive(type);
             UnityEngine.Object.Destroy(g.GetComponent<Collider>());
             g.transform.SetParent(parent?parent:root.transform,false);
             g.transform.localPosition=pos;g.transform.localScale=size;
             if(!paints.TryGetValue(color,out var m)){
-                m=new Material(Shader.Find("Standard"));m.color=color;
-                m.SetFloat("_Glossiness",.09f);assets.Add(m);paints.Add(color,m);
+                m=new Material(solidShader);m.color=color;
+                if(m.HasProperty("_Glossiness"))m.SetFloat("_Glossiness",.09f);
+                assets.Add(m);paints.Add(color,m);
             }
             g.GetComponent<Renderer>().sharedMaterial=m;
             return g;
@@ -172,7 +368,6 @@ namespace Bnu
                 Part(PrimitiveType.Cylinder,Doors[i]+Vector3.up*.21f,new Vector3(2.65f,.024f,2.65f),new Color(.08f,.2f,.25f));
             }
         }
-        public static readonly Vector3 Studio=new Vector3(0,600,0);
         void Classroom(){
             var wood=new Color(.64f,.39f,.2f);
             var cream=new Color(.88f,.84f,.71f);
@@ -209,5 +404,6 @@ namespace Bnu
                 box(i*1.75f,.88f,j*1.6f,.56f,.025f,.35f,Color.white);
             }
         }
+#endif
     }
 }

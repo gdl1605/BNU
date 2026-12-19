@@ -79,6 +79,46 @@ namespace Bnu {
    guest.Disconnect();guest.Map=null;Destroy(guest.gameObject);Disconnect();Restart();
    Debug.Log("BNU TWO PEER PASS 12/18 rooms, synchronized damage, pickup, cards, classroom");
   }
+  public void VerifyWebChunks(){
+   string dir=System.IO.Path.Combine(Application.streamingAssetsPath,"BNUCampus","web");
+   var files=System.IO.Directory.GetFiles(dir,"chunk_*.bnuc");
+   Ensure(files.Length>0,"no web chunks found");
+   Array.Sort(files,StringComparer.Ordinal);
+   var holder=new GameObject("WebChunkCheck");
+   var webMap=new Campus(holder,false);
+   int total=0;
+   foreach(var f in files) total+=webMap.LoadWebChunkBytes(System.IO.File.ReadAllBytes(f));
+   Ensure(total==584 && webMap.MeshCount==584,"web chunk mesh count "+total+"/"+webMap.MeshCount);
+   Ensure(Resources.Load<Font>("BNUFont")!=null,"embedded BNUFont missing");
+   Ensure(Resources.Load<Shader>("BNUSolid")!=null,"BNUSolid shader missing");
+   webMap.Dispose();
+   Destroy(holder);
+   Debug.Log("BNU WEB CHUNKS PASS: "+files.Length+" chunks -> "+total+" meshes + BNUFont + BNUSolid");
+  }
+  public void VerifyOnlineWebSocket(string wsUrl){
+   serverUrl=wsUrl;
+   CreateOnlineRoom(4);
+   for(int i=0;i<250&&(menu||string.IsNullOrEmpty(activeRoomCode));i++){Pump();System.Threading.Thread.Sleep(15);}
+   Ensure(!menu&&OnlineConnected&&activeRoomCode.Length==6,"online create failed: "+status);
+   string code=activeRoomCode;
+   string shareUrl=OnlineSocket.BuildShareUrl(code,wsUrl);
+   Ensure(shareUrl.Contains("?room="+code),"share url: "+shareUrl);
+   var guest=new GameObject("OnlinePeer").AddComponent<CampusGame>();
+   guest.enabled=false;guest.Map=Map;guest.campusReady=true;guest.menu=true;guest.serverUrl=wsUrl;
+   guest.JoinOnlineRoom(code);
+   for(int i=0;i<250&&guest.menu;i++){Pump();guest.Pump();System.Threading.Thread.Sleep(15);}
+   Ensure(!guest.menu&&guest.OnlineConnected&&guest.activeRoomCode==code,"online guest join failed: "+guest.status);
+   for(int i=0;i<80&&players.Count<2;i++){Pump();guest.Pump();System.Threading.Thread.Sleep(15);}
+   Ensure(players.Count==2&&guest.players.Count==2&&guest.me.id==1&&guest.me.team==1,"online roster "+players.Count+"/"+guest.players.Count);
+   float startZ=guest.me.pos.z;
+   for(int i=0;i<30;i++){
+    guest.me.input=new Command{buttons=Command.Look|Command.Run,z=1};guest.me.yaw=0;guest.me.pitch=0;
+    guest.SendControls(.05f);Pump();guest.Pump();System.Threading.Thread.Sleep(25);
+   }
+   Ensure(guest.me.pos.z>startZ+0.3f,"online movement "+guest.me.pos.z+" vs "+startZ);
+   Debug.Log("BNU ONLINE WS UNITY PASS: room="+code+" share="+shareUrl);
+   guest.Disconnect();guest.Map=null;Destroy(guest.gameObject);Disconnect();Restart();
+  }
  }
 }
 #endif
