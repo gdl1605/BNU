@@ -2,14 +2,83 @@
 #if !MIDNIGHT_SERVER
 using UnityEngine;
 using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 namespace Bnu {
 static class Students {
  static readonly Dictionary<ActorRole,Mesh> cache=new Dictionary<ActorRole,Mesh>();
  static Material cloth;
+ static Mesh[] naiwaMeshes;
+ static Material[] naiwaMats;
+ static int NaiwaIndex(ActorRole role)=>role==ActorRole.Beast?0:role==ActorRole.BeastPink?1:role==ActorRole.BeastDog?2:role==ActorRole.BeastMouse?3:-1;
+ static void EnsureNaiwa(){
+    if(naiwaMeshes!=null)return;
+    naiwaMeshes=new Mesh[4];
+    naiwaMats=new Material[4];
+    var asset=Resources.Load<TextAsset>("BNUNaiwa");
+    var sh=Resources.Load<Shader>("NaiwaSkin")??Resources.Load<Shader>("CampusCloth");
+    if(!asset||asset.bytes==null||asset.bytes.Length<8)return;
+    using(var ms=new MemoryStream(asset.bytes,false))
+    using(var gz=new GZipStream(ms,CompressionMode.Decompress))
+    using(var br=new BinaryReader(gz)){
+        if(br.ReadUInt32()!=0x3249414Eu)return; // "NAI2"
+        int count=br.ReadInt32();
+        for(int k=0;k<count;k++){
+            int mode=br.ReadInt32();
+            int vc=br.ReadInt32();
+            int ic=br.ReadInt32();
+            var verts=new Vector3[vc];
+            var norms=new Vector3[vc];
+            var cols=new Color32[vc];
+            var uv0=new Vector2[vc];
+            var uv1=new Vector2[vc];
+            const float invP=1f/2000f,invN=1f/32767f;
+            for(int i=0;i<vc;i++){
+                verts[i]=new Vector3(br.ReadInt16()*invP,br.ReadInt16()*invP,br.ReadInt16()*invP);
+                norms[i]=new Vector3(br.ReadInt16()*invN,br.ReadInt16()*invN,br.ReadInt16()*invN);
+                cols[i]=new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),255);
+                br.ReadByte(); // bone slot
+                short rx=br.ReadInt16(),ry=br.ReadInt16(),rz=br.ReadInt16(),rw=br.ReadInt16();
+                if(rw==-32768){uv0[i]=Vector2.zero;uv1[i]=new Vector2(0,-99f);}
+                else{uv0[i]=new Vector2(rx*invP,ry*invP);uv1[i]=new Vector2(rz*invP,rw*invP);}
+            }
+            var inds=new int[ic];
+            for(int i=0;i<ic;i++)inds[i]=br.ReadUInt16();
+            if(mode>=0&&mode<4){
+                var m=new Mesh{name="Naiwa "+mode};
+                m.vertices=verts;m.normals=norms;m.colors32=cols;m.uv=uv0;m.uv2=uv1;
+                m.SetTriangles(inds,0,true);
+                m.RecalculateBounds();
+                m.UploadMeshData(true);
+                naiwaMeshes[mode]=m;
+                var mat=new Material(sh);
+                if(mat.HasProperty("_Kind"))mat.SetFloat("_Kind",mode);
+                naiwaMats[mode]=mat;
+            }
+        }
+    }
+ }
  static Transform Joint(Transform parent,string name,float x,float y,float z=0){
     var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=new Vector3(x,y,z);return t;
  }
  public static RigJoints Make(Transform root,ActorRole role){
+    int ni=NaiwaIndex(role);
+    if(ni>=0){
+        EnsureNaiwa();
+        if(naiwaMeshes[ni]){
+            var body=Joint(root,"Spine",0,.82f);
+            var meshGo=new GameObject("NaiwaMesh");
+            meshGo.layer=root.gameObject.layer;
+            meshGo.transform.SetParent(body,false);
+            meshGo.transform.localPosition=new Vector3(0,-.82f,0);
+            meshGo.AddComponent<MeshFilter>().sharedMesh=naiwaMeshes[ni];
+            meshGo.AddComponent<MeshRenderer>().sharedMaterial=naiwaMats[ni];
+            var head=Joint(body,"Head",0,.55f);
+            var legL=Joint(body,"Hip L",-.22f,-.45f);var legR=Joint(body,"Hip R",.22f,-.45f);
+            var armL=Joint(body,"Shoulder L",-.42f,.05f);var armR=Joint(body,"Shoulder R",.42f,.05f);
+            return new RigJoints{torso=body,head=head,leftLeg=legL,rightLeg=legR,kneeL=Joint(legL,"Knee",0,-.2f),kneeR=Joint(legR,"Knee",0,-.2f),leftArm=armL,rightArm=armR,elbowL=Joint(armL,"Elbow",0,-.2f),elbowR=Joint(armR,"Elbow",0,-.2f)};
+        }
+    }
     var t=Joint(root,"Spine",0,.89f);
     Transform[] bones={t,Joint(t,"Head",0,.60f),Joint(root,"Hip L",-.103f,.857f),Joint(root,"Hip R",.103f,.857f),null,null,
         Joint(t,"Shoulder L",-.227f,.405f),Joint(t,"Shoulder R",.227f,.405f),null,null};

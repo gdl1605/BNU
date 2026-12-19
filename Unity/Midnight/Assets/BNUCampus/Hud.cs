@@ -128,60 +128,63 @@ namespace Bnu
             string sub=me.stained?"前往教三楼领取咖啡":me.cup?"C  饮用咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":Match.Level[0]>0?(mathCD<=0?"Q   数学分析":"Q   "+Mathf.CeilToInt(mathCD)+" s"):"";
             if(sub!="")Center(681,sub,13,Gold);
         }
-        Texture2D atlas;
-        // North points up. The same footprints are used for collision and cartography.
-        void Chart(){
-            const int w=1200,h=700;
-            var pixels=new Color32[w*h];
-            var rng=new System.Random(73);
-            for(int i=0;i<pixels.Length;i++){
-                int v=rng.Next(19);
-                pixels[i]=new Color32((byte)(54+v),(byte)(68+v),(byte)(57+v),255);
+        Camera miniCam;
+        RenderTexture miniTex;
+        Vector3 lastMiniPos;
+        float nextMiniRender;
+        int lastMiniChunks=-1;
+        const float MiniOrtho=115f;
+        void UpdateMinimapCam(){
+            if(menu||paused||!campusReady||Match==null||Match.State!=Mode.Walk)return;
+            if(!miniCam){
+                miniTex=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);
+                miniTex.wrapMode=TextureWrapMode.Clamp;
+                miniCam=new GameObject("MinimapCam").AddComponent<Camera>();
+                miniCam.targetTexture=miniTex;
+                miniCam.orthographic=true;
+                miniCam.orthographicSize=MiniOrtho;
+                miniCam.aspect=1f;
+                miniCam.cullingMask=~(1<<30);
+                miniCam.clearFlags=CameraClearFlags.SolidColor;
+                miniCam.backgroundColor=new Color(.09f,.11f,.13f,1f);
+                miniCam.nearClipPlane=5f;
+                miniCam.farClipPlane=185f;
+                miniCam.allowMSAA=false;
+                miniCam.enabled=false;
+                lastMiniPos=new Vector3(99999f,0,99999f);
             }
-            void Fill(int x,int z,int dx,int dz,Color32 color){
-                x+=880;z+=180;
-                for(int j=Mathf.Max(z,0);j<Mathf.Min(z+dz,h);j++)
-                    for(int i=Mathf.Max(0,x);i<Mathf.Min(w,x+dx);i++)pixels[j*w+i]=color;
-            }
-            var lane=new Color32(124,123,108,255);
-            foreach(int x in new int[]{-710,-612,-479,-353,-194,-62,60,160})Fill(x-4,-38,9,405,lane);
-            foreach(int z in new int[]{-20,76,206,356})Fill(-737,z-5,906,11,lane);
-            Fill(-42,7,83,79,new Color32(143,137,117,255));
-            Fill(-4,53,8,73,lane);
-            Fill(-165,43,332,8,lane);
-            Fill(-169,164,331,9,lane);
-            Fill(-170,224,330,6,lane);
-            for(int i=0;i<4800;i++){
-                int x=rng.Next(-738,168),z=rng.Next(-37,365);
-                if(pixels[(z+180)*w+x+880].r>97)continue;
-                Fill(x-1,z-2,4,4,new Color32(38,50,42,255));
-                Fill(x-2,z,4,3,new Color32(67,90,63,255));
-            }
-            foreach(var r in Map.Walls){
-                int x=(int)r.xMin,z=(int)r.yMin,dx=(int)r.width,dz=(int)r.height;
-                Fill(x+4,z-5,dx,dz,new Color32(34,38,35,255));
-                Fill(x,z,dx,dz,new Color32(191,176,147,255));
-                Fill(x+2,z+1,dx-4,dz-3,new Color32(114,104,90,255));
-                for(int k=5;k<dx-9;k+=14){
-                    Fill(x+k,z+3,9,dz-6,new Color32(143,130,110,255));
-                    Fill(x+k,z+4,6,4,new Color32(100,94,84,255));
-                }
-            }
-            atlas=new Texture2D(w,h,TextureFormat.RGBA32,true);
-            atlas.wrapMode=TextureWrapMode.Clamp;atlas.SetPixels32(pixels);atlas.Apply(true,true);
+            var pos=Position;
+            if((pos-lastMiniPos).sqrMagnitude<0.09f&&Time.unscaledTime<nextMiniRender&&Map.LoadedChunks==lastMiniChunks)return;
+            lastMiniPos=pos;
+            nextMiniRender=Time.unscaledTime+0.20f;
+            lastMiniChunks=Map.LoadedChunks;
+            miniCam.transform.SetPositionAndRotation(new Vector3(pos.x,145f,pos.z),Quaternion.Euler(90f,0f,0f));
+            bool prevFog=RenderSettings.fog;
+            var prevShadow=Map.Sun.shadows;
+            RenderSettings.fog=false;
+            Map.Sun.shadows=LightShadows.None;
+            Map.Sun.transform.rotation=Quaternion.Euler(76f,32f,0f);
+            Map.Sun.color=new Color(.96f,.97f,1f);
+            Map.Sun.intensity=1.25f;
+            Map.SetSkyPalette(new Color(.34f,.42f,.56f),new Color(.42f,.48f,.58f),new Color(.24f,.25f,.24f),Vector3.up,Color.white,.25f);
+            miniCam.Render();
+            RenderSettings.fog=prevFog;
+            Map.Sun.shadows=prevShadow;
+            Lighting();
         }
         void DrawMinimap(){
-            const float ms=188,scale=.76f,c=ms/2;
-            float mx=width-ms-22,my=508,px=Position.x,pz=Position.z;
-            if(!atlas)Chart();
+            const float ms=188f,c=ms*0.5f;
+            const float scale=ms/(MiniOrtho*2f);
+            float mx=width-ms-22f,my=508f,px=Position.x,pz=Position.z;
             int left=Mathf.Max(0,Mathf.CeilToInt((float)((Match.IsNight?Round.Duration:Round.NightAt)-Match.Seconds)));
             ShadowLabel(mx,my-37,108,Match.IsNight?"东门撤离中":"距东门开放",12,White);
             RightLabel(mx+ms-76,my-43,76,(left/60)+":"+(left%60).ToString("00"),21,Match.IsNight?Gold:White);
             GUI.BeginGroup(new Rect(mx,my,ms,ms));
-            GUI.DrawTextureWithTexCoords(new Rect(0,0,ms,ms),atlas,new Rect((px+880-c/scale)/1200,(pz+180-c/scale)/700,ms/scale/1200,ms/scale/700));
+            if(miniTex)GUI.DrawTexture(new Rect(0,0,ms,ms),miniTex,ScaleMode.StretchToFill,false);
+            else Box(0,0,ms,ms,InkDeep);
             for(int i=-2;i<=2;i++){
-                Box(c+(i*100-px%100)*scale,0,1,ms,BorderCol);
-                Box(0,c-(i*100-pz%100)*scale,ms,1,BorderCol);
+                Box(c+(i*100-px%100)*scale,0,1,ms,new Color(1,1,1,.10f));
+                Box(0,c-(i*100-pz%100)*scale,ms,1,new Color(1,1,1,.10f));
             }
             for(int i=0;i<Doors.Length;i++){
                 float dx=c+(Doors[i].x-px)*scale,dy=c-(Doors[i].z-pz)*scale;
@@ -200,14 +203,26 @@ namespace Bnu
                 if(x<2||x>ms-2||y<2||y>ms-2)continue;
                 Box(x-2,y-2,4,4,a.student?Fog:a.monster?Gold:Danger);
             }
-            foreach(var q in players)if(q!=me&&q.Walking&&q.team==me.team)
-                Box(c+(q.pos.x-px)*scale-3,c-(q.pos.z-pz)*scale-3,6,6,PubgTeal);
-            Matrix4x4 old=GUI.matrix;
-            GUIUtility.RotateAroundPivot(me.yaw,new Vector2(c,c));
-            for(int i=0;i<17;i++)
-                Box(c-(17-i)*.55f,c-20+i,(17-i)*1.1f,1,new Color(1,1,1,.21f));
-            for(int i=0;i<12;i++)Box(c-i*.5f,c-7+i,i+1,1,Gold);
-            GUI.matrix=old;
+            foreach(var q in players)if(q!=me&&q.Walking&&q.team==me.team){
+                float tx=c+(q.pos.x-px)*scale,ty=c-(q.pos.z-pz)*scale;
+                if(tx>=3&&tx<=ms-3&&ty>=3&&ty<=ms-3)Box(tx-3,ty-3,6,6,PubgTeal);
+            }
+            // Player marker locked strictly at center (c, c); only the view cone & pointer rotate by yaw.
+            float rad=me.yaw*Mathf.Deg2Rad;
+            float fx=Mathf.Sin(rad),fy=-Mathf.Cos(rad);
+            float rx=Mathf.Cos(rad),ry=Mathf.Sin(rad);
+            for(int d=5;d<=21;d+=2){
+                float spread=d*0.46f;
+                float alpha=0.24f*(1f-d/25f);
+                for(float s=-spread;s<=spread;s+=2.2f)
+                    Box(c+fx*d+rx*s-1.1f,c+fy*d+ry*s-1.1f,2.3f,2.3f,new Color(1,1,1,alpha));
+            }
+            for(int d=4;d<=9;d++){
+                float hw=(10-d)*0.42f;
+                Box(c+fx*d-hw,c+fy*d-hw,hw*2f+1f,hw*2f+1f,Gold);
+            }
+            Box(c-4.5f,c-4.5f,9f,9f,InkDeep);
+            Box(c-3.5f,c-3.5f,7f,7f,Gold);
             ShadowLabel(ms-24,0,24,"N",13,White,true);
             GUI.EndGroup();
             Frame(mx,my,ms,ms,new Color(1,1,1,.57f));

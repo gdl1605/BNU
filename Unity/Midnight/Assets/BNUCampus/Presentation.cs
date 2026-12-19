@@ -12,11 +12,12 @@ namespace Bnu
             public float phase;
         }
         readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
-        GameObject held;Item displayed;
+        GameObject held,rideRig;Item displayed;int rideRigKind=-1;
         void ClearAvatars(){
             foreach(var a in models.Values)if(a.go)Destroy(a.go);
             models.Clear();
             if(held)Destroy(held);displayed=Item.Empty;
+            if(rideRig)Destroy(rideRig);rideRigKind=-1;
         }
         PlayerAvatar Actor(Runner p){
             var g=new GameObject("P"+(p.id+1));g.transform.SetParent(transform);
@@ -76,6 +77,24 @@ namespace Bnu
                 float k=Mathf.Sin(Mathf.Clamp01(me.attackAnim/.23f)*Mathf.PI);
                 held.transform.localPosition=new Vector3(.29f-.19f*k,-.21f+.16f*k,.49f+k*(me.ranged?2.3f:.26f));
                 held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);
+            }
+            bool riding=me.Walking&&!menu&&!paused&&me.ride>=0;
+            int wantKind=riding?(Map.bikes[me.ride].electric?1:0):-1;
+            if(wantKind!=rideRigKind){
+                if(rideRig)Destroy(rideRig);
+                rideRigKind=wantKind;
+                if(wantKind>=0)rideRig=CharacterRig.BuildRideRig(Map,wantKind==1,Map.View.transform);
+            }
+            if(rideRig){
+                rideRig.SetActive(riding);
+                if(riding){
+                    var bike=Map.bikes[me.ride];
+                    float steer=Mathf.Clamp(Mathf.DeltaAngle(bike.yaw,me.yaw),-32f,32f);
+                    float spd=Mathf.Abs(me.velocity);
+                    float ped=bike.electric?Mathf.Sin(time*14f)*Mathf.Clamp01(spd/8f)*.004f:Mathf.Sin(time*(4f+spd*.9f))*Mathf.Clamp01(spd/4f)*.010f;
+                    rideRig.transform.localPosition=new Vector3(0,-.27f+ped,.45f);
+                    rideRig.transform.localRotation=Quaternion.Euler(8f-Mathf.Clamp(me.pitch,-22f,18f)*.22f,steer*.52f,-steer*.28f);
+                }
             }
         }
         void ItemIcon(float x,float y,Item item,Color c){

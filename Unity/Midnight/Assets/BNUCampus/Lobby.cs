@@ -10,10 +10,12 @@ namespace Bnu {
     GUIStyle mast;
     int uniform;
     float turn;
-    static readonly ActorRole[] cast={ActorRole.PlayerAlly,ActorRole.PlayerEnemy,ActorRole.Monitor,ActorRole.Student,ActorRole.Assistant,ActorRole.Teacher,ActorRole.Beast};
-    static readonly string[] castLabel={"玩家  ·  同队","玩家  ·  对手","班委","学生","助教","班主任","灯鼓蛙"};
+    static readonly ActorRole[] cast={ActorRole.PlayerAlly,ActorRole.PlayerEnemy,ActorRole.Monitor,ActorRole.Student,ActorRole.Assistant,ActorRole.Teacher,ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
+    static readonly string[] castLabel={"玩家  ·  同队","玩家  ·  对手","班委","学生","助教","班主任","奶蛙 · 黄","奶蛙 · 粉","奶狗","奶鼠"};
     void CleanStudio(){
-        if(shade)Destroy(shade);if(contact)Destroy(contact);if(atlas)Destroy(atlas);
+        if(shade)Destroy(shade);if(contact)Destroy(contact);
+        if(miniTex){miniTex.Release();Destroy(miniTex);}
+        if(miniCam)Destroy(miniCam.gameObject);
         if(film){film.Release();Destroy(film);}
         if(lens)Destroy(lens.gameObject);
         if(subject)Destroy(subject);
@@ -39,10 +41,11 @@ namespace Bnu {
         if(Input.GetMouseButton(0)&&Input.mousePosition.x>Screen.width*.52f&&Input.mousePosition.x<Screen.width*.87f)
             turn-=Input.GetAxisRaw("Mouse X")*3f;
         subject.transform.rotation=Quaternion.Euler(0,153+turn+Mathf.Sin(t*.65f)*6,0);
-        if(cast[uniform]==ActorRole.Beast){
-            subject.transform.localScale=Vector3.one*.79f;
-            portrait.torso.localPosition=Vector3.up*(.97f+.17f*Mathf.Abs(Mathf.Sin(t*3)));
-            portrait.head.localRotation=Quaternion.Euler(3,9,5*Mathf.Sin(t*2));
+        var curRole=cast[uniform];
+        if(curRole==ActorRole.Beast||curRole==ActorRole.BeastPink||curRole==ActorRole.BeastDog||curRole==ActorRole.BeastMouse){
+            subject.transform.localScale=Vector3.one*.88f;
+            portrait.torso.localPosition=Vector3.up*(.82f+.08f*Mathf.Abs(Mathf.Sin(t*3)));
+            portrait.head.localRotation=Quaternion.Euler(2,8,4*Mathf.Sin(t*2));
             return;
         }
         portrait.torso.localPosition=new Vector3(0,.89f+.009f*Mathf.Sin(t*2),0);

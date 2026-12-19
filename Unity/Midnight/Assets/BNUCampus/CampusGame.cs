@@ -171,7 +171,7 @@ namespace Bnu
             }else{
                 Simulate(dt);Broadcast(dt);
             }
-            ShowPlayers(dt);ShowBikes(dt);
+            ShowPlayers(dt);ShowBikes(dt);UpdateMinimapCam();
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
                 l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
                 l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);

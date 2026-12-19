@@ -178,9 +178,18 @@ Shader "Campus/Exteriors" {
 
     // Warm occupied rooms, quantized by facade bay rather than individual fragments.
     if (tag >= 88.0h && tag < 124.0h && abs(n.y)<.48h){
-      float2 bay = floor(float2((abs(n.x)>.6 ? i.worldPos.z : i.worldPos.x)/3.8, i.worldPos.y/3.6));
-      float hash=frac(sin(dot(bay,float2(12.9,72.7)))*1153.5);
-      lit += half3(1.0,.59,.245)*smoothstep(.48,.56,hash)*(.18+.5*hash);
+      bool isDorm = tag >= 106.0h;
+      float2 bay = floor(float2((abs(n.x)>.6 ? i.worldPos.z : i.worldPos.x)/(isDorm ? 2.55 : 3.8), i.worldPos.y/(isDorm ? 2.95 : 3.6)));
+      float hash = frac(sin(dot(bay, float2(12.9898, 78.233))) * 43758.5453);
+      float tintH = frac(sin(dot(bay, float2(39.346, 11.135))) * 19283.17);
+      if (isDorm) {
+        // Dormitories (学1-学18/兰蕙/新松/留学生公寓): ~76% rooms warmly lit in evening
+        float on = smoothstep(0.20, 0.28, hash);
+        half3 warmLamp = lerp(half3(1.00h, 0.64h, 0.27h), half3(1.00h, 0.85h, 0.58h), tintH);
+        lit += warmLamp * on * (0.48h + 0.54h * hash);
+      } else {
+        lit += half3(1.0h, 0.59h, 0.245h) * smoothstep(0.48, 0.56, hash) * (0.18h + 0.50h * hash);
+      }
     }
     // Subtle moonlit surface readability across campus plazas and roads (no fake mid-road lamp pools).
     half surface=saturate(abs(n.y)*2.-.65)*saturate(1.-abs(i.worldPos.y)*.48);
