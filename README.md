@@ -4,20 +4,27 @@
 
 <!-- bnu:online-projects -->
 
-| 项目 | 正式网址 | 项目编号 | 归属分支（PR 目标） |
-|---|---|---|---|
-| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) |
-| 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `extraction` | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
-| Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `skydive` | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
-| 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `tulips` | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
-| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `president` | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
-| 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `horror` | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
-| 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `crow` | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
-| 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `morning-rush` | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
+| 项目 | 正式网址 | 线上版本 | 最后发布时间（北京时间） | 归属分支（PR 目标） |
+|---|---|---|---|---|
+| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `#60.1` | 2026-12-19 15:51 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
+| 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `#57.1` | 2026-12-19 15:36 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
+| Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `#31.1` | 2026-12-19 14:20 | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
+| 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `#44.1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
+| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `#65.1` | 2026-12-19 16:06 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
+| 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `#55.1` | 2026-12-19 15:19 | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
+| 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `#51.1` | 2026-12-19 15:16 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
+| 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `#68.1` | 2026-12-19 16:22 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
+| 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `#67.1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 
 <!-- /bnu:online-projects -->
 
-用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
+线上版本采用发布流水线的「运行编号.尝试次数」，发布时间取自正式域名当前提供的发布包。
+
+用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。在任务分支运行下列命令交付，先更新主站发布工具，再创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
+
+```bash
+git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s --
+```
 
 最新分支和维护人见[项目注册表](projects.json)。新增玩法或平行宇宙见[项目手册](docs/exec-plans/active/玩法项目.md)。
 
