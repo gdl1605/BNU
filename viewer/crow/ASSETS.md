@@ -1,5 +1,7 @@
 # 模拟乌鸦 · BNU　校园资产与来源
 
+V0.4 合入本项目衣帽间分支的 6 套装扮、羽色、帽饰、眼镜和颈饰。装扮预览、缩略图和游戏头像均由同一只游戏乌鸦实时绘制，原角色与装扮代码来自本项目，未另行导入商业角色素材。校园网格及场景贴图沿用 V0.3.1。
+
 ## 校园底模和位置
 
 本游戏沿用 Xiang-Sanshan 的 [《风过木铎》与《木铎金声 · 京师广场》v2.0.0](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0)（A Lesson Remembered and Muduo · Jingshi Square）。校园网格及地点表经本仓库的 campus/v2 和 reference/v2 导入。可授权的模型及派生布局沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。原作的标识、雕塑和其他素材各有其权利边界，请保留[原许可](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt)、[原作素材清单](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt)与[原作修改记录](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt)。
@@ -20,8 +22,12 @@
 | 阔叶和针叶 | [LeafSet005](https://ambientcg.com/view?id=LeafSet005) · [LeafSet010](https://ambientcg.com/view?id=LeafSet010) · [LeafSet019](https://ambientcg.com/view?id=LeafSet019) | 从 2K 扫描提取叶片、透明度与微表面信息，重排成 1K 枝簇。形态相近的叶片用于模拟树种 |
 | 落叶与草叶 | [LeafSet030](https://ambientcg.com/view?id=LeafSet030) · [Foliage008](https://ambientcg.com/view?id=Foliage008) | 扫描落叶图集、弯曲草叶条带和短草簇 |
 | 天光和玻璃反射 | [Poly Haven · Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | 2K 浮点 HDR，搭配游戏内静态六面环境采样。天空为通用天气资源 |
+| 分区反射 | 由上述 CC BY 4.0 校园改编场景和 CC0 天空生成 | 12 个室外采集点，每面 256 至 512 像素。无行人或玩家。按区切换并渐变，缓存最多三组 |
+| 校园人物与门窗配件 | 本次在 Blender 中制作的关节分件、背包、眼镜、外机护网和窗框剖面 | 保留原游戏的动作、物品和竞技判定。校园门窗的位置取自原作窗面，未使用其他游戏资产 |
 
-漫反射用 WebP，压缩包中的法线图用 JPEG 4:4:4，RG 储存法线的两个分量，B 储存粗糙度。前主楼的 2048 × 2048 遮蔽图由 Blender 中真实网格的半球射线烘焙得到。图集分辨率与单个图块的实际分辨率分别列出。
+漫反射用 WebP，压缩包中的法线图用 JPEG 4:4:4，RG 储存法线的两个分量，B 储存粗糙度。前主楼的 2048 × 2048 遮蔽图由 Blender 对模型投射半球和太阳方向的射线烘焙得到，RGB 分别是局部环境遮蔽、日光能见度和天空开敞度。图集分辨率与单个图块的实际分辨率分别列出。
+
+配套的 Jingshi-Landscape.blend 从同一游戏缓存读回 16 种树形、枝叶和位置。以关联数据布置广场周边的 59 棵树，保留额外的隐藏树形和候选栖点集合。编辑工程中校园改编部分沿用上列 CC BY 4.0 署名。角色分件与广场设施可独立编辑。Blender 中只有选取的周边场景和预览材质。
 
 ## 只用于核对外观的资料
 
@@ -31,4 +37,4 @@
 
 ## 运行库与制作工具
 
-游戏使用 Three.js 与 three-mesh-bvh，许可正文见 [NOTICES.md](NOTICES.md)。以 Blender 4.5.9 LTS 制作新增网格。离线处理用 glTF Transform、meshoptimizer、sharp 与 @napi-rs/canvas，构建用 esbuild。
+游戏在项目原有的 Three.js 与 three-mesh-bvh 上运行，许可正文见 [NOTICES.md](NOTICES.md)。以 Blender 4.5.9 LTS 制作新增网格。离线处理用 glTF Transform、meshoptimizer、sharp 与 @napi-rs/canvas，构建用 esbuild。独立试玩版无需安装这些制作工具。

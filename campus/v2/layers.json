@@ -1,5 +1,161 @@
 [
   {
+    "id": "v2/crow-reflection-east",
+    "name": "乌鸦 · 校园环境采样 east",
+    "library": [
+      "reflection-east.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-east.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-field",
+    "name": "乌鸦 · 校园环境采样 field",
+    "library": [
+      "reflection-field.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-field.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-hall",
+    "name": "乌鸦 · 校园环境采样 hall",
+    "library": [
+      "reflection-hall.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-hall.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-housing",
+    "name": "乌鸦 · 校园环境采样 housing",
+    "library": [
+      "reflection-housing.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-housing.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-library",
+    "name": "乌鸦 · 校园环境采样 library",
+    "library": [
+      "reflection-library.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-library.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-north",
+    "name": "乌鸦 · 校园环境采样 north",
+    "library": [
+      "reflection-north.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-north.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-quad",
+    "name": "乌鸦 · 校园环境采样 quad",
+    "library": [
+      "reflection-quad.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-quad.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-research",
+    "name": "乌鸦 · 校园环境采样 research",
+    "library": [
+      "reflection-research.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-research.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-science",
+    "name": "乌鸦 · 校园环境采样 science",
+    "library": [
+      "reflection-science.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-science.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-south",
+    "name": "乌鸦 · 校园环境采样 south",
+    "library": [
+      "reflection-south.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-south.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-square",
+    "name": "乌鸦 · 校园环境采样 square",
+    "library": [
+      "reflection-square.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-square.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-reflection-west",
+    "name": "乌鸦 · 校园环境采样 west",
+    "library": [
+      "reflection-west.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "reflection-west.webp"
+    ]
+  },
+  {
     "id": "v2/bell",
     "name": "木铎",
     "bounds": [
@@ -706,8 +862,8 @@
         24.268999099731445
       ]
     ],
-    "triangles": 390458,
-    "sourceTriangles": 390458,
+    "triangles": 389073,
+    "sourceTriangles": 389073,
     "materials": 116,
     "textures": [
       "五星旗 • 织标与边缝"
@@ -868,8 +1024,8 @@
         22.164436123697563
       ]
     ],
-    "triangles": 43019870,
-    "sourceTriangles": 36531,
+    "triangles": 43019177,
+    "sourceTriangles": 36479,
     "materials": 27,
     "textures": [
       "Botany • Venation"
@@ -930,8 +1086,8 @@
         17.979999542236328
       ]
     ],
-    "triangles": 128899,
-    "sourceTriangles": 128899,
+    "triangles": 116138,
+    "sourceTriangles": 116138,
     "materials": 54,
     "textures": [
       "五星旗 • 织标与边缝"
@@ -972,8 +1128,8 @@
         2.0285830505957847
       ]
     ],
-    "triangles": 1898404,
-    "sourceTriangles": 5236,
+    "triangles": 1698279,
+    "sourceTriangles": 4928,
     "materials": 7,
     "textures": [
       "Botany • Venation"
@@ -994,8 +1150,8 @@
         15.033135968804771
       ]
     ],
-    "triangles": 895339,
-    "sourceTriangles": 186660,
+    "triangles": 849311,
+    "sourceTriangles": 181430,
     "materials": 27,
     "textures": [
       "Botany • Venation"
@@ -1016,8 +1172,8 @@
         15.866926585335152
       ]
     ],
-    "triangles": 6685677,
-    "sourceTriangles": 147257,
+    "triangles": 6684380,
+    "sourceTriangles": 146805,
     "materials": 47,
     "textures": [
       "Botany • Venation"
@@ -1118,8 +1274,8 @@
         3
       ]
     ],
-    "triangles": 196094,
-    "sourceTriangles": 51014,
+    "triangles": 203201,
+    "sourceTriangles": 58121,
     "materials": 0,
     "textures": []
   },

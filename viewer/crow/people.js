@@ -7,12 +7,12 @@ const V = T.Vector3,
   rand = (a, b) => a + Math.random() * (b - a)
 const outfits = [0x235783, 0xe7d6b2, 0xc54a36, 0x397267, 0xffb62d, 0x864762, 0x33405a, 0xe7e5ec]
 function student(game, idx, mode, x, z, shield = false) {
-  const top=mode==='special'?0xe49328:outfits[idx%outfits.length]
-  const {root,ride,hip,torso,head,arms,legs}=uniform(game,idx,mode,x,z,top)
+  const top = mode === 'special' ? 0xe49328 : outfits[idx % outfits.length]
+  const { root, ride, hip, torso, head, arms, legs } = uniform(game, idx, mode, x, z, top)
   const food = oval(arms[1].fore, 0xfdd284, 0, -0.3, 0, 0.081, 0.062, 0.071)
   const umbrella = parasol(root, [0x2c8f9a, 0xf15833, 0xd69b22, 0x74469c][idx % 4])
   umbrella.position.set(-0.18, 1.86, -0.22)
-  if (ride) bicycle(root,game.world,mode==='special'?'02 electric':idx%3?'01 hire':'03 town')
+  if (ride) bicycle(root, game.world, mode === 'special' ? '02 electric' : idx % 3 ? '01 hire' : '03 town')
   const h = ride ? 1.72 : 1.745
   root.scale.setScalar(ride ? 1 : rand(0.94, 1.045))
   const a = {
@@ -73,9 +73,9 @@ function student(game, idx, mode, x, z, shield = false) {
           { arm, fore } = arms[j]
         thigh.rotation.x = ride ? 1.19 + u * 0.32 : u * (panic ? 0.91 : 0.55) + 0.07
         shin.rotation.x = ride ? -1.52 + side * Math.cos(this.phase) * 0.45 : -0.13 - Math.max(0, -u) * 0.57
-        arm.rotation.x = ride ? .31 : -u * 0.47
+        arm.rotation.x = ride ? 0.31 : -u * 0.47
         fore.rotation.x = ride ? 1.56 : 0.21 + (panic ? 0.9 : 0)
-        arm.rotation.z = ride ? side*.04-.052 : side * 0.11
+        arm.rotation.z = ride ? side * 0.04 - 0.052 : side * 0.11
         if (shock || this.state === 'chase') {
           arm.rotation.z = side * (2.38 + Math.sin(this.phase * 2) * 0.49)
           fore.rotation.x = 0.39
@@ -96,9 +96,9 @@ function student(game, idx, mode, x, z, shield = false) {
       }
     },
   }
-  if (mode==='talk') a.yaw=idx===5?-Math.PI*.5:Math.PI*.5
-  if (ride&&!a.mobile) a.yaw=idx%4===0?-.68:.8
-  root.rotation.y=a.yaw
+  if (mode === 'talk') a.yaw = idx === 5 ? -Math.PI * 0.5 : Math.PI * 0.5
+  if (ride && !a.mobile) a.yaw = idx % 4 === 0 ? -0.68 : 0.8
+  root.rotation.y = a.yaw
   a.animate(0)
   game.actors.push(a)
   return a

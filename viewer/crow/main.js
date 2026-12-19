@@ -2,8 +2,8 @@ import places from '../../reference/v2/places.json'
 import * as T from 'three'
 import { SunLight } from 'three/addons/lights/SunLight.js'
 import { crowdShadows, flightShadow, pavementContact } from './graphics/contact.js'
-import { crowdBatches,localShadows } from './graphics/distance.js'
-import {campusItems} from './graphics/plaza.js'
+import { crowdBatches, localShadows, flightDetail } from './graphics/distance.js'
+import { campusItems } from './graphics/plaza.js'
 import { loadCampus } from './world.js'
 import { crow } from './model.js'
 import { bombard } from './drops.js'
@@ -17,6 +17,7 @@ import { competition } from './race.js'
 import { menu, settings } from './menu.js'
 import { bird, fly, cameraFollow } from './flight.js'
 import { controls } from './controls.js'
+import { wardrobe, presetId } from './wardrobe.js'
 
 const boot = document.querySelector('#boot'),
   canvas = document.querySelector('#view')
@@ -49,7 +50,7 @@ async function start() {
   sun.shadow.radius = 1.13
   scene.add(sun, new T.HemisphereLight(0xd6e9ff, 0xc0aa88, 0.55))
   renderer.shadowMap.autoUpdate = false
-  const prefs=settings()
+  const prefs = settings()
   const world = await loadCampus(
     scene,
     (name, t) => {
@@ -83,13 +84,11 @@ async function start() {
   }
   variables()
   journal(game)
-  game.skin = 'winter'
-  try {
-    if(localStorage.getItem('bnu.skin')==='classic')game.skin='classic'
-  } catch {}
+  game.wardrobe = wardrobe()
+  game.skin = presetId(game.wardrobe.current) || 'custom'
   game.quality = game.settings.quality
   effects.setVolume(game.settings.volume / 100)
-  model.setSkin(game.skin)
+  model.setSkin(game.wardrobe.current)
   const bombs = (game.bombs = bombard(game))
   const bag = (game.bag = inventory(game))
   bag.spawn('bun', -3, 7.39)
@@ -102,10 +101,11 @@ async function start() {
   campusItems(game)
   const updateShadows = crowdShadows(game)
   const updateFlightShadow = flightShadow(game)
-  const drawPeople=crowdBatches(game)
+  const drawPeople = crowdBatches(game)
+  const contour = flightDetail(model)
   game.vehicle = vehicle(game)
-  const contact=pavementContact(game)
-  const shadowProps=localShadows(game)
+  const contact = pavementContact(game)
+  const shadowProps = localShadows(game)
   game.race = competition(game)
   const overlay = hud(game, places)
   let frozen = false
@@ -115,20 +115,21 @@ async function start() {
     camera.updateProjectionMatrix()
     const shadowSize = game.quality < 0.7 ? 896 : game.quality < 0.9 ? 1152 : 1536
     sun.shadow.camera.far = game.quality < 0.7 ? 96 : game.quality < 0.9 ? 119 : 146
+    world.materials.shadowEnd.value = sun.shadow.camera.far
     sun.shadow.mapSize.set(shadowSize, shadowSize)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35, 1650 / innerWidth) * Math.sqrt(game.quality))
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35, 1650 / innerWidth) * (0.16 + 0.84 * game.quality))
     renderer.setSize(innerWidth, innerHeight, false)
   }
   resize()
-  game.adjustQuality = (q, textureChange=false) => {
+  game.adjustQuality = (q, textureChange = false) => {
     game.quality = q
     resize()
-    if(textureChange) return world.textureQuality(q)
+    if (textureChange) return world.textureQuality(q)
   }
   const ui = menu(game, effects)
   game.ui = ui
   window.addEventListener('resize', resize)
-  game.controls = controls(game,effects)
+  game.controls = controls(game, effects)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) effects.tick(b, true)
     else last = performance.now()
@@ -136,6 +137,7 @@ async function start() {
   let last = performance.now(),
     update = 0,
     shadow = -1,
+    shadowFrames = 0,
     sample = 0,
     frames = 0
   function tick(dt) {
@@ -158,9 +160,11 @@ async function start() {
     }
   }
   function render(dt) {
+    contour(game.page === 'play' ? game.quality : 1)
     updateFlightShadow(dt, game.t, game.page === 'play')
     if (game.page !== 'play') {
       effects.tick(b, false, true)
+      if (game.page === 'closet') ui.fitting.draw()
       ui.view.draw(dt)
       overlay()
       shadow = -1
@@ -172,9 +176,9 @@ async function start() {
     if (b.driving) game.vehicle.follow(camera)
     else cameraFollow(b, camera, model, world, game.aimMode)
     // Avoid Z fighting between the millimetre-spaced inlays when flying.
-    const near = b.first || !model.root.visible ? .034 : b.p.y>30 ? .22 : b.p.y>12 ? .096 : .034
-    if(camera.near!==near){
-      camera.near=near
+    const near = b.first || !model.root.visible ? 0.034 : b.p.y > 30 ? 0.22 : b.p.y > 12 ? 0.096 : 0.034
+    if (camera.near !== near) {
+      camera.near = near
       camera.updateProjectionMatrix()
     }
     effects.tick(b, game.paused)
@@ -183,8 +187,14 @@ async function start() {
     drawPeople()
     world.wind.value = game.t
     world.birdPoint.value.copy(b.p)
-    if (game.t - shadow > 1 / (game.quality < 0.7 ? 15 : game.quality < 0.9 ? 20 : 24)) {
+    shadowFrames++
+    const shadowHz = game.quality < 0.7 ? 12 : game.quality < 0.9 ? 16 : 21
+    if (
+      game.t - shadow > 1 / shadowHz &&
+      (shadowFrames >= 2 || b.v.lengthSq() > 55 || game.t - shadow > 0.135)
+    ) {
       shadow = game.t
+      shadowFrames = 0
       updateShadows()
       shadowProps()
       contact()
@@ -229,7 +239,8 @@ async function start() {
   }
   render(0.01)
   boot.remove()
-  if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('test')) window.game = Object.assign(game, { tick, render,drawPeople,updateShadows })
+  if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('test'))
+    window.game = Object.assign(game, { tick, render, drawPeople, updateShadows })
   requestAnimationFrame(frame)
 }
 start().catch((err) => {
@@ -237,7 +248,7 @@ start().catch((err) => {
   boot.querySelector('span').textContent = /webgl/i.test(err.message)
     ? '无法启动 3D 画面，请开启浏览器硬件加速后重试。'
     : '校园资源未能载入，请检查游戏服务后重试。'
-  const retry=boot.querySelector('button')
-  retry.hidden=false
-  retry.onclick=()=>location.reload()
+  const retry = boot.querySelector('button')
+  retry.hidden = false
+  retry.onclick = () => location.reload()
 })
