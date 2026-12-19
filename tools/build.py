@@ -105,6 +105,10 @@ def main():
     args = parser.parse_args()
     os.chdir(ROOT)
     start = monotonic()
+    # This project ships a Unity player. Keep --only, --offline and --blend for campus work.
+    if not (args.only or args.offline or args.blend) and (ROOT/'viewer/chime/index.html').is_file():
+        from chime_site import assemble_web
+        return assemble_web(ROOT, args.preview)
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))
     items = scene.pop('modules')

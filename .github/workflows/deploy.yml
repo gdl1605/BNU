@@ -77,6 +77,7 @@ jobs:
               exit 0
             fi
           fi
+          shopt -s nullglob  # Unity packs its models and lighting in the game data.
           git add -f -- index.html scene.json assets/*.js assets/*.glb assets/*.jpg assets/*.hdr
           git commit -q --allow-empty -m "BNU $GITHUB_SHA"
           git push origin HEAD:"$ref"

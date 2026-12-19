@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffd699;--white:#fff6e0;--aqua:#a2d5c9}
+html,body{margin:0;background:#061112;color:var(--white);font:16px/1.7 "Microsoft YaHei",sans-serif}
+body{min-height:100svh}
+#game{background:#061112;position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#gate{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:100svh;padding:4vh 6vw 3vh}
+#gate[hidden]{display:none}
+#poster,#gate:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:20% 50%}
+#gate:before{content:"";z-index:-1;background:linear-gradient(90deg,rgba(3,13,15,.97),rgba(3,13,15,.75) 32%,rgba(3,13,15,.07) 86%),linear-gradient(0deg,#041011,transparent 32%,transparent 72%,#031012e8)}
+header,footer,.brand,button{display:flex;justify-content:space-between;align-items:center;gap:1em}
+.brand{letter-spacing:.17em;font-size:19px}
+svg,.time{color:var(--gold)}
+.time{font-size:15px;letter-spacing:.17em}
+header a,footer,footer button,a{color:var(--aqua);text-decoration:none;font-size:14px}
+a:hover,footer button:hover{color:var(--white)}
+section{padding:48px 1vw}
+h1,h2{font:500 clamp(70px,7.8vw,138px)/1.12 SimSun,STSong,"Songti SC",serif;letter-spacing:.105em;margin:.26em 0 .29em -.045em}
+.story{font-size:clamp(19px,1.42vw,26px);line-height:1.9;letter-spacing:.03em;margin:0 0 1.8em}
+button{font:inherit;cursor:pointer;background:var(--gold);color:#132123;border:0;border-radius:2px;min-height:46px;padding:0 24px;letter-spacing:.09em}
+button[hidden]{display:none}
+#start{width:260px;height:60px;font-size:20px}
+#start span{font-size:26px}
+#start:hover,form button:hover{background:var(--white)}
+.tip,.credits{color:#b9caca;font-size:14px;max-width:460px;margin-top:18px}
+#loading{color:var(--gold);max-width:365px;height:60px}
+progress{width:100%;height:8px;accent-color:var(--gold)}
+footer{border-top:1px solid #b2cebd48;padding-top:14px;flex-wrap:wrap}
+footer button{background:none;color:var(--aqua);padding:0}
+dialog{background:#0c2021;color:var(--white);border:1px solid #739890;width:min(92%,540px);padding:32px}
+dialog::backdrop{background:#000b}
+h2{font-size:32px;color:var(--gold)}
+dialog a{text-decoration:underline}
+:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+@media(max-width:830px){#keys{display:none}#poster{object-position:49% 50%}#gate:before{background:linear-gradient(90deg,#061113e6,#06111366),linear-gradient(0deg,#031011,transparent 65%,#03101188)}}
+@media(max-width:570px){#gate{padding:24px 6vw 14px}.brand{font-size:15px;gap:.4em}h1{font-size:16vw}.time{font-size:12px}.story{font-size:17px}#start{max-width:100%}.tip{max-width:300px}}
+@media(max-height:580px){section{padding:20px 0}h1{font-size:52px}.story{font-size:16px;margin-bottom:16px}#start{height:48px}}
