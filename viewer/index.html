@@ -1,18 +1,27 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>京师异闻录 · 失联录像</title><style>__CSS__</style>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>京师异闻录 · 失联录像</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='11' fill='%23101413'/%3E%3Cpath fill='%23dbb378' d='M28 9h8v6q13 2 13 15v8l5 8H10l5-8v-8q0-13 13-15zM25 49h14a7 7 0 0 1-14 0'/%3E%3Ccircle fill='%23c3442b' cx='51' cy='12' r='6'/%3E%3C/svg%3E"><style>__CSS__</style>
 <body><svg style="position:absolute;width:0;height:0"><filter id="distress" x="-10%" width="120%" y="-20%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".022 .49" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="full" id="loading">正在读取失联录像……</div><div class="full" id="air"><b class="corner tl"></b><b class="corner tr"></b><b class="corner bl"></b><b class="corner br"></b></div>
-<div id="menu" class="full"><div class="top"><div class="cam"><span class="rec">REC</span><span>CAM 03　 /　 京师广场</span></div><button id="sound">声音　开</button></div>
-<div id="startPanel"><h1>京师异闻录<span class="seal">失联</span></h1><div class="kicker">卷一　木铎无声</div>
-<div class="flavor">00:13　夜巡记录<br>你停下了。脚步声又响了两次。</div>
-<button class="mainBtn" id="play">开始夜巡</button>
-<div class="opts"><button id="book">异闻图鉴　<span id="tally"></span></button><i></i><button id="help">操作与设置</button></div></div>
-<div class="bottom"><span class="gray">虚构校园怪谈　 /　 建议佩戴耳机</span><button id="about">制作与来源</button></div></div>
+<div id="menu" class="full">
+<div class="top"><div class="cam"><span class="rec">REC</span><span>海淀校区　/　京师广场</span></div><button id="sound">声音　开</button></div>
+<div id="startPanel">
+<div class="tape"><i></i>失联录像　<span>NO.  0 3</span></div>
+<h1>京师异闻录</h1><div class="kicker">第一夜　木铎无声</div>
+<nav>
+<button id="play"><b>01</b>开始夜巡</button>
+<button id="direct"><b>02</b>跳过练习</button>
+<button id="book"><b>03</b>异闻图鉴<small id="tally"></small></button>
+<button id="help"><b>04</b>操作与设置</button>
+</nav></div>
+<div class="receiver"><small>414　/　未接来电</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><em>00:13</em>　牛牛</div>
+<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 0.4</button></div></div>
+<div id="shock" class="full" hidden></div>
+<div id="splat" hidden><svg viewBox="0 0 200 200"><path fill="#b9b59a" d="M97 82Q84 56 63 62T78 81L24 64 70 88Q38 97 69 101T97 143L104 103Q127 133 126 104L175 115 128 91Q155 50 114 78L130 9 102 74Z"/><path fill="#534e36" d="M85 83Q90 72 110 84T96 102Q73 90 85 83Z"/><g fill="#d6d4bb"><circle cx="49" cy="128" r="7"/><circle cx="154" cy="49" r="4"/><circle cx="98" cy="168" r="5"/><circle cx="23" cy="62" r="4"/></g></svg></div>
 <div id="hud" class="full" hidden><div class="top"><div><div id="count"></div><div id="streak"></div><div id="miss"></div></div>
-<div><div id="power"><span id="battery"><i id="juice"></i></span><span id="batteryLabel"></span></div><div class="red" id="warning"></div></div></div>
+<div><div id="power"><span id="battery"><i id="juice"></i></span><span id="batteryLabel"></span></div><div id="san"><span id="sanNum"></span><div><i id="sanLine"></i></div></div><div class="red" id="warning"></div></div></div>
 <div id="goal"></div><div id="aim"></div><div id="target0" class="guide"></div><div id="target1" class="guide"></div>
 <div class="bottom"><div><div class="cam" id="position">CAM 03</div><div id="bar"><div id="stamina"></div></div></div><span class="cam" id="clock"></span></div>
 <div id="caption"></div><div id="bindings"></div>
-<div id="touch"><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
+<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older">↑</button><button id="newer">↓</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
 <div id="items"><button id="mobileTorch">手电</button><button id="mobilePhone">手机</button><button data-code="ShiftLeft">跑</button><button id="mobilePause">暂停</button></div></div></div>
 <div id="cut" class="full" hidden></div><div id="modal" class="full" hidden><article id="panel"></article></div>
 <script type="module" src="__ENTRY__"></script></body></html>

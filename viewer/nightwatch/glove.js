@@ -1,8 +1,8 @@
 import * as T from 'three';
 export function gloveMaterial(){
- const m=new T.MeshPhongMaterial({color:0x393c3b,vertexColors:true,shininess:12,specular:0x171c1d});
+ const m=new T.MeshPhongMaterial({color:0x404240,vertexColors:true,shininess:12,specular:0x171c1d});
  m.onBeforeCompile=s=>{
- s.vertexShader='varying vec3 glovePos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nglovePos=position;');
+ s.vertexShader='varying vec3 glovePos;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nglovePos=position*100.;');
  s.fragmentShader='varying vec3 glovePos;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 gp=glovePos;
  vec3 f=fract(gp*vec3(931.32,953.54,823.212)); f+=dot(f,f.zxy+12.3);
@@ -15,7 +15,7 @@ export function gloveMaterial(){
  };
  return m
 }
-function panelTexture(thumb){
+export function panelTexture(thumb){
  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=768;
  const c=canvas.getContext('2d');
  const round=(x,y,w,h,r,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
@@ -50,31 +50,4 @@ function panelTexture(thumb){
  c.strokeStyle=i%4?'#bdb09b30':'#00000055';c.lineWidth=k*2;c.beginPath();c.moveTo(x,y);c.lineTo(x-9*k,y+30*k);c.stroke()
  }
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture
-}
-export function panels(hand,patches){
- const mats=[0,1].map(t=>{
- const map=panelTexture(t);return new T.MeshPhongMaterial({map,vertexColors:true,specular:0x22201b,shininess:16,bumpMap:map,bumpScale:.035,side:T.DoubleSide})
- });
- patches.forEach((strip,finger)=>{
- const rows=strip.length,cols=strip[0].length,thumb=finger===4;
- const g=new T.BufferGeometry(),a=[],uv=[],idx=[],colors=[];
- const point=(r,j)=>new T.Vector3(...strip[Math.min(rows-1,Math.max(0,r))][Math.min(cols-1,Math.max(0,j))]);
- for(let r=0;r<rows;r++){
- const v=r/(rows-1),middle=point(r,(cols-1)/2);
- for(let c=0;c<cols;c++){
- const u=c/(cols-1),i=r*cols+c;
- const p=point(r,c),across=point(r,c+1).sub(point(r,c-1)),along=point(r+1,c).sub(point(r-1,c));
- const n=across.cross(along).normalize();
- const ramp=Math.min(1,v*25,(1-v)*16,u*12,(1-u)*12);
- const raised=v>.315&&v<.64?Math.max(0,Math.sin((v-.317)*Math.PI*16)):0;
- const offset= .014+.039*ramp+.067*raised*ramp;
- p.addScaledVector(n,offset);
- const round=Math.max(0,.06-v)*4;
- p.lerp(middle,round);
- const k=.55+.45*ramp;
- a.push(...p.toArray());uv.push(u,1-v);colors.push(k,k,k);
- if(r&&c)idx.push(i-cols-1,i-cols,i,i-cols-1,i,i-1);
- }}
- g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(idx);g.computeVertexNormals();hand.add(new T.Mesh(g,mats[Number(thumb)]))
- })
 }

@@ -1,3 +1,5 @@
+import {Thread} from './letters.js';
+import {knock,sting} from './audio.js';
 import {world} from './world.js';
 import {enable,note,chime,buzz,step} from './audio.js';
 import {Night,archive,clamp,distance,angle,endings} from './engine.js';
@@ -6,8 +8,8 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('js.v2.'+k))??f}ca
 const save=(k,v)=>{try{localStorage.setItem('js.v2.'+k,JSON.stringify(v))}catch{}};
 const found=new Set(read('found',[])),unlocked=new Set(read('ends',[]));
 const btn=(id,txt,primary=false)=>'<button id="'+id+'" class="'+(primary?'mainBtn':'other')+'">'+txt+'</button>';
-const info='<p>WASD 行走，移动鼠标转身。Shift 奔跑，F 或左键切换手电，M 或右键抬起手机。Esc 暂停并放开鼠标。触屏可用方向键、拖动转头。</p><p>按 1 对准观察点或前进方向，按 2 对准返回方向，再按 W 走到光圈内。方向键也能转头。</p>';
-const rules='<p>无异常往前走，发现异常原路返回。连续判断正确五次归寝。每次走错都会让广场更暗，失误不会因答对而消除。</p><p>看见留校生，拿手电照住它，倒退着走。第三次失误后，180 秒内穿过三道绿灯才能逃生。被抓到或超时就会永远留校。</p>';
+const info='<p>WASD 行走，移动鼠标转身。Shift 奔跑，F 或左键切换手电，M 或右键抬起手机。手机内按 Tab 切换聊天与雷达，滚轮或上下键翻记录。Esc 暂停并放开鼠标。触屏可用方向键、拖动转头。</p><p>按 1 对准观察点或前进方向，按 2 对准返回方向，再按 W 走到光圈内。方向键也能转头。</p>';
+const rules='<p>无异常往前走，发现异常原路返回。连对两次，在圆场持续照住借脸人。连对五次后，按室友最初的暗号认门。每次走错都会让广场更暗，失误不会因答对而消除。</p><p>脚印、乌鸦、散落的人影不算异闻。靠近追踪者会消耗理智，低 SAN 会引发幻觉。第三次失误后，180 秒内穿过三道绿灯才能逃生。被抓到或超时就会永远留校。</p>';
 const pad=x=>String(Math.floor(x)).padStart(2,'0');
 async function main(){
 const {canvas,camera,draw,event,hunter,obstacles}=await world();
@@ -19,7 +21,7 @@ let volume=read('sound',true),sens=read('sens',1),view={sway:0,level:0,walking:0
 const mobile=navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('mobile',mobile);
 const label=()=>volume?'声音　开':'声音　关';
-const active=()=>!menu&&!modal&&!cut;
+const active=()=>!menu&&!modal&&!cut&&!scareTime;
 function sound(){
  volume=!volume;enable(volume);save('sound',volume);if(volume)note(390);
  $('sound').textContent=label();if($('audio'))$('audio').textContent=label()
@@ -59,8 +61,10 @@ function settings(){
  overlay(hold?'pause':'help','<div class="cam">CAM 03　/　'+(hold?'PAUSED':'SETTINGS')+'</div><h2>'+(hold?'录像暂停':'操作与设置')+'</h2>'+
  (hold?btn('resume','继续夜巡',true):'')+
  '<label>鼠标灵敏度<input id="sense" type="range" min=".25" max="2.5" step=".05" value="'+sens+'"><span id="ratio">'+sens.toFixed(2)+'</span></label>'+
- btn('audio',label())+info+rules+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
+ btn('audio',label())+btn('soft',low?'突脸强度　低':'突脸强度　标准')+(hold?btn('history','回看室友聊天'):'')+info+rules+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
  $('audio').onclick=sound;
+ $('soft').onclick=()=>{low=!low;save('soft',low);$('soft').textContent=low?'突脸强度　低':'突脸强度　标准'};
+ if(hold)$('history').onclick=()=>records(settings);
  $('sense').oninput=e=>{sens=+e.target.value;save('sens',sens);$('ratio').textContent=sens.toFixed(2)};
  if(hold){$('resume').onclick=resume;$('quit').onclick=home}else $('done').onclick=close
 }
@@ -68,11 +72,11 @@ function pause(){if(!menu&&!modal){settings();enable(false)}}
 function resume(){close();lock();enable(volume);last=performance.now()}
 $('book').onclick=()=>archivePanel(close);$('help').onclick=settings;
 $('about').onclick=()=>{
- overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声　v0.2<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>本作重新处理模型、材质与灯光，自制角色、手套和道具。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
+ overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声　v0.4.0<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>本作重新处理模型、材质与灯光，自制角色、手套和道具。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
  $('done').onclick=close
 };
 function home(){
- menu=true;close();unlock();enable(false);cut=null;phone=intro=false;
+ menu=true;scareTime=null;$('shock').hidden=true;$('splat').hidden=true;view.jump=0;view.flushBirds=false;close();unlock();enable(false);cut=null;phone=intro=false;
  $('menu').hidden=false;$('hud').hidden=true;$('cut').hidden=true;
  $('tally').textContent=found.size+' / 8';
  document.body.classList.remove('phoneUp');
@@ -80,80 +84,145 @@ function home(){
  $('air').style.setProperty('--fear',0);$('air').style.setProperty('--grain',.065)
 }
 function clock(){return '00:'+pad(13+game.round*2)}
+let thread,page=0,offset=0,serial=0,notify=0,birdDue=false,panicSeen=0,scareTime=null;
+let low=read('soft',false),drops=0;
+function records(back){
+ const log=thread.all.map(m=>'<div class="bubble '+(m.who==='我'?'sent':'')+' '+(m.type==='warn'||m.type==='fake'?'alert':'')+'"><small>'+m.who+'　'+m.time+(m.type==='fake'?'　·　其他设备':m.type==='edit'?'　·　已编辑':m.type==='pin'?'　·　置顶':'')+'</small><div>'+m.s+'</div></div>').join('');
+ overlay('messages','<div class="cam">414　/　已恢复 '+thread.all.length+' 条</div><h2>室友 · 牛牛</h2>'+log+btn('done','返回',true));
+ $('panel').scrollTop=$('panel').scrollHeight;
+ $('done').onclick=back
+}
+function preview(m){
+ if(!m||phone)return;
+ notify=3.5; $('sender').textContent=m.who+(m.type==='fake'?'  ·  其他设备':'  ·  414')+'    '+m.time;
+ $('excerpt').textContent=m.s;
+ $('notice').hidden=false;
+ buzz()
+}
+function showPage(v){
+ page=v;offset=0;
+ if(page===1)thread.unread=0;
+ note(330,.095,.038)
+}
+function scroll(delta){
+ if(!phone||page!==1)return;
+ offset=clamp(offset+delta,0,Math.max(0,thread.all.length-5))
+}
+canvas.addEventListener('wheel',e=>{if(active()&&phone){e.preventDefault();scroll(e.deltaY<0?2:-2)}},{passive:false});
 function message(){
- const g=game,base={time:clock(),percent:17};
- if(intro||!g.level)return {...base,tag:'群公告  /  00:13',heading:'夜间留校管理群（13）',lines:[
- '广场上的时间停了。','先看一遍正常的广场。','','木铎只有一座，拱梁朝下。','灯光暖白，月亮没有血色。','台边不该有人。','','!正常就前进，异常就返回。','连续五次走对，你才能回去。','','!走错了，别让它靠近你。', '用手电照住它。']};
+ const g=game,base={time:clock(),percent:Math.max(1,17-g.round)};
+ if(page===1)return {...base,history:thread.all,word:thread.word,offset,rev:thread.changed};
+ if(intro||!g.haunted)return {...base,tag:'夜间留校管理群（13）',heading:'夜巡守则',lines:[
+ '先走进光圈，记住广场。','一座木铎，拱梁朝下。','月亮银白，路灯暖黄。','台边没有站成一排的人。','','!正常往前，异常返回。','连对五次，到圆场认门。','脚印和乌鸦不算异闻。','','!留意室友的消息。','按 Tab 看聊天。','按 M 收起手机。']};
  const radar={x:g.player.x,z:g.player.z,fx:g.foe.x,fz:g.foe.z,yaw:g.yaw};
- if(g.level===2&&view.photo)return {...base,tag:'新消息  /  未知设备',heading:'这是谁拍的？',photo:view.photo,lines:['我就在你身后。','!抬头。'],radar};
- return {...base,tag:'异常定位  /  信号微弱',heading:g.level===3?'门禁关闭倒计时':'附近有两台设备',lines:g.level===3?
- ['应急电源只能维持三分钟。','按顺序穿过三道绿灯。','留校生不会自己停下。','!用手电逼停它，转身跑。','路标可以给手电补电。']:
- ['已经有几盏路灯熄灭了。','这不算新的异常。','!红点是跟着你的东西。','照住它，慢慢后退。','打开手机时它也能移动。'],radar}
+ if(g.level===2&&view.photo&&!g.inTrial)return {...base,tag:'附件  /  未登记设备',heading:'这是谁拍的？',photo:view.photo,lines:['我就在你身后。','!抬头。'],radar};
+ return {...base,tag:'异常定位  /  信号微弱',heading:g.phase==='escape'?'应急供电':g.inTrial?'来自上铺':'附近有两台设备',lines:g.level===3?
+ ['三分钟内穿过三道绿灯。','每过一盏，手电会补电。','!用手电逼停它，转身跑。']:
+ ['红点是跟着你的东西。','把光对准它，慢慢后退。','!打开手机时它也能移动。','按 Tab 看室友的消息。'],radar}
 }
 function togglePhone(){
  if(!active())return;
  phone=!phone;intro=false;reset();document.body.classList.toggle('phoneUp',phone);
- if(phone)buzz();else note(-1200,.105,.19);
+ if(phone){showPage(1);buzz();notify=0;$('notice').hidden=true}else note(-1200,.105,.19);
  if(!phone&&game.training&&game.phase==='look')feedback('走进观察光圈，记住木铎和周围的样子。',3)
+}
+function shock(fn){
+ reset();phone=intro=false;document.body.classList.remove('phoneUp');
+ $('notice').hidden=true;notify=0;
+ const length=low?.38:.88;
+ if(!low)sting();else note(76,.34,.16);
+ scareTime={fn,length,elapsed:0};
+ $('hud').hidden=true;$('shock').hidden=false;
+ $('shock').classList.toggle('soft',low)
+}
+function resetRound(){
+ reset();event(game.id);phone=intro=false;view.goals=game.goals;view.level=game.level;
+ document.body.classList.remove('phoneUp');hunter.root.visible=game.haunted;
+ nextBeat=t+1.1;foeSteps=0;view.walking=view.pace=view.running=0;steps=0;ttl=0;
+ view.flushBirds=false;view.splatter=false;$('splat').hidden=true;view.serial=++serial;view.jump=0;view.trial=game.inTrial;
+ view.takePhoto=game.level===2&&!game.inTrial;
+ birdDue=!game.training&&(!game.inTrial&&(game.level>0||game.streak>0||game.round===1));
+ view.echo=game.streak>0&&game.streak<4&&!game.inTrial?game.streak:0;
+ $('notice').hidden=true;notify=0;
+ if(game.phase==='proof')feedback(mobile?'对准脸，持续照亮 1.85 秒。':'按 1 对准它，保持光束照在脸上 1.85 秒。',4);
+ else if(game.phase==='door')feedback('按 M 查室友最初的暗号，再走进对应光圈。',5);
+ else if(game.level===3)feedback('沿三道绿灯撤离。回头用手电照住它！',4.2);
+ else if(game.level===2)feedback('室友发来了一张背影照。M 打开手机，Tab 看附件。',4);
+ else if(game.haunted)feedback('听到脚步了？用手电把它逼停。',3.5);
+ if(game.streak&&game.streak<5&&!game.inTrial)knock(game.streak===4?5-game.knocks:2)
+}
+function start(training){
+ close();menu=false;cut=null;scareTime=null;lock();enable(volume);
+ $('hud').hidden=false;$('menu').hidden=true;$('cut').hidden=true;$('shock').hidden=true;
+ $('splat').hidden=true;drops=0;panicSeen=0;
+ game.newGame(training);thread=new Thread(game);resetRound();phone=intro=training;view.photo=null;view.takePhoto=false;
+ page=training?0:1;offset=0;thread.unread=training?0:3;view.stainEnd=0;
+ document.body.classList.toggle('phoneUp',phone);buzz();
+ if(!training)preview(thread.all.at(-1))
+}
+$('play').onclick=()=>start(true);
+$('direct').onclick=()=>start(false);
+function transition(title,body,fn,duration=2.65,line=''){
+ reset();cut={fn,time:duration};phone=intro=false;document.body.classList.remove('phoneUp');
+ $('notice').hidden=true;
+ $('cut').innerHTML='<div class="slate"><div class="red cam">CAM　03　 /　'+clock()+'</div><h2>'+title+'</h2><p>'+body+'</p>'+(line?'<aside>牛牛　/　'+line+'</aside>':'')+'</div>';$('cut').hidden=false
+}
+function finish(id,why,again=false){
+ unlocked.add(id);save('ends',[...unlocked]);reset();cut=null;$('cut').hidden=true;
+ phone=false;document.body.classList.remove('phoneUp');$('hud').hidden=true;
+ if(!again){
+ if(id===1){note(39,2,.34);note(-142,1.4,.58);buzz()}else chime(265);
+ thread.end(id,game)
+ }
+ const story=thread.all.slice(-2).map(m=>m.who+'　'+m.s).join('<br>');
+ overlay('end','<span class="cam">END　/　0'+(id+1)+'</span><h2>'+endings[id]+'</h2><p>'+why+'</p><div class="record red">'+story+'</div><p>夜巡 '+game.round+' 次　·　失误 '+game.level+' 次　·　SAN '+Math.round(game.san)+(drops?'　·　鸦运 '+drops:'')+'</p><p class="gray">'+game.log.join('　')+'</p>'+btn('again','再次夜巡',true)+btn('transcript','恢复室友聊天　'+thread.all.length+' 条')+btn('records','异闻图鉴　'+found.size+' / 8')+btn('home','返回首页'));
+ $('again').onclick=()=>start(false);$('home').onclick=home;
+ $('records').onclick=()=>archivePanel(()=>finish(id,why,true));
+ $('transcript').onclick=()=>records(()=>finish(id,why,true))
+}
+function effect(e){
+ if(!e)return;
+ const g=game;
+ if(e.kind==='end'){if(e.id===1)shock(()=>finish(e.id,e.why));else finish(e.id,e.why);return}
+ if(e.kind==='verified'){
+  chime(115);thread.queue(g,[['它刚才冲着你的光笑了一下。'],['那张脸……和你学生证上一样。']]);
+  transition('影像已定格','光里只剩下你自己的影子。',()=>{g.begin();resetRound()},1.85);return
+ }
+ if(e.kind==='pass'){
+  chime(280);feedback('路标已激活　·　手电补电 12%',2);
+  thread.flush();preview(thread.add('牛牛',g.leg===1?'它也跟着过了第一盏。':'最后一盏，别等我。',clock()));return
+ }
+ if(e.kind==='observe'){
+  note(680,.18,.04);
+  feedback(g.training?'记住现在的广场。转向前主楼，走进绿色光圈。':'检查木铎、月亮、灯色与台边的人数。',3.15);
+  return
+ }
+ if(e.kind==='tutorial'){
+  chime();thread.queue(g,[['你也听到敲门声了吗？'],['记得暗号。别回错门。']]);
+  transition('第 01 次夜巡','你走了十几步，又回到了原地。\n正常往前，异常返回。',()=>{g.begin();resetRound()});return
+ }
+ if(e.kind==='choice'){
+  save('found',[...found]);
+  const first=thread.choice(g,e);
+  if(e.ok){chime(170-g.streak*11);note(-385,.74,.22,.22,.72)}
+  else{note(-410,.84,.58);note(53,2.1,.41);note(83,1.8,.24,.18)}
+  const proof=g.streak===2,door=g.streak===5;
+  const consequence=['','路灯熄灭一半，地上多出一串脚印。','路边站满了人。只有手电能让它停下。','全校停电。180 秒内穿过三道绿灯。'];
+  const result=proof?'去圆场，用手电照住正前方的脸。':door?'只认最早的约定。按 M 查暗号。':e.ok?'连续正确　'+g.streak+' / 5　·　门里响了。':consequence[g.level];
+  const proceed=()=>transition(door?'最后一扇门':proof?'圆场 · 借脸':(e.ok?'记录相符　·　':'走错了　·　')+e.name,e.detail+'\n'+result,()=>{
+   if(g.level===3)g.startChase();else if(proof||door)g.trial(door);else g.begin();
+   resetRound()
+  },e.ok?2.4:3.12,first);
+  if((!e.ok&&g.level>=2)||g.streak===3)shock(proceed);else proceed()
+ }
 }
 function toggleTorch(){
  if(!active()||phone)return;
  if(game.power<=0){feedback('电量耗尽 · 去下一个绿灯标记补电',1.6);return}
  game.lamp=!game.lamp;note(-1750,.125,.31)
 }
-function resetRound(){
- reset();event(game.id);phone=intro=false;view.goals=game.goals;view.level=game.level;
- document.body.classList.remove('phoneUp');hunter.root.visible=game.level>0;
- nextBeat=t+1.1;foeSteps=0;view.walking=view.pace=view.running=0;steps=0;ttl=0;
- if(game.level===1)feedback('它在移动。照住它，或转头看住它。',3.5);
- if(game.level===2){view.takePhoto=true;buzz();feedback('陌生人发来一张照片　[ M ]',4)}
- if(game.level===3)feedback('跟着绿灯跑。回头用手电照住它！',4.2)
-}
-function start(training){
- close();menu=false;cut=null;lock();enable(volume);
- $('hud').hidden=false;$('menu').hidden=true;$('cut').hidden=true;
- game.newGame(training);resetRound();phone=intro=training;view.photo=null;view.takePhoto=false;
- document.body.classList.toggle('phoneUp',phone);buzz()
-}
-$('play').onclick=()=>start(true);
-function transition(title,body,fn,duration=2.65){
- reset();cut={fn,time:duration};phone=intro=false;document.body.classList.remove('phoneUp');
- $('cut').innerHTML='<div><div class="red cam">CAM 03　/　'+clock()+'</div><h2>'+title+'</h2><p>'+body+'</p></div>';$('cut').hidden=false
-}
-function finish(id,why){
- unlocked.add(id);save('ends',[...unlocked]);reset();cut=null;$('cut').hidden=true;
- phone=false;document.body.classList.remove('phoneUp');$('hud').hidden=true;
- if(id===1){note(39,2,.49);note(-142,1.4,.83);buzz()}else chime(265);
- const story=['室友发来一条消息。<br>“你刚才去哪儿了？上铺一直有人在翻身。”','夜间留校管理群（14）<br>你已成为新的群管理员。','手机里多了一段录像。<br>最后一帧，镜头正对着你的背影。'][id];
- overlay('end','<span class="cam">END　/　0'+(id+1)+'</span><h2>'+endings[id]+'</h2><p>'+why+'</p><div class="record red">'+story+'</div><p>夜巡 '+game.round+' 次　·　失误 '+game.level+' 次</p><p class="gray">'+game.log.join('　')+'</p>'+btn('again','再次夜巡',true)+btn('records','异闻图鉴　'+found.size+' / 8')+btn('home','返回首页'));
- $('again').onclick=()=>start(false);$('home').onclick=home;
- $('records').onclick=()=>archivePanel(()=>finish(id,why))
-}
-function effect(e){
- if(!e)return;
- const g=game;
- if(e.kind==='end'){finish(e.id,e.why);return}
- if(e.kind==='pass'){chime(280);feedback('路标已激活　·　手电补电 12%',2);return}
- if(e.kind==='observe'){
- note(680,.18,.04);
- feedback(g.training?'记住现在的广场。转向前主楼，走进绿色光圈。':'检查木铎、月亮、灯色与台边。',3.2);
- return
- }
- if(e.kind==='tutorial'){
- chime();transition('第 01 次夜巡','你走了十几步，又回到了原地。\n正常走向前主楼，异常就原路返回。',()=>{g.begin();resetRound()});return
- }
- if(e.kind==='choice'){
- save('found',[...found]);
- if(e.ok)chime(177+g.streak*18);else{note(-410,.84,.72);note(53,2.1,.51);note(83,1.8,.24,.18)}
- if(g.streak===5){finish(0,'05:47，宿舍楼下的门禁亮起了绿灯。');return}
- const consequence=['','路灯熄灭了一半。背后的脚步多了一双。','它开始跑了。只有手电能让它停下。','全校停电。180 秒内穿过三道绿灯。'];
- transition(e.ok?'记录相符　·　'+e.name:'走错了　·　'+e.name,e.detail+'\n'+(e.ok?'连续正确　'+g.streak+' / 5':consequence[g.level]),()=>{
- if(g.level===3)g.startChase();else g.begin();resetRound()
- },e.ok?2.15:3.4)
- }
-}
 function rotate(dx,dy){
- if(!active()||intro)return;
+ if(!active()||phone)return;
  const k=(mobile?.0043:.00205)*sens;
  game.yaw-=k*dx;game.pitch=clamp(game.pitch-k*dy,-1.48,1.48);
  view.lookX-=dx*.012;view.lookY+=dy*.01
@@ -180,13 +249,23 @@ document.addEventListener('keydown',e=>{
  if(modal){$('done')?.click();return}
  if(!menu)pause();return
  }
+ if(menu&&!modal&&['ArrowUp','ArrowDown','KeyW','KeyS','Enter'].includes(k)){
+  const b=[...document.querySelectorAll('#startPanel button')];let i=b.indexOf(document.activeElement);
+  if(k==='Enter'){if(document.activeElement?.tagName!=='BUTTON')$('play').click();return}
+  e.preventDefault();i=i<0?0:(i+(['KeyW','ArrowUp'].includes(k)?-1:1)+b.length)%b.length;b[i].focus();return
+ }
  if(!active())return;
  if(k==='KeyP'){pause();return}
  if(k==='KeyM'||(phone&&['Space','Enter'].includes(k))){e.preventDefault();togglePhone();return}
- if(intro)return;
+ if(phone){
+  if(k==='Tab'||k==='KeyC'){e.preventDefault();showPage(1-page)}
+  if(k==='ArrowUp'||k==='KeyQ')scroll(2);
+  if(k==='ArrowDown'||k==='KeyE')scroll(-2);
+  return
+ }
  if(k==='KeyF'){toggleTorch();return}
  if(k==='Digit1'||k==='Digit2'||k==='Space'){
- e.preventDefault();const dest=game.goals[k==='Digit2'?1:0];if(dest)game.aim(dest);return
+ e.preventDefault();if(game.phase==='proof'){game.aim(game.foe);return}const dest=game.goals[k==='Digit2'?1:0];if(dest)game.aim(dest);return
  }
  keys.add(k)
 });
@@ -197,26 +276,30 @@ for(const b of document.querySelectorAll('[data-code]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.code)};
  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
 }
+$('switchPage').onclick=()=>showPage(1-page);
+$('older').onclick=()=>scroll(2);$('newer').onclick=()=>scroll(-2);$('putAway').onclick=togglePhone;
 $('mobileTorch').onclick=toggleTorch;$('mobilePhone').onclick=togglePhone;$('mobilePause').onclick=pause;
 function text(id,val){if($(id).textContent!==val)$(id).textContent=val}
 function ui(){
  const g=game,p=g.player,escape=g.phase==='escape';
  const hide=phone;
+ $('phoneKeys').hidden=!phone; $('older').hidden=$('newer').hidden=page===0; text('switchPage',page?'夜巡 / 雷达':'室友聊天');
  for(const id of ['target0','target1','aim','goal','caption'])$(id).hidden=hide;
- const c=g.training?'正常参照':escape?'紧急撤离':'夜巡 '+pad(g.round);
+ const c=g.inTrial?'圆场':g.training?'正常参照':escape?'紧急撤离':'夜巡 '+pad(g.round);
  if($('count').dataset.label!==c){$('count').innerHTML='<span class="rec">REC</span> '+c;$('count').dataset.label=c}
  if($('streak').dataset.s!==String(g.streak)){
  $('streak').innerHTML=Array.from({length:5},(_,i)=>'<i class="'+(i<g.streak?'lit':'')+'"></i>').join('');
  $('streak').dataset.s=g.streak
  }
  $('streak').hidden=escape;text('miss',g.training?'练习 · 不计分':escape?'已通过 '+g.leg+' / 3':'连对 '+g.streak+' / 5　失误 '+g.level+' / 3');
- text('goal',escape?'逃生　'+pad(g.clock/60)+':'+pad(g.clock%60):g.phase==='look'?'靠近木铎 · 检查广场':g.training?'练习 · 走到前主楼方向的绿灯':'正常往前　 /　 异常返回');
+ text('sanNum','SAN '+Math.ceil(g.san));$('sanLine').style.width=g.san+'%';$('san').classList.toggle('low',g.san<45);
+ text('goal',g.phase==='door'?'核对暗号　/　走进对应光圈':g.phase==='proof'?'用手电照住面孔　'+Math.floor(100*g.check/1.85)+'%':escape?'逃生　'+pad(g.clock/60)+':'+pad(g.clock%60):g.phase==='look'?'靠近木铎 · 检查广场':g.training?'练习 · 走到前主楼方向的绿灯':'正常往前　 /　 异常返回');
  text('batteryLabel',(view.light?'ON ':'OFF ')+Math.ceil(g.power)+'%');
  $('juice').style.width=g.power+'%';$('stamina').style.width=g.stamina+'%';
  text('position',g.exhausted?'力竭　/　恢复中':g.running?'RUN':'CAM 03');
- text('warning',!g.level?'':g.freeze?'它停下了':g.distance<6?'它就在附近':g.level===3?'它在追你':'有人跟着你');
+ text('warning',!g.haunted?'':g.freeze?'它停下了':g.distance<6?'它就在附近':g.level===3?'它在追你':'有人跟着你');
  text('clock',clock()+':'+pad(g.elapsed%60));
- text('bindings',phone?'M  收起手机'+(g.level?'　·　时间仍在流逝':''):rejected?'点击锁定视角　·　拖动也可转头':mobile?'':g.ready&&!escape&&!g.training?'1 前进方向　·　2 返回方向　·　W 行走　·　F 手电　·　M 手机':'WASD 移动　·　1 对准路标　·　Shift 跑　·　F 手电　·　M 手机　·　Esc 暂停');
+ text('bindings',phone?(page?'Tab 夜巡 / 雷达　　滚轮 翻阅　　M 收起':'Tab 室友聊天　　M 收起手机')+(g.haunted?'　·　时间仍在流逝':''):rejected?'点击锁定视角　·　拖动也可转头':mobile?'':g.phase==='proof'?'1 对准　　F 手电　　保持照明':g.training?'WASD 行走　　1 对准　　Shift 跑　　M 手机　　Esc 暂停':(g.goals.length===2?'1 / 2 对准　　':'1 对准　　')+'F 手电　　M 手机'+(thread.unread?' ('+thread.unread+')':''));
  text('caption',ttl>0?caption:'');
  if(!hide)for(let i=0;i<2;i++){
  const el=$('target'+i),goal=g.goals[i];el.hidden=!goal;
@@ -234,21 +317,34 @@ function ui(){
 }
 function update(dt){
  const g=game,axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
- ttl-=dt;
+ ttl-=dt;notify-=dt;
+ if(notify<=0)$('notice').hidden=true;
+ if(view.splatter){
+  view.splatter=false;drops++;$('splat').hidden=false;view.stainEnd=t+2.7;
+  feedback('……乌鸦。偏偏这时候。',2.4)
+ }
+ if(t>view.stainEnd)$('splat').hidden=true;
  if(!intro){
  g.yaw+=axis('ArrowLeft','ArrowRight')*dt*1.75;g.pitch=clamp(g.pitch+axis('ArrowUp','ArrowDown')*dt*1.48,-1.48,1.48);
  const f=axis('KeyW','KeyS'),r=axis('KeyD','KeyA');
  const a=g.yaw;
  const e=g.tick(dt,r*Math.cos(a)-f*Math.sin(a),-f*Math.cos(a)-r*Math.sin(a),keys.has('ShiftLeft')||keys.has('ShiftRight'),g.lamp&&!phone,phone);
- effect(e);if(!active())return
+ effect(e);if(!active())return;
+ const incoming=thread.step(g.elapsed,phone&&page===1);
+ if(incoming){
+  if(phone&&page===1){if(offset)offset++;note(460,.13,.044)}
+  else if(!phone)preview(incoming)
+ }
+ if(panicSeen!==g.panic){panicSeen=g.panic;shock(()=>feedback('稳住呼吸。离它远一点。',2));return}
+ if(birdDue&&!phone&&g.elapsed>(g.level?1.12:1.54)){view.flushBirds=true;birdDue=false}
  }
  view.pace+=intro?0:g.moved;
  view.walking+=(Number(g.moved>.001)-view.walking)*Math.min(1,dt*10);
  view.running+=(Number(g.running)-view.running)*Math.min(1,dt*10);
  view.lookX=clamp(view.lookX,-2,2)*Math.exp(-dt*8);view.lookY=clamp(view.lookY,-2,2)*Math.exp(-dt*8);
  if(view.pace>steps+1.38){steps=view.pace;step(footToggle++%2)}
- const stress=g.level?clamp(1-g.distance/16,0,1):0;
- if(g.level){
+ const stress=Math.max(g.haunted?clamp(1-g.distance/16,0,1):0,(100-g.san)*.0068);
+ if(g.haunted){
  const {x,z}=g.foe,player=g.player;
  const facing=Math.atan2(player.x-x,player.z-z);
  hunter.root.position.set(x,.04,z);hunter.root.rotation.y=facing;
@@ -257,16 +353,22 @@ function update(dt){
  foeSteps+=dt*g.speed;
  if(foeSteps>1.06){foeSteps=0;const pan=Math.sin(g.yaw-angle(player,g.foe));note(-410,.38,.24+stress*.78,0,pan);note(66,.18,.05+stress*.19,0,pan)}
  }
- view.goals=g.goals;view.level=g.level;view.phone=phone?message():null;view.sway=stress;
- view.light=g.lamp&&!phone;
+ view.san=g.san;view.freeze=g.freeze;view.elapsed=g.elapsed;view.goals=g.goals;view.level=g.level;view.phone=phone?message():null;view.sway=stress;
+ view.light=g.lamp&&!phone;view.time=clock();view.switchOn=g.lamp;
  camera.position.set(g.player.x,1.735+.009*Math.sin(t*1.66)+view.walking*.032*Math.sin(view.pace*4.5),g.player.z);
  camera.rotation.set(g.pitch,g.yaw,.006*Math.sin(view.pace*2.2)*view.walking+.012*stress*Math.sin(t*12),'YXZ');
- $('air').style.setProperty('--fear',.75*stress);$('air').style.setProperty('--grain',.066+.09*stress);
+ $('air').style.setProperty('--fear',.47*stress);$('air').style.setProperty('--grain',.066+.09*stress);
  ui()
 }
 function frame(now){
  const dt=clamp((now-last)/1000,.001,.12);last=now;
  if(!document.hidden&&!modal){
+ if(scareTime){
+  const sc=scareTime;
+  sc.elapsed+=dt;view.jump=low?0:Math.min(1,sc.elapsed/sc.length);
+  if(sc.elapsed<sc.length){draw(t+sc.elapsed,false,view.light,view,dt);requestAnimationFrame(frame);return}
+  view.jump=0;scareTime=null;$('shock').hidden=true;$('hud').hidden=false;sc.fn()
+ }
  if(cut){
  cut.time-=dt;
  if(cut.time<=0){const fn=cut.fn;cut=null;fn();$('cut').hidden=true}
@@ -274,7 +376,7 @@ function frame(now){
  if(!cut){
  t+=dt;
  if(!menu)update(dt);
- if(!modal&&!cut)draw(t,menu,view.light,view,dt)
+ if(!modal&&!cut&&!scareTime)draw(t,menu,view.light,view,dt)
  }
  }
  requestAnimationFrame(frame)
@@ -282,5 +384,3 @@ function frame(now){
 home();draw(0,true,false,view);$('loading').hidden=true;requestAnimationFrame(frame)
 }
 main().catch(e=>{console.error(e);$('loading').textContent='请用开启图形加速的新版 Edge 或 Chrome 打开。 '+e.message})
-
-
