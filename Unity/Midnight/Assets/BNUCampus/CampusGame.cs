@@ -86,7 +86,7 @@ namespace Bnu
 #endif
             string initialRoom=OnlineSocket.GetInitialRoomCode();
             if(!string.IsNullOrEmpty(initialRoom)){
-                roomCodeInput=initialRoom;
+                page=2;roomCodeInput=initialRoom;
 #if UNITY_WEBGL && !UNITY_EDITOR
                 if(initialRoom.Length==9&&initialRoom.StartsWith("P")){netTab=1;status="收到邀请，点击加入房间";return;}
                 netTab=0;
@@ -112,7 +112,7 @@ namespace Bnu
             time=bob=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
             NightStarted=paused=showMap=menu=false;previousSlot=-2;
             Drop(P(-9,20),Item.Paper,0);
-            Notice("宿舍楼前按 F 骑车，避开巡逻班委",5);
+
             RefreshCrowd();Lighting();CameraPose();
         }
         void Notice(string s,float seconds=3)=>me.Tell(s,seconds);
@@ -126,7 +126,7 @@ namespace Bnu
             Pump();
             StudioFrame(menu);
             if(menu){
-                if(!joining && !IsRemoteClient && Input.GetKeyDown(KeyCode.Return)&&GUIFocusFree()){EnterSinglePlayer();}
+                LobbyKeys();
                 return;
             }
             if(Connected && Input.GetKeyDown(KeyCode.F10)){BackToMenu("已退出联机");return;}

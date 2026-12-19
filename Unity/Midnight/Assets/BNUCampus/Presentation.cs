@@ -78,39 +78,42 @@ namespace Bnu
                 held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);
             }
         }
-        void WeaponSlot(float x,float y,float w,float h,string key,string name,string qty,bool active,bool owned){
-            float shift=active?-6f:0f;
-            float rx=x+shift,rw=w-shift;
-            Color bg=active?new Color(.14f,.13f,.09f,.86f):new Color(.009f,.019f,.043f,owned?.93f:.84f);
-            Box(rx,y,rw,h,bg);
-            Frame(rx,y,rw,h,active?Gold:new Color(1,1,1,owned?.14f:.06f));
-            if(active)Box(rx,y,4,h,Gold);
-            // Keycap badge
-            Box(rx+8,y+6,20,20,active?Gold:new Color(1,1,1,owned?.14f:.06f));
-            Label(rx+8,y+4,20,key,12,active?InkDeep:(owned?White:Fog),true);
-            // Weapon name & right-aligned ammo/status
-            Label(rx+36,y+5,rw-96,name,14,active?White:(owned?new Color(.86f,.88f,.88f):Fog));
-            RightLabel(rx+rw-78,y+5,70,qty,13,active?Gold:(owned?Fog:Fog));
+        void ItemIcon(float x,float y,Item item,Color c){
+            if(item==Item.Book){
+                Box(x,y+2,24,16,c);Box(x+2,y+4,20,10,InkDeep);
+                Box(x+3,y+4,18,9,c);Box(x+5,y+15,18,1,InkDeep);
+            }else if(item==Item.Pen){
+                Box(x+3,y+8,23,4,c);Box(x+15,y+5,9,1,c);
+                Box(x+23,y+6,2,3,c);Box(x,y+9,3,2,c);
+            }else{
+                Box(x+3,y+7,20,6,c);Box(x+5,y+7,1,6,InkSoft);
+            }
         }
         void DrawKit(){
-            // Compact Top-Left Multiplayer Room Tag (keeps Top-Center clear for PUBG Compass)
             if(Connected){
-                string room=Shareable
-                    ?"房间 "+activeRoomCode+" · 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F9分享"
-                    :(IsLanHost?"房主 "+hostAddress:address)+" · 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+")";
-                SideCard(20,16,319,30,Gold);
-                Label(30,18,300,room,12,White);
+                string room=Shareable?activeRoomCode+"    F9  邀请":IsLanHost?hostAddress:address;
+                ShadowLabel(24,18,269,room,13,White);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
-                Pin(p.pos+Vector3.up*2.2f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
-            if(me.hitTimer>0){Center(328,"×",36,Danger);}
-
-            // PUBG Right-Side Vertical Weapon Rack (stacked neatly above bottom-right minimap)
-            const float sw=204f,sh=32f,gap=5f;
-            float sx=width-sw-20f,sy=354f;
-            WeaponSlot(sx,sy,sw,sh,"1","粉笔","×"+me.ammo,me.weapon==Item.Chalk,me.ammo>0);
-            WeaponSlot(sx,sy+(sh+gap),sw,sh,"2","签字笔",me.pen?"就绪":"—",me.weapon==Item.Pen,me.pen);
-            WeaponSlot(sx,sy+2*(sh+gap),sw,sh,"3","课本",me.bookOwned?"就绪":"—",me.weapon==Item.Book,me.bookOwned);
+                Pin(p.pos+Vector3.up*2.14f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
+            if(me.hitTimer>0)Center(328,"×",36,Danger);
+            if(me.ride>=0)return;
+            float right=width-234;
+            for(int i=3;i>=1;i--){
+                Item item=(Item)i;
+                if(item==Item.Pen?!me.pen:item==Item.Book?!me.bookOwned:me.ammo<=0)continue;
+                right-=62;
+                bool active=me.weapon==item;
+                Box(right,663,59,32,active?White:InkSoft);
+                Color tint=active?InkDeep:Fog;
+                Label(right+3,665,16,i.ToString(),12,tint,true);
+                ItemIcon(right+23,669,item,tint);
+            }
+            if(me.weapon==Item.Chalk){
+                RightLabel(width/2-83,607,76,me.ammo.ToString(),31,me.ammo>0?White:Danger);
+                Box(width/2+3,624,1,18,BorderCol);
+                ShadowLabel(width/2+15,619,98,"粉笔",14,White);
+            }else if(me.weapon!=Item.Empty)Center(616,me.weapon==Item.Pen?"签字笔":"课本",18,White);
         }
     }
 }

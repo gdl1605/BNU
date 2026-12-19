@@ -115,7 +115,7 @@ namespace Bnu
             queued=0;
         }
         void BackToMenu(string why){
-            Disconnect();Restart();menu=true;status=why;Release();
+            Disconnect();Restart();menu=true;page=0;selected=0;status=why;Release();
         }
         public void CreateOnlineRoom(int teams){
             Disconnect();
