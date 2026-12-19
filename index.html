@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN v2</title>
+<title>快跑鸦！ · BNU RUN v3</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -626,85 +626,237 @@ body {
 #manual {
   margin-bottom: 14px;
 }
-#stampList {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 20px 0 15px;
-}
-.stampRow {
+.startRow {
   display: flex;
-  min-height: 100px;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  border: 2px dashed #c7c7c7;
-  letter-spacing: 0.01em;
-  font-size: 16px;
-  padding: 10px 3px;
+  gap: 1.4em;
+  margin-top: min(4vh, 4vw);
 }
-.stampRow canvas {
-  width: 52px;
-  height: auto;
+.startRow #play,
+.startRow #practice {
+  min-width: 8.5em;
+  pointer-events: auto;
+  margin-top: 0;
+  font-size: clamp(14px, min(2.45vh, 2vw), 29px);
 }
-.stampRow small {
-  display: block;
-  color: #575757;
-  font-size: 14px;
-  margin-top: 4px;
-  font-weight: 500;
+#practice .skip {
+  display: flex;
 }
-.stampRow[aria-pressed='true'] {
-  border: 2px solid #111;
-  box-shadow: 2px 2px #111;
+#practice .triangle {
+  width: 0.61em;
+  height: 0.83em;
 }
-.stampRow:disabled {
-  cursor: default;
+#paper[data-page='album'] {
+  width: min(740px, 93vw);
+  padding: 22px 30px 29px;
 }
-.stampRow:enabled:hover {
-  background: #eee;
+#paper[data-page='trial'] {
+  width: min(580px, 92vw);
 }
-#bookHint {
+#paper[data-page='album'] h2 {
+  letter-spacing: 0.2em;
+  font-size: 30px;
+  font-family: serif;
+  font-weight: 900;
+}
+.pressLine {
+  margin: 12px 0 0;
+  border-block: 2px solid var(--ink);
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 35% 1fr;
+  margin: 16px 0 18px;
+  text-align: left;
+  border-bottom: 4px double;
+  padding-bottom: 16px;
+}
+#issues {
+  overflow-y: auto;
+  position: relative;
+  scrollbar-width: thin;
+  max-height: clamp(248px, 46vh, 420px);
+  padding-right: 12px;
+  overscroll-behavior: contain;
+}
+#issues button {
+  width: 100%;
+  border-bottom: 1px dotted #aaa;
+  padding: 10px 5px;
+  display: flex;
+  align-items: center;
+  text-align: left;
   font-size: 14px;
   font-weight: 600;
-  line-height: 1.7;
-  min-height: 24px;
-  margin: 7px 0 20px;
+  letter-spacing: 0.02em;
+  gap: 10px;
+  line-height: 1.4;
+}
+#issues button b {
+  font: 700 13px monospace;
+}
+#issues button:after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+}
+#issues button[data-state='new']:after {
+  background: currentColor;
+}
+#issues button[data-state='locked'] {
+  font-weight: 400;
+  color: #555;
+}
+#issues button:hover,
+#choices button:hover {
+  background: #e9e9e9;
+}
+#issues button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#issues button:focus-visible {
+  outline-offset: -4px;
+  outline-width: 2px;
+}
+#album article {
+  display: flex;
+  flex-direction: column;
+  padding: 0 6px 0 24px;
+  border-left: 1px solid #999;
+  text-align: left;
+}
+#issueTag {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
 }
 #souvenir {
-  width: 172px;
-  height: auto;
-  margin: auto;
+  width: clamp(168px, 30vh, 280px);
+  max-width: 95%;
+  margin: 3px auto 7px;
 }
-#result {
-  margin-bottom: 15px;
+#album h3 {
+  font-size: clamp(20px, 3vh, 26px);
+  margin: 0;
+  line-height: 1.34;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  font-family: serif;
 }
-@media (max-height: 590px) {
-  #stampList {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 5px;
-    margin: 10px auto;
+#bookHint {
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 9px 0 14px;
+}
+#history {
+  font-size: 13px;
+  line-height: 1.64;
+  color: #4b4b4b;
+  border-top: 1px dashed #999;
+  padding-top: 9px;
+  margin-top: auto;
+}
+#source {
+  color: var(--ink);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+#bookCount:not(:empty) {
+  display: inline-grid;
+  place-items: center;
+  color: var(--paper);
+  background: var(--ink);
+  padding: 2px;
+  min-width: 1.32em;
+  height: 1.32em;
+  font-size: 0.82em;
+}
+#bookCount:empty {
+  display: none;
+}
+#trial p {
+  font-size: 14px;
+  color: #555;
+  margin: 13px 0 19px;
+}
+#choices {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 22px;
+}
+#choices button {
+  text-align: left;
+  border: 2px solid var(--ink);
+  padding: 12px 15px;
+  box-shadow: 2px 2px var(--ink);
+  position: relative;
+}
+#choices b {
+  font: bold 14px monospace;
+  letter-spacing: 0.07em;
+}
+#choices em {
+  font-size: 18px;
+  display: block;
+  margin: 6px 0 3px;
+  font-weight: 800;
+  font-style: normal;
+}
+#choices small {
+  letter-spacing: 0.01em;
+  color: #555;
+  font-size: 13px;
+  font-weight: 500;
+}
+#choices button:after {
+  content: '▶';
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  font-size: 14px;
+}
+@media (max-height: 640px) {
+  #paper[data-page='album'],
+  #paper[data-page='trial'] {
+    padding: 12px 22px 18px;
   }
-  .stampRow {
-    padding: 5px 2px;
-    font-size: 14px;
+  #paper[data-page='album'] h2 {
+    font-size: 22px;
   }
-  .stampRow small {
-    font-size: 12px;
-  }
-  .stampRow canvas {
-    width: 40px;
-  }
-  #souvenir {
-    width: 92px;
+  .columns {
+    margin: 9px 0 14px;
+    padding-bottom: 9px;
   }
   #bookHint {
-    margin-bottom: 10px;
-    font-size: 13px;
+    font-size: 14px;
+    margin: 4px 0 7px;
   }
-  .viewBook {
-    margin-bottom: 12px;
+  #history {
+    font-size: 12px;
+  }
+  #souvenir {
+    width: 160px;
+  }
+  #choices button {
+    padding: 6px 11px;
+  }
+  #choices em {
+    font-size: 16px;
+    margin: 0;
+  }
+  .startRow {
+    margin-top: 3vh;
   }
 }
 @media (max-width: 760px) {
@@ -714,6 +866,16 @@ body {
   #keys small,
   #keys .space {
     display: none;
+  }
+  .columns {
+    grid-template-columns: 39% 1fr;
+  }
+  #issues button {
+    font-size: 12px;
+    gap: 4px;
+  }
+  #album article {
+    padding-left: 12px;
   }
 }
 </style>
@@ -735,43 +897,51 @@ body {
   <section id="intro" aria-label="游戏开始">
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
-    <button class="primary" id="play"><span class="triangle"></span><span>开始游戏</span></button>
+    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>开始游戏</span></button><button id="practice" class="minor" title="选择试跑路段 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>课间试跑</button></div>
   </section>
   <footer id="keys">
-    <button id="jumpKey" aria-label="跳跃"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>跳跃</button>
+    <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
     <span class="divider"></span>
     <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd>下蹲</button>
     <span class="divider"></span>
     <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
     <span class="divider"></span>
-    <button id="openBook" title="打开校园集章册 (B)" aria-label="校园集章册"><canvas id="bookIcon" width="18" height="16"></canvas>集章册 <span id="bookCount">0/4</span></button>
+    <button id="openBook" title="打开校园鸦报 (B)" aria-label="校园鸦报"><canvas id="bookIcon" width="18" height="16"></canvas>校园鸦报 <span id="bookCount"></span></button>
   </footer>
   <div id="curtain" hidden>
     <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="paper">
       <button id="close" aria-label="关闭" class="tool"><canvas width="18" height="18"></canvas></button>
       <div id="modalHead"><canvas width="32" height="26" id="birdmark"></canvas><h2 id="modalTitle"></h2></div>
       <div id="manual">
-        <div><canvas width="38" height="26" id="sample1"></canvas><p><b>跳过路障和鸟屎</b><span id="hint1"></span></p></div>
+        <div><canvas width="38" height="26" id="sample1"></canvas><p><b>单跳过路障，二段跳过书塔</b><span id="hint1"></span></p></div>
         <div><canvas width="38" height="26" id="sample2"></canvas><p><b>低飞乌鸦，蹲下躲</b><span id="hint2"></span></p></div>
         <div><canvas width="38" height="26" id="sample3"></canvas><p><b>跳起接住木铎</b><span>木铎能替你挡一次撞击。</span></p></div>
       </div>
       <div id="album" hidden>
-        <div id="stampList">
-          <button class="stampRow" id="stamp0"><canvas id="seal0" width="34" height="28"></canvas><span><b id="place0"></b><small id="clue0"></small></span></button>
-          <button class="stampRow" id="stamp1"><canvas id="seal1" width="34" height="28"></canvas><span><b id="place1"></b><small id="clue1"></small></span></button>
-          <button class="stampRow" id="stamp2"><canvas id="seal2" width="34" height="28"></canvas><span><b id="place2"></b><small id="clue2"></small></span></button>
-          <button class="stampRow" id="stamp3"><canvas id="seal3" width="34" height="28"></canvas><span><b id="place3"></b><small id="clue3"></small></span></button>
+        <div class="pressLine"><span>京师校园 · 乌鸦通讯社</span><span id="sheetNo"></span></div>
+        <div class="columns">
+          <nav id="issues" aria-label="故事目录"></nav>
+          <article>
+            <div id="issueTag"></div>
+            <canvas id="souvenir" width="140" height="66"></canvas>
+            <h3 id="headline"></h3>
+            <p id="bookHint"></p>
+            <aside id="history"><span id="fact"></span> <a id="source" target="_blank" rel="noopener noreferrer">查看出处 ↗</a></aside>
+          </article>
         </div>
-        <canvas id="souvenir" width="114" height="56" hidden></canvas>
-        <p id="bookHint"></p>
       </div>
+      <div id="trial" hidden>
+        <p>任选一段跑 300 米。试跑只供练习，成绩和鸦报留在正式跑。</p>
+        <div id="choices"></div>
+      </div>
+
       <div id="result" hidden><div id="distance"></div><p id="summary"></p></div>
-      <button id="viewBook" class="viewBook">查看集章册</button>
+      <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
-<script type="module" src="assets/viewer-ZHHBEWGZ.js"></script>
+<script type="module" src="assets/viewer-FPHN7DMN.js"></script>
 </body>
 </html>
