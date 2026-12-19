@@ -14,6 +14,7 @@ import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
+import {missions,chooseView,switchRoute,routeStatus,routeEpilogue} from './missions.mjs'
 import {documentNote,hall,newly} from './correspondence.mjs'
 import {gather,reply,colleague} from './commons.mjs'
 import {academicChoose,academicView,meetView,resident} from './academics.mjs'
@@ -299,8 +300,12 @@ function annual(){
 function medals(){
  show('校长成就馆','medal',hall(s)+achievementsView(s),cta('history','校长日志','history','quiet')+cta('annual','京师年报','press'),true)
 }
+function routes(){
+ const locked=final()||s.t%2===1||s.routeFrom>s.t
+ show('办学方向','flag',final()?routeEpilogue(s):routeStatus(forecast(s).mission,true)+chooseView(s,forecast,locked),cta('history','校长日志','history','quiet')+cta('close','返回校园','check'),true)
+}
 function history(){
- show('校长日志','history',gate(s)+issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
+ show('校长日志','history',gate(s)+button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')+issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
  bindJournal(modal,s)
 }
 function next(){
@@ -308,7 +313,7 @@ function next(){
  const f=forecast(s)
  const projects=s.plan.map(n=>row(sites[n].name+' · '+project(s,n).work,money(project(s,n).amount))).join('')
  show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新全国排名':'下学期末更新排名'}</em></div>
- ${documentNote(f.dispatch,true,!lesson)}
+ ${documentNote(f.dispatch,true,!lesson)}${routeStatus(f.mission,true)}
  ${pending(duties(s))}
  ${heading('build','本期建设　'+s.plan.length+'/2')}
  ${projects||(s.plot?'':'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>')}
@@ -380,7 +385,7 @@ function report(){
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
  <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
- ${documentNote(h.dispatch,false,!done&&!lesson)}${explain(s)}${newly(s)}${reply(h)}
+ ${documentNote(h.dispatch,false,!done&&!lesson)}${done?routeEpilogue(s):h.mission?.qualifies?routeStatus(h.mission):''}${explain(s)}${newly(s)}${reply(h)}
  ${s.t===6?gate(s):''}
  ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
@@ -399,6 +404,7 @@ function report(){
 function guide(){
  show('校长手册','book',`
  <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>${s.free?'自由经营，建设理想大学':'十年任期，争取全国第一'}</h2></div>
+ ${button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')}
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。在校园漫游中可点击附近教师的姓名交谈并签约，也可按互动键或点右下角的建筑名称安排升级。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
@@ -441,7 +447,7 @@ function settings(){
  }
  modal.querySelector('article').scrollTop=y
 }
-let freshSlot=0,freshLevel=1,freshFree=false
+let freshSlot=0,freshLevel=1,freshFree=false,freshRoute=0
 function saved(i){
  try{
    const text=localStorage.getItem(slotNames[i])
@@ -547,6 +553,9 @@ function configure(){
  show('新开局 · 档案 '+(freshSlot+1),'school',heading('calendar','任期模式')+
  '<div class="mode-row">'+option('gametype',0,'十年任期','20 学期内争取全国第一',!freshFree)+option('gametype',1,'自由经营','不设学期上限，持续办学',freshFree)+'</div>'+
  heading('chart','经营难度')+'<div class="mode-row levels">'+modes.map((v,j)=>option('difficulty',j,v,['2.8 亿起步，每学期补贴 1,000 万','2 亿起步，常规拨款','1.5 亿起步，每学期额外支出 900 万'][j],j===freshLevel)).join('')+'</div>'+
+ heading('flag','办学方向')+
+ '<div class="initial-route">'+missions.map(([name],k)=>'<button data-action="freshRoute" data-id="'+k+'" aria-pressed="'+(freshRoute===k)+'">'+name+'</button>').join('')+'</div>'+
+ '<p id="route-description">'+missions[freshRoute][2]+'。达标当期获专项 '+missions[freshRoute][3]+' 万。每年秋季可调整。</p>'+
  (taken?'<p class="warning">档案 '+(freshSlot+1)+' 已有进度。确认覆盖后，原记录将无法恢复。</p>':hint('不影响其他存档，保留现有键位、声音和灵敏度。')),
  cta('slots','取消','undo','quiet')+cta('createSlot',taken?'确认覆盖并开局':'开始经营','next',taken?'danger':'sun'))
 }
@@ -609,7 +618,7 @@ function handle(action,id){
  case 'newGame':{
    const open=slotNames.findIndex((_,i)=>saved(i)===null)
    if(open<0){slotMenu();break}
-   freshSlot=Math.max(0,open);freshLevel=1;freshFree=false;configure();break
+   freshSlot=Math.max(0,open);freshLevel=1;freshFree=false;freshRoute=0;configure();break
  }
  case 'loadGames':slotMenu();break
  case 'about':about();break
@@ -693,13 +702,23 @@ function handle(action,id){
  case 'slots':slotMenu();break
  case 'loadslot':activate(id,saved(id),false);break
  case 'clone':if(saved(id)===null)activate(id,s,true);else slotMenu();break
- case 'newslot':freshSlot=id;freshLevel=1;freshFree=false;configure();break
+ case 'newslot':freshSlot=id;freshLevel=1;freshFree=false;freshRoute=0;configure();break
+ case 'freshRoute':{
+   const scroll=modal.querySelector('article').scrollTop
+   freshRoute=id;configure();modal.querySelector('article').scrollTop=scroll;break
+ }
+ case 'routes':routes();break
+ case 'chooseRoute':{
+   const next=switchRoute(s,id,forecast)
+   if(next!==s){s=next;save();hud();routes();receipt('年度方向 · '+missions[id][0],'春季将沿用这一选择','base','check')}
+   break
+ }
  case 'gametype':freshFree=id===1;configure();break
  case 'difficulty':freshLevel=id;configure();break
- case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree),true,true);break
+ case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree,freshRoute),true,true);break
  case 'resetGame':resetGame();break
  case 'restart':
-   nextLetter=false;s=start(undefined,0,s.difficulty,s.free);save();modal.close();opening();break
+   nextLetter=false;s=start(undefined,0,s.difficulty,s.free,s.route);save();modal.close();opening();break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    soundBoard.mix(sound);soundBoard.cue('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
