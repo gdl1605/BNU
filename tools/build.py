@@ -104,6 +104,27 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    if not (args.only or args.blend or args.offline):
+        subprocess.run(['node', '--test', 'viewer/defense/battle.test.js'], check=True)
+        subprocess.run(['node', 'viewer/defense/build.mjs'], check=True)
+        # Keep the plaza's original still and lighting in the campus release manifest.
+        views = ROOT / 'campus/v2/views'
+        shots = json.loads((views / 'shots.json').read_bytes())
+        index = next(i for i, shot in enumerate(shots) if shot['name'] == '京师广场')
+        sky, rotation, strength = json.loads((views / 'lighting.json').read_bytes())[index]
+        assets = ROOT / 'dist/assets'
+        shot = shots[index]
+        shot.update(image=stage_asset(views / f'{index+1:02}.jpg', assets),
+                    sky=stage_asset(views / f'{sky}.hdr', assets), rotation=rotation, strength=strength)
+        manifest = ROOT / 'dist/scene.json'
+        scene = json.loads(manifest.read_bytes())
+        scene['campus'] = {'shots': [shot]}
+        manifest.write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
+        if args.preview:
+            review = ROOT / 'output/review'
+            review.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(manifest, review / 'scene.json')
+        return
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))

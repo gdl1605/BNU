@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>木铎防线 · 京师广场</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>__CSS__</style></head>
+<body>
+<main id="app">
+<canvas id="scene"></canvas><div id="shade"></div><canvas id="field" aria-label="京师广场，南侧两路墨影向前主楼进发"></canvas>
+<header><div class="brand"><svg viewBox="0 0 44 48" width="39" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 38 11 9 22 3 33 9 39 38 22 45Z M12 33 16 13 22 10 28 13 32 33 22 37Z M10 20H34M8 28H36M22 10V37"/></svg><div><b>木铎防线</b><small>京师广场　/　01</small></div></div>
+<div class="stats"><div><small>防线耐久</small><strong id="life"></strong></div><div><small>当前波次</small><strong id="wave"></strong></div><div><small>歼灭</small><strong id="count"></strong></div></div>
+<div class="buttons"><button id="help" aria-label="游戏说明">?</button><button id="speed">1×</button><button id="pause" aria-label="暂停">Ⅱ</button></div></header>
+<div id="hint" role="status"></div><div id="pop" hidden></div>
+<footer><div id="line"><span id="clock"></span><span id="tip"></span></div>
+<div id="commands"><div class="bank"><small>行动点</small><b id="dp">22</b><em><i id="regen"></i></em></div>
+<div id="cards"></div><div class="actions"><button id="gate">东路设障</button><button id="bell">木铎共鸣</button></div><button id="go">开始防守　▶</button></div></footer>
+<div id="layer"><section><small>北京师范大学　 /　 京师广场</small><h1>木铎防线</h1><p>正在载入广场、木铎与前主楼…</p></section></div>
+</main><script type="application/json" id="models">__MAP__</script><script type="module" src="__ENTRY__"></script></body></html>
