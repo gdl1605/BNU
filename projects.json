@@ -83,5 +83,10 @@
     "title": "第十三声",
     "branch": "project/night-bell",
     "owner": "gdl1605"
+  },
+  "morning-rush-pk": {
+    "title": "早八！快跑 · 双人 PK",
+    "branch": "project/morning-rush-pk",
+    "owner": "gdl1605"
   }
 }
