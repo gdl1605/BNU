@@ -1,0 +1,84 @@
+#if UNITY_EDITOR
+using System;
+using System.Net;
+using System.Linq;
+using UnityEngine;
+using static Bnu.Campus;
+namespace Bnu {
+ public sealed partial class CampusGame {
+  static void Ensure(bool v,string s){if(!v)throw new Exception(s);}
+  public void VerifyGameplay(){
+   Ensure(Map.Free(Doors[7])&&Map.Free(Doors[8]),"places");
+   foreach(var p in Doors.Take(7))Ensure(Map.Route(Spawn,p).Count>0,"path");
+   Ensure(Map.Clear(P(-728,206),P(-56,206)),"west road");
+   var r=new Runner(0,42,4);var c=Attack.For(Item.Chalk,false);
+   Ensure((Mathf.CeilToInt(100f/c.damage)-1)*c.interval==5,"TTK");
+   me.round.Enroll(0);Simulate(10.01f);Ensure(me.ammo==24,"chalk");
+   me.round.Catch(Rank.Assistant);Simulate(30.01f);Ensure(me.ammo==24,"forced");
+   Restart();StudentLoot(Doors[0],0);
+   Ensure(loot.Count(q=>q.kind==Item.Paper)>=2&&loot.Any(q=>q.kind==Item.Pen),"papers/pen");
+   me.pos=Doors[8];Fly(me.pos);TickBirds(2.52f);Ensure(me.stained,"bird");
+   me.pos=Doors[7];me.input.buttons=Command.Use;Interact(me,.05f);
+   Ensure(me.cup&&me.bookOwned,"claim");
+   me.input.buttons=Command.Drink|Command.Run;EquipAndAttack(me);me.input.z=1;me.Move(1,Map);
+   Ensure(me.energy==96&&me.coffee==600,"coffee");
+   me.StepTimers(600);me.Move(1,Map);Ensure(me.coffee==0&&me.energy==88,"expiry");
+   me.pos=P(0,41);me.yaw=me.pitch=0;me.input.buttons=Command.Hit;me.pen=true;me.weapon=Item.Pen;
+   var a=SpawnWalker(P(0,43),Color.blue,true);EquipAndAttack(me);Ensure(a.health==50,"pen one");
+   me.cooldown=0;EquipAndAttack(me);Ensure(a.health==0,"pen two");TickCrowd(.01f);
+   var b=SpawnWalker(P(0,43),Color.red);me.cooldown=0;EquipAndAttack(me);
+   Ensure(b.rooted&&b.frozenUntil>time,"bind");
+   me.ammo=2;me.weapon=Item.Chalk;me.cooldown=0;EquipAndAttack(me);Ensure(!b.rooted&&me.ammo==1&&b.health==100,"stun");
+   me.weapon=Item.Book;me.bookOwned=true;me.cooldown=0;me.input.buttons=Command.Throw;EquipAndAttack(me);
+   Ensure(me.ranged&&me.cooldown>1,"book throw");
+   me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);Ensure(!me.ranged,"book melee");
+   Debug.Log("BNU GAMEPLAY PASS");
+   Restart();
+  }
+  public void VerifyNetwork(){
+   Host(4,IPAddress.Loopback);
+   Ensure(listener!=null,"server");
+   var guest=new GameObject("TestPeer").AddComponent<CampusGame>();
+   guest.enabled=false;guest.Map=Map;guest.menu=true;
+   guest.Join();
+   for(int i=0;i<250&&guest.menu;i++){Pump();Broadcast(.1f);guest.Pump();System.Threading.Thread.Sleep(2);}
+   Ensure(players.Count==2&&guest.players.Count==2&&guest.me.id==1&&guest.me.team==1,"connected: "+guest.status);
+   var remote=players[1];remote.pos=P(0,40);me.pos=P(0,45);me.grace=0;
+   Drop(remote.pos,Item.Pen,0);
+   void Send(int keys,float dt){
+    guest.me.input=new Command{buttons=keys|Command.Look};guest.me.yaw=0;guest.me.pitch=0;
+    guest.SendControls(dt);System.Threading.Thread.Sleep(5);Pump();Simulate(dt);
+    Broadcast(dt);System.Threading.Thread.Sleep(5);guest.Pump();
+   }
+   Send(Command.Use,.1f);
+   Ensure(remote.pen&&guest.me.pen&&!loot.Any(z=>z.kind==Item.Pen),"pickup");
+   remote.ammo=15;remote.weapon=Item.Chalk;
+   for(int i=0;i<11;i++)Send(Command.Hit,.5f);
+   Ensure(me.health==0&&me.rescuable&&guest.players.First(q=>q.id==0).health==0,"pvp "+me.health);
+   var ally=new Runner(4,Match.Seed,4,Match);players.Add(ally);ally.pos=me.pos;
+   Ensure(Pickup(ally,true)&&ally.cards.Contains(0),"card");Rescue(ally,false);
+   Ensure(me.Walking&&me.health==100,"revive");
+   players.Remove(ally);me.grace=500;remote.grace=500;remote.pos=Doors[0];
+   Send(Command.Use,.1f);Ensure(guest.Match.State==Mode.Lesson,"enroll");
+   Simulate(10);Send(0,.1f);Ensure(guest.me.ammo==28&&Match.Attendance[0,0]==1,"award "+guest.me.ammo);
+   guest.Disconnect();Disconnect();Restart();
+   Host(3,IPAddress.Loopback);guest.menu=true;guest.Join();
+   for(int i=0;i<250&&guest.menu;i++){Pump();Broadcast(.1f);guest.Pump();System.Threading.Thread.Sleep(2);}
+   Ensure(guest.teamCount==3&&guest.me.id==1&&players.Count==2,"18 slots");
+   for(int i=0;i<18;i++)Ensure(new Runner(i,1,3).team==i%3,"team indexing");
+   var others=new System.Collections.Generic.List<Link>();
+   for(int i=2;i<18;i++){
+      var socket=new System.Net.Sockets.Socket(System.Net.Sockets.AddressFamily.InterNetwork,System.Net.Sockets.SocketType.Stream,System.Net.Sockets.ProtocolType.Tcp);
+      socket.Connect(IPAddress.Loopback,Port);others.Add(new Link(socket));Pump();
+   }
+   Ensure(players.Count==18&&Enumerable.Range(0,3).All(t=>players.Count(a=>a.team==t)==6),"full room");
+   Broadcast(.2f);System.Threading.Thread.Sleep(20);guest.Pump();
+   Ensure(guest.players.Count==18,"guest roster");
+   foreach(var other in others)other.Dispose();
+   Debug.Log("BNU FULL LOBBY PASS 18");
+   guest.Disconnect();guest.Map=null;Destroy(guest.gameObject);Disconnect();Restart();
+   Debug.Log("BNU TWO PEER PASS 12/18 rooms, synchronized damage, pickup, cards, classroom");
+  }
+ }
+}
+#endif

@@ -1,0 +1,11 @@
+/Library/
+/Temp/
+/Logs/
+/obj/
+/Build*/
+/UserSettings/
+/.vs/
+*.csproj
+*.sln
+/Assets/StreamingAssets/BNUCampus/campus.bnu*
+/preview.png

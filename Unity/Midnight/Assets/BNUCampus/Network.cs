@@ -1,0 +1,269 @@
+using System;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Collections.Generic;
+using UnityEngine;
+using static Bnu.Campus;
+namespace Bnu
+{
+    // Trusted LAN only. Length-prefixed frames, bounded buffers; the host only accepts controls.
+    sealed class Link : IDisposable {
+        public readonly Socket socket;
+        const int Max=65536;
+        readonly byte[] data=new byte[Max+4];
+        int fill,offset;
+        byte[] sending;
+        public Runner player;
+        public float last;
+        public Link(Socket s){socket=s;s.NoDelay=true;s.Blocking=false;last=Time.realtimeSinceStartup;}
+        public void Dispose(){socket.Dispose();}
+        public void Send(Action<BinaryWriter> write){
+            Flush();if(sending!=null)return;
+            using(var stream=new MemoryStream()){
+                using(var writer=new BinaryWriter(stream)){
+                    writer.Write(0);write(writer);
+                    if(stream.Length>Max)throw new InvalidDataException();
+                    stream.Position=0;writer.Write((int)stream.Length-4);
+                    sending=stream.ToArray();offset=0;
+                }
+            }
+            Flush();
+        }
+        void Flush(){
+            if(sending==null||!socket.Poll(0,SelectMode.SelectWrite))return;
+            int count=socket.Send(sending,offset,sending.Length-offset,SocketFlags.None,out var err);
+            if(err==SocketError.WouldBlock)return;
+            if(count<=0)throw new IOException();
+            offset+=count;if(offset>=sending.Length)sending=null;
+        }
+        public void Read(Action<BinaryReader> fn){
+            Flush();
+            if(Time.realtimeSinceStartup-last>18)throw new IOException("连接超时");
+            for(int i=0;i<4&&socket.Poll(0,SelectMode.SelectRead);i++){
+                int n=socket.Receive(data,fill,data.Length-fill,SocketFlags.None);
+                if(n<=0)throw new IOException("已断开");
+                fill+=n;last=Time.realtimeSinceStartup;
+                while(fill>=4){
+                    int len=BitConverter.ToInt32(data,0);
+                    if(len<1||len>Max)throw new InvalidDataException();
+                    if(fill<len+4)break;
+                    using(var r=new BinaryReader(new MemoryStream(data,4,len,false)))fn(r);
+                    fill-=len+4;Buffer.BlockCopy(data,4+len,data,0,fill);
+                }
+            }
+        }
+    }
+    public sealed partial class CampusGame {
+        const int Port=27461,Version=2177;
+        TcpListener listener;
+        TcpClient connecting;
+        System.Threading.Tasks.Task connection;
+        float connectingSince,syncIn,controlIn;
+        Link client;
+        readonly List<Link> peers=new List<Link>();
+        int teamCount=4,queued;
+        bool Connected=>listener!=null||client!=null;
+        bool joining=>connecting!=null;
+        string address="127.0.0.1",status="",hostAddress="";
+        bool ipFocus;
+        bool GUIFocusFree()=>!ipFocus;
+        void Disconnect(){
+            connecting?.Close();connecting=null;connection=null;queued=0;
+            client?.Dispose();client=null;
+            foreach(var l in peers)l.Dispose();peers.Clear();
+            listener?.Stop();listener=null;
+        }
+        void BackToMenu(string why){
+            Disconnect();Restart();menu=true;status=why;Release();
+        }
+        void Host(int teams,IPAddress listen=null){
+            try{
+                teamCount=teams;listener=new TcpListener(listen??IPAddress.Any,Port);
+                listener.Start(18);Restart();
+                hostAddress="127.0.0.1";
+                foreach(var a in Dns.GetHostAddresses(Dns.GetHostName()))
+                    if(a.AddressFamily==AddressFamily.InterNetwork&&!IPAddress.IsLoopback(a)){hostAddress=a.ToString();break;}
+                Lock();
+            }catch(Exception){BackToMenu("建房失败，请检查端口 27461");}
+        }
+        void Join(){
+            if(!IPAddress.TryParse(address,out var ip)||ip.AddressFamily!=AddressFamily.InterNetwork){
+                status="请输入房主的 IPv4 地址";return;
+            }
+            connecting=new TcpClient();connectingSince=Time.realtimeSinceStartup;
+            connection=connecting.ConnectAsync(ip,Port);status="正在连接…";
+        }
+        void Pump(){
+            try{
+                if(joining){
+                    if(Time.realtimeSinceStartup-connectingSince>8)throw new IOException();
+                    if(!connection.IsCompleted)return;
+                    connection.GetAwaiter().GetResult();
+                    client=new Link(connecting.Client);connecting=null;
+                    Restart();menu=true;status="等待房主同步…";
+                }
+                if(client!=null){client.Read(ReadSnapshot);return;}
+                if(listener==null)return;
+                if(listener.Pending()){
+                    var s=listener.AcceptSocket();
+                    int cap=teamCount==4?12:18;
+                    if(players.Count>=cap||Match.Minute>=Round.Close)s.Dispose();
+                    else{
+                        int id=1;
+                        while(players.Exists(p=>p.id==id))id++;
+                        var p=new Runner(id,Match.Seed,teamCount,Match);
+                        players.Add(p);peers.Add(new Link(s){player=p});
+                        Notice("P"+(id+1)+" 加入第 "+(p.team+1)+" 队");
+                    }
+                }
+                for(int i=peers.Count-1;i>=0;i--){
+                    var link=peers[i];
+                    try{
+                        link.Read(r=>ReceiveKeys(link.player,r));
+                        if(Time.realtimeSinceStartup-link.last>.4f)link.player.input=default;
+                    }catch(Exception){Leave(i);}
+                }
+            }catch(Exception){BackToMenu("连接失败、房间已满或房主退出");}
+        }
+        void Leave(int i){
+            var l=peers[i];var p=l.player;
+            foreach(int id in p.cards)Drop(p.pos,Item.Card,id);
+            foreach(var other in players)other.cards.Remove(p.id);
+            for(int k=loot.Count-1;k>=0;k--)if(loot[k].kind==Item.Card&&loot[k].value==p.id)RemoveLoot(k);
+            players.Remove(p);l.Dispose();peers.RemoveAt(i);
+        }
+        void SendControls(float dt){
+            queued|=me.input.buttons;
+            if((controlIn-=dt)>0)return;
+            controlIn=.025f;
+            try{
+                client.Send(w=>{
+                    w.Write(Version);w.Write(queued);queued=0;
+                    w.Write(me.input.x);w.Write(me.input.z);w.Write(me.yaw);w.Write(me.pitch);
+                });
+            }catch(Exception){BackToMenu("房主已断开");}
+        }
+        static float Bounded(BinaryReader r,float limit){
+            float n=r.ReadSingle();
+            if(float.IsNaN(n)||Mathf.Abs(n)>limit)throw new InvalidDataException();
+            return n;
+        }
+        static void ReceiveKeys(Runner p,BinaryReader r){
+            if(r.ReadInt32()!=Version)throw new InvalidDataException();
+            var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
+            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink);
+            p.input=cmd;
+        }
+        void Broadcast(float dt){
+            if(listener==null||(syncIn-=dt)>0)return;
+            syncIn=.05f;
+            for(int i=peers.Count-1;i>=0;i--){
+                var l=peers[i];
+                try{l.Send(w=>WriteSnapshot(w,l.player));}catch(Exception){Leave(i);}
+            }
+        }
+        static void V(BinaryWriter w,Vector3 p){w.Write(p.x);w.Write(p.z);}
+        static Vector3 V(BinaryReader r)=>P(r.ReadSingle(),r.ReadSingle());
+        void WriteSnapshot(BinaryWriter w,Runner self){
+            w.Write(Version);w.Write(Match.Seed);w.Write(teamCount);w.Write(self.id);
+            w.Write(Match.Seconds);w.Write(time);w.Write(Wave);w.Write(nextWave);
+            w.Write(players.Count);
+            foreach(var p in players){
+                w.Write(p.id);V(w,p.pos);w.Write(p.yaw);w.Write((int)p.round.State);w.Write(p.health);w.Write(p.serial);
+            }
+            var a=self;var m=a.round;
+            w.Write(m.Room);w.Write((int)m.Subject);w.Write(m.Remaining);w.Write(m.Length);w.Write(m.Reason??"");
+            w.Write(m.Admin);w.Write(m.Tokens);for(int j=0;j<6;j++)w.Write(m.Level[j]);
+            for(int j=0;j<4;j++)w.Write(m.Papers.Contains(j));
+            w.Write(a.energy);w.Write(a.math);w.Write(a.forecast);w.Write(a.observe);w.Write(a.study);w.Write(a.flash);
+            w.Write(a.toast);w.Write(a.timeLeft);w.Write(a.prompt);w.Write(a.hitTimer);w.Write(a.attackAnim);
+            w.Write((int)a.weapon);w.Write(a.ammo);w.Write(a.pen);w.Write(a.bookOwned);w.Write(a.cup);
+            w.Write(a.coffee);w.Write(a.stained);w.Write(a.rescuable);w.Write(a.cash);w.Write(a.cards.Count);
+            w.Write(crowd.Count);
+            foreach(var npc in crowd){
+                w.Write(npc.id);V(w,npc.pos);w.Write(npc.body.transform.eulerAngles.y);
+                w.Write(npc.size);w.Write(npc.frozenUntil);w.Write(npc.rooted);
+                w.Write((byte)(npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
+            }
+            w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
+            w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
+        }
+        static int Count(BinaryReader r,int limit){
+            int n=r.ReadInt32();if(n<0||n>limit)throw new InvalidDataException();return n;
+        }
+        readonly Dictionary<int,Walker> replicas=new Dictionary<int,Walker>();
+        int stamp;
+        void ReadSnapshot(BinaryReader r){
+            if(r.ReadInt32()!=Version)throw new InvalidDataException();
+            int seed=r.ReadInt32();teamCount=r.ReadInt32();int mine=r.ReadInt32();
+            if(teamCount!=3&&teamCount!=4)throw new InvalidDataException();
+            double seconds=r.ReadDouble();time=r.ReadSingle();Wave=r.ReadInt32();nextWave=r.ReadDouble();
+            if(menu){
+                foreach(var localNpc in crowd)Destroy(localNpc.body);crowd.Clear();replicas.Clear();
+                while(loot.Count>0)RemoveLoot(0);
+                players.Clear();menu=false;Lock();
+            }
+            stamp++;
+            for(int i=Count(r,18);i>0;i--){
+                int id=Count(r,17);var p=players.Find(q=>q.id==id);
+                if(p==null){p=new Runner(id,seed,teamCount);players.Add(p);}
+                p.frame=stamp;p.pos=V(r);float angle=r.ReadSingle();
+                if(id==mine)me=p;else p.yaw=angle;
+                p.round.Restore(seconds,(Mode)Count(r,6),0,0,0,0);p.health=r.ReadSingle();p.serial=r.ReadInt32();
+            }
+            players.RemoveAll(p=>p.frame!=stamp);
+            var m=Match;
+            m.Restore(seconds,m.State,r.ReadInt32(),(Course)Count(r,5),r.ReadSingle(),r.ReadSingle());m.Reason=r.ReadString();
+            m.Admin=r.ReadBoolean();m.Tokens=r.ReadInt32();
+            for(int i=0;i<6;i++)m.Level[i]=r.ReadInt32();
+            m.Papers.Clear();for(int i=0;i<4;i++)if(r.ReadBoolean())m.Papers.Add(i);
+            me.energy=r.ReadSingle();me.math=r.ReadSingle();me.forecast=r.ReadSingle();me.observe=r.ReadSingle();me.study=r.ReadSingle();me.flash=r.ReadSingle();
+            me.toast=r.ReadString();me.timeLeft=r.ReadSingle();me.prompt=r.ReadString();me.hitTimer=r.ReadSingle();me.attackAnim=r.ReadSingle();
+            me.weapon=(Item)Count(r,5);me.ammo=r.ReadInt32();me.pen=r.ReadBoolean();me.bookOwned=r.ReadBoolean();me.cup=r.ReadBoolean();
+            me.coffee=r.ReadSingle();me.stained=r.ReadBoolean();me.rescuable=r.ReadBoolean();me.cash=r.ReadInt32();me.cardCount=r.ReadInt32();
+            for(int i=Count(r,600);i>0;i--){
+                int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
+                bool rooted=r.ReadBoolean();int kind=r.ReadByte();
+                if(!replicas.TryGetValue(id,out var a)){
+                    a=kind==5?TakeBeast(pos):SpawnWalker(pos,kind==4?Color.cyan:kind==3?Color.magenta:kind==0?Color.red:Gold);
+                    a.id=id;replicas.Add(id,a);a.student=kind==4;a.warden=kind==3;a.rank=(Rank)kind;
+                    a.body.transform.localScale=Vector3.one*size;
+                }
+                a.style=stamp;a.pos=pos;a.frozenUntil=frozen;a.rooted=rooted;
+                a.body.transform.rotation=Quaternion.Euler(0,rot,0);
+            }
+            for(int i=crowd.Count-1;i>=0;i--){
+                var a=crowd[i];if(a.style==stamp)continue;
+                if(a.monster){a.body.SetActive(false);reserve.Push(a);}else Destroy(a.body);
+                replicas.Remove(a.id);crowd.RemoveAt(i);
+            }
+            int n=Count(r,700);
+            for(int i=0;i<n;i++){
+                int id=r.ReadInt32();Item item=(Item)r.ReadByte();int value=r.ReadInt32();var pos=V(r);
+                if((int)item>5)throw new InvalidDataException();
+                while(i<loot.Count&&loot[i].id!=id)RemoveLoot(i);
+                if(i>=loot.Count)Drop(pos,item,value,id);
+            }
+            while(loot.Count>n)RemoveLoot(n);
+            n=Count(r,32);
+            for(int i=0;i<n;i++){
+                int id=r.ReadInt32();var pos=V(r);
+                while(i<birds.Count&&birds[i].id!=id)RemoveBird(i);
+                if(i>=birds.Count)Fly(pos,id);
+                birds[i].age=r.ReadSingle();PoseBird(birds[i]);
+            }
+            while(birds.Count>n)RemoveBird(n);
+        }
+        void RenderReplica(float dt){
+            foreach(var a in crowd){
+                var t=a.body.transform;
+                var y=a.monster?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
+                t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
+                float angle=32*Mathf.Sin(time*10+a.phase);
+                a.left.localRotation=Quaternion.Euler(angle,0,0);a.right.localRotation=Quaternion.Euler(-angle,0,0);
+            }
+            Lighting();CameraPose();
+        }
+    }
+}
