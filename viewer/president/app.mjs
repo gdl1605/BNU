@@ -6,6 +6,7 @@ import {rivalsChoose,rivalsView} from './rivals.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
+import {openRewind,gate,canRewind} from './rewind.mjs'
 import {panel,duties,foldAgenda,pending,bubble} from './agenda.mjs'
 import {academicChoose,academicView,meetView} from './academics.mjs'
 import {setupMap} from './map.mjs'
@@ -111,6 +112,7 @@ const map=setupMap(select,staticMap=>{
 })
 function hud(){
  loadTerm()
+ canRewind(s)
  const f=forecast(s),count=s.plan.length
  const tasks=duties(s)
  panel(tasks)
@@ -299,7 +301,7 @@ function medals(){
  show('校长成就馆','medal',achievementsView(s),cta('history','校长日志','history','quiet')+cta('annual','京师年报','press'),true)
 }
 function history(){
- show('校长日志','history',issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
+ show('校长日志','history',gate(s)+issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
  bindJournal(modal,s)
 }
 function next(){
@@ -363,6 +365,7 @@ function report(){
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
  <div class="summary">${kpi('综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
+ ${s.t===6?gate(s):''}
  ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
  ${h.plan.map(p=>row(sites[p.id].name,p.work)).join('')||(h.plot?'':hint('本期没有新建项目。'))}
@@ -381,9 +384,9 @@ function guide(){
  show('校长手册','book',`
  <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>${s.free?'自由经营，建设理想大学':'十年任期，争取全国第一'}</h2></div>
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
- ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
+ ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。在校园漫游中可点击附近教师的姓名交谈并签约，也可按互动键或点右下角的建筑名称安排升级。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。十年模式在第 20 学期结束时排名第一即获胜。设置中的「存档与模式」可选择自由经营，或在新存档中调整难度。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。十年模式在第 20 学期结束时排名第一即获胜。设置中的「存档与模式」可选择自由经营，或在新存档中调整难度。完成第六学期后可在校长日志中进入架空的回溯模式，另存一部校史。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
@@ -391,6 +394,7 @@ function settings(){
  map.walk?.release()
  const y=modal.open&&modal.querySelector('.optgroup')?modal.querySelector('article').scrollTop:0
  show('游戏设置','gear',`
+ ${map.walk?.mode?'':gate(s)}
  ${controls(sound)}
  <div class="prefs">
  ${flat?button('retry','重新加载三维地图','reset','重试下载模型'):button('power',map.economy?'省电模式 · 已开启':'省电模式 · 已关闭','leaf','调整渲染精度和人群帧率')}
@@ -465,11 +469,28 @@ function meet(id){
  (s.job&&!state?'<p class="warning">签约会替换本学期已有的引才、学科或课题计划。</p>':hint('每学期一个学术名额。签约后在学期末正式到岗，可在学术发展里调整。')),
  cta('close','继续漫游','walk','quiet')+'<button class="btn sun" data-action="appoint" data-id="'+id+'" '+(why||state?'disabled':'')+'>'+action+'</button>')
 }
+function launchRewind(){
+ if(!canRewind(s)||$('founding')||map.walk?.mode)return
+ const pendingLetter=nextLetter
+ nextLetter=false
+ modal.close()
+ document.body.classList.add('in-rewind')
+ const game=$('game')
+ game.inert=true
+ map.pause(true)
+ openRewind(()=>{
+   document.body.classList.remove('in-rewind')
+   game.inert=false;map.pause(false)
+   hud()
+   if(pendingLetter&&!final()&&isMajor(s))inbox()
+ })
+}
 function handle(action,id){
  if(finishFilm){if(action==='skip')finishFilm();return}
  const listed=modal.open
  if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
  switch(action){
+ case 'rewind':launchRewind();break
  case 'agenda':foldAgenda();break
  case 'meet':meet(id);break
  case 'appoint':{
@@ -564,6 +585,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
+ if($('founding'))return
  if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open||map.walk?.mode)return

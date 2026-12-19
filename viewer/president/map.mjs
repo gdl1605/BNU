@@ -34,13 +34,13 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
- let lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ let paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
  function schedule(){
-   if(!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
+   if(!paused&&!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
  }
  function animate(now){
    frameId=0
-   if(document.hidden)return
+   if(paused||document.hidden)return
    const roaming=walk?.mode&&!$('modal').open
    const active=!reduced.matches&&!$('modal').open
    const step=economy?90:touch.matches?60:42
@@ -298,7 +298,7 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
    ready(staticMap)
  }
  const start=init()
- return {get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ return {pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    campus=s;walk?.update(s);levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()
