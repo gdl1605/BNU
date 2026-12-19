@@ -250,3 +250,77 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
  .dock{width:44%;bottom:6px}.dock button{min-width:0;font-size:10px;gap:1px}
  .queue{display:none}
 }
+
+/* A low-profile enamel frame, with unobstructed scenery in the centre. */
+:root{--pad:clamp(12px,1.25vw,24px);--depth:0 3px 11px #09242433,0 1px 2px #162d2e3b;--glass:linear-gradient(118deg,#103d3df5,#132f35e8);--rim:1px solid #ffebbaa1}
+#loading{background:radial-gradient(ellipse at 50% 35%,#21625c,#0e3438 74%)}#loading strong{letter-spacing:.14em}
+.loadbar{height:3px;background:#89b9a34a;overflow:hidden;border-radius:3px}.loadbar:before{display:block;content:'';height:100%;width:36%;background:linear-gradient(90deg,transparent,#ffce75,transparent);animation:tide 1.8s linear infinite}
+@keyframes tide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+#retry{padding:8px;color:#fff7d4;border:var(--rim);border-radius:8px}
+#shade{background:linear-gradient(#1c3c4244,transparent 21%,transparent 79%,#0b2f3952),radial-gradient(ellipse at 50% 48%,transparent 54%,#24483e28 96%)}
+[data-phase="1"] #shade{background:linear-gradient(162deg,#ffbe6e35,transparent 48%,#7327292b)}
+[data-phase="2"] #shade{background:radial-gradient(ellipse at 50% 45%,transparent 43%,#020e2852)}
+.belt,.turn,.dock,.controls .stack,.weather,.tools>.round,.controls .compass{background:var(--glass);color:#fff9e5;border:var(--rim);box-shadow:var(--depth),inset 0 1px #ffffff16}
+#hud .shell small{color:#c5ded6}
+.metric+.metric:before,.dock button+button:before,.stack button+button:before{background:#d9e6cd35}
+.dock svg,.stack svg,.round svg,.weather svg{color:#ffe4a5}
+#hud :is(.metric,.stack button,.dock button,.season,.tools button,.compass):hover{background-color:#53877c;color:#fff}
+.compass svg path:last-child{fill:#f8e9b8}.compass b{color:#ffdc83}
+.tools{align-items:center;gap:7px;top:calc(var(--pad) + 5px)}
+.weather{display:flex;border-radius:40px;overflow:hidden;padding:2px}
+.weather button{gap:5px;font-size:12px;border-radius:24px;padding:8px}
+.weather button+button{border-left:1px solid #ffffff30}
+.flat-mode .weather{display:none}
+.scenic #hud>:not(.tools),.scenic #markers,.scenic .tools>:not([data-action=photo]),.scenic #notice{visibility:hidden;pointer-events:none}
+.scenic .pin{display:none}.scenic #hud .tools{pointer-events:none}.scenic .tools [data-action=photo]{pointer-events:auto;opacity:.55}.scenic .tools [data-action=photo]:hover{opacity:1}
+.pin span{padding:5px 8px;border-radius:8px;gap:4px;font-size:12px;background:#fffdf1f0;box-shadow:0 2px 5px #22372f20}
+.pin svg{width:15px;height:15px}.pin u{border-width:6px 5px 0}
+.pin.pending:after{position:absolute;content:'';width:8px;height:8px;bottom:-3px;border-radius:50%;background:#ffcf47;animation:work 2s infinite}
+@keyframes work{to{box-shadow:0 0 0 12px #ffd85500}from{box-shadow:0 0 0 0 #ffd855aa}}
+[data-phase="2"] .pin:not(.pending) span{background:#0c2a40df;color:#ffedbd;border-color:#a7c4d87a}
+[data-phase="2"] .pin:not(.pending) svg{color:#ffcf7b}
+[data-phase="2"] .pin:not(.pending) u{border-top-color:#abc8cf}
+.next{background:linear-gradient(#ffe29a,#ffc453);box-shadow:inset 0 1px #fff6b7,0 2px 0 #b27126}
+@media(min-width:701px){
+ .shell:not(.round,.weather){border-radius:14px}
+ .brand,.brand:hover{background:transparent;box-shadow:none;border:none;height:58px;gap:8px;padding:0;filter:drop-shadow(0 1px 4px #173b33)}
+ .brand b,.brand small,#hud .brand small{color:#fff9e4;text-shadow:0 1px 4px #153d39,0 1px 10px #102c30}
+ .brand b{font-size:24px}.brand small{font-size:10px;letter-spacing:4px}.crest{width:42px}
+ .belt{height:56px;left:48%;padding:0 5px}
+ .metric{min-width:clamp(112px,10vw,164px);padding:0 10px;gap:8px;border-radius:9px}
+ .metric span,.season span{gap:2px}.metric small{font-size:11px}.metric b{font-size:18px;letter-spacing:.02em}
+ .metric .token{width:31px;height:31px}
+ .quest{top:calc(var(--pad) + 69px);width:170px;gap:5px;padding:10px 12px;background:linear-gradient(118deg,#135047ed,#113637e8);box-shadow:var(--depth);border:var(--rim);border-radius:11px}
+ .quest strong{font-size:14px}.quest .goal-foot,.mission{font-size:11px}.track{height:3px}
+ .controls{gap:9px}.stack{width:37px}.stack button{height:36px}.stack svg,.round svg{width:19px;height:19px}
+ .round{width:39px;height:39px}.compass{width:41px;height:41px}.compass svg{width:17px;height:21px}
+ .dock{padding:4px}.dock button{padding:6px;gap:4px;font-size:12px;min-width:74px;border-radius:9px}.dock svg{width:22px;height:22px}
+ .turn{padding:5px;gap:4px}.season{min-height:48px;padding:1px 10px 1px 5px;gap:7px}.season b{font-size:14px}.season small{font-size:11px}.season .token{width:29px;height:29px}
+ .next{min-width:119px;height:44px;padding:0 13px;font-size:16px;gap:10px;border-radius:10px}
+ .queue{bottom:calc(var(--pad) + 71px);padding:8px 12px}
+}
+@media(min-width:701px) and (max-width:1120px){
+ .belt{left:46%;height:51px}.metric{min-width:98px;padding:0 6px;gap:5px}.metric b{font-size:15px}.metric .token{width:25px;height:25px}
+ .brand b{font-size:19px}.brand small{letter-spacing:2px}.crest{width:35px}
+ .weather button{font-size:0;gap:0}.tools{gap:4px}.tools .round{width:34px;height:34px}
+ .quest{width:149px}.quest strong{font-size:13px}.goal-foot{font-size:10px}
+ .dock button{min-width:64px}.season{padding:0 6px}
+}
+@media(min-width:701px) and (max-width:900px){.brand span,.metric .token{display:none}.metric{min-width:80px}.tools .weather{position:absolute;right:0;top:47px}.belt{left:45%}.controls{top:54%}}
+@media(min-width:1650px){.metric{min-width:143px}}
+@media(max-width:700px){
+ :root{--pad:10px}
+ .weather button{padding:7px;font-size:0;gap:0}.weather svg{width:17px}
+ .tools .round{width:34px;height:34px}.tools{gap:4px;top:14px}
+ .brand b{font-size:20px}.crest{width:34px}.belt{height:50px;top:61px}.metric small{letter-spacing:0}
+ .metric .token{width:21px;height:21px}.metric b{font-size:12px}.metric{gap:2px}
+ .quest,.controls{top:121px}.quest{width:113px;padding:5px 7px}.dock button{min-width:0;font-size:11px}
+ .turn{bottom:calc(env(safe-area-inset-bottom) + 69px)}.turn .season{min-height:40px}.next{height:39px}
+ .queue{bottom:calc(env(safe-area-inset-bottom) + 127px)}
+}
+@media(max-width:360px){.brand b{font-size:17px}.brand .crest{width:26px}.tools{gap:2px}.tools .round{width:29px;height:29px}.metric .token{display:none}}
+@media(max-height:569px){.controls{top:49%}.quest{display:none}.tools{top:8px}.belt{height:41px}.metric small,.season small{display:none}.controls .compass{display:none}.stack button{height:29px}.weather{display:flex}.controls .stack button[data-action=flat]{display:none}}
+@media(max-width:700px) and (max-height:569px){.belt{top:49px}.turn{bottom:7px}.turn .next{min-width:85px;padding:0 4px}.season b{font-size:11px}}
+
+@media(max-width:700px){.quest strong{white-space:nowrap;letter-spacing:0;font-size:11px}.metric b{font-size:clamp(10px,3vw,12px)}}
+@media(max-width:385px){.metric .token{display:none}.quest{width:103px}}

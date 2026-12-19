@@ -4,6 +4,9 @@ import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
 const modal=$('modal'),drawer=$('drawer'),storeKey='bnu.president.v1'
 let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,delay,flat=false
+let seasonOverride=null,phase=0,lastTerm=-1
+const foliage=['金秋','冬雪','春樱','盛夏'],sunlight=['日间','落日','夜景']
+const scenery=()=>seasonOverride??(Math.min(s.t,19)%2?2:0)
 const final=()=>s.t>=TERMS
 const available=()=>s.cash-price(s)
 const bill=n=>Math.abs(n)>=10000&&n%100===0?(n/10000).toFixed(2)+' 亿':money(n)
@@ -48,12 +51,18 @@ function chime(kind='tap'){
  })
  }catch{}
 }
+$('retry').onclick=()=>location.reload()
+setTimeout(()=>{if(!$('loading').hidden){
+ $('progress').textContent='校园资源加载较慢，可继续等待或重试'
+ $('retry').hidden=false
+}},12000)
 const map=setupMap(select,staticMap=>{
  flat=staticMap;$('loading').hidden=true
  if(!canSave)toast('存档不可用，本局已从新任期开始')
  else if(flat)toast('已切换至固定视角，建筑与经营功能可正常使用')
 })
 function hud(){
+ if(s.t!==lastTerm){seasonOverride=null;lastTerm=s.t}
  const f=forecast(s),count=s.plan.length
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
@@ -63,10 +72,14 @@ function hud(){
  ${metric('在校学生',fmt(students(s)),'cap','stats')}
  ${metric('学生满意度',s.stats[5]+'%','smile','stats')}
  ${metric('全国排名','第 '+s.rank+' 名','trophy','rank')}</div>
- <div class="tools">${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
+ <div class="tools">
+ <div class="weather shell">
+ <button data-action="foliage" title="切换四季景色，不影响学期">${i('leaf',16)}${foliage[scenery()]}</button>
+ <button data-action="sky" title="切换日间、落日与夜景">${i(['sun','sunset','moon'][phase],17)}${sunlight[phase]}</button></div>
+ ${button('photo','','camera','切换观景模式','round shell')}${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
  <button class="quest" data-action="guide">
  <span class="mission">${i('flag',16)} 任期目标${i('chev',16)}</span>
- <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶全国'}</strong>
+ <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶'}</strong>
  <span class="track"><span style="width:${final()?100:s.t*5}%"></span></span>
  <span class="goal-foot"><span>${final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}/20 学期</span></span></button>
  <div class="controls">
@@ -88,9 +101,11 @@ function hud(){
    return `<button data-action="select" data-id="${id}" class="pin ${b.color} ${inPlan?'pending':''} ${id===selected?'chosen':''}" title="${b.name} · Lv.${s.levels[id]}" aria-label="${b.name} 等级${s.levels[id]}"><span>${i(inPlan?'build':b.icon,17)}<b>${b.name}</b>${inPlan?'<em>筹建</em>':s.levels[id]>1?'<em>Lv.'+s.levels[id]+'</em>':''}</span><u></u></button>`
  }).join('')
  document.body.classList.toggle('spring',!final()&&s.t%2===1)
- map.update(s,selected)
+ document.body.dataset.phase=phase
+ map.update(s,selected,scenery(),phase)
 }
 function select(id){
+ if(document.body.classList.contains('scenic'))return
  $('notice').classList.remove('show')
  if(modal.open)modal.close()
  if(id<0){hideDrawer();return}
@@ -224,7 +239,7 @@ function guide(){
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。')}
  ${heading('wallet','02　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
  ${heading('trophy','03　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。第 20 学期结束时排名第一即获胜。')}
- ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。按 Esc 关闭面板。')}
+ ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
 function settings(){
@@ -258,6 +273,9 @@ function handle(action,id){
    toast(sites[id].name+(remove?'已撤销建设计划':'已列入本学期建设计划'))
    break
  }
+ case 'photo':document.body.classList.toggle('scenic');break
+ case 'foliage':seasonOverride=(scenery()+1)%4;hud();break
+ case 'sky':phase=(phase+1)%3;hud();break
  case 'sites':list();break
  case 'guide':guide();break
  case 'finance':finance();break
@@ -291,6 +309,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
+ if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open)return
  if(e.key==='Escape')hideDrawer()
  else if(['=','+','-','0'].includes(e.key)&&!e.ctrlKey&&!e.metaKey)map.control(e.key==='0'?'reset':e.key==='-'?'minus':'plus')

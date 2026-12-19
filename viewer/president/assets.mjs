@@ -1,8 +1,21 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 // Use the repository's content-addressed assets instead of a second set of binary models.
+async function request(url,ms){
+ for(let i=0;i<2;i++){
+   try{
+     const r=await fetch(url,{cache:url.endsWith('.json')?'no-cache':'default',signal:AbortSignal.timeout(ms)})
+     if(!r.ok)throw Error('HTTP '+r.status)
+     return r
+   }catch(e){
+     if(i)throw e
+     await new Promise(done=>setTimeout(done,460))
+   }
+ }
+}
+let loaded=0
 async function readScene(){
- const res=await fetch(document.querySelector('meta[name=campus]').content,{cache:'no-cache',signal:AbortSignal.timeout(15000)})
+ const res=await request(document.querySelector('meta[name=campus]').content,7000)
  if(!res.ok)throw Error('校园资源清单读取失败')
  const scene=await res.json()
  for(const [n,shot] of (scene.campus?.shots || []).entries()){
@@ -18,7 +31,7 @@ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 export async function geometry(name){
  const url=(await scene)?.modules.find(m=>m.id==='v2/'+name)?.url
  if(!url||!/^assets[/][A-Za-z0-9_-]+[.]glb$/.test(url)) throw Error('缺少校园地标 '+name)
- const response=await fetch(url,{signal:AbortSignal.timeout(45000)})
+ const response=await request(url,14000)
  if(!response.ok)throw Error('无法读取地标 '+name)
  await MeshoptDecoder.ready
  const doc=await loader.parseAsync(await response.arrayBuffer(),'')
@@ -62,6 +75,7 @@ export async function geometry(name){
     })
     for(let i=0;i<pos.length;i++){const a=i%3;pos[i]=(pos[i]-lo[a])/(hi[a]-lo[a])-(a===1?0:0.5)}
 
+ document.getElementById('progress').textContent='布置校园地标　'+(++loaded)+' / 3'
  if(!indices.length)throw Error('空的模型 '+name)
  return {pos:new Float32Array(pos),colors:new Uint8Array(color),indices:new Uint32Array(indices)}
 }

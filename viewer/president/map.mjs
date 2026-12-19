@@ -1,3 +1,5 @@
+import {campusLife} from './life.mjs'
+import {setupLight} from './light.mjs'
 import fallback from './fallback.mjs'
 import * as T from 'three'
 import {landscape,lots,construction} from './world.mjs'
@@ -9,7 +11,32 @@ export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
  let renderer,light,world,camera,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
- let plan=[],levels=[],spring=false,upgrade,previousLevels=''
+ let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const fit=()=>staticMap?Math.max(w/436,h/280):Math.max(w/466,h/465,Math.min(w/397,h/242))
+ function constrain(q){
+   q.zoom=clamp(q.zoom,1,4.2)
+   if(staticMap){
+     q.p=base.p;q.a=base.a
+     const u=fit()*q.zoom,dx=Math.max(0,218-w/(2*u)),dz=Math.max(0,140-h/(2*u))/Math.sin(q.p)
+     const c=Math.cos(q.a),b=Math.sin(q.a)
+     const x=clamp(q.x*c-(q.z-base.z)*b,-dx,dx),z=clamp(q.x*b+(q.z-base.z)*c,-dz,dz)
+     q.x=x*c+z*b;q.z=base.z-x*b+z*c
+   }else{
+     const span=1-1/q.zoom
+     q.x=clamp(q.x,-82-135*span,82+135*span)
+     q.z=clamp(q.z,-64-114*span,82+145*span)
+   }
+ }
+ let tick=0,elapsed=0
+ function animate(now){
+   if(!document.hidden&&!reduced.matches&&!$('modal').open&&now-tick>=48){
+     elapsed+=Math.min(100,now-tick)*.001;tick=now
+     life.update(elapsed,season,phase===2,plan)
+     renderer.render(world,camera)
+   }
+   requestAnimationFrame(animate)
+ }
  const view=new V(),ray=new T.Raycaster()
  const bounds=lots.map(([x,z,w,d,y])=>new T.Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,y,z+d/2)))
  const cursor=new T.Vector2()
@@ -41,9 +68,8 @@ export function setupMap(select,ready){
  }
  function paint(){
    const {a,p,x,z,zoom}=pose, small=w<700
-   unit=Math.min(w/(small?366:405),h/(small?335:248))*zoom
-   if(small&&w/h<.72)unit=w/330*zoom
-   const ox=w/2,oy=h*(small?.53:.535)+(small?0:clamp((900-h)*.13,0,27)),sin=Math.sin(a),cos=Math.cos(a)
+   unit=fit()*zoom
+   const ox=w/2,oy=h*(staticMap?.5:.535),sin=Math.sin(a),cos=Math.cos(a)
    if(!staticMap){
      camera.left=-ox/unit;camera.right=(w-ox)/unit;camera.top=oy/unit;camera.bottom=-(h-oy)/unit
      camera.position.set(x+650*sin*Math.cos(p),650*Math.sin(p),z+650*cos*Math.cos(p))
@@ -53,8 +79,11 @@ export function setupMap(select,ready){
        if(g.visible)g.children[0].material.color.setHex(plan.includes(i)?0xffbb1e:i===selected?0xffffb2:0xfff8db)
        flags[i].children.forEach((f,j)=>f.visible=levels[i]>j+1)
      })
-     world.userData.season?.(spring)
-     if(light)light.color.set(spring?0xfff9ed:0xffefcc)
+     if(lastClimate!==season*3+phase){
+       lastClimate=season*3+phase;climate(season,phase)
+       renderer.shadowMap.needsUpdate=true
+     }
+     life.update(elapsed,season,phase===2,plan)
      if(upgrade&&levels.join('')!==previousLevels){
         upgrade(levels)
         previousLevels=levels.join('')
@@ -62,10 +91,10 @@ export function setupMap(select,ready){
      }
      renderer.render(world,camera)
    }else{
-     const tx=x*cos-z*sin,ty=(x*sin+z*cos)*Math.sin(p)
+     const tx=x*cos-(z-base.z)*sin,ty=(x*sin+(z-base.z)*cos)*Math.sin(p)
      const el=$('backup')
      el.style.width=unit*436+'px';el.style.height=unit*280+'px'
-     el.style.left=ox-(tx+218)*unit+'px';el.style.top=oy-(ty+280*.535)*unit+'px'
+     el.style.left=ox-(tx+218)*unit+'px';el.style.top=oy-(ty+140)*unit+'px'
    }
    const placed=[]
    const nodes=Array.from(markers.children)
@@ -74,7 +103,7 @@ export function setupMap(select,ready){
      const [X,Z,, ,Y]=lots[i],el=nodes[i],xp=X-x,zp=Z-z
      const px=ox+unit*(cos*xp-sin*zp)
      const py=oy+unit*((xp*sin+zp*cos)*Math.sin(p)-Math.cos(p)*Y)
-     let disabled=!labels||py<(small?154:64)||py>h-25||px<13||px>w-13
+     let disabled=!labels||py<(small?193:69)||py>h-(small?133:20)||px<13||px>w-13
      const cramped=placed.some(([lx,ly])=>Math.abs(px-lx)<(small?76:100)&&Math.abs(py-ly)<(small?30:38))
      if(!disabled&&!cramped)placed.push([px,py])
      el.classList.toggle('pip',cramped||((small&&zoom<1.18||px<55||px>w-55)&&i!==selected&&!plan.includes(i)))
@@ -86,15 +115,13 @@ export function setupMap(select,ready){
  }
  function resize(){
    w=canvas.clientWidth;h=canvas.clientHeight
-   renderer?.setSize(w,h,false)
+   constrain(target);constrain(pose);renderer?.setSize(w,h,false)
    paint()
  }
  function go(q,duration=410){
    cancelAnimationFrame(moving)
    target={...target,...q}
-   target.x=clamp(target.x,-208,208);target.z=clamp(target.z,-178,200)
-   target.zoom=clamp(target.zoom,.68,4.8)
-   if(staticMap){target.a=base.a;target.p=base.p}
+   constrain(target)
    if(!duration||matchMedia('(prefers-reduced-motion: reduce)').matches){
      pose={...target};paint();return
    }
@@ -151,7 +178,7 @@ export function setupMap(select,ready){
      const dx=e.clientX-pt.x,dy=e.clientY-pt.y,prev=pointers.size===2?distance():1
      pt.x=e.clientX;pt.y=e.clientY
      if(pointers.size===2)panBy(dx/2,dy/2,pose.zoom*distance()/Math.max(1,prev))
-     else if(e.buttons===2&&!staticMap)go({a:pose.a-dx*.007,p:clamp(pose.p+dy*.004,.4,1.52)},0)
+     else if(e.buttons===2&&!staticMap)go({a:pose.a-dx*.007,p:clamp(pose.p+dy*.004,.59,1.52)},0)
      else panBy(dx,dy)
    }
    canvas.onpointerleave=()=>hover(-1)
@@ -162,7 +189,7 @@ export function setupMap(select,ready){
    }
    canvas.addEventListener('wheel',e=>{
      e.preventDefault()
-     const factor=clamp(pose.zoom*Math.exp(-e.deltaY*.0012),.68,4.8)/pose.zoom
+     const factor=clamp(pose.zoom*Math.exp(-e.deltaY*.0012),1,4.2)/pose.zoom
      panBy((e.clientX-w/2)*(1/factor-1),(e.clientY-h*.535)*(1/factor-1),pose.zoom*factor)
    },{passive:false})
    canvas.oncontextmenu=e=>e.preventDefault()
@@ -181,7 +208,7 @@ export function setupMap(select,ready){
  async function init(){
    try{
      renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
-     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.75))
+     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6,Math.sqrt(3800000/(innerWidth*innerHeight))))
      renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
      camera=new T.OrthographicCamera(-200,200,130,-130,1,1500)
      world=new T.Scene();world.background=new T.Color('#aac89a')
@@ -193,17 +220,19 @@ export function setupMap(select,ready){
      light.shadow.normalBias=.17;light.shadow.bias=-.00007;light.shadow.radius=2.5
      world.add(light)
      await landscape(world);decorate();upgrade=construction(world)
+     climate=setupLight(world,light)
+     life=campusLife(world)
    }catch(e){
      console.warn('三维渲染不可用，切换固定视角',e)
-     staticMap=true;document.body.classList.add('flat-mode')
+     renderer?.dispose();renderer=null;staticMap=true;document.body.classList.add('flat-mode')
 const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.before(img)
      canvas.style.opacity=0
    }
-   resize();bind();ready(staticMap)
+   resize();bind();ready(staticMap);if(!staticMap)requestAnimationFrame(animate)
  }
  const start=init()
- return {control,focus,start,update(s,id){
-   levels=s.levels;plan=s.plan;selected=id;spring=Math.min(s.t,19)%2===1
+ return {control,focus,start,update(s,id,viewSeason,viewPhase){
+   levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()
  }}
