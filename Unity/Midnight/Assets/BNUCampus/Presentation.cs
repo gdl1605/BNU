@@ -13,14 +13,7 @@ namespace Bnu
         }
         GameObject Actor(Runner p){
             var g=new GameObject("P"+(p.id+1));g.transform.SetParent(transform);
-            var shirt=p.team==me.team?Mint:Danger;
-            Map.Part(PrimitiveType.Capsule,Vector3.up*.95f,new Vector3(.64f,.65f,.5f),shirt,g.transform);
-            Map.Part(PrimitiveType.Sphere,Vector3.up*1.62f,Vector3.one*.45f,Gold,g.transform);
-            Map.Part(PrimitiveType.Cube,new Vector3(0,1.68f,.17f),new Vector3(.38f,.095f,.16f),Ink,g.transform);
-            foreach(int s in new[]{-1,1}) {
-                Map.Part(PrimitiveType.Capsule,new Vector3(s*.16f,.39f,0),new Vector3(.22f,.39f,.24f),Ink,g.transform);
-                Map.Part(PrimitiveType.Capsule,new Vector3(s*.36f,1,.1f),new Vector3(.16f,.32f,.18f),shirt,g.transform);
-            }
+            CharacterRig.BuildHuman(Map,g.transform,p.team==me.team?ActorRole.PlayerAlly:ActorRole.PlayerEnemy);
             g.transform.position=p.pos;return g;
         }
         void ShowPlayers(float dt){
@@ -35,13 +28,7 @@ namespace Bnu
             if(displayed!=me.weapon){
                 if(held)Destroy(held);
                 displayed=me.weapon;
-                if(displayed!=Item.Empty){
-                    held=new GameObject(Gear[(int)displayed]);held.transform.SetParent(Map.View.transform,false);
-                    if(displayed==Item.Book){
-                        Map.Part(PrimitiveType.Cube,Vector3.zero,new Vector3(.25f,.33f,.05f),White,held.transform);
-                        foreach(float z in new[]{-.03f,.03f})Map.Part(PrimitiveType.Cube,new Vector3(0,0,z),new Vector3(.27f,.35f,.012f),new Color(.62f,.13f,.12f),held.transform);
-                    }else Map.Part(PrimitiveType.Cylinder,Vector3.zero,new Vector3(.033f,displayed==Item.Pen?.165f:.085f,.033f),displayed==Item.Pen?Color.blue:White,held.transform);
-                }
+                if(displayed!=Item.Empty)held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
             }
             if(held){
                 held.SetActive(me.Walking&&!menu&&!paused);
@@ -53,12 +40,12 @@ namespace Bnu
         void RoomPanel(){
             if(!OnlineSocket.IsOnlineEnabled()){
                 float rx=width-456;
-                Box(rx,70,404,405,Ink);Box(rx,70,404,4,Gold);
+                Card(rx,70,404,405,Gold);
                 Label(rx+28,96,348,"午夜之前  ·  网页单人版",22,Mint);
                 Label(rx+28,144,348,"已接入 BNU 海淀校园全量实景模型：",16,White);
                 Label(rx+28,180,348,"• 前主楼、图书馆、教二至教十、木铎、牡丹园",15,Fog);
                 Label(rx+28,210,348,"• 实景 1251 株校园林木灌木与地表纹理",15,Fog);
-                Label(rx+28,240,348,"• 昼夜天空与 21:30 东门撤离完整玩法",15,Fog);
+                Label(rx+28,240,348,"• 昼夜光影与 21:30 东门撤离完整玩法",15,Fog);
                 Label(rx+28,286,348,"公网多人联机需接入独立 WebSocket 房间服",14,Gold);
                 Label(rx+28,312,348,"（带 ?server=wss://... 参数即可启用房间联机）",13,Fog);
                 if(GUI.Button(new Rect(rx+28,364,348,48),"开始单人试玩",btnStyle))EnterSinglePlayer();
@@ -66,7 +53,7 @@ namespace Bnu
                 return;
             }
             float x=width-483;
-            Box(x,70,432,578,Ink);Box(x,70,432,4,Gold);
+            Card(x,70,432,578,Gold);
 #if !UNITY_WEBGL || UNITY_EDITOR
             var prevBg=GUI.backgroundColor;
             GUI.backgroundColor=netTab==0?Mint:Fog;
@@ -110,21 +97,35 @@ namespace Bnu
             if(GUI.Button(new Rect(x+28,554,376,44),"单人试玩",btnStyle))EnterSinglePlayer();
             Label(x+28,608,376,"支持浏览器与 Windows 同房联机",13,Fog);
         }
+        void DrawSlot(float x,float y,float w,float h,string key,string name,string qty,bool active,bool owned){
+            Color bg=active?new Color(.10f,.28f,.30f,.92f):new Color(.04f,.09f,.14f,.82f);
+            Color bd=active?Mint:new Color(1,1,1,owned?.18f:.07f);
+            Box(x,y,w,h,bg);
+            Box(x,y,w,2,bd);Box(x,y+h-1,w,1,bd);Box(x,y,1,h,bd);Box(x+w-1,y,1,h,bd);
+            Label(x+8,y+4,24,key,13,active?Mint:Fog);
+            Label(x+26,y+5,w-32,name,15,owned?White:new Color(.5f,.58f,.64f,.6f));
+            Label(x+8,y+26,w-16,qty,13,active?Gold:Fog);
+        }
         void DrawKit(){
             if(Connected){
                 string room=OnlineConnected
                     ?"房间 "+activeRoomCode+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F9分享 F10退"
                     :(IsLanHost?"房主 "+hostAddress:address)+" · P"+(me.id+1)+" 第"+(me.team+1)+"队 ("+players.Count+"/"+(teamCount==4?12:18)+") F10退";
-                Box(width/2-215,22,430,36,Ink);Center(27,room,14,Mint);
+                Card(width/2-215,18,430,34,Mint);
+                Label(width/2-215,21,430,room,14,Mint,true);
             }
             foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
-                Pin(p.pos+Vector3.up*2.2f,"P"+(p.id+1)+"   "+(int)p.health,p.team==me.team?Mint:Danger,90);
-            if(me.hitTimer>0){Center(329,"×",38,Danger);}
-            Box(width/2-240,622,480,76,Ink);
-            Center(624,"1 粉笔 ×"+me.ammo+"    2 签字笔 "+(me.pen?"✓":"—")+"    3 书 "+(me.bookOwned?"✓":"—")+"    /    "+Gear[(int)me.weapon],17,White);
-            string msg=me.stained?"鸟粪命中  ·  去教三楼领取咖啡和书":me.cup?"按 C 喝咖啡":me.coffee>0?"体力充沛  "+Mathf.CeilToInt(me.coffee)+" 秒":"左键攻击   /   持书右键投掷";
-            Center(657,msg,16,Gold);
-            if(Connected)Label(32,560,260,"余额 "+me.cash+"   /   学生卡 "+(IsRemoteClient?me.cardCount:me.cards.Count),16,White);
+                Pin(p.pos+Vector3.up*2.15f,"P"+(p.id+1)+"  "+(int)p.health,p.team==me.team?Mint:Danger,86);
+            if(me.hitTimer>0){Center(328,"×",36,Danger);}
+
+            // Modern 3-slot weapon hotbar at bottom-center
+            float barW=396,bx=(width-barW)/2f,by=624;
+            DrawSlot(bx,by,126,50,"1","粉笔","×"+me.ammo,me.weapon==Item.Chalk,me.ammo>0);
+            DrawSlot(bx+135,by,126,50,"2","签字笔",me.pen?"已持有":"未获得",me.weapon==Item.Pen,me.pen);
+            DrawSlot(bx+270,by,126,50,"3","课本",me.bookOwned?"已持有":"未获得",me.weapon==Item.Book,me.bookOwned);
+            string msg=me.stained?"鸟粪命中 · 去教三楼按 E 领咖啡与书":me.cup?"按 C 喝咖啡（冲刺耗体减半）":me.coffee>0?"咖啡增益中 · 剩余 "+Mathf.CeilToInt(me.coffee)+" 秒":"左键攻击  ·  持书右键投掷  ·  Q 技能";
+            Box(bx,by+54,barW,22,new Color(.03f,.07f,.12f,.78f));
+            Label(bx,by+53,barW,msg,13,Gold,true);
         }
     }
 }

@@ -21,7 +21,7 @@ namespace Bnu
         Runner me;
         public Round Match=>me?.round;
         public Vector3 Position=>me.pos;
-        float time,bob,lockedAt;
+        float time,bob,lockedAt,mouseSens=1.075f;
         bool menu=true,paused,showMap;
         bool campusReady,campusLoading;
         float loadProgress;
@@ -143,10 +143,11 @@ namespace Bnu
             showMap=!paused&&Input.GetKey(KeyCode.Tab)&&me.Walking;
             me.input=default;
             if(me.Walking&&!paused&&!showMap){
-                me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*1.075f,360);
-                me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*1.075f,-84,84);
+                me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*mouseSens,360);
+                me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
                 me.input=Command.FromKeys(me.yaw,me.pitch);
-                if(me.input.x!=0||me.input.z!=0)bob+=dt*(me.input.Has(Command.Run)?13:9);
+                bool sprinting=me.input.Has(Command.Run)&&!me.exhausted&&me.energy>0.01f;
+                if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?13:9);
 #if UNITY_EDITOR
                 if(!Connected){
                     if(Input.GetKeyDown(KeyCode.F6))foreach(var m in Round.Starts)if(m>Match.Minute){SkipTo(m);break;}
@@ -206,30 +207,33 @@ namespace Bnu
             }
         }
         void Lighting(){
-            float dusk=Mathf.SmoothStep(0,1,Mathf.InverseLerp(990,1150,Match.Minute));
-            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1140,1290,Match.Minute));
-            var dayZenith=new Color(.30f,.54f,.86f);
-            var duskZenith=new Color(.22f,.31f,.56f);
-            var nightZenith=new Color(.03f,.06f,.15f);
-            var zenith=Color.Lerp(Color.Lerp(dayZenith,duskZenith,dusk),nightZenith,night);
+            float min=Match.Minute;
+            float dayT=Mathf.Clamp01((min-480f)/720f); // 08:00 -> 20:00
+            float dusk=Mathf.SmoothStep(0,1,Mathf.InverseLerp(980,1150,min));
+            float night=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1150,1290,min));
 
-            var dayHorizon=new Color(.74f,.85f,.95f);
-            var duskHorizon=new Color(.94f,.66f,.44f);
-            var nightHorizon=new Color(.06f,.10f,.21f);
-            var horizon=Color.Lerp(Color.Lerp(dayHorizon,duskHorizon,dusk),nightHorizon,night);
+            // Realistic Beijing sky palette: deep azure zenith, bright airy horizon -> golden sunset -> moonlit indigo
+            var zenith=Color.Lerp(Color.Lerp(new Color(.17f,.42f,.82f),new Color(.14f,.21f,.44f),dusk),new Color(.025f,.055f,.14f),night);
+            var horizon=Color.Lerp(Color.Lerp(new Color(.72f,.84f,.95f),new Color(.96f,.60f,.34f),dusk),new Color(.055f,.095f,.19f),night);
+            var groundBounce=Color.Lerp(Color.Lerp(new Color(.32f,.29f,.25f),new Color(.34f,.22f,.16f),dusk),new Color(.05f,.075f,.13f),night);
 
-            var groundBounce=Color.Lerp(new Color(.42f,.39f,.35f),new Color(.08f,.11f,.18f),night);
-            var sunRot=Quaternion.Euler(48-dusk*18-night*10,30-(Match.Minute-480)*.095f,0);
-            var sunCol=Color.Lerp(Color.Lerp(new Color(1,.95f,.84f),new Color(1,.72f,.46f),dusk),new Color(.48f,.64f,.96f),night);
+            // Raking diagonal sun arc for crisp architectural shadow relief (08:00 SE -> 12:30 S -> 18:30 W -> moon)
+            float dayElev=Mathf.Lerp(32f,54f,Mathf.Sin(dayT*Mathf.PI))*Mathf.Lerp(1f,0.34f,dusk);
+            float dayAzim=Mathf.Lerp(-52f,62f,dayT);
+            float elev=Mathf.Lerp(dayElev,36f,night);
+            float azim=Mathf.Lerp(dayAzim,-38f,night);
+            var sunRot=Quaternion.Euler(elev,azim,0);
+            var sunCol=Color.Lerp(Color.Lerp(new Color(1f,.95f,.84f),new Color(1f,.68f,.38f),dusk),new Color(.48f,.66f,1f),night);
             Map.SetSkyPalette(zenith,horizon,groundBounce,-(sunRot*Vector3.forward),sunCol,night);
 
             Map.View.backgroundColor=RenderSettings.fogColor=horizon;
-            Map.View.clearFlags=RenderSettings.skybox ? CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
-            RenderSettings.fogDensity=.0016f+dusk*.0008f+night*.0032f;
-            RenderSettings.ambientLight=Color.Lerp(new Color(.56f,.60f,.68f),new Color(.19f,.26f,.42f),night);
+            Map.View.clearFlags=RenderSettings.skybox?CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
+            RenderSettings.fogDensity=.0010f+dusk*.0007f+night*.0030f;
+            RenderSettings.ambientLight=Color.Lerp(new Color(.32f,.38f,.48f),new Color(.11f,.16f,.28f),night);
             Map.Sun.transform.rotation=sunRot;
             Map.Sun.color=sunCol;
-            Map.Sun.intensity=Mathf.Lerp(Mathf.Lerp(1.08f,0.92f,dusk),0.58f,night);
+            Map.Sun.intensity=Mathf.Lerp(Mathf.Lerp(1.62f,1.38f,dusk),0.48f,night);
+            Map.Sun.shadowStrength=Mathf.Lerp(0.88f,0.68f,night);
         }
         void Interact(Runner p,float dt){
             var r=p.round;var cmd=p.input;
