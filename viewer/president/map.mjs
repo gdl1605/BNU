@@ -1,3 +1,4 @@
+import {createWeather} from './weather.mjs'
 import {campusWalk} from './walk.mjs'
 import {campusLife} from './life.mjs'
 import {setupLight} from './light.mjs'
@@ -10,7 +11,7 @@ const TAU=2*Math.PI, V=T.Vector3
 const base={x:0,z:12,zoom:1,a:.40,p:.68}
 export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
- let walk,renderer,light,world,camera,staticMap=false
+ let walk,weather,renderer,light,world,camera,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
  let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -52,7 +53,10 @@ export function setupMap(select,ready){
        life.update(elapsed,season,phase===2,plan)
        lifeStamp=stamp
      }
-     renderer.render(world,walk?.mode?walk.camera:camera)
+     const lens=walk?.mode?walk.camera:camera
+     lens.updateMatrixWorld()
+     weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
+     renderer.render(world,lens)
      dirty=false
    }
    if(active||roaming)schedule()
@@ -272,6 +276,7 @@ export function setupMap(select,ready){
      await landscape(world);decorate();upgrade=construction(world)
      climate=setupLight(world,light)
      life=campusLife(world)
+     weather=createWeather(world)
    }catch(e){
      console.warn('三维渲染不可用，切换固定视角',e)
      renderer?.dispose();renderer=null;staticMap=true;document.body.classList.add('flat-mode')
