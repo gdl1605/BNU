@@ -6,7 +6,7 @@
 
 | 项目 | 正式网址 | 线上版本 | 最后发布时间（北京时间） | 归属分支（PR 目标） |
 |---|---|---|---|---|
-| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `v30` | 2026-12-19 20:13 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
+| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `v31` | 2026-12-19 20:58 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
 | 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `v13` | 2026-12-19 20:34 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `v2` | 2026-12-19 14:20 | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `v1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
