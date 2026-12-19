@@ -1,7 +1,7 @@
 import {people,places,opening,links,courses,cases,endings,electives} from './story.js'
 import * as audio from './audio.js'
 import {record} from './record.js'
-import {battle} from './battle.js'
+
 const $=id=>document.getElementById(id),ui=$('overlay'),home=$('home'),saveKey='bnu.tape.1'
 let recorder,W,boot,state,mode,advance,back,menu=0,timer
 const btn=(txt,fn,cls='',root=ui)=>{
@@ -23,7 +23,7 @@ function save(){
 }
 function show(m,html='',esc){
  if(W?.active)save()
- W?.pause();$('note').textContent='';mode=m;advance=null;back=esc;ui.innerHTML=html;home.hidden=m!=='home'
+ ui.battleKey=null;W?.pause();$('note').textContent='';mode=m;advance=null;back=esc;ui.innerHTML=html;home.hidden=m!=='home'
 }
 function choose(i){
  const rows=[...$('start').children];menu=(i+rows.length)%rows.length
@@ -34,6 +34,33 @@ $('credit').onclick=e=>{
  $('credits').showModal()
  $('credits').scrollTop=0
 }
+async function openFight(data,retreat,won){
+ show('battle');audio.music(2)
+ $('loading').hidden=false;$('progress').textContent='倒带中　/　进入异闻'
+ try{
+  const {battle}=await import('./battle.js')
+  battle(data,ui,btn,retreat,won)
+ }catch(e){
+  console.error(e)
+  show('error','<div class="panel"><h1>录音中断</h1><p>未能载入战斗资源，请检查网络连接。</p><div class="row"></div></div>')
+  btn('重新加载',()=>location.reload(),'red',ui.querySelector('.row'))
+ }finally{$('loading').hidden=true}
+}
+function practice(day){
+ openFight({practice:true,day,bond:[2,2],studied:[0,1,2],perfect:1,bonus:2},training,training)
+}
+async function training(){
+ show('loading')
+ $('loading').hidden=false;$('progress').textContent='载入战斗演练'
+ const {enemies}=await import('./enemies.js').catch(()=>({}))
+ $('loading').hidden=true
+ if(!enemies){title();note('演练资源未载入，请刷新重试');return}
+ show('training','<div class="panel rehearsals"><h1>战斗演练 <small>SOUND CHECK</small></h1><p>同伴默契各 2 级，三门选修已解锁。演练不会改写剧情存档。</p><div class="opponents"></div><div class="row"></div></div>',title)
+ audio.music(0)
+ cases.forEach((c,i)=>btn('<img src="'+enemies[i]+'"><div><small>0'+(i+1)+' / '+c.hp+' HP</small><b>'+c.mob+'</b></div>',()=>practice(i),'',ui.querySelector('.opponents')))
+ btn('返回标题',title,'red',ui.querySelector('.row'))
+}
+$('rehearse').onclick=()=>{audio.init();training()}
 function title(){
  show('home');state=null;audio.music(0)
  const saved=read(),nav=$('start');nav.innerHTML=''
@@ -196,8 +223,7 @@ function investigate(){
  })
 }
 function fight(){
- show('battle');audio.music(2)
- battle(state,ui,btn,()=>{state.phase='case';explore()},()=>{
+ openFight(state,()=>{state.phase='case';explore()},()=>{
  const s=state
  talk([[2,cases[s.day].finish]],()=>{
  s.clips.push(s.day)
@@ -225,8 +251,10 @@ addEventListener('keydown',e=>{
  if($('credits').open)return
  if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
  const k=e.key.toLowerCase(),ok=['e','enter',' '].includes(k)
+ if(mode==='battle'&&ui.battleKey){audio.init();ui.battleKey(e);return}
  if(e.target.tagName==='BUTTON'&&['enter',' '].includes(k))return
  if(mode==='home'){
+ if(k==='b'){training();return}
  if(k==='arrowdown'||k==='arrowup'){choose(menu+(k==='arrowdown'?1:-1));audio.fx()}
  else if(ok)$('start').children[menu].click()
  }else if(mode==='record'){
@@ -242,3 +270,5 @@ addEventListener('keydown',e=>{
 setInterval(()=>{if(W?.active)save()},3500)
 addEventListener('pagehide',()=>{if(W?.active)save()})
 title()
+const requested=location.hash.match(/^#battle(?:\/([1-3]))?$/)
+if(requested)requested[1]?practice(Number(requested[1])-1):training()

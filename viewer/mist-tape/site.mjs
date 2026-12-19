@@ -1,7 +1,7 @@
 // Build only the mist-tape game. The BNU receiver serves flat, immutable ES modules.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, unlinkSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
@@ -36,10 +36,17 @@ for (const name of ['grid.dat', ...blocks.map(b=>'blocks/'+b[0])]) {
   catalog[name] = './'+file
   writeFileSync(join(out,file), js)
 }
-const media = Object.fromEntries(['lu','lin','m0','m1','m2'].map(id=>[id,uri('assets/'+id+'.webp','image/webp')]))
-media.plan = uri('assets/plan.png','image/png')
+const media = Object.fromEntries(['lu','lin'].map(id=>[id,uri('assets/'+id+'.webp','image/webp')]))
+const enemies = [0,1,2].map(i=>uri('assets/m'+i+'.webp','image/webp'))
 
+const fight = Object.fromEntries(['hero','brace','plaza'].map(id=>[id,uri('assets/'+id+'.webp','image/webp')]))
+// Separate virtual modules keep the combat art out of the title and exploration downloads.
+const sheets={fighters:fight, enemies, plan:uri('assets/plan.png','image/png')}
 const result = await build({
+  plugins: [{name:'game-art',setup(bundle){
+    bundle.onResolve({filter:/^art:/},({path})=>({namespace:'game-art',path:path.slice(4)}))
+    bundle.onLoad({filter:/.*/,namespace:'game-art'},({path})=>({contents:JSON.stringify(sheets[path]),loader:'json'}))
+  }}],
   entryPoints: [join(src,'game.js')], bundle:true, splitting:true, format:'esm',
   target:'es2022', minify:true, legalComments:'inline', outdir:out,
   metafile:true, entryNames:'tape-[hash]', chunkNames:'part-[hash]',
@@ -47,6 +54,10 @@ const result = await build({
 })
 const entry = Object.entries(result.metafile.outputs).find(([,info])=>info.entryPoint?.endsWith('game.js'))
 const viewer = 'assets/'+basename(entry[0])
+const files=new Set([...Object.keys(result.metafile.outputs).map(f=>basename(f)), ...Object.values(catalog).map(f=>basename(f))])
+for(const file of readdirSync(out)){
+  if(/^(?:tape|part|mesh)-[a-zA-Z0-9]+\.js$/.test(file)&&!files.has(file)) unlinkSync(join(out,file))
+}
 const scene = {
   project:'mist-tape', title:'北师异闻录 · 第十三声铃', viewer, modules:[],
   commit:process.env.GITHUB_SHA||'local', run:Number(process.env.GITHUB_RUN_NUMBER||0),
@@ -62,7 +73,7 @@ credits=credits.replace(/<a href="\.\/(?:credits\/[^"]+|vendor\/LICENSE)">(.+?)<
 for(const path of [...readdirSync(join(src,'credits')).sort().map(n=>'credits/'+n),'vendor/LICENSE']){
   credits+='<h2 id="'+basename(path)+'">'+basename(path)+'</h2><pre>'+escape(text(path))+'</pre>'
 }
-const css = text('style.css').replace('assets/tape.woff2',uri('assets/tape.woff2','font/woff2'))
+const css = (text('style.css')+'\n'+text('battle.css')).replace('assets/tape.woff2',uri('assets/tape.woff2','font/woff2'))
     .replaceAll('url(assets/cover.webp)','var(--cover)')
 const html = text('index.html')
     .replace(/<link rel="preload"[^>]+><link rel="stylesheet"[^>]+>/,()=>'<style>:root{--cover:url('+uri('assets/cover.webp','image/webp')+')}'+css+'</style>')

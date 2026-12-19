@@ -68,25 +68,6 @@ h1 small{font:italic 900 .44em Arial;color:var(--g)}h2{color:var(--g);font-size:
 .choices{position:absolute;right:7%;top:24%;display:grid;justify-items:end;gap:.6em;transform:rotate(-4deg)}.choices button{font-size:1.18em;border-right:6px solid var(--r);box-shadow:3px 3px var(--p)}
 
 .wave{height:2em;background:repeating-linear-gradient(90deg,#100e13 0 3px,transparent 3px 6px);clip-path:polygon(0 43%,10% 36%,17% 8%,23% 40%,27% 32%,34% 39%,39% 2%,45% 28%,51% 38%,64% 20%,67% 41%,70% 0,75% 40%,80% 22%,88% 36%,91% 5%,95% 40%,100% 43%,100% 57%,94% 60%,91% 95%,88% 64%,80% 78%,75% 60%,70% 100%,67% 59%,64% 80%,51% 62%,45% 72%,39% 98%,34% 61%,27% 68%,23% 60%,17% 92%,10% 64%,0 57%)}
-.fight{background:linear-gradient(12deg,#09061188,#d9082322);isolation:isolate;font-size:calc(1.3 * var(--s))}
-.sunburst,.orb{position:absolute;inset:0;z-index:-1}
-.sunburst{background:repeating-conic-gradient(from 22deg at 56% 47%,#17111b 0 .5deg,transparent 1deg 6deg,#fff9db88 6deg 6.3deg,transparent 6.3deg 13deg);mask-image:radial-gradient(ellipse at 56% 47%,transparent 40%,black)}
-.orb{inset:10% auto auto 56%;transform:translateX(-50%);border-radius:50%;width:67vh;height:67vh;background:radial-gradient(#1e081854 1px,transparent 2px) 0 0/6px 6px,#ffdb3ce6;outline:1.5vh solid var(--b)}
-.enemy{position:absolute;top:12%;left:56%;transform:translateX(-50%);animation:hover 3s infinite ease-in-out}
-@keyframes hover{50%{translate:0 -1.6vh;rotate:1.3deg}}
-.mob img{height:67vh;width:46vw;object-fit:contain;filter:drop-shadow(-4px 1px var(--p)) drop-shadow(9px 14px var(--b))}
-.enemyName,.affinity,.vitals,.log{position:absolute;background:var(--b);transform:rotate(-4deg) skew(-7deg);padding:.6em 1.4em;box-shadow:5px 5px var(--p)}
-.enemyName{top:5%;left:4%;width:20em}.enemyName h2{font-size:2.1em;color:var(--p)}.enemyName small,.affinity b{color:var(--g)}
-.bar{height:.65em;background:#493246;transform:skew(-16deg);margin:.24em 0}.bar i{display:block;height:100%;background:var(--r)}
-.affinity{right:3%;top:6%;transform:rotate(4deg);width:18em}.affinity p{margin:.38em 0}.affinity strong{background:var(--r);padding:.1em .4em}
-.commands{position:absolute;left:4%;bottom:12%;display:grid;gap:.3em;transform:rotate(-7deg);font-size:1.28em}
-.commands button{clip-path:polygon(5% 0,100% 0,94% 94%,0 100%);padding:.37em 1.6em .42em .95em;text-align:left;line-height:1.28}
-.commands button:nth-child(2){translate:-.6em}.commands button:nth-child(3){translate:-.8em}.commands button:nth-child(4){translate:-.55em}
-.commands small{font-size:.56em;margin-left:.7em}.commands b{color:var(--r);margin-right:.3em;font:italic 1000 1.1em Arial}.commands .clue:enabled{color:var(--b);background:var(--g)}
-.vitals{right:4%;bottom:9%;font-size:1.13em}.vitals div{font:italic 1000 1.5em Arial}.vitals span{color:var(--t)}.vitals .bar i{background:var(--t)}
-.log{bottom:6%;left:34%;max-width:39%;transform:rotate(-2deg);box-shadow:5px 5px var(--r)}.leave{position:absolute;bottom:2%;left:2%;padding:.2em .85em}
-.damage{position:absolute;left:40%;top:35%;font:italic 1000 6vw Arial;color:var(--g);paint-order:stroke fill;-webkit-text-stroke:.12em var(--b);animation:pop .3s;rotate:-11deg}
-.struck{animation:struck .38s}@keyframes struck{20%,60%{translate:3%;filter:brightness(5)}45%,85%{translate:-3%}}
 @media(pointer:coarse),(max-width:740px){
  #keys{display:none}#stick,#use{display:grid;position:absolute;pointer-events:auto;bottom:7%;border-radius:100%;place-items:center}
  #stick{left:6%;width:100px;height:100px;border:3px solid #fff;background:#0006}#stick i{height:40px;width:40px;background:var(--p);border-radius:50%}
@@ -101,12 +82,10 @@ h1 small{font:italic 900 .44em Arial;color:var(--g)}h2{color:var(--g);font-size:
  .corner{font-size:10px;top:2%}#credit{font-size:10px}#radar{top:19%}#quest{top:11%;font-size:11px}.date{top:3%;font-size:11px}
  .panel{padding:8vh 6vw;align-content:safe center}.mapUI{display:flex;flex-direction:column;gap:1em;padding:3vh 5vw;align-items:stretch}#plan{max-height:31vh;align-self:center;max-width:76vw}.mapUI h1{font-size:25px}.dest button{font-size:13px;padding:.35em .8em}.mapUI .row{gap:5px;font-size:12px}.paper{padding:1em}.panel p{line-height:1.6}
  .portrait{max-width:86%;bottom:auto;top:6%}.speech{width:93%;left:4%;bottom:5%}.speech section{font-size:15px;padding:2em 1.8em}.choices{top:auto;bottom:38%;font-size:13px}
- .fight{font-size:clamp(10px,2.6vw,16px)}.enemyName{width:39%;padding:.5em .8em;top:3%}.affinity{width:47%;padding:.7em;top:3%}.orb{width:70vw;height:70vw;left:50%;top:19%}.enemy{left:50%;top:15%}.mob img{width:86vw;height:38vh}.commands{bottom:9%;left:6%;font-size:3.6vw}.vitals{bottom:3%;padding:.6em}.log{bottom:auto;top:55%;left:16%;max-width:81%}.damage{left:20%;font-size:10vw}.leave{bottom:2%}
+
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#wipe.go{display:none}}
 .optional{max-width:48em;gap:1em}.optional button{display:grid;gap:.45em;padding:.8em 1.3em}
-.commands button:not(.clue):hover:enabled{background:var(--p)}
-.commands .clue:enabled:after{content:" ◀";color:var(--r);font-size:.8em}
 .cutin{position:absolute;left:-10%;top:15%;width:120%;height:30%;transform:rotate(-7deg);animation:flashCut .83s both;background:var(--p);clip-path:polygon(0 15%,100% 1%,94% 86%,0 100%);pointer-events:none}
 .cutin div{position:absolute;inset:5% 0;background:linear-gradient(110deg,transparent 46%,#ee2118 47% 52%,#120f19 52.1%),var(--lin) 10% 22%/46% auto no-repeat,radial-gradient(#101018 1px,transparent 2px) 0 0/6px 6px,var(--g);clip-path:polygon(0 15%,100% 1%,94% 86%,0 100%)}
 .cutin.boy div{background-image:linear-gradient(110deg,transparent 46%,#51e3d5 47% 52%,#120f19 52.1%),var(--lu),radial-gradient(#101018 1px,transparent 2px);background-position:center,10% 20%,0 0}
@@ -131,7 +110,7 @@ h1 small{font:italic 900 .44em Arial;color:var(--g)}h2{color:var(--g);font-size:
 .readout{font-size:1.15em;color:var(--g)}.recordBtns{display:flex;bottom:6%;gap:.8em;pointer-events:auto;white-space:nowrap}
 #monitor.tuned #ring{color:var(--t);border-style:solid}#monitor.tuned button.red{background:var(--t);color:var(--b)}
 .panel,.ending{touch-action:pan-y}.panel{align-content:safe center}
-@media(max-aspect-ratio:1/1){.portrait{mask-image:linear-gradient(black 73%,transparent)}.commands button{min-height:3em}.commands{bottom:11%}}
+@media(max-aspect-ratio:1/1){.portrait{mask-image:linear-gradient(black 73%,transparent)}}
 @media(max-height:500px){.meter{padding:.3em 1em;bottom:19%;width:43vw}.meter canvas{height:5vh}.head{top:9%}.recordBtns{bottom:5%}}
 
 
