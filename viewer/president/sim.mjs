@@ -1,3 +1,4 @@
+import {dispatch} from './correspondence.mjs'
 import {peopleStart,peopleForecast,peopleRestore} from './people.mjs'
 import {plotCost,landForecast,landRestore} from './expansion.mjs'
 import {names as rivals,rivalsStart,rivalsForecast,rivalsRestore} from './rivals.mjs'
@@ -41,7 +42,7 @@ export function rankings(points,year,game={}){
   return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
 }
 export const rank=(p,y,game)=>rankings(p,y,game).find(r=>r.self).rank
-export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0,difficulty=1,free=false)=>({v:1,support:55,difficulty,free,seed,rulesFrom,crisisFrom:0,peopleFrom:0,...peopleStart(),rivalFrom:0,land:[],plot:null,...rivalsStart(),decision:0,...academics(),t:0,cash:[28000,20000,15000][difficulty],stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
+export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0,difficulty=1,free=false)=>({v:1,support:55,difficulty,free,seed,rulesFrom,crisisFrom:0,peopleFrom:0,welfareFrom:0,...peopleStart(),rivalFrom:0,land:[],plot:null,...rivalsStart(),decision:0,...academics(),t:0,cash:[28000,20000,15000][difficulty],stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
 export const cost=(s,id)=>Math.round(sites[id].cost*[1,1.28,1.65][s.levels[id]-1]/10)*10
 export const price=s=>plotCost(s)+s.plan.reduce((a,id)=>a+cost(s,id),0)
 export const students=s=>24680+(s.acad?.students||0)+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
@@ -79,11 +80,12 @@ export function forecast(s){
   if(s.difficulty===0)incoming['发展补贴']=1000
   if(s.difficulty===2)outgoing['专项统筹']=900
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
+  const notice=dispatch(s,{cash:s.cash+sum(incoming)-sum(outgoing)-price(s),stats,people:person.people,incoming})
   const income=sum(incoming),expense=sum(outgoing),spent=price(s)
   const change=income-expense-spent, cash=s.cash+change
   const points=score(stats),year=Math.floor((s.t+1)/2)
   const newRank=s.t%2?rank(points,year,s):s.rank
-  return {support:(s.support??55)+(event.sentimentDelta??0),people:person.people,peopleNote:person.note,land:l.land,landNote:l.note,rivals:r.rivals,bidNote:r.note,decisionNote:event.note,acad:a.acad,academic:a.note,levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
+  return {dispatch:notice,support:(s.support??55)+(event.sentimentDelta??0),people:person.people,peopleNote:person.note,land:l.land,landNote:l.note,rivals:r.rivals,bidNote:r.note,decisionNote:event.note,acad:a.acad,academic:a.note,levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
 }
 export function lock(s,id){
   if(!s.free&&s.t>=TERMS)return '任期已结束'
@@ -106,9 +108,9 @@ export function advance(s){
   if(!s.free&&s.t>=TERMS)return s
   const f=forecast(s)
   if(f.cash<0)throw Error('本学期结余不足，请调整预算')
-  const entry={care:s.care,peopleNote:f.peopleNote,plot:s.plot,landNote:f.landNote,bid:s.bid,bidNote:f.bidNote,decision:s.decision,decisionNote:f.decisionNote,job:s.job,intake:s.intake,academic:f.academic,t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
+  const entry={dispatch:f.dispatch,care:s.care,peopleNote:f.peopleNote,plot:s.plot,landNote:f.landNote,bid:s.bid,bidNote:f.bidNote,decision:s.decision,decisionNote:f.decisionNote,job:s.job,intake:s.intake,academic:f.academic,t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
     oldRank:s.rank,rank:f.newRank,points:f.points,cash:f.cash,change:f.change,spent:f.spent,income:f.income,expense:f.expense,count:f.count}
-  return {v:1,support:f.support,difficulty:s.difficulty,free:s.free,people:f.people,care:0,peopleFrom:s.peopleFrom,land:f.land,plot:null,rivals:f.rivals,bid:0,rivalFrom:s.rivalFrom,crisisFrom:s.crisisFrom,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
+  return {v:1,welfareFrom:s.welfareFrom,support:f.support,difficulty:s.difficulty,free:s.free,people:f.people,care:0,peopleFrom:s.peopleFrom,land:f.land,plot:null,rivals:f.rivals,bid:0,rivalFrom:s.rivalFrom,crisisFrom:s.crisisFrom,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
     rank:f.newRank,official:s.t%2?f.points:s.official}
 }
 // Replay decisions when restoring so an interrupted write cannot supply invalid balances.
@@ -136,6 +138,8 @@ export function restore(data){
   const old=data.seed===undefined
   if(!old&&(!Number.isInteger(data.seed)||data.seed<0||data.seed>4294967295||!Number.isInteger(data.rulesFrom)||data.rulesFrom<0||data.rulesFrom>data.t))throw Error('存档版本错误')
   let s=old?start(undefined,data.t):start(data.seed,data.rulesFrom,[0,1,2].includes(data.difficulty)?data.difficulty:1,data.free===true)
+  // Old decisions keep their original rules, including an already planned semester.
+  s.welfareFrom=Number.isInteger(data.welfareFrom)?clamp(data.welfareFrom,0,data.t+1):data.t+1
   s.crisisFrom=Number.isInteger(data.crisisFrom)?clamp(data.crisisFrom,0,20):Math.min(data.t+1,20)
   s.peopleFrom=Number.isInteger(data.peopleFrom)?clamp(data.peopleFrom,0,data.t):data.t
   s.rivalFrom=Number.isInteger(data.rivalFrom)?clamp(data.rivalFrom,0,data.t):data.t

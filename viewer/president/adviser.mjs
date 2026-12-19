@@ -1,3 +1,4 @@
+import {guidance} from './correspondence.mjs'
 import {sites,rankings,score,dimensions,weights,forecast,money,lock,project} from './sim.mjs'
 import {academicChoose,candidates} from './academics.mjs'
 import {eventFor,isMajor} from './events.mjs'
@@ -17,6 +18,8 @@ export function comparePlans(now,after,replace=false){
 }
 export function advice(s,f){
  if(!s.free&&s.t>=20)return null
+ const urgent=guidance(f.dispatch)||guidance(s.history.at(-1)?.dispatch)
+ if(urgent&&f.dispatch?.stage!==4)return urgent
  if(!s.decision&&isMajor(s))return action('先读重大来信','「'+eventFor(s).title+'」会影响之后的校务。可先比较三种批复的后续影响。','inbox',0,3)
  if(f.cash<2500)return action('核对本期预算','预计期末结余只有 '+money(f.cash)+'。先核对每学期要付的薪酬和维护费，考虑暂缓新工程。','finance')
  if(!s.care&&f.stats[5]<72)return action('倾听师生意见','预计满意度为 '+f.stats[5]+'%。可以安排一次师生活动，下一期再看是否好转。','peopletab',1,2)
