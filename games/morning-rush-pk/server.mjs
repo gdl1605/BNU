@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { randomInt, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { COUNTDOWN, FINISH, WINDUP, speeds, raceTime, courseFor, newMatch, advanceRace, select } from './duel.mjs';
+import { COUNTDOWN, speeds, raceTime, newMatch, advanceRace, control, finished, snapshotRace } from './duel.mjs';
 
 const rooms = new Map();
 const seats = new Map();
@@ -9,7 +9,7 @@ const now = () => performance.now() / 1000;
 
 function snapshot(room) {
   const {code, speed, phase, round, match, players} = room;
-  return {code, speed, phase, round, match, online:players.map(p => !!p.stream),
+  return {code, speed, phase, round, match:match && snapshotRace(match), online:players.map(p => !!p.stream),
     seconds:room.phase === 'lobby' ? 0 : now() - room.start};
 }
 
@@ -18,30 +18,27 @@ function broadcast(room) {
   for (const p of room.players) p.stream?.write(update);
 }
 
-// Both clients submit actions. Only this clock can close a gate or award points.
+// Server owns the coin totals. Between events both clients run the same course.
 function advance(room) {
   const t = raceTime(now() - room.start, room.speed);
-  const changed = advanceRace(room.match, room.rows, t);
-  if (t >= room.rows.at(-1).time + FINISH) {
+  const {players} = room.match;
+  const [a,b] = players;
+  const before = a.coins+b.coins;
+  const phases = [a.phase,b.phase];
+  advanceRace(room.match,t);
+  const changed = before !== a.coins+b.coins || players.some((p,i)=>p.phase!==phases[i]);
+  if (finished(room.match)) {
     room.phase = 'results';
-    clearTimeout(room.timer);
-    broadcast(room);
-  } else if (changed) broadcast(room);
+    clearInterval(room.timer);
+  }
+  if(changed)broadcast(room);
   return t;
-}
-
-function schedule(room) {
-  if (room.phase !== 'playing') return;
-  advance(room);
-  if (room.phase !== 'playing') return;
-  const next = room.rows[room.match.gate]?.time ?? room.rows.at(-1).time + FINISH;
-  room.timer = setTimeout(() => schedule(room), Math.ceil((room.start + next/room.speed - now()) * 1000));
 }
 
 function leave(seat) {
   const {room} = seat;
   if (!seats.has(seat.token)) return;
-  clearTimeout(room.timer);
+  clearInterval(room.timer);
   if (seat === room.players[0]) {
     rooms.delete(room.code);
     for (const p of room.players) {
@@ -121,19 +118,17 @@ function api(op, data, res) {
     room.speed = data.speed;
     room.round++;
     room.phase = 'playing';
-    room.match = newMatch(randomInt(2**32));
-    room.rows = courseFor(room.match.seed);
+    room.match = newMatch(room.speed);
     room.start = now() + COUNTDOWN;
-    schedule(room);
+    room.timer = setInterval(()=>advance(room),1000/60);
     broadcast(room);
   } else if (op === 'move') {
     if (room.phase !== 'playing' || data.round !== room.round) return reply();
     const t = advance(room);
-    const row = room.rows[room.match.gate];
-    if (row && data.gate === room.match.gate && t >= 0 && t < row.time - WINDUP) {
-      const before = room.match.sequence;
-      select(room.match,me,data.key);
-      if (before !== room.match.sequence) broadcast(room);
+    const player = room.match.players[me];
+    if (t >= 0 && player.phase === 'running') {
+      control(player,data.key);
+      broadcast(room);
     }
   } else return fail('未知操作');
   reply();
@@ -145,8 +140,8 @@ const server = createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store');
   const url = new URL(req.url,'http://localhost');
   const path = url.pathname;
-  if (req.method === 'GET' && path === '/api/events') return stream(url.searchParams.get('token'),res);
-  if (req.method === 'POST' && path.startsWith('/api/') && req.headers['content-type'] === 'application/json') {
+  if (req.method === 'GET' && path === '/api/coins/events') return stream(url.searchParams.get('token'),res);
+  if (req.method === 'POST' && path.startsWith('/api/coins/') && req.headers['content-type'] === 'application/json') {
     let body = '';
     req.setEncoding('utf8');
     for await (const part of req) {
@@ -156,7 +151,7 @@ const server = createServer(async (req,res) => {
     let data;
     try { data = JSON.parse(body); } catch { return res.writeHead(400).end(); }
     if (!data || typeof data !== 'object') return res.writeHead(400).end();
-    return api(path.slice(5), data, res);
+    return api(path.slice("/api/coins/".length), data, res);
   }
   // Local preview; production serves the static bundle via Nginx.
   const file = path === '/' ? 'index.html' : path.slice(1);
@@ -169,5 +164,5 @@ const server = createServer(async (req,res) => {
   }
   res.writeHead(404).end();
 });
-const port = Number(process.env.PORT || 2078);
+const port = Number(process.env.PORT || 2079);
 server.listen(port, process.env.HOST || '127.0.0.1', () => console.log('早八双人 PK · http://127.0.0.1:'+port+'/'));

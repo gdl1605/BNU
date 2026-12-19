@@ -1,16 +1,15 @@
-import { COUNTDOWN, FINISH, WINDUP, raceTime, courseFor, newMatch, advanceRace, select, distanceAt } from './duel.mjs';
-
+import { COUNTDOWN, raceTime, course, newMatch, advanceRace, control, finished, restoreRace, winner } from './duel.mjs';
 const $ = id => document.getElementById(id);
 const keys = { ArrowLeft:'left', ArrowRight:'right', ArrowUp:'jump', ArrowDown:'slide',
   KeyA:'left', KeyD:'right', KeyW:'jump', KeyS:'slide', Space:'jump' };
-const labels = {jump:'↑ 跳', slide:'↓ 滑', blocked:'封路'};
+
 const sides = ['橙队', '蓝队'];
 const now = () => performance.now() / 1000;
-const duration = courseFor(1).at(-1).time + FINISH;
-const seatKey = 'bnu.morning-rush-pk.seat';
+
+const seatKey = 'bnu.morning-rush-pk.coins.seat';
 
 async function request(op, data) {
-  const response = await fetch('api/'+op, {
+  const response = await fetch('api/coins/'+op, {
     method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data),
   });
   const value = await response.json();
@@ -20,11 +19,11 @@ async function request(op, data) {
 
 export function setupDuel({prepare, renderPair, leave, sound}) {
   let seat, feed, me = 0, local = false, playing = false, ended = false, round = 0;
-  let match, rows, start, speed = 1, selectedSpeed = 1, views = [];
+  let match, start, speed = 1, selectedSpeed = 1;
   const panes = [];
   const info = message => { $('duel-status').textContent = message; };
   const elapsed = () => raceTime(now() - start, speed);
-  const finishAt = () => rows.at(-1).time + FINISH;
+
   const speedButtons = [...document.querySelectorAll('[data-speed]')];
 
   function setSpeed(value) {
@@ -33,7 +32,7 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
       b.setAttribute('aria-pressed',String(Number(b.dataset.speed) === value));
       b.disabled = !!me;
     }
-    $('duration').textContent = (me ? '房主选择 · ' : '') + Number((duration/value).toFixed(1)) + ' 秒';
+    $('duration').textContent = (me ? '房主选择 · ' : '') + Number((13.2*value).toFixed(1)) + ' m/s · 每 30 秒翻倍';
   }
 
   function tab(join) {
@@ -87,12 +86,13 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
         !ready ? '等待另一台电脑输入邀请码' : me ? '已入房，等待橙队开赛' : '两位选手已就位');
       return;
     }
+    restoreRace(data.match);
     if (data.round !== round || !playing) {
       round = data.round;
       begin(data.match, data.seconds, data.speed);
     } else {
       match = data.match;
-      start = now() - data.seconds;
+
     }
     $('race-link').textContent = ready ? '' : '对方重连中';
     if (data.phase === 'results' && !ended) finish();
@@ -108,7 +108,7 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
     $('copy-code').textContent = '复制邀请码';
     $('begin-duel').hidden = true;
     info('连接房间中…');
-    feed = new EventSource('api/events?token='+encodeURIComponent(seat.token));
+    feed = new EventSource('api/coins/events?token='+encodeURIComponent(seat.token));
     feed.onmessage = event => updateRoom(JSON.parse(event.data));
     feed.addEventListener('closed',()=>exit('房间已关闭，可重新建房。'));
     feed.addEventListener('replaced',()=>exit('当前席位已在另一页打开。'));
@@ -161,33 +161,27 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
     setSpeed(value);
   };
   function launch() {
-    if (local) begin(newMatch(crypto.getRandomValues(new Uint32Array(1))[0]), -COUNTDOWN, selectedSpeed);
+    if (local) begin(newMatch(selectedSpeed), -COUNTDOWN, selectedSpeed);
     else send('start',{speed:selectedSpeed});
   }
   $('local-duel').onclick = () => { local = true; launch(); };
   $('begin-duel').onclick = $('duel-rematch').onclick = launch;
   $('duel-exit').onclick = $('duel-home').onclick = $('leave-room').onclick = () => exit();
 
-  function tick() {
-    if (!playing || ended || !local) return;
-    const t = elapsed();
-    advanceRace(match,rows,t);
-    if (t >= finishAt()) finish();
-  }
   function input(i, key) {
-    if (!playing || ended) return;
-    const gate = match.gate;
-    tick();
-    if (!rows[gate] || gate !== match.gate || elapsed() < 0 || elapsed() >= rows[gate].time - WINDUP) return;
-    if (local) select(match,i,key);
-    else send('move',{round,gate,key});
-    sound(490,.045);
+    if (!playing || ended || elapsed()<0) return;
+    advanceRace(match,elapsed());
+    const p=match.players[i];
+    if (p.phase!=='running') return;
+    control(p,key);
+    if (!local) send('move',{round,key});
+    if (key==='jump') sound(380,.11);
   }
   function begin(data, offset, multiplier) {
     playing = true;
     ended = false;
     match = data;
-    rows = courseFor(match.seed);
+
     speed = multiplier;
     start = now() - offset;
     $('race-speed').textContent = speed + '×';
@@ -200,41 +194,58 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
     $('duel-rematch').disabled=false;
     $('race-panes').replaceChildren();
     panes.length = 0;
-    views = [0, 1].map(i => {
+    [0, 1].forEach(i => {
       const pane = document.createElement('section');
       const mine = local || me === i;
       const hint = local ? (i ? '← ↑ ↓ →' : 'A W S D') : mine ? '你 · 方向键' : '对手 · LIVE';
       pane.className = 'race-side side-' + i;
       pane.innerHTML = `<div class="race-score"><strong>${sides[i]}<small>${hint}</small></strong>
         <span class="feedback"></span><b>0</b></div>
-        <div class="race-road"><div class="next-row"></div><div class="gate-row"></div>
-          <div class="plan"></div></div>
+        <div class="run-cue"></div><div class="run-out"></div>
         <div class="race-keys"></div>`;
       if (mine) {
         for (const [key, text] of [['left','←'],['jump','↑ 跳'],['slide','↓ 滑'],['right','→']]) {
           const button = document.createElement('button');
           button.textContent = text;
-          button.onclick = () => input(i, key);
+          button.onpointerdown = event => {
+            event.preventDefault();
+            input(i,key);
+          };
+          button.onclick = event => { if(!event.detail)input(i,key); };
           pane.querySelector('.race-keys').append(button);
         }
       }
+      if (mine) {
+        let touch;
+        pane.onpointerdown = e => {
+          if (e.target.closest('button'))return;
+          pane.setPointerCapture(e.pointerId);
+          touch=[e.clientX,e.clientY];
+        };
+        pane.onpointerup = e => {
+          if(!touch)return;
+          const dx=e.clientX-touch[0],dy=e.clientY-touch[1];
+          touch=null;
+          input(i,Math.max(Math.abs(dx),Math.abs(dy))<18?'jump':
+            Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'slide':'jump');
+        };
+        pane.onpointercancel=()=>{touch=null;};
+      }
       $('race-panes').append(pane);
       panes.push({pane, score:pane.querySelector('.race-score b'), feedback:pane.querySelector('.feedback'),
-        row:pane.querySelector('.gate-row'), next:pane.querySelector('.next-row'), plan:pane.querySelector('.plan')});
-      return {lane:1, offset:0, height:0, sliding:0, distance:0, hit:false};
+        cue:pane.querySelector('.run-cue'),out:pane.querySelector('.run-out'),coins:0});
     });
-    prepare(rows);
-
+    prepare(course);
     sound(620, .13);
   }
   function finish() {
 
     ended = true;
-    const [a,b] = match.players;
-    $('duel-winner').textContent = (a.score === b.score ? '平分秋色！' : sides[+(b.score > a.score)] + '胜出！');
+    const result=winner(match.players);
+    $('duel-winner').textContent = (result===0 ? '平分秋色！' : sides[+(result>0)] + '胜出！');
     $('duel-scores').replaceChildren(...match.players.map((p,i) => {
       const line = document.createElement('div');
-      for (const [tag, text] of [['strong',sides[i]],['span',`通过 ${match.gate-p.misses} / ${match.gate} 关`],['b',`${p.score} 分`]]) {
+      for (const [tag, text] of [['strong',sides[i]],['span',`${p.phase==='won'?'到达':'出局'} · ${Math.round(p.distance)} m`],['b',`${p.coins} 枚`]]) {
         const part = document.createElement(tag);
         part.textContent = text;
         line.append(part);
@@ -250,44 +261,30 @@ export function setupDuel({prepare, renderPair, leave, sound}) {
 
   }
   function paint(dt) {
-    tick();
-    const t = Math.min(elapsed(), finishAt());
-    const row = rows[match.gate], next = rows[match.gate + 1], prev = rows[match.gate - 1];
-    const left = row ? row.time - t : 0;
-    const lock = left <= WINDUP;
-    const passed = prev ? t - prev.time : Infinity;
-    $('duel-count').hidden = t >= 0;
-    $('duel-count').textContent = Math.ceil(-t);
-    $('race-stage').textContent = row ? `第 ${match.gate+1} / ${rows.length} 关` : '图书馆 · 冲线';
-    $('race-time').textContent = !row ? '终点' : t < 0 ? '准备' : lock ? '锁定' : ((left-WINDUP)/speed).toFixed(1)+' s';
-    $('race-time').classList.toggle('urgent', left < WINDUP + speed);
-    const distance = distanceAt(rows, t);
+    if(ended)return;
+    const t=elapsed();
+    advanceRace(match,t);
+    if(local && finished(match)){ finish(); return; }
+    $('duel-count').hidden=t>=0;
+    $('duel-count').textContent=Math.ceil(-t);
+    $('race-stage').textContent='金币赛';
+    $('race-time').textContent=Math.max(0,t/speed).toFixed(1)+' s';
+    const warnings=renderPair(match.players,dt*speed);
     for (const [i,p] of match.players.entries()) {
-      const v = views[i], ui = panes[i];
-      v.distance = distance;
-      v.lane = p.lane;
-      v.offset += (p.lane - 1 - v.offset) * (1 - Math.exp(-16 * dt * speed));
-      const action = passed < .36 ? p.last : lock && row ? p.action : '';
-      const age = passed < .36 ? passed : -left;
-      v.height = action === 'jump' ? Math.max(0, 1.5 * (1-(age/.36)**2)) : 0;
-      v.sliding = action === 'slide' && Math.abs(age) < .36 ? 1 : 0;
-      v.hit = passed < .55 && !p.gain;
-      ui.pane.classList.toggle('crash', v.hit);
-      ui.score.textContent = p.score + ' 分';
-      ui.feedback.textContent = prev ? (p.gain ? `${p.first ? '抢先 ' : ''}+${p.gain}　${p.combo} 连击` : '撞击 · 连击清零') : '学八 → 图书馆';
-      const id = [match.gate, p.lane, p.action, lock].join('.');
-      if (ui.id === id) continue;
-      ui.id = id;
-      const cells = (r, current) => r?.lanes.map((l,j) =>
-        `<span class="${current && j === p.lane ? 'selected' : ''} ${l.value ? '' : 'closed'} ${current && Math.abs(j-p.from)>1 ? 'far' : ''}">${labels[l.action]}${l.value ? ' +'+l.value : ''}</span>`).join('') || '';
-      ui.row.innerHTML = cells(row,true);
-      ui.next.innerHTML = cells(next,false);
-      ui.plan.textContent = row ? ['左','中','右'][p.lane] + '道 · ' +
-        (p.action ? labels[p.action] + (lock ? ' 已锁定' : ' 已选') : '请选择 ↑ 跳 或 ↓ 滑') : '冲向图书馆！';
+      const ui=panes[i],alive=p.phase==='running',w=warnings[i];
+      ui.score.textContent=p.coins+' 枚';
+      ui.feedback.textContent=alive ? `${(p.speed*speed).toFixed(1)} m/s · ${Math.round(p.distance)} m` : Math.round(p.distance)+' m';
+      ui.out.textContent=alive?'':p.phase==='won'?'已到图书馆':'撞击出局 · GG';
+      ui.pane.classList.toggle('crash',p.phase==='lost');
+      const act=w && (w.d-p.distance)/p.speed<.49;
+      ui.cue.classList.toggle('now',!!act);
+      ui.cue.textContent=!alive?'':w ? w.type==='crow'?`${['左','中','右'][w.lane+1]}道乌鸦空投`:
+        w.type==='bar'?(act?'↓ 现在滑铲':'↓ 准备滑铲'):(act?'↑ 现在跳':'↑ 准备跳跃'):
+        p.boost>0?'咖啡加速':p.magnet>0?'磁铁吸币':'';
+      if(p.coins>ui.coins && (local||i===me)) sound(660+(p.coins%8)*65,.045,.025);
+      ui.coins=p.coins;
     }
-    renderPair(views, dt * speed);
   }
-
   setSpeed(1);
   const previous = sessionStorage.getItem(seatKey);
   if (previous) enter(JSON.parse(previous));

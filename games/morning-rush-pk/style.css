@@ -85,16 +85,12 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
 .race-bar button{background:#ffffff1f;color:#fff;padding:7px 11px;font-size:13px}
 #race-time{font:800 21px ui-monospace,monospace;color:var(--lime);min-width:65px;text-align:center}
 #race-time.urgent{color:#ffaf87}
-.race-road{position:absolute;top:19%;left:50%;transform:translateX(-50%);width:min(90%,375px);text-align:center;display:grid;gap:4px}
-.gate-row,.next-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.gate-row span,.next-row span{padding:10px 2px;border-radius:9px;background:#fcfaedeb;font-weight:800;font-size:clamp(13px,1.35vw,18px);box-shadow:0 3px 9px #1932281c;white-space:nowrap}
-.gate-row .selected{background:var(--team);color:white;outline:2px solid white}
-.gate-row .far{opacity:.46;text-decoration:line-through}
-.race-road .closed:not(.selected){background:#3c4848;color:#f7c2ad}
-.next-row span{font-size:12px;background:#fbf9ede0;padding:4px}
-.next-row{margin:0 8%;position:relative}
-.next-row:not(:empty):before{content:"下关";position:absolute;right:101%;top:3px;white-space:nowrap;font-size:11px;color:#17342a;background:#fffde9e6;border-radius:4px;padding:1px 3px}
-.plan{justify-self:center;background:var(--ink);color:var(--lime);font-weight:700;font-size:14px;padding:7px 15px;border-radius:8px}
+.run-cue,.run-out{position:absolute;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--lime);padding:9px 14px;white-space:nowrap;font-size:clamp(13px,1.4vw,18px);border-radius:9px;font-weight:750}
+.run-cue{top:18%}.run-cue:empty,.run-out:empty{display:none}
+.run-cue.now{background:var(--lime);color:var(--ink)}
+.run-out{top:52%;color:#fff;background:var(--team);box-shadow:0 3px 12px #0003}
+.race-side .race-score b{color:var(--team)}
+.race-side{touch-action:none;pointer-events:auto}
 .race-keys{position:absolute;left:50%;bottom:max(4%,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;white-space:nowrap}
 .race-keys button{font-size:16px;font-weight:700;min-width:50px;min-height:42px;padding:6px 14px;background:#fcfbf0f0;box-shadow:0 4px 0 #172d2d45;border-radius:9px}
 .race-keys button:active{background:var(--lime)}
@@ -108,20 +104,17 @@ body.dueling>:not(#scene,#duel-play,#duel-end){display:none!important}
   .race-score b{font-size:18px}.race-score strong{font-size:14px}.race-score small{font-size:10px}
   .race-bar{top:9px;gap:7px;font-size:12px;padding:5px 10px 5px 5px}
   .race-bar button{padding:6px 9px}#race-time{font-size:16px;min-width:47px}
-  .gate-row span{padding:6px 1px}.race-keys button{min-width:35px;min-height:35px;font-size:14px;padding:5px 11px}
-  .plan{padding:4px 9px;font-size:12px}
+  .race-keys button{min-width:35px;min-height:35px;font-size:14px;padding:5px 11px}
   .race-keys{bottom:10px}
 }
 @media(max-width:759px) and (orientation:portrait){
   #race-panes{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
   .side-1{border:0;border-top:3px solid var(--paper)}
   .side-1 .race-score{right:auto;left:4%}.race-bar{right:10px;left:auto;transform:none}
-  .race-road{top:16%;gap:2px;width:85%}.next-row span{font-size:11px;padding:2px}
   .race-score{display:flex;gap:9px;align-items:center;border-top-width:3px}
   .race-score small{margin:0}.race-keys{bottom:6px}
 }
 @media(max-height:550px){
-  .race-road{top:17%;gap:2px}.next-row span{padding:1px}
-  .race-score{top:6px}.gate-row span{padding:4px 0}.race-keys button{min-height:30px}.race-keys{bottom:5px}
+  .race-score{top:6px}.race-keys button{min-height:30px}.race-keys{bottom:5px}
 }
 @media(max-width:620px){.race-bar{gap:5px;font-size:11px;padding-right:6px}#race-time{min-width:40px;font-size:14px}.race-bar button{padding:6px}.race-score{padding:4px 7px}}
