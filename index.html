@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#fcf6ed"><meta name="campus" content="scene.json">
-<title>雪人不在家 · 北师大冬日绘本 v2</title>
+<title>雪人不在家 · 北师大冬日绘本 v3</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='82' font-size='80'%3E⛄%3C/text%3E%3C/svg%3E">
 <style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none}
 :root{color-scheme:light;--paper:#fffbf2;--ink:#36343b;--red:#bc523e;--deep:#923c2f;--gold:#efaa2d;--s:1;--ui:clamp(14px,1.3vw,22px);--edge:max(18px,2.3vw,env(safe-area-inset-right));font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:var(--ink);background:#fcf6ed}
@@ -191,6 +191,21 @@ button:enabled:active{transform:translateY(2px) scale(.98)}
 @media(prefers-reduced-motion:reduce){.award .gold{animation:none}}
 #downloadBook{color:var(--red);font-size:.92em;margin-top:.5em}
 @media(max-height:440px) and (orientation:landscape){#downloadBook{font-size:.85em;margin-top:0;padding:4px 8px}}
+/* Five chapter tabs and the two generations of saved postcards */
+.downloads{display:flex;justify-content:center;align-items:center;gap:12px}
+.downloads button.plain{font-size:.88em;color:var(--red);margin:9px 0 0}
+#panel.album #tabs{flex-wrap:wrap;gap:4px}
+#panel.album #tabs button{padding:.55em .95em}
+@media(max-width:720px){
+ #panel.album #tabs{gap:3px}
+ #panel.album #tabs button{font-size:clamp(11px,3vw,14px);padding:.66em .48em}
+ .downloads{gap:4px}.downloads button.plain{font-size:12px;padding:9px 4px}
+}
+@media(max-height:405px) and (orientation:landscape){
+ #panel.album .downloads button{font-size:12px;padding:4px;margin-top:3px}
+ #panel.album #tabs button{font-size:12px;padding:.26em .6em}
+ #panel.album #albumTip{margin-top:2px}
+}
 </style></head>
 <body>
 <main id="game">
@@ -215,5 +230,5 @@ button:enabled:active{transform:translateY(2px) scale(.98)}
  </div>
  <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
 </main>
-<script type="module" src="assets/viewer-XCFYZMGH.js"></script>
+<script type="module" src="assets/viewer-UYKT2RE3.js"></script>
 </body></html>
