@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="campus" content="scene.json">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>木铎疑声 · 新馆门口见 | BNU</title>
+<meta name="description" content="北京师范大学海淀校园原创 3D 推理游戏。听两段录音，沿两封信的足迹，调查一场迟到十九年的重逢。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23151d21'/%3E%3Cpath d='M6 23v-6m7 12V11m7 24V5m7 24V11m7 12v-6' stroke='%23f6ba71' stroke-width='3'/%3E%3C/svg%3E">
+<style>*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#091419;color:#fff4df;font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+body{--amber:#f7ba72;--cream:#fff2d8;--serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif}
+button,a{font:inherit;color:inherit;cursor:pointer}
+button{padding:0;background:none;border:none;transition:color .18s,background .18s}
+button:hover,a:hover{color:var(--amber)}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
+button:disabled{pointer-events:none;opacity:.66}
+[hidden]{display:none!important}
+#home{position:relative;min-height:max(570px,100svh);overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;padding:5vh 6.5vw 5.3vh}
+.hero,.hero:after{position:absolute;inset:0;z-index:-1}
+.hero{background:#172c36 center 44%/cover no-repeat}
+.hero:after{content:'';background:linear-gradient(90deg,rgba(5,16,23,.95),rgba(10,23,29,.74) 29%,rgba(7,18,25,.17) 68%,transparent),linear-gradient(0deg,rgba(4,14,20,.94),transparent 30%,transparent 78%,rgba(6,15,20,.53))}
+header,footer,.sig,.actions,.cap,.top,#download{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{font-size:14px;letter-spacing:.1em}
+.sig{color:var(--amber);gap:14px;font-size:18px;font-weight:600;letter-spacing:.2em}
+.sig span,.rev{font:12px ui-monospace,monospace;letter-spacing:.15em;color:#e3e4e0}
+.sig span{border-left:1px solid #fffa;padding-left:18px}
+.top{gap:30px;text-shadow:0 1px 4px #000}
+.case{padding:5vh 0 2vh}
+.cap{font:600 clamp(17px,1.5vw,24px) var(--serif);letter-spacing:.06em;color:var(--amber)}
+.cap b{font:500 16px ui-monospace,monospace;letter-spacing:.15em;margin-right:14px;display:inline-flex;align-items:center;gap:16px}
+.cap b:after{content:"";width:42px;height:1px;background:var(--amber)}
+h1{font:700 clamp(66px,min(8.3vw,14vh),140px)/1.15 var(--serif);letter-spacing:.08em;margin:2.5vh 0 3.5vh -.055em;color:var(--cream)}
+p{line-height:1.88}
+.case p{font:clamp(18px,min(1.62vw,3vh),27px)/1.78 var(--serif);letter-spacing:.06em;margin:0 0 5vh}
+.actions{gap:15px}
+.actions button{border:1px solid #e1d5bd99;background:#11212cbf;border-radius:2px;font-size:17px;letter-spacing:.1em;height:57px;width:158px}
+.actions #enter{width:218px;border-color:var(--amber);color:#131f23;font-weight:600;background:var(--amber)}
+#enter:after{content:"→";margin-left:28px;letter-spacing:0}
+#enter:hover{background:var(--cream)}
+.actions #tour:hover{background:#172e36}
+.status{height:66px;margin-top:21px;font-size:13px;letter-spacing:.07em;color:#e7e8e2;max-width:520px;line-height:1.7}
+progress{display:block;border:0;width:min(390px,100%);height:3px;accent-color:var(--amber);margin-top:11px}
+progress::-webkit-progress-bar{background:#ffffff44}
+progress::-webkit-progress-value{background:var(--amber)}
+#download{gap:10px;font-size:15px}
+small{color:#c2ced0;font-size:12px}
+dialog{background:#10212a;color:#e6e6db;border:1px solid #465861;width:min(93vw,600px);max-height:90svh;padding:26px 38px 36px}
+dialog::backdrop{background:#050b11b8}
+dialog p,dl{font-size:15px}
+dl{display:grid;grid-template-columns:115px auto;row-gap:11px;line-height:1.5}
+dt,h2,a{color:var(--amber)}
+dd{margin:0}
+.cross{position:absolute;top:15px;right:20px;font-size:26px}
+#play{position:fixed;inset:0;background:#070e12;display:grid;place-items:center;touch-action:none;user-select:none}
+#world{width:min(100vw,177.778dvh);height:auto;max-height:100dvh;outline:none;aspect-ratio:16/9;cursor:default}
+.hud{position:absolute;right:1vw;top:0;display:flex;gap:2px;opacity:.28;transition:opacity .15s}
+.hud:hover,.hud:focus-within{opacity:1}
+.hud button,#touch button{background:#07161fce;border:1px solid #ffffff44;padding:6px 12px;font-size:12px}
+#touch{display:none}
+#play.lock .hud{display:none}
+#play.explore #world{cursor:crosshair}
+
+@media (pointer:coarse){#touch{position:absolute;bottom:10%;left:3%;right:3%;display:flex;justify-content:space-between;pointer-events:none}
+.pad{display:grid;grid-template-columns:repeat(3,auto);gap:4px}
+.pad button:first-child{grid-column:2}
+.pad button:nth-child(2){grid-column:1}
+.pad button{pointer-events:auto;min-width:43px;min-height:42px;touch-action:none}
+.pad.alt{grid-template-columns:repeat(2,auto);transform:scaleX(-1)}
+.alt button{transform:scaleX(-1)}
+.alt button:first-child{grid-column:1}
+.alt button:nth-child(2){grid-column:2}
+#touch button:active{background:#b37c47}
+}
+
+@media(max-width:720px){#home{padding:4vh 6vw}
+.sig span,.rev{display:none}
+.top{gap:17px;font-size:12px}
+.sig{font-size:15px;gap:9px}
+.case{padding-top:9vh}
+.hero{background-position:68% 50%}
+.hero:after{background:linear-gradient(90deg,#07151eda,#07151e39),linear-gradient(0deg,#050f16e8,transparent 85%,#0612188f)}
+.actions button,.actions #enter{max-width:43vw;height:52px;font-size:16px}
+.actions #tour{max-width:36vw}
+h1{font-size:15vw}
+.case p{font-size:18px}
+.status{font-size:12px}
+dialog{padding:20px}
+dialog p,dl{font-size:14px}
+dl{grid-template-columns:102px auto}
+}
+
+@media(max-height:560px) and (orientation:landscape){#home{padding:3vh 6vw;min-height:100svh}
+.case{padding:1vh 0}
+.case p{font-size:16px;line-height:1.5;margin-bottom:3vh}
+h1{font-size:12vh;margin:2vh 0}
+.actions button{height:43px!important;font-size:15px}
+.status{margin-top:8px;height:30px}
+.cap{font-size:15px}
+.top{font-size:13px}
+.rev{display:none}
+#touch{bottom:2%}
+small{font-size:11px}
+}
+</style>
+</head>
+<body>
+<main id="home">
+<div class="hero"></div>
+<header><div class="sig"><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true"><path d="M2 21v-6m6 12V9m6 24V3m6 27V6m6 18V12m6 9v-6" stroke="currentColor" stroke-width="2.5"/></svg>京师声档<span>BEIJING · 2011</span></div>
+<div class="top"><button id="help">操作说明</button><button id="credits">制作与来源</button></div></header>
+<section class="case">
+<div class="cap"><b>01</b> 新 馆 门 口 见</div>
+<h1>木铎疑声</h1>
+<p>他们的声音相隔八秒。<br>可那天，谁也没见到对方。</p>
+<div class="actions"><button id="enter">开始调查</button><button id="tour">自由漫游</button></div>
+<div class="status" role="status" aria-live="polite"><div id="msg">第一人称推理　·　单人　·　建议使用键盘和鼠标</div><progress max="100" value="0" hidden></progress></div>
+</section>
+<footer><button id="download"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M10 1v12m-5-5 5 5 5-5M3 12v5h14v-5"/></svg>下载桌面版 <small>Windows / Linux　69.4 MiB</small></button><div class="rev">海淀校园　 /　3D DEMO V1</div></footer>
+</main>
+<dialog id="detail"><form method="dialog"><button aria-label="关闭" class="cross">×</button></form>
+<article id="how"><h2>调查手册</h2>
+<p>任选一封来信，从京师广场出发。每站核对两件金色证物，再回答路谜，前往下一站。青色旁证可以补全师生的回忆。</p>
+<dl><dt>WASD · Shift</dt><dd>行走，按住 Shift 快走</dd><dt>鼠标 · 方向键</dt><dd>转向。单击现场锁定视角，也可拖动画面</dd><dt>Q · E · F</dt><dd>对准目标，核对证物，开始推理</dd><dt>空格 · Z</dt><dd>标出证物，放大细节</dd><dt>H · R · Tab</dt><dd>提示，返回本站起点，翻案卷</dd><dt>T · C · M</dt><dd>切换光照、界面和声音</dd><dt>Esc · 右键</dt><dd>释放鼠标、暂停或返回</dd></dl>
+<p>自由漫游用数字 1–6 跳到六处调查点，7–9 和 0 切换其他地标，G 回标题。浏览器和桌面客户端分别在本机存档。</p>
+</article>
+<article id="about" hidden><h2>木铎疑声</h2><p>首案《新馆门口见》为独立校园创作。两位当事人、来信、声音展与展带均属虚构。声音用合成音符转写，全程可凭文字和波形完成。</p>
+<p>海淀校园取自 Xiang-Sanshan 的<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0" target="_blank" rel="noopener">《风过木铎》与《木铎金声 · 京师广场》</a>，依据 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 改编。BNU 共建组重组校园图层。本作裁剪、减面并重新布置光照和植被，补建五四碑、曦园、校训碑和孔子像，部分位置与比例为估算。模型呈现现代校园。</p>
+<p>三维素材沿用 Poly Haven 纹理，字形采用 Noto CJK，网格处理采用 meshoptimizer。详细署名、原项目修改记录与校史出处随桌面版提供。</p>
+<p>运行需要 WebGL 2 和支持解压的现代浏览器。Windows 及 Linux 桌面测试版需 OpenGL 3.3，完整解压后启动，Windows 版未签名。</p></article></dialog>
+<section id="play" hidden>
+<canvas id="world" width="1280" height="720" tabindex="0" aria-label="木铎疑声三维游戏画面"></canvas>
+<div class="hud"><button id="back">返回封面</button><button id="fullscreen">全屏</button></div>
+<div id="touch" hidden><div class="pad"><button data-k="87">↑</button><button data-k="65">←</button><button data-k="83">↓</button><button data-k="68">→</button></div><div class="pad alt"><button data-k="81">对准</button><button data-k="69">核对</button><button data-k="70">推理</button><button data-k="27">暂停</button></div></div>
+</section>
+<script type="module" src="assets/viewer-S62B7NYJ.js"></script>
+</body>
+</html>
