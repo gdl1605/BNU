@@ -9,12 +9,16 @@ import {candidates,resident} from './academics.mjs'
 // One instanced draw for applicants and returning faculty. Only one nearby tag is shown.
 export function mentors(world,holder){
  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),208)
+ mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true
  world.add(mesh)
  const m=new T.Matrix4(),local=new T.Matrix4(),c=new T.Color(),point=new T.Vector3()
  let visitors=[],last=null,lastTime=-1,near=-1
  let climate='',groups=[]
  const paths=[[-4.8,48.6,1.25],[12.2,36,3.2],[-19,39,3.8],[-7.8,49.3,.46],[9.8,41.5,1.2],[-8,32,1.5],[2.6,49,1.4],[14,60,.8],[-14,60,.9]]
+ // Each displayed professor occupies the same number of instances. If a
+ // professor leaves the visible range, re-check the palette in each slot.
+ const palette=new Int16Array(paths.length).fill(-1)
  const nearby=document.createElement('button')
  nearby.className='teacher-tag student-tag';nearby.dataset.action='campusTalk';nearby.hidden=true;holder.append(nearby)
  const tags=paths.map(()=>{
@@ -72,7 +76,7 @@ export function mentors(world,holder){
    lastSprint=sprinting
    lastTime=t;lastX=p.x;lastZ=p.z;lastQ.copy(camera.quaternion);lastEye.copy(camera.position);width=w;height=h
    camera.updateMatrixWorld()
-   let count=0,closest=8,offCenter=1,score=Infinity
+   let count=0,slot=0,recolor=false,closest=8,offCenter=1,score=Infinity
    near=-1
    const showing=tags.find(el=>!el.hidden)
    for(let k=0;k<visitors.length;k++){
@@ -86,10 +90,15 @@ export function mentors(world,holder){
      const facing=walking?Math.sin(Math.PI*.5*Math.cos(angle))*1.44:Math.atan2(p.x-x,p.z-z)
      const stride=walking?.17*Math.sin(t*5.6):0
      const subject=Math.floor(prof.id/3),suit=clothes[subject],skin='#e5b489',hair=['#42454d','#422d2c','#24282e'][subject]
+     const colorChanged=palette[slot]!==subject
+     palette[slot++]=subject
+     if(colorChanged)recolor=true
      m.makeRotationY(facing).setPosition(x,y+Math.abs(stride)*.1,z)
      function box(a,b,d,u,v,g,color){
        local.makeScale(u,v,g).setPosition(a,b,d).premultiply(m)
-       mesh.setMatrixAt(count,local);mesh.setColorAt(count++,c.set(color))
+       mesh.setMatrixAt(count,local)
+       if(colorChanged)mesh.setColorAt(count,c.set(color))
+       count++
      }
      box(0,1.12,0,.57,.77,.34,suit)
      box(0,1.3,.174,.16,.41,.02,'#fff6d9')
@@ -146,8 +155,16 @@ export function mentors(world,holder){
      if(el.hidden)el.hidden=false
      pin(el,point.x,point.y)
    }
-   mesh.count=count;mesh.instanceMatrix.needsUpdate=true
-   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+   mesh.count=count
+   if(count){
+     upload(mesh.instanceMatrix,count)
+     if(recolor&&mesh.instanceColor)upload(mesh.instanceColor,count)
+   }
+ }
+ function upload(attr,count){
+   attr.clearUpdateRanges()
+   attr.addUpdateRange(0,count*attr.itemSize)
+   attr.needsUpdate=true
  }
  let lastX,lastZ,width,height,lastSprint
  const lastQ=new T.Quaternion(),lastEye=new T.Vector3()

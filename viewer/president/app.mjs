@@ -118,7 +118,7 @@ function hud(){
  canRewind(s)
  const f=forecast(s),count=s.plan.length
  const tasks=duties(s)
- panel(tasks,advice(s,f))
+ panel(tasks,advice(s,f),slot+'-'+s.seed+'-'+s.t)
  const dot='<sup class="waiting" aria-label="待安排"></sup>'
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
