@@ -450,3 +450,6 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 }
 @media(max-width:370px){.walk-switch svg{display:none}}
 @media(max-height:569px){.walk-launch{top:auto;bottom:67px;padding:6px 10px;left:var(--pad);right:auto}.walk-tip{display:none}#stick{width:84px;height:84px}}
+
+.row.opinion{border-radius:10px;padding:10px 14px;color:#0c5048;background:#e5efde}
+.row.opinion strong{color:#0a6e57}
