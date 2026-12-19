@@ -95,7 +95,7 @@ export function openRewind(done){
    const e=forecast(s).event
    dialog(s.year===LAST_YEAR?'1919 · 五四运动':'年度来信 · '+s.year,'<div class="rw-story"><small>'+e.category+' · 架空故事</small><h2>'+e.title+'</h2><p>'+e.story+'</p></div>'+
     e.choices.map((c,i)=>card('decision',i+1,c.name,c.desc+'　'+signed(c.money)+' 万 · 声望 '+signed(c.reputation),false)).join('')+
-    (s.year===LAST_YEAR?'<p class="hint">时代背景参考<a href="https://sdxs.bnu.edu.cn/xsyj/237018.html" target="_blank" rel="noopener noreferrer">北师大校史研究室</a>。校内提案与经营结果为虚构。</p>':'')+
+    (s.year===LAST_YEAR?'<p class="hint">时代背景参考<a href="https://sdxs.bnu.edu.cn/xsyj/237018.html" target="_blank" rel="noopener noreferrer">校史研究资料</a>。校内提案与经营结果为虚构。</p>':'')+
     '<p class="hint">回复在年末生效，声望受办学规模限制。尚未招生时保留经费。</p>',s.year===LAST_YEAR?bt('back','回到校园','undo','btn quiet')+bt('defaultChoice','采用免费方案','check','btn'):bt('back','回到校园','check','btn'))
  }
  function report(){

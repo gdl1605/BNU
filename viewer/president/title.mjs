@@ -1,3 +1,4 @@
+import {schoolName,schoolEnglish,motto} from './university.mjs'
 import {icon,crest} from './art.mjs'
 import {prefs} from './options.mjs'
 import {titleMusic} from './title-music.mjs'
@@ -7,9 +8,9 @@ export function titleScreen(){
  root.id='title-screen';root.setAttribute('aria-label','游戏主菜单')
  const music=titleMusic()
  const item=(action,caption,ic,cl='')=>'<button data-action="'+action+'" class="'+cl+'">'+icon(ic,22)+'<span>'+caption+'</span>'+icon('chev',16)+'</button>'
- root.innerHTML='<div class="title-mast">'+crest+'<div>北京师范大学<small>BEIJING NORMAL UNIVERSITY</small></div></div>'+
+ root.innerHTML='<div class="title-mast">'+crest+'<div>'+schoolName+'<small>'+schoolEnglish+'</small></div></div>'+
  '<button class="title-sound" data-action="sound"></button>'+
- '<div class="title-center"><h1>京师校长</h1><div class="motto">学为人师　行为世范</div>'+
+ '<div class="title-center"><h1>京师校长</h1><div class="motto">'+motto+'</div>'+
  '<nav aria-label="选择游戏">'+item('resume','继续游戏','next')+item('newGame','开始新游戏','school')+
  item('loadGames','读取存档','save')+item('rewind','回溯模式','history')+
  '<div class="title-links">'+item('settings','游戏设置','gear')+item('about','关于游戏','book')+'</div></nav></div>'+

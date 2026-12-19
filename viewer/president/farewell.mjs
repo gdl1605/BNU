@@ -1,3 +1,4 @@
+import {schoolName,motto} from './university.mjs'
 import {missions} from './missions.mjs'
 import {icon} from './art.mjs'
 
@@ -29,12 +30,12 @@ export function memories(s){
    s.acad.grants?'最难忘的是第一个课题结项那晚。实验室的灯熄得很迟，老师们却比平时更有精神。':
    '记得上任那天，老校长就在这儿等我。十年过去，今天换我来等你了。'
  return [
-  ['十载春秋','北京师范大学 · 2026 至 2036 年',[
+  ['十载春秋',schoolName+' · 2026 至 2036 年',[
    ['全国排名','第 '+first+' 名 → 第 '+s.rank+' 名'],['建成项目',built+' 项'],['毕业生',graduates+' 人']]],
   ['京师广场 · 你对继任者说',memory,highlights],
   ['校务交接簿 · 最后一页','这把钥匙，我保管了十年。如今，交给你了。'],
   ['临别寄语 · '+missions[route][0],rankLine+wishes[route]],
-  ['北京师范大学','学为人师　行为世范']
+  [schoolName,motto]
  ]
 }
 const lengths=[5.4,5.6,5,6.8,8.3]

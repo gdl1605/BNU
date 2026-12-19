@@ -1,3 +1,4 @@
+import {schoolName} from './university.mjs'
 import * as T from 'three'
 
 // Costs are in 万元. A plot's facility starts operating in its first semester.
@@ -553,7 +554,7 @@ export function openExpansion(modal,s,forecast,onChange){
  modal.className='ex-open'
  modal.innerHTML=rules+`<canvas aria-label="新校区三维规划图，拖动旋转，滚轮缩放"></canvas><div class="ex-safe"></div>
  <div class="ex-pins">${cells.map((p,id)=>`<button data-cell="${id}"></button>`).join('')}</div>
- <div class="ex-top"><div><small>北京师范大学</small><strong id="mtitle">新校区</strong></div><em>已建 ${count} / 9</em></div>
+ <div class="ex-top"><div><small>${schoolName}</small><strong id="mtitle">新校区</strong></div><em>已建 ${count} / 9</em></div>
  <div class="ex-tip">点地块选址　·　拖动旋转　·　滚轮缩放</div>
  <div class="ex-controls">${control('orbit','↻','旋转九十度')}${control('plus','＋','放大地块')}${control('minus','−','缩小地图')}${control('reset','◎','回到全景')}</div>
  <div class="ex-panel">

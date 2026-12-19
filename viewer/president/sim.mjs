@@ -1,8 +1,9 @@
+import {schoolName,domestic as rivals} from './university.mjs'
 import {missions,missionResult,missionSteps} from './missions.mjs'
 import {dispatch} from './correspondence.mjs'
 import {peopleStart,peopleForecast,peopleRestore} from './people.mjs'
 import {plotCost,landForecast,landRestore} from './expansion.mjs'
-import {names as rivals,rivalsStart,rivalsForecast,rivalsRestore} from './rivals.mjs'
+import {rivalsStart,rivalsForecast,rivalsRestore} from './rivals.mjs'
 import {eventResult} from './events.mjs'
 import {college} from './competition.mjs'
 import {academics,academicForecast,academicRestore} from './academics.mjs'
@@ -39,7 +40,7 @@ export const fmt=n=>n.toLocaleString('zh-CN')
 export const score=stats=>Math.round(stats.reduce((s,v,i)=>s+v*weights[i],0))/100
 export function rankings(points,year,game={}){
   const rows=rivals.map((name,i)=>college(name,rivalScore[i],i,year,game.seed??0,game.rulesFrom??0))
-  rows.push({name:'北京师范大学',self:true,points})
+  rows.push({name:schoolName,self:true,points})
   return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
 }
 export const rank=(p,y,game)=>rankings(p,y,game).find(r=>r.self).rank

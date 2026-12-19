@@ -1,3 +1,4 @@
+import {schoolName} from './university.mjs'
 import {landmarks} from './assets.mjs'
 import {flagstaff} from './national-flag.mjs'
 import * as T from 'three'
@@ -304,10 +305,11 @@ export async function landscape(world){
  text.width=1024;text.height=128
  const sign=text.getContext('2d')
  sign.fillStyle='#924022';sign.font='bold 116px KaiTi,serif';sign.textBaseline='middle'
- Array.from('北京师范大学').forEach((c,i)=>sign.fillText(c,24+166*i,69))
+ sign.textAlign='center'
+ Array.from(schoolName).forEach((c,i)=>sign.fillText(c,512+(i-1.5)*197,66))
  const tex=new T.CanvasTexture(text);tex.colorSpace=T.SRGBColorSpace
- const title=new T.Mesh(new T.PlaneGeometry(28,3.6),new T.MeshBasicMaterial({map:tex,transparent:true}))
- title.position.set(0,21.1,17.1);world.add(title)
+ const title=new T.Mesh(new T.PlaneGeometry(25,3.0),new T.MeshBasicMaterial({map:tex,transparent:true}))
+ title.position.set(0,20.64,17.1);world.add(title)
  row(-178,-63,7.9,0,16,3.15)
  row(-110,-163,9,0,31,4.9)
  row(-181,-147,0,8,11,4.1)
@@ -463,17 +465,17 @@ export async function landscape(world){
    }else if(park||random()<.75)cluster(x+(random()-.5)*w*.36,z+d*.3,3,1.24)
  }
 
- // The nameplate is a small duplicate of the existing campus calligraphy.
- const plaque=new T.Mesh(new T.PlaneGeometry(7.2,1.05),title.material.clone())
+ // Keep all four characters below the eaves at walking eye height.
+ const plaque=new T.Mesh(new T.PlaneGeometry(7.2,.91),title.material.clone())
  const board=document.createElement('canvas')
  board.width=768;board.height=128
  const ink=board.getContext('2d')
  ink.fillStyle='#f9d799';ink.font='bold 108px KaiTi,serif'
  ink.textAlign='center';ink.textBaseline='middle'
- Array.from('北京师范大学').forEach((c,i)=>ink.fillText(c,64+128*i,66))
+ Array.from(schoolName).forEach((c,i)=>ink.fillText(c,384+(i-1.5)*158,66))
  plaque.material.map=new T.CanvasTexture(board)
  plaque.material.map.colorSpace=T.SRGBColorSpace
- plaque.position.set(0,5.15,185.55);plaque.rotation.y=pi
+ plaque.position.set(0,4.91,185.55);plaque.rotation.y=pi
  world.add(plaque)
  // Mesh batches share geometry and shadows. Trees cast soft contact shading under their canopies.
  const mat=new T.MeshLambertMaterial({flatShading:true})

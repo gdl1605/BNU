@@ -1,3 +1,4 @@
+import {schoolName} from './university.mjs'
 import {missions} from './missions.mjs'
 import {sites,policies,term,money,signed,fmt} from './sim.mjs'
 
@@ -10,7 +11,7 @@ export function ending(s){
  const [research,teaching,faculty,global,career,life,environment]=last.stats
  const builds=first.reduce((a,h)=>a+works(h),0)
  const best=first.reduce((v,h)=>Math.min(v,h.rank),Infinity)
- if(last.rank===1)return '京师登顶 · 第十学年，北师大位列全国第一'
+ if(last.rank===1)return '京师登顶 · 第十学年，'+schoolName+'位列全国第一'
  if(best===1)return '逐浪争先 · 曾登顶全国，十年收官位列第 '+last.rank+' 名'
  if(last.cash>=110000)return '厚积薄发 · 留下逾十亿元经费，下一任有了充足的起点'
  if(builds>=19)return '校园筑梦人 · 十年建成 '+builds+' 项工程，海淀校园焕然一新'
@@ -19,7 +20,7 @@ export function ending(s){
  if(teaching>=86&&faculty>=75)return '桃李满园 · 教学质量达到 '+teaching+' 分，讲台成为名片'
  if(life>=91||environment>=91)return '宜学宜居 · 学生满意度 '+life+'%，校园环境 '+environment+' 分'
  if(career>=82)return '春风送远 · 毕业发展达到 '+career+' 分，学子走向更广阔的天地'
- if(last.rank<=10)return '跻身十强 · 北师大以全国第 '+last.rank+' 名结束十年任期'
+ if(last.rank<=10)return '跻身十强 · '+schoolName+'以全国第 '+last.rank+' 名结束十年任期'
  return '薪火相传 · 十年任期落幕，留下 '+builds+' 项工程与新一届学子'
 }
 
