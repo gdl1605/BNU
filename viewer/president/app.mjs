@@ -7,7 +7,8 @@ import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
-import {panel,duties,foldAgenda,pending,bubble} from './agenda.mjs'
+import {titleScreen} from './title.mjs'
+import {panel,duties,pending,bubble} from './agenda.mjs'
 import {academicChoose,academicView,meetView} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
@@ -20,6 +21,8 @@ let slot=0
 try{slot=[0,1,2][Number(localStorage.getItem(keySlot))]??0}catch{}
 let storeKey=slotNames[slot]
 let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,master,delay,flat=false
+const title=titleScreen()
+let home=true,hasSave=false
 let phase=0,climateKey='',seasonStarted=0,late=false
 const foliage=['金秋','冬雪','春樱','盛夏'],sunlight=['日间','落日','夜景']
 // The season belongs to this game and semester. Changing the light never advances it.
@@ -38,7 +41,7 @@ function loadTerm(){
  checkSeason(false)
 }
 function checkSeason(refresh=true){
- if(!climateKey||late)return
+ if(home||!climateKey||late)return
  let already=false
  try{already=localStorage.getItem(climateKey)==='-1'}catch{}
  if(!already&&Date.now()-seasonStarted<seasonDuration)return
@@ -77,8 +80,7 @@ function toast(message){
 }
 try{
  const data=localStorage.getItem(storeKey)
- if(data)s=restore(JSON.parse(data))
- if(!data||!data.includes('"seed"'))localStorage.setItem(storeKey,JSON.stringify(s))
+ if(data){s=restore(JSON.parse(data));hasSave=true}
  sound=localStorage.getItem('bnu.audio')==='on'
 }catch{canSave=false}
 function save(){
@@ -111,7 +113,7 @@ const map=setupMap(select,staticMap=>{
  else if(flat)toast('使用备用地图，仍可经营。在设置中可重试三维地图。')
 })
 function hud(){
- loadTerm()
+ if(!home)loadTerm()
  canRewind(s)
  const f=forecast(s),count=s.plan.length
  const tasks=duties(s)
@@ -394,21 +396,23 @@ function settings(){
  map.walk?.release()
  const y=modal.open&&modal.querySelector('.optgroup')?modal.querySelector('article').scrollTop:0
  show('游戏设置','gear',`
- ${map.walk?.mode?'':gate(s)}
+ ${map.walk?.mode||home?'':gate(s)}
  ${controls(sound)}
  <div class="prefs">
  ${flat?button('retry','重新加载三维地图','reset','重试下载模型'):button('power',map.economy?'省电模式 · 已开启':'省电模式 · 已关闭','leaf','调整渲染精度和人群帧率')}
  ${button('labels',labels?'隐藏地标名称':'显示地标名称','labels','地标显示')}
  ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
  ${map.walk?.mode?'':button('slots','存档与模式','save','存档与模式')}
- ${map.walk?.mode?'':button('guide','校长手册','book','校长手册')}
- ${map.walk?.mode?'':button('resetGame','重新开始任期','undo','重新开始任期','red')}
+ ${map.walk?.mode||home?'':button('guide','校长手册','book','校长手册')}
+ ${home?'':button('mainMenu','返回主菜单','school','返回主菜单')}
+ ${map.walk?.mode||home?'':button('resetGame','重新开始任期','undo','重新开始任期','red')}
  </div>
  ${hint(canSave?'当前使用本机浏览器自动存档。请用同一浏览器和地址访问，清除站点数据会删除进度。':'当前浏览器不支持自动存档。')}
  <details><summary>关于游戏与模型来源</summary>
  <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
  <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与 BNU 校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
  bindControls(modal,()=>{
+   title.volume(prefs.volume)
    if(master)master.gain.setTargetAtTime(prefs.volume/100,ctx.currentTime,.016)
    map.walk?.refreshTips()
  })
@@ -424,17 +428,32 @@ function saved(i){
 }
 function slotMenu(){
  const cards=slotNames.map((_,i)=>{
-   const game=i===slot?s:saved(i)
-   return '<div class="savecard '+(i===slot?'current':'')+'"><div><strong>档案 '+(i+1)+(i===slot?' · 当前':'')+'</strong><small>'+
+   const game=i===slot&&!home?s:saved(i)
+   return '<div class="savecard '+(i===slot&&game?'current':'')+'"><div><strong>档案 '+(i+1)+(i===slot&&game?(home?' · 上次游玩':' · 当前'):'')+'</strong><small>'+
        (game?modes[game.difficulty]+' · '+(game.free?'自由经营':'十年任期')+' · 第 '+game.rank+' 名':game===false?'读取失败，原记录已保留':'空存档')+'</small>'+
        (game?'<span>'+game.t+' 学期 · '+money(game.cash)+'</span>':'')+'</div><div>'+
-       (game&&i!==slot?'<button class="btn quiet" data-action="loadslot" data-id="'+i+'">继续</button>':'')+
-       (!game&&game!==false?'<button class="btn quiet" data-action="clone" data-id="'+i+'">另存</button>':'')+
+       (game&&(home||i!==slot)?'<button class="btn quiet" data-action="loadslot" data-id="'+i+'">继续</button>':'')+
+       (!home&&!game&&game!==false?'<button class="btn quiet" data-action="clone" data-id="'+i+'">另存</button>':'')+
        '<button class="btn" data-action="newslot" data-id="'+i+'">新开局</button></div></div>'
  }).join('')
- show('存档与模式','save',hint('每个档案独立自动保存。另存可复制当前进度，用于尝试另一条发展路线。')+cards+hint('只保存在此浏览器与站点。清除站点数据会移除存档。'),cta('close','返回校园','check'))
+ show('存档与模式','save',hint(home?'选择档案继续，或在空位开启新游戏。':'每个档案独立自动保存。另存可复制当前进度，用于尝试另一条发展路线。')+cards+hint('只保存在此浏览器与站点。清除站点数据会移除存档。'),cta('close',home?'返回主菜单':'返回校园','check'))
 }
-function activate(i,game,saveNew){
+function drawTitle(){
+ title.show({hasGame:hasSave,info:'档案 '+(slot+1)+' · '+(s.t?'已过 '+s.t+' 学期':'就任之初'),rewind:canRewind(s),sound,volume:prefs.volume})
+}
+function mainMenu(){
+ if(modal.open)modal.close()
+ map.walk?.set(0);hideDrawer()
+ home=true;map.menu(true);drawTitle()
+}
+function about(){
+ show('关于游戏','book','<div class="hero"><small>学为人师　行为世范</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一，或选择自由经营。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>校园为缩尺重排模型，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自 BNU 共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
+}
+function enterGame(fresh){
+ home=false;hasSave=true;title.hide();map.menu(false)
+ modal.close();hud();map.control('reset');map.flyover()
+}
+function activate(i,game,saveNew,fresh=false){
  if(!game||i<0||i>2)return
  try{
    if(saveNew){
@@ -442,9 +461,9 @@ function activate(i,game,saveNew){
      localStorage.setItem(slotNames[i],JSON.stringify(game))
    }
    localStorage.setItem(keySlot,String(i))
- }catch{show('未能保存','save',hint('请先检查浏览器的可用空间，当前游戏仍在运行。'),cta('close','返回'));return}
+ }catch{if(!fresh||canSave){show('未能保存','save',hint('请检查浏览器的可用空间。'),cta('close','返回'));return}}
  nextLetter=false;slot=i;storeKey=slotNames[i];s=game;canSave=true
- modal.close();hud();map.control('reset');map.flyover();toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
+ enterGame(fresh);toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
 }
 function configure(){
  const option=(action,k,title,body,yes)=>'<button data-action="'+action+'" data-id="'+k+'" aria-pressed="'+yes+'"><b>'+title+'</b><small>'+body+'</small></button>'
@@ -480,10 +499,11 @@ function launchRewind(){
  map.pause(true)
  openRewind(()=>{
    document.body.classList.remove('in-rewind')
-   game.inert=false;map.pause(false)
+   game.inert=false;map.pause(false);title.sync()
    hud()
    if(pendingLetter&&!final()&&isMajor(s))inbox()
  })
+ title.sync()
 }
 function handle(action,id){
  if(finishFilm){if(action==='skip')finishFilm();return}
@@ -491,7 +511,15 @@ function handle(action,id){
  if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
  switch(action){
  case 'rewind':launchRewind();break
- case 'agenda':foldAgenda();break
+ case 'resume':if(hasSave)activate(slot,saved(slot)||s,false);break
+ case 'mainMenu':mainMenu();break
+ case 'newGame':{
+   const open=slotNames.findIndex((_,i)=>saved(i)===null)
+   if(open<0){slotMenu();break}
+   freshSlot=Math.max(0,open);freshLevel=1;freshFree=false;configure();break
+ }
+ case 'loadGames':slotMenu();break
+ case 'about':about();break
  case 'meet':meet(id);break
  case 'appoint':{
    const next=academicChoose(s,'acadjob',id+1,forecast)
@@ -561,13 +589,13 @@ function handle(action,id){
  case 'newslot':freshSlot=id;freshLevel=1;freshFree=false;configure();break
  case 'gametype':freshFree=id===1;configure();break
  case 'difficulty':freshLevel=id;configure();break
- case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree),true);break
+ case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree),true,true);break
  case 'resetGame':resetGame();break
  case 'restart':
    nextLetter=false;s=start(undefined,0,s.difficulty,s.free);save();modal.close();hud();map.control('reset');map.flyover();toast('新任期开始，欢迎回到京师！');break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
-   chime('ok');hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
+   chime('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
  case 'power':map.control('power');settings();break
  case 'retry':location.reload();break
  case 'screen':
@@ -585,7 +613,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
- if($('founding'))return
+ if(home||$('founding'))return
  if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open||map.walk?.mode)return
@@ -594,6 +622,12 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
- try{s=restore(JSON.parse(e.newValue));finishFilm?.(true);if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
+ try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
 })
 hud()
+
+if(!hasSave){
+ const existing=slotNames.map((_,i)=>saved(i)).findIndex(Boolean)
+ if(existing>=0){slot=existing;storeKey=slotNames[slot];s=saved(slot);hasSave=true;hud()}
+}
+drawTitle()

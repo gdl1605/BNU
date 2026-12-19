@@ -34,7 +34,7 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
- let paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ let menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
  function schedule(){
    if(!paused&&!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
  }
@@ -55,6 +55,18 @@ export function setupMap(select,ready){
      if(walking||stamp!==lifeStamp){
        life.update(elapsed,season,phase===2,plan)
        lifeStamp=stamp
+     }
+     if(menu){
+       const narrow=w<=700&&h>540
+       const drift=reduced.matches?0:Math.sin(elapsed*.086)
+       const a=.16+drift*.17,angle=narrow?.49:.43
+       const scale=narrow?Math.max(w/186,h/240):Math.max(w/205,h/132)
+       const offset=narrow?0:w/scale*.182
+       const x=-Math.cos(a)*offset,z=9+Math.sin(a)*offset
+       camera.left=-w*.5/scale;camera.right=-camera.left
+       camera.top=h*(narrow?.43:.52)/scale;camera.bottom=camera.top-h/scale
+       camera.position.set(x+650*Math.sin(a)*Math.cos(angle),650*Math.sin(angle),z+650*Math.cos(a)*Math.cos(angle))
+       camera.lookAt(x,0,z);camera.updateProjectionMatrix()
      }
      const lens=walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
@@ -293,12 +305,12 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
      reduced.addEventListener('change',schedule)
      canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;resize()})
      walk=campusWalk(world,canvas,paint,select);if(campus)walk.update(campus)
-     flyover()
+     if(!menu)flyover()
    }
    ready(staticMap)
  }
  const start=init()
- return {pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ return {menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    campus=s;walk?.update(s);levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()
