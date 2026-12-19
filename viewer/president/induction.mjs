@@ -1,3 +1,4 @@
+import {spotlight} from './spotlight.mjs'
 import {prefs} from './options.mjs'
 
 const principal=`<svg aria-hidden="true" class="old-prof" viewBox="0 0 60 60">
@@ -14,10 +15,11 @@ export function guideTerm({state,demo,map,onExit}){
  const game=document.querySelector('#game'),modal=document.querySelector('#modal')
  const board=document.createElement('section')
  board.id='mentor';board.setAttribute('aria-live','polite')
+ const light=spotlight(game,modal,board,map)
  const chapter=['办学目标','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
  const lessons=[]
  const step=(unit,selector,text)=>lessons.push({unit,selector,text})
- const close=(unit,txt)=>step(unit,'#modal header [data-action=close]',txt)
+ const close=(unit,txt)=>step(unit,'exit',txt)
  const s=state()
  const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
  if(s.t>0){onExit(false);return}
@@ -26,18 +28,17 @@ export function guideTerm({state,demo,map,onExit}){
  if(!s.policy){
    step(1,'#hud .metric[data-action=finance]','学校账上有 '+budget+'。点开可用经费，看看这一学期的收支。')
    step(1,'#modal [data-action=policy][data-id="3"]','选「教学专项」，用 1,500 万支持小班课和实习指导。这个方针只管本学期。')
-   close(1,'看一眼预计结余。给教学留好预算，接下来就能替学生添座位了。')
+   close(1,'看一眼预计结余，再点「完成」。给教学留好预算，接下来就能替学生添座位了。')
  }
  if(!s.plan.length){
-   step(2,'#hud .dock [data-action=sites]','还记得那个找不到座位的同学吗？点「校园建设」，我们去图书馆看看。')
-   step(2,'#modal [data-action=select][data-id="1"]','找到图书馆。扩建自习阅览区能提升教学质量和学生满意度。')
+   step(2,'library','走，我们去图书馆。还记得那位找不到座位的同学吗？点一下这栋楼，看看怎样多添些座位。')
    step(2,'#drawer [data-action=toggle][data-id="1"]','点「安排建设」。这笔 4,800 万先预留，学期末才完工。结算前还可以撤销。')
  }
  if(!s.job){
    step(3,'#hud .dock [data-action=acad]','有了阅览室，还得有好老师。打开学术发展，看看来校的几位教授。')
    step(3,'#modal [data-action=acadjob][data-id="1"]','林知远教授研究课程设计。点签约请他来，安家费付一次，薪酬每学期都要付。')
    step(3,'#modal [data-action=acadtab][data-id="1"]','再看看「学科建设」。引才、建设学科、申报课题共用一个名额。今天先看条件。')
-   close(3,'林教授期末到岗。下一学期就能安排教育学建设。关掉面板，别替换刚才的聘任。')
+   close(3,'林教授期末到岗。下一学期就能安排教育学建设。点「完成」就能保留刚才的聘任。')
  }
  if(!s.care){
    step(4,'#hud .dock [data-action=people]','接下来看看师生。请进来的老师要留得住，学生的升学和就业也得有人管。')
@@ -72,7 +73,7 @@ export function guideTerm({state,demo,map,onExit}){
    }
  })
  viewObserver.observe(document.body,{attributes:true,attributeFilter:['data-view']})
- function clear(){target?.classList.remove('mentor-target');target=null;board.remove()}
+ function clear(){light.clear();target?.classList.remove('mentor-target');target=null;board.remove()}
  function quit(graduated){
    if(ended)return
    ended=true;clearTimeout(timer);cancel.abort();viewObserver.disconnect()
@@ -88,7 +89,9 @@ export function guideTerm({state,demo,map,onExit}){
    clear()
    const step=lessons[idx]
    if(!step)return quit(true)
-   target=document.querySelector(step.selector)
+   target=step.selector==='library'?light.attach():step.selector==='exit'?
+     modal.querySelector('footer [data-action=close]')||modal.querySelector('header [data-action=close]'):
+     document.querySelector(step.selector)
    if(!target||target.disabled||!target.getClientRects().length){
      if(++turn<40){timer=setTimeout(draw,65);return}
      return quit(false)
@@ -101,12 +104,14 @@ export function guideTerm({state,demo,map,onExit}){
    board.innerHTML=principal+'<div><b>老校长　·　'+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+' / 8</small></b><p>'+step.text+'</p></div>'+
     '<button data-teach="'+(finish?'finish':'skip')+'">'+(finish?'交接完成':demo?'退出练习':'跳过教学')+'</button>'
    if(local)modal.querySelector('header').after(board);else game.append(board)
-   if(step.selector.startsWith('#hud')&&[2,3,4].includes(step.unit))map.highlight([0,0,1,3,6][step.unit])
+   light.show(target)
+   if(step.selector.startsWith('#hud')&&[3,4].includes(step.unit))map.highlight([0,0,1,3,6][step.unit])
    if(step.selector.startsWith('#hud')&&step.unit===5)map.control('reset')
    requestAnimationFrame(()=>{
      if(!target||ended)return
      if(local||step.selector.startsWith('#drawer'))target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
      if(target instanceof HTMLButtonElement)target.focus({preventScroll:true})
+     light.sync()
    })
  }
  function click(e){

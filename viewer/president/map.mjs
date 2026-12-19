@@ -161,6 +161,12 @@ export function setupMap(select,ready){
      el.style.visibility=disabled?'hidden':'visible'
      el.style.transform='translate3d('+Math.round(px)+'px,'+Math.round(py)+'px,0) translate(-50%,-100%)'
    }
+   if(showcaseSite){
+     const b=footprint(showcaseSite.id,a,p)
+     const cx=ox+unit*((b.x-x)*cos-(b.z-z)*sin)
+     const cy=oy+unit*(((b.x-x)*sin+(b.z-z)*cos)*Math.sin(p)-Math.cos(p)*b.y*.5)
+     showcaseSite.place({x:cx,y:cy,w:unit*b.w,h:unit*b.h})
+   }
    const north=$('north')
    if(north)north.style.transform='rotate('+a+'rad)'
  }
@@ -173,7 +179,7 @@ export function setupMap(select,ready){
    w=canvas.clientWidth;h=canvas.clientHeight
    constrain(target);constrain(pose)
    if(renderer)buffer()
-   paint()
+   if(showcaseSite)centerSite(0);else paint()
  }
  function go(q,duration=410){
    cancelAnimationFrame(moving)
@@ -212,6 +218,26 @@ export function setupMap(select,ready){
    if(staticMap||reduced.matches)return
    go({...base,x:-24,z:51,a:.11,p:1.02,zoom:1.26},0)
    go(base,1650)
+ }
+ let showcaseSite=null
+ function showcase(id,place){
+   showcaseSite={id,place}
+   centerSite()
+   return ()=>{showcaseSite=null}
+ }
+ function footprint(id,a,p){
+   const [x,z,b,d,y]=lots[id],c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a))
+   return {x,z,y,w:b*c+d*s,h:(d*c+b*s)*Math.sin(p)+y*Math.cos(p)}
+ }
+ function centerSite(duration=920){
+   const narrow=w<700&&h>520
+   const a=staticMap?base.a:base.a+.1+Math.round((pose.a-base.a)/TAU)*TAU,p=staticMap?base.p:.61
+   const b=footprint(showcaseSite.id,a,p)
+   const zoom=clamp(Math.min(w*(narrow?.72:.42)/b.w,h*(narrow?.43:.59)/b.h)/fit(),1,4.2)
+   const u=fit()*zoom,c=Math.cos(a),s=Math.sin(a)
+   const dx=(narrow?0:.14)*w/u
+   const dz=((narrow?.595:.52)-(staticMap?.5:.535))*h/u/Math.sin(p)+b.y*.5/Math.tan(p)
+   go({x:b.x-c*dx-s*dz,z:b.z+s*dx-c*dz,a,p,zoom},duration)
  }
  function highlight(id){
    const [x,z]=lots[id]||lots[0]
@@ -345,7 +371,7 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
    if(on)portrait??=new T.PerspectiveCamera(45,1,.1,1650)
    graduating=on;dirty=true;schedule()
  }
- return {scene,ceremony,menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
+ return {scene,ceremony,menu(value){menu=value;cancelAnimationFrame(moving);if(w>1)paint()},pause(value){paused=value;if(!paused){dirty=true;schedule()}},get walk(){return walk},control,focus,start,highlight,flyover,showcase,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    if(!staticMap&&world){
      const present=s.care===5||s.history.at(-1)?.care===5
      if(present&&!banner)banner=graduationBanner(world)
