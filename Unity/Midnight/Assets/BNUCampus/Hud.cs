@@ -129,36 +129,65 @@ namespace Bnu
             if(sub!="")Center(681,sub,13,Gold);
         }
         Camera miniCam;
-        RenderTexture miniTex;
+        RenderTexture miniTex,bigMapTex;
         Vector3 lastMiniPos;
-        float nextMiniRender;
-        int lastMiniChunks=-1;
+        float nextMiniRender,nextBigRender;
+        int lastMiniChunks=-1,lastBigChunks=-1;
+        Vector2 bigMapCenter;
+        float bigMapOrtho=240f;
+        bool bigMapDirty=true,bigMapDragging;
+        Vector2 bigMapLastMouse;
         const float MiniOrtho=115f;
-        void UpdateMinimapCam(){
-            if(menu||paused||!campusReady||Match==null||Match.State!=Mode.Walk)return;
-            if(!miniCam){
-                miniTex=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);
-                miniTex.wrapMode=TextureWrapMode.Clamp;
-                miniCam=new GameObject("MinimapCam").AddComponent<Camera>();
-                miniCam.targetTexture=miniTex;
-                miniCam.orthographic=true;
-                miniCam.orthographicSize=MiniOrtho;
-                miniCam.aspect=1f;
-                miniCam.cullingMask=~(1<<30);
-                miniCam.clearFlags=CameraClearFlags.SolidColor;
-                miniCam.backgroundColor=new Color(.09f,.11f,.13f,1f);
-                miniCam.nearClipPlane=5f;
-                miniCam.farClipPlane=185f;
-                miniCam.allowMSAA=false;
-                miniCam.enabled=false;
-                lastMiniPos=new Vector3(99999f,0,99999f);
+        static readonly (float x,float z,string name,bool major)[] CampusLandmarks={
+            (-9,25,"京师广场",true),(-44,12,"木铎",false),
+            (-115,-8,"英东楼",false),(104,-2,"京师大厦",false),
+            (-150,128,"教九楼",false),(-108,253,"教七楼",false),
+            (-278,135,"四合院",true),(-240,262,"京师学堂",true),(-292,374,"科技楼",true),
+            (-416,135,"邱季端体育馆",true),(-428,365,"东田径场",true),(-558,365,"西田径场",true),
+            (-416,1,"学9楼",false),(-275,18,"学16楼",false),(-550,138,"学6/7/17/18",false),
+            (-660,138,"学5楼",false),(-674,22,"兰蕙公寓",false),(-550,24,"学五学八食堂",false),
+            (-620,6,"新乐群食堂",false),(-440,-34,"学10–15楼",false),
+            (-662,243,"学4楼",false),(-662,310,"学3楼",false),(-662,376,"学2楼",false),(-662,442,"学1楼",false),
+            (103,215,"新松公寓",false),(114,296,"留学生公寓",false),
+            (-576,556,"化学楼",false),(-396,556,"生地楼",false),
+            (-143,492,"校医院",false),(-83,558,"三食堂",false),(-94,475,"物美超市",false),
+            (-566,710,"生物园",true),(-490,-155,"南院",false)
+        };
+        void ToggleBigMap(){
+            bigMap=!bigMap;
+            bigMapDragging=false;
+            if(bigMap){
+                showMap=false;
+                bigMapCenter=new Vector2(Position.x,Position.z);
+                bigMapOrtho=Mathf.Clamp(bigMapOrtho,70f,560f);
+                bigMapDirty=true;
+                Release();
+            }else{
+                Lock();
             }
-            var pos=Position;
-            if((pos-lastMiniPos).sqrMagnitude<0.09f&&Time.unscaledTime<nextMiniRender&&Map.LoadedChunks==lastMiniChunks)return;
-            lastMiniPos=pos;
-            nextMiniRender=Time.unscaledTime+0.20f;
-            lastMiniChunks=Map.LoadedChunks;
-            miniCam.transform.SetPositionAndRotation(new Vector3(pos.x,145f,pos.z),Quaternion.Euler(90f,0f,0f));
+        }
+        void EnsureOverheadCam(){
+            if(miniCam)return;
+            miniTex=new RenderTexture(256,256,16,RenderTextureFormat.ARGB32);
+            miniTex.wrapMode=TextureWrapMode.Clamp;
+            miniCam=new GameObject("MinimapCam").AddComponent<Camera>();
+            miniCam.targetTexture=miniTex;
+            miniCam.orthographic=true;
+            miniCam.orthographicSize=MiniOrtho;
+            miniCam.aspect=1f;
+            miniCam.cullingMask=~(1<<30);
+            miniCam.clearFlags=CameraClearFlags.SolidColor;
+            miniCam.backgroundColor=new Color(.09f,.11f,.13f,1f);
+            miniCam.nearClipPlane=5f;
+            miniCam.farClipPlane=260f;
+            miniCam.allowMSAA=false;
+            miniCam.enabled=false;
+            lastMiniPos=new Vector3(99999f,0,99999f);
+        }
+        void RenderOverhead(RenderTexture rt,float cx,float cz,float ortho){
+            miniCam.targetTexture=rt;
+            miniCam.orthographicSize=ortho;
+            miniCam.transform.SetPositionAndRotation(new Vector3(cx,195f,cz),Quaternion.Euler(90f,0f,0f));
             bool prevFog=RenderSettings.fog;
             var prevShadow=Map.Sun.shadows;
             RenderSettings.fog=false;
@@ -171,6 +200,30 @@ namespace Bnu
             RenderSettings.fog=prevFog;
             Map.Sun.shadows=prevShadow;
             Lighting();
+        }
+        void UpdateMinimapCam(){
+            if(menu||paused||!campusReady||Match==null||Match.State!=Mode.Walk)return;
+            EnsureOverheadCam();
+            if(bigMap){
+                if(!bigMapTex){
+                    bigMapTex=new RenderTexture(768,768,16,RenderTextureFormat.ARGB32);
+                    bigMapTex.wrapMode=TextureWrapMode.Clamp;
+                    bigMapDirty=true;
+                }
+                if(bigMapDirty||Time.unscaledTime>=nextBigRender||Map.LoadedChunks!=lastBigChunks){
+                    bigMapDirty=false;
+                    nextBigRender=Time.unscaledTime+0.35f;
+                    lastBigChunks=Map.LoadedChunks;
+                    RenderOverhead(bigMapTex,bigMapCenter.x,bigMapCenter.y,bigMapOrtho);
+                }
+                return;
+            }
+            var pos=Position;
+            if((pos-lastMiniPos).sqrMagnitude<0.09f&&Time.unscaledTime<nextMiniRender&&Map.LoadedChunks==lastMiniChunks)return;
+            lastMiniPos=pos;
+            nextMiniRender=Time.unscaledTime+0.20f;
+            lastMiniChunks=Map.LoadedChunks;
+            RenderOverhead(miniTex,pos.x,pos.z,MiniOrtho);
         }
         void DrawMinimap(){
             const float ms=188f,c=ms*0.5f;
@@ -224,8 +277,127 @@ namespace Bnu
             Box(c-4.5f,c-4.5f,9f,9f,InkDeep);
             Box(c-3.5f,c-3.5f,7f,7f,Gold);
             ShadowLabel(ms-24,0,24,"N",13,White,true);
+            ShadowLabel(5,ms-21,76,"M 大地图",11,Gold);
             GUI.EndGroup();
             Frame(mx,my,ms,ms,new Color(1,1,1,.57f));
+        }
+        void DrawBigMap(){
+            float h=Screen.height*width/Screen.width;
+            Box(0,0,width,h,new Color(.015f,.018f,.024f,.86f));
+            float mapSz=560f,pw=mapSz+24f,ph=mapSz+92f;
+            float px=(width-pw)*.5f,py=(720f-ph)*.5f;
+            Card(px,py,pw,ph,Gold);
+            float zoomMag=240f/bigMapOrtho;
+            Label(px+16,py+12,240,"北师大海淀校园  ·  大地图",18,White);
+            Label(px+242,py+15,96,"缩放 "+zoomMag.ToString("0.0")+"×",14,Gold);
+            if(GUI.Button(new Rect(px+pw-268,py+10,36,28),"-",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.28f,70f,560f);bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-226,py+10,36,28),"+",btnStyle)){bigMapOrtho=Mathf.Clamp(bigMapOrtho*0.78f,70f,560f);bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-184,py+10,54,28),"定位",btnStyle)){bigMapCenter=new Vector2(Position.x,Position.z);bigMapOrtho=200f;bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-124,py+10,54,28),"全校",btnStyle)){bigMapCenter=new Vector2(-280f,340f);bigMapOrtho=520f;bigMapDirty=true;}
+            if(GUI.Button(new Rect(px+pw-64,py+10,52,28),"关闭",btnStyle)){ToggleBigMap();return;}
+
+            Rect mapRect=new Rect(px+12f,py+46f,mapSz,mapSz);
+            var ev=Event.current;
+            if(ev.type==EventType.MouseDown&&ev.button==0&&mapRect.Contains(ev.mousePosition)){
+                bigMapDragging=true;bigMapLastMouse=ev.mousePosition;ev.Use();
+            }else if(ev.type==EventType.MouseUp&&ev.button==0){
+                bigMapDragging=false;
+            }else if(bigMapDragging&&ev.type==EventType.MouseDrag){
+                Vector2 delta=ev.mousePosition-bigMapLastMouse;
+                bigMapLastMouse=ev.mousePosition;
+                float worldPerPx=(bigMapOrtho*2f)/mapSz;
+                bigMapCenter.x=Mathf.Clamp(bigMapCenter.x-delta.x*worldPerPx,-730f,180f);
+                bigMapCenter.y=Mathf.Clamp(bigMapCenter.y+delta.y*worldPerPx,-240f,815f);
+                bigMapDirty=true;ev.Use();
+            }else if(ev.type==EventType.ScrollWheel&&mapRect.Contains(ev.mousePosition)){
+                float factor=ev.delta.y<0f?0.84f:1.19f;
+                bigMapOrtho=Mathf.Clamp(bigMapOrtho*factor,70f,560f);
+                bigMapDirty=true;ev.Use();
+            }
+
+            float c=mapSz*0.5f,scale=mapSz/(bigMapOrtho*2f);
+            float cx=bigMapCenter.x,cz=bigMapCenter.y;
+            GUI.BeginGroup(mapRect);
+            if(bigMapTex)GUI.DrawTexture(new Rect(0,0,mapSz,mapSz),bigMapTex,ScaleMode.StretchToFill,false);
+            else Box(0,0,mapSz,mapSz,InkDeep);
+
+            // 100m campus coordinate grid
+            int gx0=Mathf.FloorToInt((cx-bigMapOrtho)/100f)*100,gx1=Mathf.CeilToInt((cx+bigMapOrtho)/100f)*100;
+            for(int gx=gx0;gx<=gx1;gx+=100){
+                float sx=c+(gx-cx)*scale;
+                if(sx>=0&&sx<=mapSz)Box(sx,0,1,mapSz,new Color(1,1,1,.08f));
+            }
+            int gz0=Mathf.FloorToInt((cz-bigMapOrtho)/100f)*100,gz1=Mathf.CeilToInt((cz+bigMapOrtho)/100f)*100;
+            for(int gz=gz0;gz<=gz1;gz+=100){
+                float sy=c-(gz-cz)*scale;
+                if(sy>=0&&sy<=mapSz)Box(0,sy,mapSz,1,new Color(1,1,1,.08f));
+            }
+
+            // Parked bike racks
+            if(bigMapOrtho<=360f){
+                for(int i=0;i<Map.bikes.Length;i+=6){
+                    var b=Map.bikes[i];
+                    float bx=c+(b.pos.x-cx)*scale,by=c-(b.pos.z-cz)*scale;
+                    if(bx>=4&&bx<=mapSz-4&&by>=4&&by<=mapSz-4)Box(bx-2.5f,by-2.5f,5f,5f,PubgTeal);
+                }
+            }
+
+            // Extra BNU campus landmarks so students orient immediately
+            foreach(var lm in CampusLandmarks){
+                if(!lm.major&&bigMapOrtho>360f)continue;
+                float lx=c+(lm.x-cx)*scale,ly=c-(lm.z-cz)*scale;
+                if(lx<18||lx>mapSz-18||ly<12||ly>mapSz-12)continue;
+                ShadowLabel(lx-44,ly-10,88,lm.name,lm.major?12:11,lm.major?new Color(.96f,.93f,.78f):new Color(.82f,.86f,.92f,.88f),true);
+            }
+
+            // Mission doors / buildings
+            for(int i=0;i<Doors.Length;i++){
+                float dx=c+(Doors[i].x-cx)*scale,dy=c-(Doors[i].z-cz)*scale;
+                if(dx<4||dx>mapSz-4||dy<4||dy>mapSz-4)continue;
+                Box(dx-3.5f,dy-3.5f,7f,7f,InkDeep);
+                Box(dx-2.5f,dy-2.5f,5f,5f,i==5?Gold:White);
+                ShadowLabel(Mathf.Clamp(dx-34,0,mapSz-68),Mathf.Clamp(dy-23,2,mapSz-22),68,ShortLabels[i],12,i==5?Gold:White,true);
+            }
+
+            // Crowd & teammates
+            foreach(var a in crowd){
+                float ax=c+(a.pos.x-cx)*scale,ay=c-(a.pos.z-cz)*scale;
+                if(ax<2||ax>mapSz-2||ay<2||ay>mapSz-2)continue;
+                Box(ax-2f,ay-2f,4f,4f,a.student?Fog:a.monster?Gold:Danger);
+            }
+            foreach(var q in players)if(q!=me&&q.Walking&&q.team==me.team){
+                float tx=c+(q.pos.x-cx)*scale,ty=c-(q.pos.z-cz)*scale;
+                if(tx>=3&&tx<=mapSz-3&&ty>=3&&ty<=mapSz-3)Box(tx-3.5f,ty-3.5f,7f,7f,PubgTeal);
+            }
+
+            // Player marker + view cone
+            float ux=c+(Position.x-cx)*scale,uy=c-(Position.z-cz)*scale;
+            if(ux>=-10&&ux<=mapSz+10&&uy>=-10&&uy<=mapSz+10){
+                float rad=me.yaw*Mathf.Deg2Rad;
+                float fx=Mathf.Sin(rad),fy=-Mathf.Cos(rad);
+                float rx=Mathf.Cos(rad),ry=Mathf.Sin(rad);
+                for(int d=6;d<=26;d+=2){
+                    float spread=d*0.46f;
+                    float alpha=0.26f*(1f-d/30f);
+                    for(float s=-spread;s<=spread;s+=2.5f)
+                        Box(ux+fx*d+rx*s-1.2f,uy+fy*d+ry*s-1.2f,2.5f,2.5f,new Color(1,1,1,alpha));
+                }
+                Box(ux-5.5f,uy-5.5f,11f,11f,InkDeep);
+                Box(ux-4f,uy-4f,8f,8f,Gold);
+            }
+
+            // Scale bar & North badge
+            float barMeters=bigMapOrtho>320f?200f:bigMapOrtho>140f?100f:50f;
+            float barPx=barMeters*scale;
+            Box(14,mapSz-22,barPx,3,White);
+            Box(14,mapSz-26,2,7,White);
+            Box(14+barPx-2,mapSz-26,2,7,White);
+            ShadowLabel(14,mapSz-42,100,((int)barMeters)+" m",12,White);
+            ShadowLabel(mapSz-30,8,24,"N",16,Gold,true);
+            GUI.EndGroup();
+            Frame(mapRect.x,mapRect.y,mapRect.width,mapRect.height,new Color(1,1,1,.45f));
+
+            Label(px+16,py+ph-34,pw-32,"滚轮 / ± 缩放   ·   左键拖拽平移   ·   青点=停车点   ·   再次按 M 关闭",13,Fog,true);
         }
         void DrawSquadStrip(){
             if(!Connected)return;
@@ -264,7 +436,7 @@ namespace Bnu
                     :"搜集课表、习得技能、躲避追捕。21:30 后自东门撤离。";
                 Label(84,214,448,subLine,16,Gold);
                 Box(84,248,440,1,BorderCol);
-                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互、听课、撤离       Tab  按住看课表与技能","1 / 2 / 3  切换装备     Q  数学分析     R  换书","C  喝咖啡       左键攻击/抛粉笔       右键投书"};
+                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1/2/3  切换装备","Q  数学分析    R  换书    C  喝咖啡    左键攻击/抛粉笔"};
                 for(int i=0;i<lines.Length;i++)Label(84,268+34*i,448,lines[i],15,Fog);
 
                 // Live mouse sensitivity slider
@@ -302,6 +474,7 @@ namespace Bnu
                 if(!Map.AllChunksLoaded) Label(width-260,684,240,$"外围建筑加载中 {Map.LoadedChunks}/{Map.TotalChunks}",12,Fog);
                 return;
             }
+            if(bigMap&&Match.State==Mode.Walk){DrawBigMap();return;}
             if(Event.current.type!=EventType.Repaint)return;
             if(Match.State!=Mode.Walk){
                 Box(0,0,width,74,InkDeep);Box(0,560,width,160,InkDeep);

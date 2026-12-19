@@ -22,7 +22,7 @@ namespace Bnu
         public Round Match=>me?.round;
         public Vector3 Position=>me.pos;
         float time,bob,lockedAt,mouseSens=1.075f;
-        bool menu=true,paused,showMap;
+        bool menu=true,paused,showMap,bigMap;
         bool campusReady,campusLoading;
         float loadProgress;
         string loadStatus="正在初始化校园…",campusError="";
@@ -110,14 +110,14 @@ namespace Bnu
             ClearAvatars();ClearChalks();players.Clear();Map.bikes=Bike.Park();birdWait=0;
             me=new Runner(0,Guid.NewGuid().GetHashCode(),teamCount);players.Add(me);
             time=bob=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
-            NightStarted=paused=showMap=menu=false;previousSlot=-2;
+            NightStarted=paused=showMap=bigMap=menu=false;previousSlot=-2;
             Drop(P(-9,20),Item.Paper,0);
 
             RefreshCrowd();Lighting();CameraPose();
         }
         void Notice(string s,float seconds=3)=>me.Tell(s,seconds);
         void EnterSinglePlayer(){
-            Disconnect();menu=false;paused=false;CameraPose();Lock();
+            Disconnect();menu=false;paused=false;bigMap=false;CameraPose();Lock();
         }
         void Update(){
             if(!campusReady||me==null)return;
@@ -136,9 +136,17 @@ namespace Bnu
                 return;
             }
             bool escPressed=Input.GetKeyDown(KeyCode.Escape);
+            if(!paused && me.Walking && !Match.Finished && Input.GetKeyDown(KeyCode.M)){
+                ToggleBigMap();
+                escPressed=false;
+            }
+            if(bigMap && escPressed){
+                ToggleBigMap();
+                escPressed=false;
+            }
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Browsers consume Esc to exit Pointer Lock without always forwarding KeyDown to Unity.
-            if(!paused && !showMap && me.Walking && !Match.Finished &&
+            if(!paused && !showMap && !bigMap && me.Walking && !Match.Finished &&
                Time.realtimeSinceStartup-lockedAt>0.35f && Cursor.lockState!=CursorLockMode.Locked){
                 escPressed=true;
             }
@@ -148,9 +156,23 @@ namespace Bnu
                 if(paused)Release();else Lock();
             }
             if(paused&&!Connected){me.study=0;return;}
-            showMap=!paused&&Input.GetKey(KeyCode.Tab)&&me.Walking;
+            if(bigMap&&(!me.Walking||Match.Finished)){bigMap=false;}
+            if(bigMap){
+                float scroll=Input.mouseScrollDelta.y;
+                if(Mathf.Abs(scroll)>0.01f){
+                    bigMapOrtho=Mathf.Clamp(bigMapOrtho*(scroll>0f?0.84f:1.19f),70f,560f);
+                    bigMapDirty=true;
+                }
+                if(Input.GetKeyDown(KeyCode.Equals)||Input.GetKeyDown(KeyCode.KeypadPlus)){
+                    bigMapOrtho=Mathf.Clamp(bigMapOrtho*0.80f,70f,560f);bigMapDirty=true;
+                }
+                if(Input.GetKeyDown(KeyCode.Minus)||Input.GetKeyDown(KeyCode.KeypadMinus)){
+                    bigMapOrtho=Mathf.Clamp(bigMapOrtho*1.25f,70f,560f);bigMapDirty=true;
+                }
+            }
+            showMap=!paused&&!bigMap&&Input.GetKey(KeyCode.Tab)&&me.Walking;
             me.input=default;
-            if(me.Walking&&!paused&&!showMap){
+            if(me.Walking&&!paused&&!showMap&&!bigMap){
                 me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*mouseSens,360);
                 me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
                 me.input=Command.FromKeys(me.yaw,me.pitch);
@@ -166,10 +188,20 @@ namespace Bnu
                 }
 #endif
             }
+            int prevRide=me.ride;
+            float prevBikeYaw=prevRide>=0?Map.bikes[prevRide].yaw:0f;
             if(IsRemoteClient){
                 SendControls(dt);RenderReplica(dt);
             }else{
                 Simulate(dt);Broadcast(dt);
+            }
+            // Carry camera yaw smoothly along with A/D bike turns while keeping mouse free-look independent.
+            if(me.ride>=0&&!menu&&!paused){
+                if(prevRide<0)me.yaw=Map.bikes[me.ride].yaw;
+                else{
+                    float dy=Mathf.DeltaAngle(prevBikeYaw,Map.bikes[me.ride].yaw);
+                    if(Mathf.Abs(dy)>0.001f)me.yaw=Mathf.Repeat(me.yaw+dy,360f);
+                }
             }
             ShowPlayers(dt);ShowBikes(dt);UpdateChalkArc();UpdateMinimapCam();
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){

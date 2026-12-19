@@ -10,6 +10,7 @@
     <Compile Include="..\Assets\BNUCampus\Round.cs" Link="Shared\Round.cs" />
     <Compile Include="..\Assets\BNUCampus\Runner.cs" Link="Shared\Runner.cs" />
     <Compile Include="..\Assets\BNUCampus\CampusTrunks.cs" Link="Shared\CampusTrunks.cs" />
+    <Compile Include="..\Assets\BNUCampus\CampusWalls.cs" Link="Shared\CampusWalls.cs" />
     <Compile Include="..\Assets\BNUCampus\Campus.cs" Link="Shared\Campus.cs" />
   </ItemGroup>
 </Project>

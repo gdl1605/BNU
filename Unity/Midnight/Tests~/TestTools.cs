@@ -13,6 +13,16 @@ namespace Bnu {
    Ensure(Map.Free(Doors[7])&&Map.Free(Doors[8]),"places");
    foreach(var p in Doors.Take(7))Ensure(Map.Route(Spawn,p).Count>0,"path");
    Ensure(Map.Clear(P(-728,206),P(-56,206)),"west road");
+   Ensure(!Map.Free(P(-278,174))&&!Map.Free(P(-416,46))&&!Map.Free(P(-430,135)),"exact building walls");
+   Ensure(Map.Free(P(-428,365)),"north campus open");
+   // Verify A/D bike steering (mouse yaw must not steer bike; input.x must steer bike)
+   me.pos=Map.bikes[0].pos;me.input=new Command{buttons=Command.Ride|Command.Look};me.Move(.05f,Map);
+   Ensure(me.ride==0,"mount bike");
+   float by0=Map.bikes[0].yaw;me.yaw=Mathf.Repeat(by0+90f,360f);me.input=new Command{buttons=Command.Look,x=0,z=0};me.Move(.2f,Map);
+   Ensure(Mathf.Abs(Mathf.DeltaAngle(by0,Map.bikes[0].yaw))<0.01f,"mouse must not steer bike");
+   me.input=new Command{buttons=Command.Look,x=1,z=1};me.Move(.2f,Map);
+   Ensure(Mathf.DeltaAngle(by0,Map.bikes[0].yaw)>5f,"D key steers bike right");
+   me.Park(Map);
    var r=new Runner(0,42,4);var c=Attack.For(Item.Chalk,false);
    Ensure((Mathf.CeilToInt(100f/c.damage)-1)*c.interval==5,"TTK");
    me.round.Enroll(0);Simulate(10.01f);Ensure(me.ammo==24,"chalk");
@@ -94,7 +104,7 @@ namespace Bnu {
    var webMap=new Campus(holder,false);
    int total=0;
    foreach(var f in files) total+=webMap.LoadWebChunkBytes(System.IO.File.ReadAllBytes(f));
-   Ensure(total==710 && webMap.MeshCount==710,"web chunk mesh count "+total+"/"+webMap.MeshCount);
+   Ensure(total==861 && webMap.MeshCount==861,"web chunk mesh count "+total+"/"+webMap.MeshCount);
    Ensure(Resources.Load<Font>("BNUFont")!=null,"embedded BNUFont missing");
    Ensure(Resources.Load<Shader>("BNUSolid")!=null,"BNUSolid shader missing");
    webMap.Dispose();
