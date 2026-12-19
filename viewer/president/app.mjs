@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {peopleChoose,peopleView} from './people.mjs'
 import {plotName,plotCost,landChoose,openExpansion} from './expansion.mjs'
 import {rivalsChoose,rivalsView} from './rivals.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
@@ -129,6 +130,7 @@ function hud(){
  <nav class="dock shell">
  ${button('sites','校园建设'+(count||s.plot?'<sup>'+(count+Number(!!s.plot))+'</sup>':''),'build','校园建设')}
  ${button('acad','学术发展'+(s.job||s.intake?'<sup>✓</sup>':''),'cap','学术发展')}
+ ${button('people','师生'+(s.care?'<sup>✓</sup>':''),'users','师生发展')}
  ${button('inbox',(!final()&&isMajor(s)?'重大校务':'校务来信')+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
  ${button('finance','财务处','wallet','财务处')}
  ${button('rank','高校排名','trophy','高校排名')}
@@ -233,6 +235,12 @@ function stats(){
  <div class="statbars">${dimensions.map((name,j)=>`<div><label>${name}<small>权重 ${weights[j]}%</small></label><div><span style="width:${s.stats[j]}%"></span></div><strong>${s.stats[j]}${delta(f.stats[j]-s.stats[j])}</strong></div>`).join('')}</div>
  ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国排名。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','高校排名'))
 }
+let peopleTab=0
+function peoplePanel(tab=0,y=0){
+ peopleTab=tab
+ show('师生与校友','users',peopleView(s,tab,forecast),row('预计期末',money(final()?s.cash:forecast(s).cash))+cta('close','返回校园','check'),true)
+ modal.querySelector('article').scrollTop=y
+}
 function competitors(tab=0,y=0){
  show('高校竞争 · 模拟','globe',rivalsView(s,tab,forecast),cta('rank','名次升降','chart','quiet')+cta('close','返回校园','check'),true)
  modal.querySelector('article').scrollTop=y
@@ -277,6 +285,7 @@ function history(){
    <div><b>${term(h.t)}</b><small>${policies[h.policy].name}</small><strong>全国第 ${h.rank} 名</strong></div>
    <p>${h.plan.map(p=>sites[p.id].name+' · '+p.work).join('，')||(h.plot?'新校区建设':'本学期未安排建设')}</p>
    ${h.decisionNote?'<p>'+h.decisionNote+'</p>':''}
+   ${h.peopleNote?'<p>'+h.peopleNote+'</p>':''}
    ${h.landNote?'<p>'+h.landNote+'</p>':''}
    ${h.bidNote?'<p>'+h.bidNote+'</p>':''}
    ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
@@ -298,6 +307,7 @@ function next(){
  ${row('预算方针',policies[s.policy].name)}
  ${f.academic?'<p class="campus-note">'+f.academic+'</p>':'<button class="text-btn" data-action="acad">进入学术发展安排本期计划 '+i('chev',15)+'</button>'}
  <button data-action="inbox" class="letter-line">${i('flag',17)}${f.decisionNote||eventFor(s).title+' · 按常规处理'}${i('chev',16)}</button>
+ ${f.peopleNote?'<p class="campus-note">'+f.peopleNote+'</p>':''}
  ${f.bidNote?'<p class="campus-note">'+f.bidNote+'</p>':''}
  ${heading('wallet','经费结算')}
  ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
@@ -310,7 +320,8 @@ function settle(){
  s=advance(s);save();hud()
  const h=s.history.at(-1),won=final()&&s.rank===1
  const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
- const isNews=won||projects.length||h.academic
+ const festival=({5:'毕业典礼',6:'校运动会',7:'百年校庆回顾展'})[h.care]
+ const isNews=won||festival||projects.length||h.academic
  const finish=()=>{
    nextLetter=!final()&&isMajor(s)
    report()
@@ -323,10 +334,10 @@ function settle(){
  modal.close()
  const film=document.createElement('div')
  film.className='reveal'
- film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':festival||projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
  document.body.classList.add('filming')
  $('hud').inert=true;$('game').append(film)
- map.highlight(won?0:h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
+ map.highlight(won?0:({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
  film.querySelector('button').focus({preventScroll:true})
  const party=setTimeout(()=>celebrate(film,won),570)
  const end=setTimeout(()=>finishFilm?.(),won?2900:1950)
@@ -351,6 +362,7 @@ function report(){
  <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
  ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
  ${h.decisionNote?'<p class="campus-note">'+h.decisionNote+'</p>':''}
+ ${h.peopleNote?'<p class="campus-note">'+h.peopleNote+'</p>':''}
  ${h.landNote?'<p class="campus-note">'+h.landNote+'</p>':''}
  ${h.bidNote?'<p class="campus-note">'+h.bidNote+'</p>':''}
  ${row('学期净收支',signed(h.change)+' 万','sum')}
@@ -363,7 +375,7 @@ function guide(){
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
@@ -433,6 +445,12 @@ function handle(action,id){
  case 'annual':annual();break
  case 'medals':medals();break
  case 'history':history();break
+ case 'people':peoplePanel();break
+ case 'peopletab':peoplePanel(id);break
+ case 'care':{
+   const y=modal.querySelector('article').scrollTop
+   s=peopleChoose(s,id,forecast);save();hud();peoplePanel(peopleTab,y);break
+ }
  case 'rivals':competitors();break
  case 'global':competitors(2);break
  case 'rivaltab':competitors(id);break
