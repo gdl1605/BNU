@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Net;
 using System.Linq;
@@ -22,7 +22,7 @@ namespace Bnu {
    Ensure(me.cup&&me.bookOwned,"claim");
    me.input.buttons=Command.Drink|Command.Run;EquipAndAttack(me);me.input.z=1;me.Move(1,Map);
    Ensure(me.energy==96&&me.coffee==600,"coffee");
-   me.StepTimers(600);me.Move(1,Map);Ensure(me.coffee==0&&me.energy==88,"expiry");
+   me.StepTimers(600);me.Move(1,Map);Ensure(me.coffee==0&&me.energy==88,"expiry"); me.energy=0; me.pos=P(0,40); me.yaw=0; me.input.buttons=Command.Run; me.input.z=1; me.Move(0.1f,Map); Ensure(me.exhausted && Mathf.Abs(me.pos.z-40.48f)<0.05f,"sprint exhaustion"); me.energy=100; me.exhausted=false;
    me.pos=P(0,41);me.yaw=me.pitch=0;me.input.buttons=Command.Hit;me.pen=true;me.weapon=Item.Pen;
    var a=SpawnWalker(P(0,43),Color.blue,true);EquipAndAttack(me);Ensure(a.health==50,"pen one");
    me.cooldown=0;EquipAndAttack(me);Ensure(a.health==0,"pen two");TickCrowd(.01f);
@@ -88,7 +88,7 @@ namespace Bnu {
    var webMap=new Campus(holder,false);
    int total=0;
    foreach(var f in files) total+=webMap.LoadWebChunkBytes(System.IO.File.ReadAllBytes(f));
-   Ensure(total==584 && webMap.MeshCount==584,"web chunk mesh count "+total+"/"+webMap.MeshCount);
+   Ensure(total==710 && webMap.MeshCount==710,"web chunk mesh count "+total+"/"+webMap.MeshCount);
    Ensure(Resources.Load<Font>("BNUFont")!=null,"embedded BNUFont missing");
    Ensure(Resources.Load<Shader>("BNUSolid")!=null,"BNUSolid shader missing");
    webMap.Dispose();

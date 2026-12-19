@@ -56,7 +56,15 @@ namespace Bnu
             View.clearFlags=RenderSettings.skybox?CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
             Sun=UnityEngine.Object.FindObjectOfType<Light>();
             if(!Sun)Sun=new GameObject("Sun").AddComponent<Light>();
-            Sun.type=LightType.Directional; Sun.shadows=LightShadows.Hard;
+            Sun.type=LightType.Directional;
+            Sun.shadows=LightShadows.Soft;
+            Sun.shadowStrength=0.88f;
+            Sun.shadowBias=0.035f;
+            Sun.shadowNormalBias=0.22f;
+            QualitySettings.shadows=ShadowQuality.All;
+            QualitySettings.shadowResolution=ShadowResolution.VeryHigh;
+            QualitySettings.shadowCascades=4;
+            QualitySettings.shadowDistance=170f;
             RenderSettings.sun=Sun;
             RenderSettings.ambientMode=AmbientMode.Flat;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
@@ -88,6 +96,9 @@ namespace Bnu
             exteriorPaint.SetTexture(prop,tex);
         }
         public void SetSkyPalette(Color zenith,Color horizon,Color ground,Vector3 sunDir,Color sunCol,float night){
+            Shader.SetGlobalColor("_GlobalSkyZenith",new Color(zenith.r,zenith.g,zenith.b,1));
+            Shader.SetGlobalColor("_GlobalSkyHorizon",new Color(horizon.r,horizon.g,horizon.b,1));
+            Shader.SetGlobalColor("_GlobalGroundBounce",new Color(ground.r,ground.g,ground.b,1));
             if(exteriorPaint){
                 exteriorPaint.SetColor("_SkyZenith",zenith);
                 exteriorPaint.SetColor("_SkyHorizon",horizon);

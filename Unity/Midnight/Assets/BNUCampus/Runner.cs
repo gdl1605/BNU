@@ -36,7 +36,7 @@ namespace Bnu
     {
         public int id,team,book,ammo,cash=100;
         public readonly HashSet<int> cards=new HashSet<int>();
-        public bool pen,bookOwned,stained,cup,redeemed,rescuable;
+        public bool pen,bookOwned,stained,cup,redeemed,rescuable,exhausted;
         public float health=100,energy=100,yaw=6,pitch,grace=4,cooldown,math,study,coffee,observe,forecast;
         public float timeLeft,hitTimer,flash,attackAnim;
         public string toast="",prompt="";
@@ -62,8 +62,17 @@ namespace Bnu
         }
         public void Move(float dt,Campus world){
             var v=Vector3.ClampMagnitude(P(input.x,input.z),1);
-            bool run=v.sqrMagnitude>.1f&&input.Has(Command.Run)&&energy>1;
-            energy=Mathf.Clamp(energy+(run?(coffee>0?-4:-8):5)*dt,0,100);
+            bool moving=v.sqrMagnitude>.04f;
+            bool wantsRun=moving&&input.Has(Command.Run);
+            if(energy<=0.01f){energy=0;exhausted=true;}
+            bool run=wantsRun&&!exhausted&&energy>0.01f;
+            if(run){
+                energy=Mathf.Max(0,energy-(coffee>0?4:8)*dt);
+                if(energy<=0.01f){energy=0;exhausted=true;}
+            }else{
+                energy=Mathf.Min(100,energy+5*dt);
+                if(exhausted&&energy>=20f)exhausted=false;
+            }
             pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?8.4f:4.8f)));
         }
         public void StepTimers(float dt){

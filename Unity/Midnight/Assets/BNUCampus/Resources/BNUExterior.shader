@@ -3,9 +3,9 @@ Shader "Campus/Exteriors" {
   _StoneTex ("Stone Detail", 2D) = "gray" {}
   _TurfTex ("Turf Detail", 2D) = "gray" {}
   _GravelTex ("Gravel Detail", 2D) = "gray" {}
-  _SkyZenith ("Sky Zenith", Color) = (0.36, 0.58, 0.88, 1)
-  _SkyHorizon ("Sky Horizon", Color) = (0.76, 0.86, 0.94, 1)
-  _GroundBounce ("Ground Bounce", Color) = (0.36, 0.34, 0.31, 1)
+  _SkyZenith ("Sky Zenith", Color) = (0.18, 0.42, 0.80, 1)
+  _SkyHorizon ("Sky Horizon", Color) = (0.72, 0.84, 0.95, 1)
+  _GroundBounce ("Ground Bounce", Color) = (0.28, 0.25, 0.22, 1)
  }
  SubShader {
   Tags { "RenderType"="Opaque" }
@@ -53,8 +53,15 @@ Shader "Campus/Exteriors" {
     return o;
    }
 
-   half3 ToneMap(half3 x) {
+   half3 ACESFilm(half3 x) {
     return saturate((x * (2.51h * x + 0.03h)) / (x * (2.43h * x + 0.59h) + 0.14h));
+   }
+
+   half D_GGX_Approx(half ndoth, half rough) {
+    half a = max(rough * rough, 0.008h);
+    half a2 = a * a;
+    half d = ndoth * ndoth * (a2 - 1.0h) + 1.0h;
+    return a2 / (3.14159h * d * d + 0.0001h);
    }
 
    half4 frag(Data i) : SV_Target {
@@ -62,18 +69,14 @@ Shader "Campus/Exteriors" {
     float3 viewVec = _WorldSpaceCameraPos - i.worldPos;
     float camDist = length(viewVec);
     half3 V = (half3)(viewVec / max(camDist, 0.001));
-    // Flip normal on double-sided thin faces if viewed from back
     if (dot(n, V) < 0) n = -n;
 
     half3 L = normalize(_WorldSpaceLightPos0.xyz);
     half shadow = SHADOW_ATTENUATION(i);
-    half ndotl = saturate(dot(n, L));
     half tag = i.color.a * 255.0h;
-
     half3 albedo = i.color.rgb;
-    half distFade = saturate(1.0h - (half)((camDist - 45.0) / 110.0));
 
-    // Sample world-space surface maps unconditionally so WebGL mipmap derivatives stay crisp
+    // Sample world-space ground textures unconditionally for sharp 8x aniso mipmaps
     float2 stoneUV = i.worldPos.xz * 0.45;
     float2 turfUV = i.worldPos.xz * 0.30;
     float2 gravelUV = i.worldPos.xz * 0.45;
@@ -81,46 +84,102 @@ Shader "Campus/Exteriors" {
     half3 turfDet = tex2D(_TurfTex, turfUV).rgb;
     half3 gravelDet = tex2D(_GravelTex, gravelUV).rgb;
 
+    half distFade = saturate(1.0h - (half)((camDist - 45.0) / 110.0));
+    half bumpFade = saturate(1.0h - (half)((camDist - 8.0) / 38.0));
+
+    // Micro-bump height perturbation for horizontal paved/grass/gravel ground
+    half groundSpecBoost = 0.0h;
     if (tag >= 124.0h && tag < 225.0h && distFade > 0.01h) {
-     half3 detail = (tag < 159.0h) ? stoneDet : ((tag < 193.0h) ? turfDet : gravelDet);
-     // High-contrast tileable grain matching gdl1605/BNU viewer/views.js
-     half3 modDetail = clamp(detail * 3.8h, 0.32h, 1.85h);
-     albedo *= lerp(half3(1, 1, 1), modDetail, 0.72h * distFade);
+     half3 detail;
+     float2 bumpUV;
+     half bumpScale;
+     if (tag < 159.0h) { detail = stoneDet; bumpUV = stoneUV; bumpScale = 0.24h; groundSpecBoost = 0.14h; }
+     else if (tag < 193.0h) { detail = turfDet; bumpUV = turfUV; bumpScale = 0.34h; groundSpecBoost = 0.03h; }
+     else { detail = gravelDet; bumpUV = gravelUV; bumpScale = 0.28h; groundSpecBoost = 0.08h; }
+
+     half3 modDetail = clamp(detail * 3.6h, 0.30h, 1.75h);
+     albedo *= lerp(half3(1, 1, 1), modDetail, 0.76h * distFade);
+
+     if (bumpFade > 0.02h && n.y > 0.5h) {
+      half h0 = dot(detail, half3(0.33h, 0.50h, 0.17h));
+      half hx, hz;
+      if (tag < 159.0h) {
+       hx = dot(tex2D(_StoneTex, bumpUV + float2(0.008, 0)).rgb, half3(0.33h, 0.50h, 0.17h));
+       hz = dot(tex2D(_StoneTex, bumpUV + float2(0, 0.008)).rgb, half3(0.33h, 0.50h, 0.17h));
+      } else if (tag < 193.0h) {
+       hx = dot(tex2D(_TurfTex, bumpUV + float2(0.010, 0)).rgb, half3(0.33h, 0.50h, 0.17h));
+       hz = dot(tex2D(_TurfTex, bumpUV + float2(0, 0.010)).rgb, half3(0.33h, 0.50h, 0.17h));
+      } else {
+       hx = dot(tex2D(_GravelTex, bumpUV + float2(0.008, 0)).rgb, half3(0.33h, 0.50h, 0.17h));
+       hz = dot(tex2D(_GravelTex, bumpUV + float2(0, 0.008)).rgb, half3(0.33h, 0.50h, 0.17h));
+      }
+      n = normalize(n + half3((h0 - hx) * bumpScale * bumpFade, 0, (h0 - hz) * bumpScale * bumpFade));
+     }
     }
 
-    // Hemisphere ambient (sky zenith + horizon + warm ground bounce)
-    half hemi = n.y * 0.5h + 0.5h;
-    half3 skyAmb = lerp(_SkyHorizon.rgb, _SkyZenith.rgb, saturate(n.y));
-    half3 ambient = lerp(_GroundBounce.rgb, skyAmb, hemi) * 0.62h + UNITY_LIGHTMODEL_AMBIENT.rgb * 0.25h;
+    half ndotl = saturate(dot(n, L));
+    half ndotv = max(saturate(dot(n, V)), 0.001h);
+    half3 H = normalize(L + V);
+    half ndoth = saturate(dot(n, H));
+    half vdoth = saturate(dot(V, H));
+
+    // Architectural ambient occlusion: ground-contact crevice + dark downward overhangs/ceilings
+    half wallMask = 1.0h - saturate(abs(n.y) * 2.2h);
+    half groundAO = lerp(1.0h, 0.68h + 0.32h * saturate((half)(i.worldPos.y * 1.4)), wallMask);
+    half overhangAO = lerp(1.0h, 0.52h, saturate(-n.y * 1.5h));
+    half ao = groundAO * overhangAO;
+
+    // Physically balanced sky-dome irradiance (rich cool sky on top/shadow vs warm ground bounce below)
+    half upT = saturate(n.y * 0.5h + 0.5h);
+    half3 skyFill = lerp(_SkyHorizon.rgb * 0.68h, _SkyZenith.rgb * 0.95h, saturate(n.y * 0.85h + 0.15h));
+    half3 indirect = lerp(_GroundBounce.rgb * 0.55h, skyFill, upT) * 0.34h * ao;
+
+    // Direct sun radiance with realistic warm-sun / cool-shadow contrast
+    half3 directLight = _LightColor0.rgb * (ndotl * shadow);
 
     half3 lit;
     if (tag >= 225.0h) {
-     // Botanical foliage: soft wrap diffuse + backlit translucency
-     half wrap = saturate((dot(n, L) + 0.35h) / 1.35h) * (0.35h + 0.65h * shadow);
-     half back = pow(saturate(dot(V, -L)), 3.0h) * 0.22h;
-     lit = albedo * (ambient * 1.08h + _LightColor0.rgb * (wrap * 0.85h + back));
+     // Botanical foliage: directional sunlight + warm leaf subsurface transmission + shaded inner core
+     half wrap = saturate((dot(n, L) + 0.25h) / 1.25h) * (0.18h + 0.82h * shadow);
+     half backTrans = pow(saturate(dot(V, -L)), 3.0h) * (0.25h + 0.75h * shadow) * 0.34h;
+     half leafRim = pow(1.0h - ndotv, 3.0h) * 0.08h;
+     lit = albedo * (indirect * 1.15h + _LightColor0.rgb * (wrap * 0.92h + backTrans)) + _SkyHorizon.rgb * leafRim * ao;
     } else if (tag >= 64.0h && tag < 124.0h) {
-     // Glass windows & glossy architectural trim: Fresnel sky reflection + Blinn-Phong sun spec
+     // Architectural glass & bronze/metallic trim
      bool isGlass = tag >= 88.0h;
-     half3 H = normalize(L + V);
-     half ndotv = saturate(dot(n, V));
-     half fres = pow(1.0h - ndotv, 4.0h);
+     half rough = isGlass ? 0.11h : 0.26h;
      half3 R = reflect(-V, n);
-     half3 envSky = lerp(_GroundBounce.rgb * 0.85h, lerp(_SkyHorizon.rgb, _SkyZenith.rgb, saturate(R.y * 0.8h + 0.2h)), saturate(R.y * 2.0h + 0.5h));
-     half specPow = isGlass ? 96.0h : 44.0h;
-     half spec = pow(saturate(dot(n, H)), specPow) * shadow * (isGlass ? 0.85h : 0.42h);
-     half reflAmt = isGlass ? (0.20h + 0.52h * fres) : (0.07h + 0.24h * fres);
-     half3 baseLit = albedo * (ambient + _LightColor0.rgb * (ndotl * shadow * 0.86h));
-     lit = lerp(baseLit, envSky, reflAmt) + _LightColor0.rgb * spec;
+     half envUp = saturate(R.y * 1.6h + 0.15h);
+     half3 envSky = lerp(_GroundBounce.rgb * 0.62h, lerp(_SkyHorizon.rgb * 0.95h, _SkyZenith.rgb * 1.10h, saturate(R.y)), envUp);
+     half fres = pow(1.0h - ndotv, 5.0h);
+     half spec = D_GGX_Approx(ndoth, rough) * 0.22h * ndotl * shadow;
+
+     if (isGlass) {
+      half3 glassTint = albedo * 0.42h; // Deep architectural window interior
+      half reflStrength = lerp(0.24h, 0.84h, fres);
+      lit = lerp(glassTint * (indirect + directLight * 0.65h), envSky, reflStrength) + _LightColor0.rgb * spec * 1.2h;
+     } else {
+      // Metallic / bronze finish (e.g. Muduo bell, window mullions)
+      half3 f0 = lerp(half3(0.06h, 0.06h, 0.06h), albedo, 0.72h);
+      half3 fresCol = f0 + (1.0h - f0) * fres;
+      lit = albedo * 0.55h * (indirect + directLight) + envSky * fresCol * 0.48h + _LightColor0.rgb * fresCol * spec;
+     }
     } else {
-     // Architectural matte / semi-gloss facade
-     half smooth = saturate(tag / 55.0h);
-     half3 H = normalize(L + V);
-     half spec = pow(saturate(dot(n, H)), 18.0h + smooth * 32.0h) * shadow * smooth * 0.18h;
-     lit = albedo * (ambient + _LightColor0.rgb * (ndotl * shadow * 0.88h)) + _LightColor0.rgb * spec;
+     // Architectural concrete, brick, stone, turf, gravel (GGX micro-specular)
+     half smooth = (tag < 64.0h) ? saturate(tag / 55.0h) : groundSpecBoost;
+     half rough = clamp(0.92h - smooth * 0.52h, 0.34h, 0.94h);
+     half fres = 0.03h + 0.14h * pow(1.0h - vdoth, 5.0h);
+     half spec = D_GGX_Approx(ndoth, rough) * fres * 0.25h * ndotl * shadow * (0.25h + smooth * 0.9h);
+     lit = albedo * (indirect + directLight * 0.96h) + _LightColor0.rgb * spec;
     }
 
-    half4 c = half4(ToneMap(lit * 1.15h), 1.0h);
+    // Subtle sun-tinted aerial perspective haze at far distances
+    half haze = saturate(1.0h - exp(-camDist * 0.0014h));
+    half sunScatter = pow(saturate(dot(-V, L)), 6.0h) * 0.22h;
+    half3 hazeCol = _SkyHorizon.rgb * 0.85h + _LightColor0.rgb * sunScatter;
+    lit = lerp(lit, hazeCol, haze * 0.42h);
+
+    half4 c = half4(ACESFilm(lit * 1.04h), 1.0h);
     UNITY_APPLY_FOG(i.fogCoord, c);
     return c;
    }

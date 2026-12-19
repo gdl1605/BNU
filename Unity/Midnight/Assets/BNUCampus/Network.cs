@@ -377,7 +377,8 @@ namespace Bnu
                 int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
                 bool rooted=r.ReadBoolean();int kind=r.ReadByte();
                 if(!replicas.TryGetValue(id,out var a)){
-                    a=kind==5?TakeBeast(pos):SpawnWalker(pos,kind==4?Color.cyan:kind==3?Color.magenta:kind==0?Color.red:Gold);
+                    var role=kind==5?ActorRole.Beast:kind==4?ActorRole.Student:kind==3?ActorRole.Warden:kind==2?ActorRole.Teacher:kind==1?ActorRole.Assistant:ActorRole.Monitor;
+                    a=kind==5?TakeBeast(pos):SpawnWalker(pos,kind==4?Color.cyan:kind==3?Color.magenta:kind==0?Color.red:Gold,false,role);
                     a.id=id;replicas.Add(id,a);a.student=kind==4;a.warden=kind==3;a.rank=(Rank)kind;
                     a.body.transform.localScale=Vector3.one*size;
                 }
@@ -411,8 +412,11 @@ namespace Bnu
                 var t=a.body.transform;
                 var y=a.monster?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
                 t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
-                float angle=32*Mathf.Sin(time*10+a.phase);
+                float angle=30*Mathf.Sin(time*10+a.phase);
                 a.left.localRotation=Quaternion.Euler(angle,0,0);a.right.localRotation=Quaternion.Euler(-angle,0,0);
+                if(a.armL)a.armL.localRotation=Quaternion.Euler(-angle*.8f,0,0);
+                if(a.armR)a.armR.localRotation=Quaternion.Euler(angle*.8f,0,0);
+                if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
             }
             Lighting();CameraPose();
         }

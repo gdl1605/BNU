@@ -8,7 +8,7 @@ namespace Bnu
     {
         sealed class Walker {
             public GameObject body;
-            public Transform left,right;
+            public Transform left,right,armL,armR,torso,tail;
             public Vector3 pos,home;
             public bool student,monster,warden;
             public Rank rank;
@@ -26,38 +26,22 @@ namespace Bnu
         Material eyes;
         readonly List<Walker> crowd=new List<Walker>();
         public int CountEnemies()=>crowd.FindAll(a=>a.monster).Count;
-        Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false){
+        Material EnsureGlow(){
+            if(!eyes){
+                var sh=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
+                eyes=new Material(sh);
+                eyes.color=Color.yellow;
+                eyes.EnableKeyword("_EMISSION");
+                eyes.SetColor("_EmissionColor",new Color(2.4f,.72f,.05f));
+            }
+            return eyes;
+        }
+        Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor){
             var g=new GameObject(beast?"夜行兽":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
             var a=new Walker {id=++entityId,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
-            Color ink=new Color(.08f,.11f,.19f);
-            Transform Part(PrimitiveType type,float x,float y,float z,float w,float h,float l,Color c)
-                =>Map.Part(type,new Vector3(x,y,z),new Vector3(w,h,l),c,g.transform).transform;
-            if(beast){
-                Part(PrimitiveType.Sphere,0,.73f,0,1.06f,1.24f,1.45f,coat);
-                Part(PrimitiveType.Sphere,0,1.15f,.42f,.95f,.86f,.85f,ink);
-                foreach(int i in new[]{-1,1}){
-                    Part(PrimitiveType.Cube,i*.3f,1.57f,.38f,.18f,.43f,.17f,coat).localRotation=Quaternion.Euler(0,0,-i*25);
-                    var eye=Part(PrimitiveType.Sphere,i*.2f,1.2f,.81f,.2f,.145f,.12f,Color.yellow);
-                    if(!eyes) {
-                        var sh=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
-                        eyes=new Material(sh);
-                        eyes.color=Color.yellow;
-                        eyes.EnableKeyword("_EMISSION");
-                        eyes.SetColor("_EmissionColor",new Color(2f,.64f,.025f));
-                    }
-                    eye.GetComponent<Renderer>().sharedMaterial=eyes;
-                }
-            }else{
-                Part(PrimitiveType.Capsule,0,1.03f,0,.52f,.44f,.4f,coat);
-                Part(PrimitiveType.Sphere,0,1.59f,0,.41f,.47f,.42f,new Color(.87f,.63f,.47f));
-                Part(PrimitiveType.Sphere,0,1.73f,-.04f,.45f,.28f,.43f,ink);
-                Part(PrimitiveType.Cube,0,1.02f,-.21f,.42f,.59f,.23f,ink);
-                foreach(int i in new[]{-1,1})
-                    Part(PrimitiveType.Capsule,i*.295f,1,0,.155f,.31f,.16f,coat);
-            }
-            a.left=Part(PrimitiveType.Capsule,-.15f,.39f,0,.2f,.39f,.21f,ink);
-            a.right=Part(PrimitiveType.Capsule,.15f,.39f,0,.2f,.39f,.21f,ink);
+            var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow()):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
+            a.left=rig.leftLeg;a.right=rig.rightLeg;a.armL=rig.leftArm;a.armR=rig.rightArm;a.torso=rig.torso;a.tail=rig.tail;
             crowd.Add(a);return a;
         }
         void RefreshCrowd(){
@@ -75,11 +59,13 @@ namespace Bnu
                 int n=Match.IsNight?1:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
                 for(int j=0;j<n;j++){
                     var a=SpawnWalker(door+P((j%2==0?1:-1)*(8+6*(j/2)),-4-5*(j/2)),
-                        Match.IsNight?new Color(.65f,.24f,.82f):new Color(.9f,.22f,.14f));
+                        Match.IsNight?new Color(.65f,.24f,.82f):new Color(.9f,.22f,.14f),false,
+                        Match.IsNight?ActorRole.Warden:ActorRole.Monitor);
                     a.warden=Match.IsNight;a.room=room;
                 }
                 if(!Match.IsNight){
-                    var a=SpawnWalker(door+P(0,-18),new Color(.92f,.55f,.12f));
+                    var a=SpawnWalker(door+P(0,-18),new Color(.92f,.55f,.12f),false,
+                        room==2?ActorRole.Teacher:ActorRole.Assistant);
                     a.rank=room==2?Rank.Teacher:Rank.Assistant;a.room=room;
                 }
                 if(!dismiss)continue;
@@ -89,7 +75,7 @@ namespace Bnu
                     Vector3 target=Match.IsNight?P(98+j*3,202):Doors[(room+1+j%2)%4];
                     var route=Map.Route(start,target);
                     if(route.Count==0)continue;
-                    var a=SpawnWalker(start,new Color(.16f,.61f,.75f));a.student=true;a.room=room;
+                    var a=SpawnWalker(start,new Color(.16f,.61f,.75f),false,ActorRole.Student);a.student=true;a.room=room;
                     a.speed=2.3f+j*.35f;a.road=route;
                 }
             }
@@ -154,9 +140,12 @@ namespace Bnu
                     if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(9*leap,0,Mathf.Sin(time*6+a.phase)*8),dt*9);
                 }else a.body.transform.position=a.pos;
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.LookRotation(v);
-                float swing=32*Mathf.Sin(time*9+a.phase);
+                float swing=30*Mathf.Sin(time*9+a.phase);
                 a.left.localRotation=Quaternion.Euler(swing,0,0);
                 a.right.localRotation=Quaternion.Euler(-swing,0,0);
+                if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.8f,0,0);
+                if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.8f,0,0);
+                if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
             }
         }
     }
