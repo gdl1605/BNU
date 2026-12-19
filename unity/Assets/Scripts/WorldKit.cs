@@ -38,15 +38,24 @@ namespace Jingshi
             return t;
         }
 
+        static readonly Dictionary<PrimitiveType,Mesh> sharedShapes=new Dictionary<PrimitiveType,Mesh>();
+
         protected GameObject Part(Transform parent,Vector3 p,Vector3 size,string color,bool glow=false,
             PrimitiveType shape=PrimitiveType.Cube,int detail=0)
         {
-            var go=GameObject.CreatePrimitive(shape);
+            if(!sharedShapes.TryGetValue(shape,out var mesh) || !mesh)
+            {
+                var primitive=GameObject.CreatePrimitive(shape);
+                mesh=primitive.GetComponent<MeshFilter>().sharedMesh;
+                sharedShapes[shape]=mesh;
+                primitive.SetActive(false); Object.Destroy(primitive);
+            }
+            var go=new GameObject("Part");
+            go.AddComponent<MeshFilter>().sharedMesh=mesh;
             go.transform.SetParent(parent,false);
             go.transform.localPosition=p;
             go.transform.localScale=size;
-            go.GetComponent<Collider>().enabled=false;
-            go.GetComponent<Renderer>().sharedMaterial=Surface(color,!glow,detail);
+            go.AddComponent<MeshRenderer>().sharedMaterial=Surface(color,!glow,detail);
             return go;
         }
 
@@ -63,6 +72,7 @@ namespace Jingshi
             {
                 var batch=new Mesh {indexFormat=UnityEngine.Rendering.IndexFormat.UInt32};
                 batch.CombineMeshes(group.Value.ToArray());
+                batch.UploadMeshData(true);
                 var obj=Group(input.parent,"Geometry").gameObject;
                 obj.AddComponent<MeshFilter>().sharedMesh=batch;
                 obj.AddComponent<MeshRenderer>().sharedMaterial=group.Key;

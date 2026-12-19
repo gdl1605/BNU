@@ -15,6 +15,12 @@ namespace Jingshi
             dark=Paint("#101923"), rubber=Paint("#17222a",.08f), cloth=Paint("#353f41",.06f),
             glow=Paint("#76f8e6",1), amber=Paint("#ff9749",1);
         Color accent,sleeve;
+        bool firearm;
+        int supportingStart=-1, firingStart=-1;
+        public void AnimateReload(float progress)
+        {
+            surface.SetFloat("_Reload",Mathf.Clamp01(progress));
+        }
         static Color Paint(string html,float metal=.56f)
         {
             ColorUtility.TryParseHtmlString(html,out var c); c.a=metal; return c;
@@ -129,18 +135,19 @@ namespace Jingshi
 
         void Arms()
         {
+            supportingStart=vertices.Count;
             // The supporting forearm is pitched across the chest. Fingers wrap under the fore-end.
             Vector3 elbow=new Vector3(-.49f,-.39f,.015f),wrist=new Vector3(-.161f,-.137f,.48f);
             Vector3 along=(wrist-elbow).normalized;
-            Shell(elbow,wrist,.247f,.221f,sleeve,.7f,14);
+            Shell(elbow,wrist,.192f,.174f,sleeve,.78f,20);
             for(int i=0;i<6;i++)
             {
                 var p=wrist-along*(.105f+i*.054f);
-                float size=.204f+i*.006f;
+                float size=.169f+i*.004f;
                 Shell(p,p+along*.034f,size,size*.9f,i%2==0?cloth:sleeve,.87f,14);
             }
-            Shell(wrist-.115f*along,wrist-.012f*along,.209f,.18f,rubber,.91f,12);
-            Shell(wrist-.096f*along,wrist-.073f*along,.213f,.187f,steel,1,12);
+            Shell(wrist-.115f*along,wrist-.012f*along,.176f,.156f,rubber,.91f,20);
+            Shell(wrist-.096f*along,wrist-.073f*along,.18f,.161f,steel,1,20);
             Shell(wrist,wrist+along*.096f,.148f,.13f,rubber,.96f,12);
             Shell(wrist+along*.04f,new Vector3(-.068f,-.078f,.673f),.151f,.135f,rubber,.89f,12);
             for(int i=0;i<4;i++)
@@ -149,9 +156,9 @@ namespace Jingshi
                 var a=new Vector3(x,-.077f,z);
                 var b=new Vector3(x+.044f,-.105f,z+.006f);
                 var c=new Vector3(.026f,-.089f,z+.004f);
-                Shell(a,b,.046f,.045f,cloth,1,10);
-                Shell(b,c,.043f,.041f,rubber,.9f,10);
-                Shell(c,c+new Vector3(.045f,.042f,0),.037f,.036f,cloth,.83f,10);
+                Shell(a,b,.033f,.032f,cloth,1,16);
+                Shell(b,c,.032f,.03f,rubber,.9f,16);
+                Shell(c,c+new Vector3(.045f,.042f,0),.029f,.028f,cloth,.83f,16);
                 Plate(x-.026f,-.055f,z,.044f,.063f,.032f,graphite);
                 Plate(x-.049f,-.049f,z,.007f,.026f,.023f,steel);
             }
@@ -163,6 +170,7 @@ namespace Jingshi
                 var at=new Vector3(-.174f,-.097f,.525f+j*.052f);
                 Plate(at.x,at.y,at.z,.013f,.009f,.034f,edge);
             }
+            firingStart=vertices.Count;
             // Firing hand and grip stay attached through recoil and reload.
             Shell(new Vector3(.19f,-.29f,-.07f),new Vector3(.072f,-.15f,.19f),.178f,.161f,sleeve,.83f,12);
             Shell(new Vector3(.077f,-.15f,.156f),new Vector3(0,-.141f,.289f),.146f,.133f,rubber,.8f,12);
@@ -283,7 +291,7 @@ namespace Jingshi
                 {
                     Plate(side*.082f,.025f,.737f,.036f,.073f,.139f,steel);
                     Plate(side*.103f,.027f,.737f,.008f,.035f,.091f,accent);
-                    for(int i=0;i<3;i++) Plate(side*.109f,.029f,.703f+i*.029f,.005f,.024f,.011f,glow);
+                    for(int i=0;i<3;i++) Plate(side*.109f,.029f,.703f+i*.029f,.005f,.024f,.011f,i==1?glow:steel);
                 }
             }
             // The front opening remains dark through the metal brake rings.
@@ -292,9 +300,10 @@ namespace Jingshi
 
         public float Build(Transform root,Gun weapon,Operator role,bool arms=true)
         {
+            firearm=true;
             string model=weapon.model;
             accent=Paint(weapon.color,.32f);
-            sleeve=Paint(role.color,.08f);
+            sleeve=Color.Lerp(Paint(role.color,.08f),Paint("#45504b",.08f),.67f);
             bool sniper=model=="sniper", scatter=model=="scatter", heavy=model=="lmg", shortGun=model=="smg";
             float length=sniper?1.27f:shortGun?.85f:heavy?1.13f:scatter?1.02f:model=="rail"?1.16f:.99f;
             Plate(0,-.033f,.153f,.182f,.164f,.248f,rubber,.82f);
@@ -310,7 +319,7 @@ namespace Jingshi
             {
                 Plate(.084f*side,.009f,.337f,.018f,.076f,.286f,dark);
                 Plate(.095f*side,.008f,.322f,.008f,.051f,.177f,graphite);
-                for(int i=0;i<5;i++) Plate(.101f*side,.012f,.258f+i*.031f,.007f,.026f,.014f,i==4?steel:glow);
+                for(int i=0;i<5;i++) Plate(.101f*side,.012f,.258f+i*.031f,.007f,.026f,.014f,i==0?glow:steel);
                 for(int i=0;i<8;i++) Plate(.074f*side,.038f,.544f+i*.029f,.011f,.022f,.016f,dark);
                 Bolt(side,.01f,.218f); Bolt(side,.015f,.451f);
                 Plate(.082f*side,.051f,.212f,.012f,.022f,.076f,accent);
@@ -324,9 +333,15 @@ namespace Jingshi
             if(scatter) Tube(0,-.065f,.831f,.076f,.361f,steel);
             if(heavy) for(int i=0;i<7;i++) Tube(0,.005f,.832f+i*.026f,.119f,.016f,graphite);
             if(sniper) Tube(0,.005f,1.164f,.101f,.235f,graphite);
-            if(model=="rail") for(int i=0;i<8;i++) Tube(0,.005f,.82f+i*.026f,.098f,.012f,glow);
+            if(model=="rail") for(int i=0;i<8;i++) Tube(0,.005f,.82f+i*.026f,.098f,.012f,accent);
             Optic(weapon.zoom>=2,sniper);
             Mechanism(model,length);
+            // Reduce receiver bulk while keeping the optical axis and hand contact points fixed.
+            for(int i=0;i<vertices.Count;i++) {
+                var v=vertices[i];
+                if(v.y<.1f && v.y>-.3f) v.x*=.86f;
+                vertices[i]=v;
+            }
             if (arms) Arms();
             Bake(root);
             return length;
@@ -335,7 +350,32 @@ namespace Jingshi
         void Bake(Transform root)
         {
             mesh.SetVertices(vertices); mesh.SetColors(colors); mesh.SetTriangles(triangles,0);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.RecalculateNormals();
+            // Round adjacent tube and fabric sections while retaining machined hard edges.
+            var raw=mesh.normals;
+            var rounded=new Vector3[raw.Length];
+            var welds=new Dictionary<Vector3Int,List<int>>();
+            for(int i=0;i<vertices.Count;i++) {
+                var v=vertices[i];
+                var key=new Vector3Int(Mathf.RoundToInt(v.x*100000),Mathf.RoundToInt(v.y*100000),Mathf.RoundToInt(v.z*100000));
+                if(!welds.TryGetValue(key,out var group)) welds.Add(key,group=new List<int>());
+                group.Add(i);
+            }
+            foreach(var group in welds.Values) foreach(int i in group) {
+                Vector3 n=Vector3.zero;
+                foreach(int j in group) if(Vector3.Dot(raw[i],raw[j])>.819f) n+=raw[j];
+                rounded[i]=n.sqrMagnitude>.001f?n.normalized:raw[i];
+            }
+            mesh.normals=rounded;
+            var animation=new List<Vector2>(vertices.Count);
+            for(int i=0;i<vertices.Count;i++) {
+                var v=vertices[i];
+                float magazine=firearm && (supportingStart<0 || i<supportingStart) && v.y<-.105f && v.z>.35f && v.z<.60f?1:0;
+                float hand=firearm && supportingStart>=0 && i>=supportingStart && i<firingStart?Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.48f,v.z)):0;
+                animation.Add(new Vector2(magazine,hand));
+            }
+            mesh.SetUVs(1,animation);
+            mesh.RecalculateBounds();
             root.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=root.gameObject.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=surface;

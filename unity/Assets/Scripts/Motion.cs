@@ -34,7 +34,7 @@ namespace Jingshi
                 Height=floor;
                 Vertical=0;
             }
-            Eye.y=map.spawn.position.y+Height;
+            Eye.y=map.spawn.position.y+Height-rules.operation.crouchHeight*Stance;
         }
 
         public void EquipBlade(bool useBlade)

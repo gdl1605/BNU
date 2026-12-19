@@ -9,7 +9,7 @@ namespace Jingshi
     public struct Command
     {
         public Vector2 move;
-        public bool run, aim, fire, use;
+        public bool run, aim, fire, use, crouch;
     }
 
     public class Bot
@@ -17,9 +17,11 @@ namespace Jingshi
         public Vector3 home, position;
         public DroneSpec spec;
         public bool alert;
+        public float investigate,insertion;
+        public Vector3 destination;
         public float timer = 1.9f, phase, flash, jam, volley;
         public int burst;
-        public int hp;
+        public int hp,maxHp;
     }
 
     public partial class Cache
@@ -27,7 +29,7 @@ namespace Jingshi
         public Vector3 position;
         public Item loot;
         public Pool supplies;
-        public bool open, drop, core;
+        public bool open, drop, core, airdrop;
     }
 
     public class Bolt
@@ -67,13 +69,13 @@ namespace Jingshi
         public readonly Cache Core;
         public bool HasCore => Bag.Contains(Core.loot);
         public int Bonus => Kills>=rules.contract.bountyKills?rules.contract.bounty:0;
-        public int Payout => Value+Bonus;
+        public int Payout => Mathf.RoundToInt((Value+Bonus)*(HighRisk?rules.operation.highRiskMultiplier:1f));
         public float ScanCooldown, Scan, DashCooldown, Dash, HitTime, ThreatTime, ThreatAngle;
-        public int HitDamage;
-        public bool Destroyed;
+        public int HitDamage, PrecisionHits;
+        public bool Destroyed, Critical;
         public Vector3 HitPoint;
         Vector3 dashDirection;
-        public float Clock => rules.duration-TimeLeft;
+        public float Clock => Duration-TimeLeft;
         public float DashFraction => Dash/rules.mobility.dashSeconds;
         public float ScanFraction => Scan/rules.mobility.scanSeconds;
         float cooldown;
@@ -81,7 +83,7 @@ namespace Jingshi
         public Quaternion Facing => Quaternion.Euler(-Pitch, Yaw, 0);
         public int Value { get { int n=0; foreach (var a in Bag) n+=a.value; return n; } }
 
-        public Round(FieldData field, Rules data, Profile profile)
+        public Round(FieldData field, Rules data, Profile profile, bool highRisk)
         {
             map = field;
             rules = data;
@@ -92,7 +94,10 @@ namespace Jingshi
             Capacity = Role.slots + (profile.pack ? 3 : 0);
             Ammo = Weapon.size;
             Reserve = Ammo * Role.mags;
-            TimeLeft = rules.duration;
+            HighRisk=highRisk;
+            Duration=TimeLeft=HighRisk?rules.operation.highRiskSeconds:rules.duration;
+            LandingZone=map.landingZones[UnityEngine.Random.Range(0,map.landingZones.Length)];
+            DropPoint=LandingZone.position;
             Eye = map.spawn.position;
             Yaw = map.spawn.yaw * Mathf.Rad2Deg;
             Pitch = map.spawn.pitch * Mathf.Rad2Deg;
@@ -111,13 +116,14 @@ namespace Jingshi
                 else SpawnLoot(c.position, c.pool, false);
                 walls.Add(CacheBounds(c.position));
             }
-            foreach (var p in map.patrols)
-            {
-                var spec=Array.Find(data.drones, d => d.id == p.type);
-                Bots.Add(new Bot { spec=spec, hp=spec.hp, position=p.position, home=p.position,
-                    phase=Bots.Count==0 ? 0 : UnityEngine.Random.Range(0f, 2*Mathf.PI) });
-            }
-            Tell("靠近橙色物资箱，按住 E 搜索");
+            // Thin street lighting columns are solid at ground level as well as visible.
+            for(int j=0;j<7;j++)
+                for(int side=-1;side<=1;side+=2)
+                    walls.Add(new Bounds(new Vector3(20.3f*side,2.45f,j*17-24),new Vector3(.21f,4.9f,.21f)));
+            foreach (float s in new[]{-1f,1f})
+                walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
+            foreach (var p in map.patrols) AddDrone(p.position,p.type);
+
         }
 
         void Tell(string text) { Notice=text; NoticeTime=2.8f; }
@@ -127,7 +133,7 @@ namespace Jingshi
         void SpawnLoot(Vector3 at, string pool, bool drop)
         {
             var items=Array.FindAll(rules.items, i => i.pool==pool);
-            Chests.Add(new Cache { position=at, drop=drop, loot=items[UnityEngine.Random.Range(0,items.Length)],
+            Chests.Add(new Cache { position=at, drop=drop, loot=items[UnityEngine.Random.Range(0,items.Length)].Copy(),
                 supplies=Array.Find(rules.pools, p=>p.id==pool) });
         }
 
@@ -199,7 +205,7 @@ namespace Jingshi
             int gain=Math.Min(MaxHp-Hp,Role.heal);
             Hp+=gain; Kits--;
             Tell("治疗剂   +"+gain+" HP");
-            Sound?.Invoke("loot");
+            Sound?.Invoke("heal");
         }
 
         public void StartReload()
@@ -228,12 +234,20 @@ namespace Jingshi
         void Fire(Vector3 forward)
         {
             if (cooldown>0 || Reload>0) return;
-            if (Ammo==0) { StartReload(); return; }
+            if (Ammo==0) { if(Reserve==0) {Sound?.Invoke("empty");cooldown=.48f;} else StartReload(); return; }
             Ammo--; Recoil=1; cooldown=Weapon.interval;
             Sound?.Invoke("fire");
+            GunReport();
+            float dispersion=Spread;
+            Bloom=Mathf.Min(1,Bloom+.19f);
             for (int i=0;i<Weapon.pellets;i++)
             {
                 var direction=forward;
+                if (i==0 && dispersion>0)
+                {
+                    var dev=UnityEngine.Random.insideUnitCircle*dispersion;
+                    direction=Facing*new Vector3(dev.x,dev.y,1).normalized;
+                }
                 if (i>0)
                 {
                     var offset=UnityEngine.Random.insideUnitCircle*Weapon.spread;
@@ -245,14 +259,18 @@ namespace Jingshi
                     if (distance<Weapon.range && i==0) Impact?.Invoke(Eye+direction*distance,3);
                     continue;
                 }
-                Strike(bot,Weapon.damage);
+                var dst=bot.position-Eye;
+                bool sensor=Vector3.Cross(direction,dst).sqrMagnitude<Mathf.Pow(bot.spec.radius*.35f,2);
+                Strike(bot,sensor?Mathf.RoundToInt(Weapon.damage*1.6f):Weapon.damage,sensor);
             }
             if (Ammo==0) StartReload();
         }
 
         Bot hitBot;
-        void Strike(Bot bot,int damage)
+        void Strike(Bot bot,int damage,bool critical=false)
         {
+            if(critical)PrecisionHits++;
+            Critical=critical || (hitBot==bot && HitTime>.26f && Critical);
             HitPoint=bot.position;
             HitDamage=hitBot==bot && HitTime>.26f ? HitDamage+damage : damage;
             hitBot=bot; HitTime=.36f;
@@ -263,6 +281,15 @@ namespace Jingshi
             if (bot.hp>0) { Sound?.Invoke("hit"); return; }
             Kills++;
             var pos=bot.position; pos.y=0;
+            // A wreck over cover falls to the nearest accessible edge.
+            for(int ring=1;ring<=12 && Blocked(pos,0);ring++)
+                for(int n=0;n<8;n++)
+                {
+                    var p=new Vector3(bot.position.x,0,bot.position.z)+Quaternion.Euler(0,n*45,0)*Vector3.forward*(ring*.55f);
+                    if(p.x<map.bounds.left || p.x>map.bounds.right || p.z>map.bounds.top || p.z<map.bounds.bottom || Blocked(p,0)) continue;
+                    pos=p;
+                    break;
+                }
             SpawnLoot(pos,bot.spec.pool,true);
             Tell("击落巡逻机   ·   残骸可搜索");
             Sound?.Invoke("kill");
@@ -271,31 +298,40 @@ namespace Jingshi
         void Patrol(Bot b, float dt)
         {
             if (b.hp<=0) return;
-            float t=(rules.duration-TimeLeft)*.68f+b.phase;
+            float t=Clock*.68f+b.phase;
+            b.investigate=Mathf.Max(0,b.investigate-dt);
             b.position.y=b.spec.altitude+.35f*Mathf.Sin(t*1.8f);
             b.flash-=dt;
+            if(b.insertion>0)
+            {
+                b.insertion=Mathf.Max(0,b.insertion-dt);
+                b.position.y+=b.insertion*b.insertion*1.1f;return;
+            }
             if(b.jam>0) {b.jam=Mathf.Max(0,b.jam-dt);return;}
             bool hunter=b.spec.id=="hunter";
             var aim=Eye-b.position;
             float distance=aim.magnitude;
-            bool sees=distance<(hunter?75:b.alert?35:23) && WallDistance(b.position,aim.normalized,distance)>=distance;
+            float sight=HighRisk?rules.operation.highRiskSpotRange:23;
+            if(Crouched && !b.alert && b.investigate<=0) sight*=.64f;
+            bool sees=distance<(hunter?75:b.alert || b.investigate>0?37:sight) && WallDistance(b.position,aim.normalized,distance)>=distance;
             if (sees && !b.alert) Sound?.Invoke("alert");
+            if(!sees && b.alert) { b.investigate=3.8f; b.destination=Eye; }
             b.alert=sees;
             if (!sees)
             {
                 b.burst=0;
-                var target=hunter?Eye:b.home+new Vector3(3.3f*Mathf.Sin(t),0,-1.8f*Mathf.Cos(t));
+                var target=hunter?Eye:b.investigate>0?b.destination:b.home+new Vector3(3.3f*Mathf.Sin(t),0,-1.8f*Mathf.Cos(t));
                 target.y=b.position.y;
-                Move(ref b.position,Vector3.ClampMagnitude(target-b.position,dt*2.5f));
-                b.timer=hunter?1.05f:1.9f;
+                Fly(b,target-b.position,(hunter||b.investigate>0?4.4f:2.5f)*dt);
+                b.timer=hunter?1.05f:HighRisk?1.38f:1.9f;
                 return;
             }
-            if (distance>12) Move(ref b.position,aim.normalized*(dt*(hunter?7.2f:2.3f)));
-            else Move(ref b.position,Vector3.Cross(aim.normalized,Vector3.up)*(dt*Mathf.Sin(t*2f)*(hunter?3.6f:1.6f)));
+            if (distance>12) Fly(b,aim,(hunter?7.2f:HighRisk?3.25f:2.3f)*dt);
+            else Fly(b,Vector3.Cross(aim.normalized,Vector3.up)*Mathf.Sin(t*2f),dt*(hunter?3.6f:1.7f));
             b.timer-=dt; b.volley-=dt;
             if (b.timer<=0)
             {
-                b.timer=b.spec.interval;
+                b.timer=b.spec.interval*(HighRisk?rules.operation.highRiskFireInterval:1);
                 b.burst=b.spec.id=="heavy"?3:1;
                 b.volley=0;
             }
@@ -307,19 +343,32 @@ namespace Jingshi
             Sound?.Invoke("shot");
         }
 
+        bool waitForRelease;
         void Interact(float dt,bool held)
         {
+            if(!held) waitForRelease=false;
             var last=Near;
             var zone=Zone;
             Near=null; Zone=null;
             foreach (var e in map.exits)
                 if (FlatDistance(Eye,e.position)<rules.exitRadius) { Zone=e;break; }
+            float best=rules.searchRadius;
             foreach (var c in Chests)
-                if (!c.open && FlatDistance(Eye,c.position)<rules.searchRadius) { Near=c;break; }
-            if (last!=Near || zone!=Zone || !held) Progress=0;
-            if (!held || !Grounded) {Progress=0;return;}
+            {
+                if (c.open) continue;
+                float distance=FlatDistance(Eye,c.position);
+                if(distance>=best) continue;
+                var handle=c.position+Vector3.up*(c.drop?.65f:1.03f);
+                var to=handle-Eye;
+                if(WallDistance(Eye,to.normalized,to.magnitude)<to.magnitude-.015f) continue;
+                best=distance;
+                Near=c;
+            }
+            if (zone!=Zone || ((Zone==null || Bag.Count==0) && last!=Near) || !held) Progress=0;
+            if (!held || waitForRelease || !Grounded) {Progress=0;return;}
             if (Zone!=null && Bag.Count>0)
             {
+                if(Progress<=0) Sound?.Invoke("ping");
                 Progress+=dt/rules.exitSeconds;
                 if (Progress>=1) Result=Outcome.Extracted;
                 return;
@@ -328,6 +377,7 @@ namespace Jingshi
             Progress+=dt/(rules.searchSeconds*Role.search);
             if (Progress<1) return;
             Progress=0;
+            waitForRelease=true;
             OpenSearch(Near);
         }
 
@@ -340,9 +390,7 @@ namespace Jingshi
 
         void CoreTaken(Cache cache)
         {
-            var hunter=Array.Find(rules.drones,d=>d.id=="hunter");
-            foreach(var pos in Site.guards)
-                Bots.Add(new Bot {home=pos,position=pos,spec=hunter,hp=hunter.hp,timer=1.7f});
+            foreach(var pos in Site.guards) AddDrone(pos,"hunter");
             Tell("核心入包   /   两架追击机已出动");
             Sound?.Invoke("alert");
         }
@@ -351,6 +399,7 @@ namespace Jingshi
         {
             TimeLeft-=dt;
             if (TimeLeft<=0) { Result=Outcome.Timeout;return; }
+            MissionFrame(dt);
             NoticeTime-=dt; cooldown-=dt; HitTime-=dt; ThreatTime-=dt;
             ScanCooldown=Mathf.Max(0,ScanCooldown-dt); Scan=Mathf.Max(0,Scan-dt);
             DashCooldown=Mathf.Max(0,DashCooldown-dt);
@@ -367,15 +416,18 @@ namespace Jingshi
             }
             bool searching=SearchActive;
             if(searching) input=default;
+            if(!searching) Crouched=Grounded && input.crouch && !input.run && Dash<=0;
+            Stance=Mathf.MoveTowards(Stance,Crouched?1:0,dt*6);
             Aiming=!Blade && input.aim && Reload<=0 && Dash<=0 && DrawTime<=0;
             var delta=Quaternion.Euler(0,Yaw,0)*new Vector3(input.move.x,0,input.move.y);
-            delta=Vector3.ClampMagnitude(delta,1)*((input.run?9.2f:Aiming?3.7f:5.8f)*Role.move*dt*(Blade?1.12f:1f));
+            delta=Vector3.ClampMagnitude(delta,1)*((Crouched?2.9f:input.run&&!Aiming?9.2f:Aiming?3.7f:5.8f)*Role.move*dt*(Blade?1.12f:1f));
             if (Dash>0) delta=dashDirection*(rules.mobility.dashSpeed*Mathf.Min(dt,Dash));
             Dash=Mathf.Max(0,Dash-dt);
             var old=Eye;
             Move(ref Eye,delta,Height);
             Gravity(dt);
             if(Grounded) Steps+=FlatDistance(old,Eye)*1.65f;
+            Sprinting=input.run && !Aiming && Grounded && Dash<=0 && (Eye-old).sqrMagnitude>.000001f;
             foreach (var b in Bots) Patrol(b,dt);
             var front=Facing*Vector3.forward;
             DrawTime=Mathf.Max(0,DrawTime-dt);

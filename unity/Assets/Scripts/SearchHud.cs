@@ -1,161 +1,159 @@
 using UnityEngine;
-
 namespace Jingshi
 {
     public sealed partial class RaidGame
     {
-        Color SearchQuality(SearchSlot s)
+        Color SearchQuality(SearchSlot s) => s.item!=null?(s.item.pool=="echo"?violet:s.Value>=700?gold:s.Value>=180?mint:muted):s.kits>0?mint:cyan;
+        string SearchGrade(SearchSlot s) => s.item!=null?(s.item.pool=="echo"?"独特 / 核心":s.Value>=700?"稀有 / 高价值":s.Value>=180?"精良 / 回收物":"常见 / 元器件"):s.kits>0?"战备 / 医疗":"战备 / 补给";
+        void SearchRing(float x,float y,float r,Color c,int count=20)
         {
-            return s.item!=null?(s.item.pool=="echo"?violet:s.Value>=700?gold:orange):s.kits>0?mint:cyan;
+            var old=GUI.matrix;
+            for(int j=0;j<count;j++)
+            {GUI.matrix=old;Turn(j*360f/count,new Vector2(x,y));Fill(x-r*.19f,y-r,r*.38f,3,c);}
+            GUI.matrix=old;
         }
-
         void SearchIcon(float x,float y,SearchSlot s,Color tint)
         {
-            if(s.empty)
-            {
-                for(int k=0;k<4;k++) Fill(x-20+k*12,y-1,6,2,muted);
-                return;
-            }
+            Color body=Color.Lerp(new Color(.12f,.2f,.24f),tint,.48f),bright=Color.Lerp(tint,white,.4f),shadow=new Color(.025f,.05f,.07f);
+            if(s.empty){SearchRing(x,y,20,slate,12);Fill(x-13,y-1,26,2,muted);return;}
             if(s.ammunition>0)
             {
                 for(int i=0;i<3;i++)
                 {
-                    Fill(x-22+i*17,y-16,10,30,tint);
-                    Fill(x-21+i*17,y-22,8,7,tint);
-                    Fill(x-23+i*17,y+15,12,4,tint);
-                    Fill(x-19+i*17,y-12,2,18,panel);
+                    float xx=x-24+i*16;
+                    Fill(xx+3,y-22,12,51,shadow);Fill(xx,y-20,11,43,body);Fill(xx+2,y-20,3,41,bright);
+                    Fill(xx+2,y-28,7,9,tint);Fill(xx+3,y-33,5,5,bright);Fill(xx-1,y+21,13,5,bright);
+                    Fill(xx+6,y-13,3,28,shadow);
                 }
                 return;
             }
             if(s.kits>0)
             {
-                Fill(x-22,y-25,44,50,tint);
-                Fill(x-19,y-21,38,42,panel);
-                Fill(x-3,y-12,6,26,tint);Fill(x-12,y-3,24,6,tint);
-                Fill(x-12,y-29,24,5,tint);
+                Fill(x-25,y-24,53,53,shadow);Fill(x-27,y-27,50,50,body);Fill(x-23,y-23,42,42,tint);
+                Fill(x-19,y-18,34,35,shadow);Fill(x-5,y-11,7,23,bright);Fill(x-13,y-3,23,7,bright);
+                Fill(x-15,y-32,27,6,body);Fill(x-24,y+17,45,5,body);Fill(x+20,y-21,4,39,bright);
                 return;
             }
-            string id=s.item==null?"":s.item.id;
-            if(id=="salvage-wire" || id=="fiber")
+            string id=s.item.id;
+            if(id=="salvage-wire"||id=="fiber")
             {
-                for(int n=0;n<3;n++)
-                {
-                    Fill(x-23+n*15,y-19,9,38,tint);Fill(x-20+n*15,y-15,3,30,panel);
-                    Fill(x-21+n*15,y-24,5,6,tint);Fill(x-21+n*15,y+19,5,6,tint);
-                }
-                return;
+                for(int i=0;i<3;i++)
+                {SearchRing(x-15+i*14,y+3,19,body);SearchRing(x-15+i*14,y,17,bright);}
+                Fill(x-29,y-4,58,10,shadow);Fill(x-27,y-3,54,6,tint);
+                Fill(x-29,y-28,10,9,bright);Fill(x+16,y+23,12,9,tint);return;
             }
-            if(id=="salvage-lens" || id=="lens")
+            if(id=="salvage-lens"||id=="lens")
             {
-                var prev=GUI.matrix;
-                for(int j=0;j<12;j++)
-                {
-                    GUI.matrix=prev;Turn(j*30,new Vector2(x,y));
-                    Fill(x-7,y-27,14,5,tint);Fill(x-5,y-19,10,3,tint);
-                }
-                GUI.matrix=prev;Fill(x-2,y-9,4,18,tint);Fill(x-9,y-2,18,4,tint);
-                return;
+                SearchRing(x+3,y+4,31,shadow);SearchRing(x,y,29,body);SearchRing(x,y,24,bright);SearchRing(x,y,20,tint);
+                Fill(x-13,y-13,26,26,new Color(.08f,.25f,.32f));Fill(x-10,y-10,17,6,new Color(.23f,.61f,.68f));
+                Fill(x-5,y-7,8,4,white);Fill(x-18,y+19,37,6,body);return;
             }
-            if(id=="salvage-cell" || id=="cell")
+            if(id=="recorder")
             {
-                Fill(x-19,y-23,38,46,tint);Fill(x-15,y-19,30,38,panel);
-                Fill(x-12,y-27,7,5,tint);Fill(x+5,y-27,7,5,tint);
-                for(int k=0;k<3;k++) Fill(x-11,y-12+k*10,22,6,tint);
-                return;
+                Fill(x-23,y-31,48,65,shadow);Fill(x-27,y-35,48,65,body);
+                Fill(x-22,y-27,38,31,shadow);Fill(x-18,y-23,30,23,new Color(.08f,.25f,.32f));
+                for(int j=0;j<4;j++)Fill(x-15+j*6,y-15-3*(j%2),3,12+3*(j%2),bright);
+                Fill(x-19,y+11,7,7,tint);Fill(x-7,y+11,7,7,tint);Fill(x+5,y+11,7,7,tint);
+                Fill(x-16,y-39,28,5,bright);Fill(x+18,y-25,4,50,bright);return;
             }
-            if(id=="salvage-relay" || id=="regulator" || id=="chip")
+            if(id=="key")
             {
-                Fill(x-17,y-19,34,38,tint);Fill(x-13,y-15,26,30,panel);
-                Fill(x-8,y-10,16,20,tint);
-                for(int j=-1;j<=1;j++)
-                {
-                    Fill(x-25,y+j*13-2,8,4,tint);Fill(x+17,y+j*13-2,8,4,tint);
-                }
-                return;
+                SearchRing(x-12,y-11,18,body);SearchRing(x-14,y-13,15,bright);
+                Fill(x-4,y-8,29,11,tint);Fill(x+16,y-8,7,22,bright);Fill(x+6,y-5,6,15,body);
+                Fill(x-19,y-15,10,5,shadow);return;
             }
-            var mat=GUI.matrix;
-            Turn(45,new Vector2(x,y));
+            if(id=="salvage-cell"||id=="cell")
+            {
+                Fill(x-22,y-25,46,53,shadow);Fill(x-25,y-28,45,52,body);Fill(x-21,y-24,36,43,tint);
+                Fill(x-20,y-16,34,28,shadow);for(int k=0;k<3;k++)Fill(x-16,y-11+k*8,25,4,bright);
+                Fill(x-15,y-34,9,7,bright);Fill(x+4,y-34,9,7,bright);Fill(x+17,y-23,4,46,bright);return;
+            }
+            if(id=="negative"||id=="rubbing")
+            {
+                Fill(x-24,y-30,49,64,shadow);Fill(x-28,y-34,49,64,body);Fill(x-24,y-30,41,56,tint);
+                for(int k=0;k<3;k++)
+                {Fill(x-20,y-25+k*17,33,12,shadow);Fill(x-16,y-20+k*17,7,3,bright);Fill(x-6,y-22+k*17,14,2,body);}
+                for(int k=0;k<6;k++){Fill(x-27,y-27+k*9,3,4,bright);Fill(x+17,y-27+k*9,3,4,bright);}return;
+            }
             if(id=="echo")
             {
-                Fill(x-26,y-26,52,52,tint);Fill(x-23,y-23,46,46,panel);
-                Fill(x-5,y-34,10,10,tint);Fill(x-5,y+24,10,10,tint);
+                SearchRing(x,y,33,tint,12);SearchRing(x,y,27,body,12);
+                var prev=GUI.matrix;Turn(45,new Vector2(x,y));Fill(x-18,y-18,36,36,tint);Fill(x-13,y-13,26,26,shadow);
+                Fill(x-8,y-8,16,16,bright);Fill(x-3,y-3,6,6,white);GUI.matrix=prev;
+                for(int k=-1;k<=1;k+=2){Fill(x+35*k-2,y-5,4,10,tint);Fill(x-5,y+35*k-2,10,4,tint);}return;
             }
-            Fill(x-21,y-21,42,42,tint);Fill(x-17,y-17,34,34,panel);
-            Fill(x-10,y-10,20,20,tint);Fill(x-6,y-6,12,12,panel);
-            for(int i=-1;i<=1;i+=2)
-            {Fill(x+23*i-2,y-9,4,18,tint);Fill(x-9,y+23*i-2,18,4,tint);}
-            GUI.matrix=mat;
+            Fill(x-25,y-24,52,53,shadow);Fill(x-28,y-27,50,50,body);Fill(x-24,y-23,42,42,tint);
+            Fill(x-19,y-18,32,32,shadow);Fill(x-13,y-12,20,20,body);Fill(x-10,y-9,14,14,bright);
+            for(int j=-1;j<=1;j++)
+            {Fill(x-35,y+j*14-3,10,5,bright);Fill(x+23,y+j*14-3,10,5,tint);Fill(x+j*14-3,y-35,5,10,tint);}
         }
-
         void SearchHud()
         {
-            if(round==null || !round.SearchActive) return;
-            float x=width-626,y=101,w=600;
-            Fill(x-295,y,895,493,new Color(.016f,.04f,.058f,.9f));
-            Fill(x,y,w,460,new Color(.018f,.05f,.073f,.98f));
-            Fill(x,y,w,3,cyan);
-            Text(x+22,y+11,350,34,"物资扫描   /   FIELD SCANNER",19,white,true);
-            Text(x+23,y+47,445,25,round.SearchCache.core?"加密物资箱   ·   逐格识别":"区域物资箱   ·   逐格识别",15,muted);
-            if(Button(x+w-89,y+16,67,36,"退出")) {round.CloseSearch();return;}
-            float total=round.SearchSlots[round.SearchSlots.Count-1].finishes;
-            float scan=Mathf.Clamp01(round.SearchTime/total);
-            Fill(x+23,y+84,w-46,3,slate);
-            Fill(x+23,y+84,(w-46)*scan,3,cyan);
+            if(round==null||!round.SearchActive)return;
+            float bx=(width-1010)*.5f,y=(height-530)*.5f,bagW=300,x=bx+320,w=690;
+            Fill(bx-6,y-6,1022,491,new Color(.006f,.02f,.03f,.94f));
+            Fill(bx,y,bagW,470,new Color(.025f,.052f,.066f,.98f));Fill(x,y,w,470,new Color(.023f,.048f,.066f,.99f));
+            Fill(bx,y,bagW,3,orange);Fill(x,y,w,3,round.SearchCache.airdrop?gold:cyan);
+            Text(x+20,y+10,475,32,round.SearchDone?"搜寻完成":"正在搜寻物资",20,white,true);
+            Text(x+21,y+42,530,26,round.SearchCache.airdrop?"战备空投":round.SearchCache.core?"加密物资箱":"区域物资箱",14,muted);
+            if(Button(x+w-81,y+17,62,33,"离开")){round.CloseSearch();return;}
+            float end=0;
+            foreach(var s in round.SearchSlots)end=Mathf.Max(end,s.finishes);
+            float overall=Mathf.Clamp01(round.SearchTime/Mathf.Max(.01f,end));
+            Fill(x+20,y+76,w-40,3,slate);Fill(x+20,y+76,(w-40)*overall,3,cyan);
             for(int i=0;i<round.SearchSlots.Count;i++)
             {
-                var s=round.SearchSlots[i];
-                float bx=x+23+(i%2)*283,by=y+96+(i/2)*124;
-                bool ready=round.SearchReady(s),current=!ready && round.SearchTime>=s.begins;
-                var tint=ready?SearchQuality(s):current?cyan:muted;
-                var bounds=new Rect(bx,by,270,113);
-                bool hover=bounds.Contains(Event.current.mousePosition);
-                Fill(bx,by,270,113,s.taken?new Color(.035f,.075f,.09f):hover&&ready?new Color(.12f,.21f,.25f):new Color(.055f,.11f,.14f));
-                Fill(bx,by,3,113,tint*(s.taken?.45f:1));
-                Text(bx+12,by+7,41,22,(i+1).ToString("00"),13,muted,true);
+                var s=round.SearchSlots[i];bool ready=round.SearchReady(s),active=!ready&&round.SearchTime>=s.begins;
+                float cx=x+20+(i%2)*331,cy=y+91+(i/2)*139;
+
+                var tint=SearchQuality(s);float flash=round.SearchRevealedIndex==i?Mathf.Clamp01(round.SearchGlow/.85f):0;
+                Fill(cx,cy,319,127,new Color(.048f,.092f,.119f));
+                if(flash>0)Fill(cx,cy,319,127,new Color(tint.r,tint.g,tint.b,flash*.23f));
+                Fill(cx,cy,3,127,ready?tint:active?cyan:slate);
+
+                Fill(cx+12,cy+28,88,86,new Color(.02f,.044f,.058f));
                 if(ready)
                 {
-                    SearchIcon(bx+46,by+65,s,tint*(s.taken?.5f:1));
-                    Text(bx+88,by+24,174,31,s.Name,18,s.taken?muted:white,true);
-                    string detail=s.item!=null?"价值   "+s.Value:s.ammunition>0?s.ammunition+" 发   /   当前武器":s.kits>0?s.kits+" 支   /   即时补给":"扫描完成";
-                    Text(bx+88,by+56,170,25,detail,14,s.taken?muted:tint);
-                    Text(bx+88,by+83,166,23,s.taken?(s.empty?"—":"已收入背包"):"点击收取   /   "+(i+1),13,s.taken?muted:tint,true);
-                    if(!s.taken && GUI.Button(bounds,GUIContent.none,GUIStyle.none)) {round.TakeSearchSlot(i);return;}
+                    SearchIcon(cx+56,cy+70,s,s.taken?Color.Lerp(tint,white,.12f):tint);
+                    Text(cx+113,cy+8,192,21,s.empty?"信号消散":SearchGrade(s),12,tint,true);
+                    Text(cx+112,cy+32,196,31,s.Name,19,white,true);
+                    string amount=s.item!=null?"价值  "+s.Value:s.ammunition>0?s.ammunition+" 发 / 当前武器":s.kits>0?s.kits+" 支 / 治疗补给":"空舱";
+                    Text(cx+113,cy+65,190,26,amount,17,tint,true);
+                    Text(cx+113,cy+97,194,23,s.empty?"空舱":s.taken?"已自动收取":s.considered?"保留当前高价物资":"识别完成",13,s.taken?mint:muted,true);
                 }
                 else
                 {
-                    float reveal=current?Mathf.Clamp01((round.SearchTime-s.begins)/(s.finishes-s.begins)):0;
-                    SearchIcon(bx+46,by+60,s,current?new Color(.12f,.28f,.32f):slate);
-                    if(current) Fill(bx+13,by+20+78*reveal,66,2,cyan);
-                    if(!current) Center(bx+25,by+43,44,44,"?",25,muted);
-                    Text(bx+88,by+30,174,32,current?"正在识别…":"等待扫描",18,current?white:muted,true);
-                    Text(bx+88,by+67,162,24,current?Mathf.RoundToInt(reveal*100)+" %":"信号已接入",14,current?cyan:muted);
-                    Fill(bx+88,by+103,155,2,slate);Fill(bx+88,by+103,155*reveal,2,cyan);
-                    if(current)
+                    float p=active?Mathf.Clamp01((round.SearchTime-s.begins)/Mathf.Max(.01f,s.finishes-s.begins)):0;
+                    SearchIcon(cx+56,cy+70,s,slate);
+                    if(active)
                     {
-                        float line=by+9+92*reveal;
-                        Fill(bx+7,line,256,2,new Color(.3f,.9f,1,.65f));
+                        SearchIcon(cx+56,cy+70,s,Color.Lerp(cyan,tint,p));
+                        Fill(cx+12,cy+28+86*p,88,86*(1-p),new Color(.02f,.044f,.058f));
+                        for(int k=0;k<5;k++)Fill(cx+12,cy+28+86*p-k*2,88,2,new Color(.35f,.94f,1,(5-k)*.045f));
+                        Fill(cx+10,cy+28+86*p,92,2,cyan);
+                        for(int k=0;k<12;k++)Fill(cx+113+k*15,cy+104,10,3,k<Mathf.FloorToInt(p*12)?cyan:slate);
                     }
+                    Text(cx+113,cy+19,190,23,active?"正在扫描物品轮廓":"加密封装",13,active?cyan:muted,true);
+                    Text(cx+112,cy+47,195,31,active?"识别中…":"未知物品",21,active?white:muted,true);
+                    Text(cx+113,cy+81,194,22,active?Mathf.RoundToInt(p*100)+" %   /   材质解析":"等待扫描序列",13,muted);
                 }
             }
-            Text(x+23,y+352,550,27,round.NoticeTime>0?round.Notice:round.SearchFinished?"扫描完成   ·   收取已识别物资":"扫描进行中   ·   敌机仍在行动",15,round.SearchFinished?mint:gold,true);
-            if(Button(x+23,y+391,270,45,"E   收取已识别",true)) {round.TakeSearchReady();return;}
-            if(Button(x+305,y+391,271,45,round.SearchAutoTake?"自动收取   已开启":"自动收取   点击开启")) round.SearchAutoTake=!round.SearchAutoTake;
-            Text(x+8,y+465,w-8,25,"长按 E 自动收取    ·    1—4 收取对应格    ·    Esc / Tab 退出",14,white,true);
-            float bagX=x-294;
-            Fill(bagX,y,276,389,new Color(.018f,.05f,.073f,.94f));
-            Fill(bagX,y,276,3,orange);
-            Text(bagX+19,y+15,241,35,"随身背包   "+round.Bag.Count+" / "+round.Capacity,20,white,true);
-            Text(bagX+19,y+52,240,30,"物资价值   "+round.Value,18,gold,true);
-            for(int i=0;i<round.Bag.Count && i<8;i++)
+            Center(x+20,y+391,w-40,49,round.SearchFeedback,19,round.SearchDone?mint:white);
+            Text(bx+19,y+10,260,34,"随身背包   "+round.Bag.Count+" / "+round.Capacity,20,white,true);
+            var gain=round.SearchTransferPulse;var valueColor=gain>0?Color.Lerp(gold,white,gain):gold;
+            Text(bx+20,y+48,164,35,"价值  "+round.Value,21,valueColor,true);
+            if(gain>0)Text(bx+155,y+50-6*gain,124,31,(round.SearchLastGain>=0?"+":"")+round.SearchLastGain,19,round.SearchLastGain>=0?mint:orange,true,TextAnchor.MiddleRight);
+
+            for(int i=0;i<round.Bag.Count;i++)
             {
-                var item=round.Bag[i];
-                float iy=y+98+i*29;
-                Fill(bagX+19,iy+5,3,17,item.value>=700?gold:orange);
-                Text(bagX+29,iy,165,28,item.name,15,white);
-                Text(bagX+182,iy,74,28,item.value.ToString(),15,gold,true,TextAnchor.MiddleRight);
+                var item=round.Bag[i];float iy=y+116+i*27;
+                bool locked=round.SearchProtected(item);
+                Fill(bx+12,iy,276,25,i%2==0?new Color(.045f,.085f,.103f):new Color(.032f,.065f,.08f));
+                Fill(bx+12,iy,3,25,locked?violet:item.value>=700?gold:slate);
+                Text(bx+24,iy,168,25,item.name,14,white,false);
+                Text(bx+192,iy,81,25,locked?"锁定":item.value.ToString(),14,locked?violet:gold,true,TextAnchor.MiddleRight);
             }
-            Text(bagX+19,y+333,240,25,"备弹  "+round.Reserve+"    治疗剂  "+round.Kits,15,mint);
-            Text(bagX+18,y+398,259,48,"领取后立即放入背包\n再次打开会继续识别",14,muted);
+            Text(bx+20,y+391,264,25,"备弹 "+round.Reserve+"   /   治疗剂 "+round.Kits,15,mint,true);
         }
     }
 }

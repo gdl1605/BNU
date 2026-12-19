@@ -25,9 +25,9 @@ namespace Jingshi
                 new Vector2(.042f,.110f),new Vector2(.034f,.025f),
                 new Vector2(.034f,0)
             };
-            var satin=Paint("#788b96",.84f);
-            var facet=Paint("#aebdc4",.83f);
-            var edgeLight=Paint("#d5e1e2",.89f);
+            var satin=Paint("#526470",.77f);
+            var facet=Paint("#7f929b",.82f);
+            var edgeLight=Paint("#bdcbd0",.87f);
             for(int side=-1;side<=1;side+=2)
             {
                 var center=BladePoint(0,.19f,side*.014f);
@@ -143,6 +143,13 @@ namespace Jingshi
             }
             Shell(BladePoint(-.053f,-.140f,-.008f),BladePoint(-.059f,-.071f,-.045f),.047f,.049f,glove,.91f,12);
             Shell(BladePoint(-.059f,-.071f,-.045f),BladePoint(-.007f,-.034f,-.057f),.039f,.041f,rubber,.84f,12);
+            // Stitched back panels follow the knuckles and the wrist crease.
+            for(int finger=0;finger<4;finger++) for(int stitch=0;stitch<4;stitch++) {
+                float y=-.045f-finger*.030f;
+                var a=BladePoint(-.021f+stitch*.011f,y-.014f,-.060f);
+                Shell(a,a+bladeAxis*.003f,.0013f,.0013f,seam,1,6);
+            }
+            Shell(rightWrist+new Vector3(-.027f,.023f,-.017f),rightWrist+new Vector3(.025f,.01f,.007f),.005f,.005f,seam,1,8);
             // Left hand is open in a guarded pose, fingers bent toward the opponent.
             Vector3 leftWrist=new Vector3(-.28f,-.26f,.41f);
             Vector3 leftElbow=new Vector3(-.51f,-.49f,.15f);

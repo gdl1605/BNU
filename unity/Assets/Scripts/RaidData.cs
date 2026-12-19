@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Jingshi
 {
-    // Both clients read the exact same UTF-8 files. Convert the north axis once on import.
+    // Map data uses positive south. Unity uses positive north.
     [Serializable] public class Marker
     {
         public string id, name, pool, type;
@@ -25,6 +25,13 @@ namespace Jingshi
         public Vector3[] guards;
     }
 
+    [Serializable] public class LandingZone
+    {
+        public string id,name;
+        public Vector3 position;
+        public Vector3[] escorts;
+    }
+
     [Serializable] public class FieldData
     {
         [Serializable] public class Limits { public float left, right, top, bottom; }
@@ -33,6 +40,7 @@ namespace Jingshi
         public Marker[] caches, exits, patrols;
         public Solid[] cover;
         public CoreSite[] coreSites;
+        public LandingZone[] landingZones;
         public Solid cacheSize;
 
         public static FieldData Read()
@@ -44,6 +52,11 @@ namespace Jingshi
             foreach (var s in map.cover) s.z *= -1;
             foreach (var site in map.coreSites)
                 for (int i=0;i<site.guards.Length;i++) site.guards[i].z*=-1;
+            foreach (var landing in map.landingZones)
+            {
+                landing.position.z*=-1;
+                for (int i=0;i<landing.escorts.Length;i++) landing.escorts[i].z*=-1;
+            }
             map.bounds.top *= -1;
             map.bounds.bottom *= -1;
             return map;
@@ -71,7 +84,13 @@ namespace Jingshi
         public float altitude, radius, speed, interval;
     }
 
-    [Serializable] public class Item { public string name, id, pool; public int value; }
+    [Serializable] public class Item
+    {
+        public string id,name,pool;
+        public int value;
+        public bool airdrop;
+        public Item Copy(bool fromDrop=false) => new Item {id=id,name=name,pool=pool,value=value,airdrop=fromDrop};
+    }
     [Serializable] public class Pool { public string id; public int kits, magazines; }
     [Serializable] public class Upgrade { public string id, name, effect; public int price; }
 
@@ -85,10 +104,17 @@ namespace Jingshi
         public float dashCooldown,dashSpeed,dashSeconds,scanCooldown,scanSeconds,jamSeconds,jamRadius;
     }
 
+    [Serializable] public class Operation
+    {
+        public float highRiskSeconds, highRiskMultiplier, highRiskHealth, highRiskFireInterval,
+            highRiskSpotRange, alertRadius, dropAnnouncement, dropLanding, crouchHeight;
+    }
+
     [Serializable] public class Rules
     {
         public float duration, exitSeconds, searchSeconds, exitRadius, searchRadius;
         public Contract contract;
+        public Operation operation;
         public Mobility mobility;
         public Operator[] operators;
         public Gun[] guns;
@@ -101,6 +127,7 @@ namespace Jingshi
     [Serializable] public class Profile
     {
         public int gun, credits, runs, escapes, best, kills;
+        public int riskWins, recoveredDrops;
         public int duels,blueWins,redWins,cpuWins,cores;
         public float sensitivity=1;
         public bool muted;
@@ -126,6 +153,8 @@ namespace Jingshi
             escapes++;
             credits += r.Payout;
             if (r.HasCore) cores++;
+            if (r.HighRisk) riskWins++;
+            if (r.HasAirdropCargo) recoveredDrops++;
             best = Math.Max(best, r.Payout);
         }
     }

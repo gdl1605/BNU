@@ -4,6 +4,10 @@
 
 使用 Unity 6000.7.1f1 和内置渲染管线。Unity Hub 打开本目录，选择 [Jingshi 场景](Assets/Scenes/Jingshi.unity) 后点击 Play。场地按 [map.json](Assets/Resources/map.json) 在运行时生成，装备与角色使用 [rules.json](Assets/Resources/rules.json)。
 
+## 场景资源
+
+[Campus.bytes](Assets/Resources/Campus.bytes) 来自 Xiang-Sanshan [京师广场与校园原景 v2.0.0](../campus/v2/README.md)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。生成脚本从仓库的 hall、bell、district 三个 GLB 中选择可见几何，保留主要饰面、法线和建筑细部，将北向转换为 Unity 正 Z。更新原始 GLB 或选取逻辑后，在仓库根目录运行 `node unity/pack_campus.mjs`。运行时首次进场解码，后续行动复用几何与材质。[RainSky.jpg](Assets/Resources/RainSky.jpg) 从仓库已有的 Poly Haven CC0 天空贴图转制。
+
 ## 构建
 
 Unity 菜单 BNU 提供 macOS、Windows x64 和 Web 构建，对应文件在本工程的 Build 目录。Web 使用 Unity Hub 的 WebGL 组件。在仓库根目录也可以用命令行构建。
