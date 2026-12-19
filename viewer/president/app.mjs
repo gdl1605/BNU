@@ -12,6 +12,7 @@ import {openRewind,gate,canRewind} from './rewind.mjs'
 import {guideTerm} from './induction.mjs'
 import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
+import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
 import {academicChoose,academicView,meetView} from './academics.mjs'
 import {setupMap} from './map.mjs'
@@ -109,7 +110,7 @@ function hud(){
  canRewind(s)
  const f=forecast(s),count=s.plan.length
  const tasks=duties(s)
- panel(tasks)
+ panel(tasks,advice(s,f))
  const dot='<sup class="waiting" aria-label="待安排"></sup>'
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
@@ -125,7 +126,7 @@ function hud(){
  <button data-action="sky" title="切换日间、落日与夜景">${i(['sun','sunset','moon'][phase],17)}${sunlight[phase]}</button></div>
  ${button('photo','','camera','切换观景模式','round shell')}${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
  <button class="quest" data-action="guide">
- <span class="mission">${i('flag',16)} 任期目标${i('chev',16)}</span>
+ <span class="mission">${i('flag',16)} ${final()?'任期目标':target(s).brief}${i('chev',16)}</span>
  <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):s.free?'建设理想大学':'带领北师大登顶'}</strong>
  <span class="track"><span style="width:${final()?100:(s.t%20)*5}%"></span></span>
  <span class="goal-foot"><span>${s.free?'自由经营 · '+year()+' 年':final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}${s.free?'':'/20'} 学期</span></span></button>
@@ -176,6 +177,7 @@ function select(id){
    ${b.students?row('学宿费及教学净增','约 '+money(Math.round(b.students*.18))):''}
    ${row('每学期净收益',signed(benefit)+' 万','sum')}
  </div>
+  ${blocked||planned?'':comparePlans(forecast(s),forecast(toggle(s,id)))}
  ${planned?'<p class="chosen-info">'+i('check',18)+'已预留经费，学期末建成</p>':hint('本学期末生效，指标上限为 100。')}
  <button class="btn wide ${planned?'quiet':''}" data-action="toggle" data-id="${id}" ${blocked?'disabled':''}>${planned?i('undo')+'撤销建设计划':blocked||i('build')+'安排建设　'+money(p.amount)}</button>`
  if(map.walk?.mode){
@@ -220,7 +222,7 @@ function list(){
 let acadPage=0
 function academicPanel(tab=0,scroll=0){
  acadPage=tab
- show('学术发展','cap',academicView(s,tab,forecast),cta('close','完成','check'),true)
+ show('学术发展','cap',academicView(s,tab,forecast,comparePlans),cta('close','完成','check'),true)
  modal.querySelector('article').scrollTop=scroll
 }
 function finance(scroll=0){
@@ -270,6 +272,7 @@ function league(){
  const diff=(list[0].points-s.official).toFixed(2)
  show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?(s.free?'已登顶，可继续发展校园':'已登顶，保持到任期结束即可获胜'):'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
+ <p class="score-note">${target(s).detail}</p>
  <div class="issues">${button('rivals','校际引才','users','校际引才')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
  <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
  ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
@@ -357,7 +360,8 @@ function report(){
  const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'新榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
- <div class="summary">${kpi('综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
+ <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
+ ${explain(s)}
  ${s.t===6?gate(s):''}
  ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
@@ -537,6 +541,7 @@ function meet(id){
  const action=state?'已签约 · 期末到岗':why||(s.job?'替换计划并任用':'签约任用')
  show('校园相遇','users',profile+row('安家费',money(p.fee))+row('每学期薪酬',money(p.salary))+row('科研评审实力','+'+p.power)+
  '<div class="chips">'+chips(p.gain)+'</div>'+row('预计本期结余',money(after.cash),'sum')+
+ (!state&&!why?comparePlans(forecast(s),after,!!s.job):'')+
  (s.job&&!state?'<p class="warning">签约会替换本学期已有的引才、学科或课题计划。</p>':hint('每学期一个学术名额。签约后在学期末正式到岗，可在学术发展里调整。')),
  cta('close','继续漫游','walk','quiet')+'<button class="btn sun" data-action="appoint" data-id="'+id+'" '+(why||state?'disabled':'')+'>'+action+'</button>')
 }
@@ -614,6 +619,9 @@ function handle(action,id){
    });break
  case 'sites':list();break
  case 'guide':guide();break
+ case 'advice':
+   if(!final())show('办学建议','book',briefing(s,forecast(s)),cta('rank','高校排名','trophy','quiet')+cta('close','返回校园','check'))
+   break
  case 'inbox':inbox();break
  case 'decision':{
    const y=modal.querySelector('article').scrollTop

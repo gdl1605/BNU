@@ -825,3 +825,23 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @media(prefers-reduced-motion:reduce){
  .receipt,.receipt>span,.ribbon[data-tier],.ribbon[data-tier] *{animation:none!important}
 }
+
+#agenda .recommended{background:#f3d7971c;border-radius:5px;color:#ffe6a9}
+#agenda .recommended i{background:#ffe7ac}
+#agenda .tip-link{justify-content:center;color:#ffdf9c;border:1px solid #f0d89b48;border-radius:6px;font-size:11px;white-space:nowrap;padding:2px}
+.compare-plan{padding:7px 10px;background:#edf2e6;border-inline-start:2px solid #a09263;display:flex;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;align-items:center;color:#254e42;font-size:12px;margin:9px 0;border-radius:3px}
+.compare-plan small,.ac-card .compare-plan small{font-size:12px;color:#254e42;display:block}
+.ac-card .compare-plan{margin:0 0 6px;line-height:1.55}
+.ac-card .compare-plan b{font-size:12px;font-weight:600;line-height:1.55;color:#434c37}
+.score-note,.advice-note{background:#eef1e6;border-radius:9px;padding:11px 13px;line-height:1.68;color:#284c41;font-size:13px}
+.advice-note h2{font-size:20px;margin:4px 0}
+.advice-note p{margin:6px 0 12px}
+.advice-note small{letter-spacing:.16em;font-weight:700;color:#79612d}
+.quest .mission{white-space:nowrap;letter-spacing:0}
+@media(max-width:700px){.quest .mission{font-size:10px}.quest .mission svg:first-child{display:none}#agenda .tip-link{font-size:10px}}
+
+@media(max-width:700px){
+ #game>.receipt{top:50%;max-width:82vw}
+ .quest .mission svg{display:none}
+}
+@media(max-height:530px){#game>.receipt{top:23%;left:62%;max-width:54vw}}
