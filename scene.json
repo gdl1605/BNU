@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "34263dd06926c62f36273c6e37c4ca3c24858f9a",
+  "commit": "b4334364ec4827ab553e586e621edfe9cbb9eb0a",
   "project": "main",
   "projects": {
     "extraction": {
@@ -6208,8 +6208,12 @@
     "tulips": {
       "title": "郁见京师",
       "path": "p/tulips/"
+    },
+    "president": {
+      "title": "京师校长",
+      "path": "p/president/"
     }
   },
-  "run": 39,
+  "run": 41,
   "attempt": 1
 }
