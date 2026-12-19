@@ -127,6 +127,7 @@ namespace Jingshi
             foreach (float s in new[]{-1f,1f})
                 walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
             foreach (var p in map.patrols) AddDrone(p.position,p.type);
+            AddArchive();
             StartRivals();
         }
 
@@ -152,6 +153,8 @@ namespace Jingshi
             var ray=new Ray(from,dir);
             foreach (var box in walls)
                 if (box.IntersectRay(ray,out float entry) && entry>=0 && entry<limit) limit=entry;
+            foreach(var slab in overhead)
+                if(slab.IntersectRay(ray,out float t) && t>=0 && t<limit)limit=t;
             return limit;
         }
 
@@ -382,7 +385,8 @@ namespace Jingshi
                 if (c.open) continue;
                 float distance=FlatDistance(Eye,c.position);
                 if(distance>=best) continue;
-                var handle=c.position+Vector3.up*(c.drop?.65f:1.03f);
+                if(c.archive && (!InArchive || Eye.x>c.position.x-.68f))continue;
+                var handle=c.archive?SafeHandle:c.position+Vector3.up*(c.drop?.65f:1.03f);
                 var to=handle-Eye;
                 if(WallDistance(Eye,to.normalized,to.magnitude)<to.magnitude-.015f) continue;
                 best=distance;
@@ -399,7 +403,8 @@ namespace Jingshi
             }
             if (Near==null) return;
             Near.playerClaimed=true;
-            Progress+=dt/(rules.searchSeconds*Role.search);
+            if(Near.archive && ArchiveOpening<1) TurnSafeDial(dt);
+            else Progress+=dt/(rules.searchSeconds*Role.search);
             if (Progress<1) return;
             Progress=0;
             waitForRelease=true;
@@ -409,7 +414,7 @@ namespace Jingshi
         void FinishChest(Cache cache)
         {
             cache.open=true;
-            if (!cache.drop) walls.Remove(CacheBounds(cache.position));
+            if (!cache.drop && !cache.archive) walls.Remove(CacheBounds(cache.position));
             Near=null; Progress=0;
         }
 
@@ -424,6 +429,7 @@ namespace Jingshi
         {
             TimeLeft-=dt;
             if (TimeLeft<=0) { Result=Outcome.Timeout;return; }
+            ArchiveAlarm=Mathf.Max(0,ArchiveAlarm-dt);
             MissionFrame(dt);
             NoticeTime-=dt; cooldown-=dt; HitTime-=dt; ThreatTime-=dt;
             ScanCooldown=Mathf.Max(0,ScanCooldown-dt); Scan=Mathf.Max(0,Scan-dt);

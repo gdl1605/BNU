@@ -42,6 +42,7 @@ namespace Jingshi
         public Solid[] cover;
         public CoreSite[] coreSites;
         public LandingZone[] landingZones;
+        public ArchiveSite archive;
         public Solid cacheSize;
 
         public static FieldData Read()
@@ -59,6 +60,8 @@ namespace Jingshi
                 landing.position.z*=-1;
                 for (int i=0;i<landing.escorts.Length;i++) landing.escorts[i].z*=-1;
             }
+            map.archive.center.z*=-1;map.archive.safe.z*=-1;
+            for(int i=0;i<map.archive.guards.Length;i++)map.archive.guards[i].z*=-1;
             map.bounds.top *= -1;
             map.bounds.bottom *= -1;
             return map;
@@ -109,7 +112,7 @@ namespace Jingshi
     [Serializable] public class Operation
     {
         public float highRiskSeconds, highRiskMultiplier, highRiskHealth, highRiskFireInterval,
-            highRiskSpotRange, alertRadius, dropAnnouncement, dropLanding, crouchHeight, warningSeconds, commitSeconds;
+            highRiskSpotRange, alertRadius, dropAnnouncement, dropLanding, crouchHeight, warningSeconds, commitSeconds,archiveOpenSeconds,alarmSeconds;
     }
 
     [Serializable] public class Rules

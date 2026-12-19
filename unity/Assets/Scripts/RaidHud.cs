@@ -105,7 +105,7 @@ namespace Jingshi
             Text(x+38,y+64,524,60,msg,38,white,true);
             Text(x+38,y+136,524,57,"用时  "+Clock(round.Clock)+"     击落  "+round.Kills+"     击败对手  "+round.RivalKills+"     弱点  "+round.PrecisionHits,17,muted);
             Text(x+38,y+195,524,58,win?"回收币    +"+round.Payout:"物资损失    "+round.Value,25,gold,true);
-            Text(x+38,y+243,524,34,(round.HasCore?"核心   ":"")+(round.HasAirdropCargo?"空投   ":"")+"物资 "+round.Value+"     赏金 "+(win?round.Bonus:0)+(win && round.HighRisk?"     ×1.6":""),16,round.HasCore?violet:muted);
+            Text(x+38,y+243,524,34,(round.HasManuscript?"手稿  ":"")+(round.HasCore?"核心   ":"")+(round.HasAirdropCargo?"空投   ":"")+"物资 "+round.Value+"     赏金 "+(win?round.Bonus:0)+(win && round.HighRisk?"     ×1.6":""),16,round.HasCore?violet:muted);
             Text(x+38,y+278,524,58,"仓库余额    "+profile.credits+"      累计撤离    "+profile.escapes+" / "+profile.runs,18,muted);
             if (Button(x+38,y+375,250,56,"再次行动",true)) StartRound();
             if (Button(x+308,y+375,250,56,"返回大厅")) SetMode(ScreenMode.Lobby);
@@ -156,12 +156,12 @@ namespace Jingshi
                         var m=cam.WorldToScreenPoint(p);
                         if(m.z>0)
                         {
-                            Ping(p,orange);
+                            Ping(p,c.archive?gold:orange);
                             float x=m.x/scale,y=height-m.y/scale;
-                            Fill(x-1,y+8,2,Mathf.Clamp(88/m.z,4,22),orange);
+                            Fill(x-1,y+8,2,Mathf.Clamp(88/m.z,4,22),c.archive?gold:orange);
                         }
                     }
-                    else if(round.Scan>0 || (c.position-round.Eye).sqrMagnitude<56)
+                    else if(!c.archive && (round.Scan>0 || (c.position-round.Eye).sqrMagnitude<56))
                         Ping(c.position+Vector3.up*1.43f,c.core?violet:c.loot.pool=="rare"?gold:orange);
                 }
                 foreach (var b in round.Bots)
@@ -191,8 +191,8 @@ namespace Jingshi
                 if (round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     string prompt=round.AtExit?"按住 E 撤离    "+Mathf.CeilToInt((1-round.Progress)*rules.exitSeconds)+" 秒":
-                        round.Near.rivalPack?"按住 E 搜背包":round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
-                    var tint=round.AtExit?mint:orange;
+                        round.Near.archive?(round.ArchiveOpening>=1?"按住 E 搜索":"按住 E 开启密匣"):round.Near.rivalPack?"按住 E 搜背包":round.Near.airdrop?"按住 E 搜空投":round.Near.core && !round.HasCore?"按住 E 取回声核心":"按住 E 搜索";
+                    var tint=round.AtExit?mint:round.Near.archive?gold:orange;
                     Fill(cx-125,height*.73f,250,50,panel);
                     Center(cx-125,height*.73f,250,48,prompt,20,white);
                     Fill(cx-125,height*.73f+47,250,3,slate);
@@ -239,8 +239,8 @@ namespace Jingshi
                 var to=round.FirstTurn()-round.Eye;
                 float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
                 var tint=round.AtExit?mint:round.PathColor;
-                bool atCase=round.Near!=null && !round.Returning && waypoint==null;
-                string title=round.AtExit?"已进入撤离区":atCase?(round.Near.rivalPack?"发现对手背包":"发现物资箱"):objective;
+                bool atCase=round.Near!=null && (round.Near.archive || !round.Returning && waypoint==null);
+                string title=round.AtExit?"已进入撤离区":atCase?(round.Near.archive?"校史密匣    "+round.Archive.loot.value:round.Near.rivalPack?"发现对手背包":"发现物资箱"):objective;
                 string hint=Mathf.Abs(bearing)<19?"向前":Mathf.Abs(bearing)>152?"转身":bearing>0?"向右":"向左";
                 Fill(cx-171,22,342,48,backdrop);
                 Fill(cx-171,22,4,48,tint);
@@ -262,10 +262,15 @@ namespace Jingshi
                     Fill(cx-labelWidth/2,79,labelWidth,31,backdrop);
                     Center(cx-labelWidth/2,79,labelWidth,31,round.Notice,15,gold);
                 }
+                if(round.ArchiveAlarm>0 && !round.AtExit)
+                {
+                    Fill(width-233,96,211,34,backdrop);
+                    Center(width-233,96,211,34,"档案馆警报   "+Mathf.CeilToInt(round.ArchiveAlarm)+" 秒",15,gold);
+                }
                 float y=height-57;
                 if(round.Hp<round.MaxHp*.46f && round.Kits>0)
                     Center(cx-120,y-35,240,30,"按 Q 治疗",16,mint);
-                if(!round.AtExit && round.Near==null && !round.Aiming)
+                if(!round.AtExit && round.Near==null && !round.Aiming && !round.InArchive)
                 {
                     Ability(cx-118,y,"C 闪避",round.DashCooldown,rules.mobility.dashCooldown,orange);
                     Ability(cx+2,y,"F 扫描",round.ScanCooldown,rules.mobility.scanCooldown,cyan);

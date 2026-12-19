@@ -4,6 +4,7 @@
     "highRiskSeconds":180, "highRiskMultiplier":1.6, "highRiskHealth":1.17,
     "highRiskFireInterval":0.82, "highRiskSpotRange":28, "alertRadius":32,
     "dropAnnouncement":12, "dropLanding":25, "crouchHeight":0.68,
+    "archiveOpenSeconds":1.65, "alarmSeconds":12,
     "warningSeconds":0.75, "commitSeconds":0.33
   },
   "searchSeconds": 0.85,
@@ -31,12 +32,14 @@
     {"id":"hunter","hp":128,"radius":1,"altitude":2.72,"interval":1.45,"speed":22,"damage":14,"pool":"chip"}
   ],
   "pools": [
+    {"id":"archive","kits":1,"magazines":1},
     {"id":"common","kits":0,"magazines":1},
     {"id":"rare","kits":1,"magazines":1},
     {"id":"chip","kits":1,"magazines":1},
     {"id":"echo","kits":0,"magazines":1}
   ],
   "items": [
+    {"id":"chronicle","name":"京师手稿","value":1800,"pool":"archive"},
     {"id":"fiber","name":"光纤线束","value":180,"pool":"common"},
     {"id":"regulator","name":"稳压模块","value":240,"pool":"common"},
     {"id":"recorder","name":"巡检记录仪","value":310,"pool":"common"},

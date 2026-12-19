@@ -97,8 +97,24 @@
     {"id":"barrier-03","type":"barrier","x":27,"z":-9,"w":4,"d":1.2,"h":1.2},
     {"id":"barrier-04","type":"barrier","x":-29,"z":-34,"w":1.2,"d":4,"h":1.2},
     {"id":"barrier-05","type":"barrier","x":35,"z":-52,"w":4,"d":1.2,"h":1.2},
-    {"id":"barrier-06","type":"barrier","x":-2,"z":8,"w":1.2,"d":5,"h":1.2}
+    {"id":"barrier-06","type":"barrier","x":-2,"z":8,"w":1.2,"d":5,"h":1.2},
+    {"id":"archive-west-south","type":"archive","x":36,"z":7.95,"w":0.32,"d":4.1,"h":4.2},
+    {"id":"archive-west-north","type":"archive","x":36,"z":0.05,"w":0.32,"d":4.1,"h":4.2},
+    {"id":"archive-north-west","type":"archive","x":38.05,"z":-2,"w":4.1,"d":0.32,"h":4.2},
+    {"id":"archive-north-east","type":"archive","x":45.95,"z":-2,"w":4.1,"d":0.32,"h":4.2},
+    {"id":"archive-east","type":"archive","x":48,"z":4,"w":0.32,"d":12.32,"h":4.2},
+    {"id":"archive-south","type":"archive","x":42,"z":10,"w":12.32,"d":0.32,"h":4.2},
+    {"id":"archive-shelf-01","type":"archive","x":39.2,"z":7.45,"w":3.2,"d":0.96,"h":2.4},
+    {"id":"archive-shelf-02","type":"archive","x":44.65,"z":7.45,"w":3.2,"d":0.96,"h":2.4},
+    {"id":"archive-shelf-03","type":"archive","x":45.8,"z":0.35,"w":3.2,"d":0.96,"h":2.4},
+    {"id":"archive-workbench","type":"archive","x":38.6,"z":0.6,"w":2.25,"d":1,"h":1.16}
   ],
+  "archive": {
+    "center":{"x":42,"y":0,"z":4},
+    "safe":{"x":44.8,"y":0,"z":4},
+    "size":{"x":1.36,"y":1.21,"z":1.74},
+    "guards":[{"x":34,"y":2.85,"z":-3.3},{"x":48,"y":2.72,"z":-12}]
+  },
   "cacheSize": {"w":1.65,"d":1.06,"h":0.98},
   "landingZones": [
     {"id":"ring","name":"广场圆环","position":{"x":0,"y":0,"z":0},"escorts":[{"x":-12,"y":3,"z":-14},{"x":15,"y":3,"z":-12}]},

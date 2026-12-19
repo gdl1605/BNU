@@ -34,7 +34,7 @@ namespace Jingshi
             get {if(SearchSlots==null)return false;foreach(var s in SearchSlots)if(!SearchReady(s))return false;return true;}
         }
         public bool SearchReady(SearchSlot slot) => SearchTime>=slot.finishes;
-        public bool SearchProtected(Item item) => item==Core.loot || item.id==rules.contract.id;
+        public bool SearchProtected(Item item) => item==Core.loot || item==Archive.loot || item.id==rules.contract.id;
         public void OpenSearch(Cache cache)
         {
             if(cache==null || cache.open) return;
@@ -57,13 +57,13 @@ namespace Jingshi
                 var extras=Array.FindAll(rules.items,i=>i.pool=="rare" && i.id!=cache.loot.id);
                 var b=new SearchSlot{item=cache.airdrop && extras.Length>0?extras[UnityEngine.Random.Range(0,extras.Length)].Copy(true):salvage[UnityEngine.Random.Range(0,salvage.Length)]};
                 var medical=new SearchSlot{kits=cache.supplies==null?0:cache.supplies.kits};medical.empty=medical.kits==0;
-                if(cache.core || cache.loot.pool=="rare" || cache.airdrop || cache.rivalPack) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
+                if(cache.core || cache.loot.pool=="rare" || cache.airdrop || cache.rivalPack || cache.archive) {slots.Add(a);slots.Add(medical);slots.Add(b);slots.Add(main);}
                 else {slots.Add(a);slots.Add(main);slots.Add(medical);slots.Add(b);}
                 float t=.15f;
                 foreach(var s in slots)
                 {
                     s.begins=t;
-                    float seconds=s.empty?.35f:s.item!=null?(s.item.pool=="echo"?1.85f:s.Value>=700?1.35f:.95f):.65f;
+                    float seconds=s.empty?.35f:s.item!=null?(s.item.id=="chronicle"?2.1f:s.item.pool=="echo"?1.85f:s.Value>=700?1.35f:.95f):.65f;
                     s.finishes=t+seconds*Role.search;t=s.finishes+.14f;
                 }
                 cache.searchSlots=slots;
@@ -107,7 +107,7 @@ namespace Jingshi
             searchDone=true;searchDoneTime=0;
             bool empty=true;foreach(var s in SearchSlots)if(!s.taken || s.leftover!=null)empty=false;
             if(empty)FinishChest(SearchCache);
-            SearchFeedback=empty?"已收取，前往绿色撤离区":"已保留高价值物资，前往绿色撤离区";
+            SearchFeedback=SearchCache.archive && HasManuscript?"手稿入包，警报已响，跟随绿色箭头撤离":empty?"已收取，前往绿色撤离区":"已保留高价值物资，前往绿色撤离区";
         }
         void ConsiderSearchSlot(int index)
         {
@@ -127,6 +127,7 @@ namespace Jingshi
                 Bag.Add(slot.item);Bag.Sort((a,b)=>b.value.CompareTo(a.value));
                 SearchLastGain=slot.Value-(displaced==null?0:displaced.value);SearchTransferPulse=1;
                 if(cache.core && slot.item==cache.loot)CoreTaken(cache);
+                if(cache.archive && slot.item==cache.loot)ArchiveTaken();
             }
             Reserve+=slot.ammunition;Kits+=slot.kits;slot.taken=true;
             if(!slot.empty)Sound?.Invoke("pickup");

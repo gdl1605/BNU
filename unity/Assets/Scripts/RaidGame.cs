@@ -204,6 +204,7 @@ namespace Jingshi
                 if(mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.B)) SetMode(ScreenMode.ArenaMenu);
                 else if (mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.Return)) StartRound();
                 else if (mode==ScreenMode.Map && (pause||map)) SetMode(ScreenMode.Action);
+                else if(mode==ScreenMode.Map && Input.GetKeyDown(KeyCode.T)) {CycleTarget();UpdateWaypoint();}
                 else if (mode==ScreenMode.Paused && pause) SetMode(ScreenMode.Action);
                 else if ((mode==ScreenMode.Loadout||mode==ScreenMode.Results)&&pause) {Store();SetMode(ScreenMode.Lobby);}
                 return;

@@ -4,7 +4,7 @@ namespace Jingshi
     public sealed partial class RaidGame
     {
         Color SearchQuality(SearchSlot s) => s.item!=null?(s.item.pool=="echo"?violet:s.Value>=700?gold:s.Value>=180?mint:muted):s.kits>0?mint:cyan;
-        string SearchGrade(SearchSlot s) => s.item!=null?(s.item.pool=="echo"?"独特 / 核心":s.Value>=700?"稀有 / 高价值":s.Value>=180?"精良 / 回收物":"常见 / 元器件"):s.kits>0?"战备 / 医疗":"战备 / 补给";
+        string SearchGrade(SearchSlot s) => s.item!=null?(s.item.id=="chronicle"?"馆藏 / 校史手稿":s.item.pool=="echo"?"独特 / 核心":s.Value>=700?"稀有 / 高价值":s.Value>=180?"精良 / 回收物":"常见 / 元器件"):s.kits>0?"战备 / 医疗":"战备 / 补给";
         void SearchRing(float x,float y,float r,Color c,int count=20)
         {
             var old=GUI.matrix;
@@ -56,6 +56,40 @@ namespace Jingshi
                 Fill(x-19,y+11,7,7,tint);Fill(x-7,y+11,7,7,tint);Fill(x+5,y+11,7,7,tint);
                 Fill(x-16,y-39,28,5,bright);Fill(x+18,y-25,4,50,bright);return;
             }
+            if(id=="chronicle")
+            {
+                // A rolled archive folio with gilt ends, ink lines and a wax ribbon seal.
+                float visibility=Mathf.InverseLerp(.6f,1.5f,tint.r+tint.g+tint.b);
+                var parchment=Color.Lerp(slate,Color.Lerp(tint,new Color(1,.9f,.64f),.6f),visibility);
+                var paper=Color.Lerp(slate,Color.Lerp(tint,new Color(.93f,.76f,.43f),.6f),visibility);
+                var inkColor=Color.Lerp(shadow,new Color(.32f,.19f,.08f),visibility);
+                bright=Color.Lerp(slate,bright,visibility);
+                Fill(x-25,y-28,53,59,shadow);Fill(x-27,y-31,51,59,paper);
+                Fill(x-23,y-27,42,51,parchment);Fill(x-21,y-25,2,45,bright);
+                Fill(x+18,y-25,5,49,body);Fill(x-23,y+20,42,4,paper);
+                for(int k=0;k<2;k++)
+                {
+                    float yy=y-32+k*58;
+                    Fill(x-30,yy,58,8,body);Fill(x-28,yy+1,54,5,tint);
+                    Fill(x-32,yy-2,6,12,bright);Fill(x+25,yy-2,6,12,bright);
+                    Fill(x-24,yy+2,46,2,parchment);
+                }
+                for(int line=0;line<4;line++)
+                {
+                    float yy=y-19+line*8;
+                    for(int glyph=0;glyph<4;glyph++)
+                    {
+                        float xx=x-16+glyph*8;
+                        Fill(xx,yy,5,1,inkColor);Fill(xx+2,yy-2,1,6,inkColor);
+                        if((line+glyph)%2==0)Fill(xx,yy+3,5,1,inkColor);
+                    }
+                }
+                Fill(x+7,y+11,5,18,Color.Lerp(shadow,new Color(.65f,.19f,.12f),visibility));
+                Fill(x+15,y+11,5,21,Color.Lerp(shadow,new Color(.75f,.23f,.14f),visibility));
+                SearchRing(x+13,y+10,9,tint,12);Fill(x+6,y+3,14,14,Color.Lerp(shadow,new Color(.67f,.17f,.11f),visibility));
+                Fill(x+9,y+6,8,8,tint);Fill(x+12,y+7,2,6,inkColor);Fill(x+10,y+9,6,2,inkColor);
+                return;
+            }
             if(id=="dogtag")
             {
                 SearchRing(x-10,y-20,15,bright,16);
@@ -103,9 +137,14 @@ namespace Jingshi
             float bx=(width-1010)*.5f,y=(height-530)*.5f,bagW=300,x=bx+320,w=690;
             Fill(bx-6,y-6,1022,491,new Color(.006f,.02f,.03f,.94f));
             Fill(bx,y,bagW,470,new Color(.025f,.052f,.066f,.98f));Fill(x,y,w,470,new Color(.023f,.048f,.066f,.99f));
-            Fill(bx,y,bagW,3,orange);Fill(x,y,w,3,round.SearchCache.airdrop?gold:cyan);
+            Fill(bx,y,bagW,3,orange);Fill(x,y,w,3,round.SearchCache.archive || round.SearchCache.airdrop?gold:cyan);
             Text(x+20,y+10,475,32,round.SearchDone?"搜寻完成":"正在搜寻物资",20,white,true);
-            Text(x+21,y+42,530,26,round.SearchCache.rivalPack?"对手背包   /   "+round.SearchCache.rivalName:round.SearchCache.airdrop?"战备空投":round.SearchCache.core?"加密物资箱":"区域物资箱",14,muted);
+            Text(x+21,y+42,530,26,round.SearchCache.archive?"校史档案馆   /   密匣":round.SearchCache.rivalPack?"对手背包   /   "+round.SearchCache.rivalName:round.SearchCache.airdrop?"战备空投":round.SearchCache.core?"加密物资箱":"区域物资箱",14,muted);
+            if(round.SearchCache.archive)
+            {
+                SearchRing(x+w-112,y+40,17,gold,16);
+                Center(x+w-128,y+24,32,31,"藏",16,gold);
+            }
             if(Button(x+w-81,y+17,62,33,"离开")){round.CloseSearch();return;}
             float end=0;
             foreach(var s in round.SearchSlots)end=Mathf.Max(end,s.finishes);
@@ -124,12 +163,22 @@ namespace Jingshi
                 Fill(cx+12,cy+28,88,86,new Color(.02f,.044f,.058f));
                 if(ready)
                 {
+                    if(s.item!=null && s.item.id=="chronicle")
+                    {
+                        Fill(cx+7,cy+23,99,96,new Color(.78f,.51f,.12f,.09f+flash*.14f));
+                        SearchRing(cx+56,cy+70,39,new Color(gold.r,gold.g,gold.b,.38f+flash*.4f),24);
+                    }
                     SearchIcon(cx+56,cy+70,s,s.taken?Color.Lerp(tint,white,.12f):tint);
                     Text(cx+113,cy+8,192,21,s.empty?"信号消散":SearchGrade(s),12,tint,true);
                     Text(cx+112,cy+32,196,31,s.Name,19,white,true);
                     string amount=s.item!=null?"价值  "+s.Value:s.ammunition>0?s.ammunition+" 发 / 当前武器":s.kits>0?s.kits+" 支 / 治疗补给":"空舱";
                     Text(cx+113,cy+65,190,26,amount,17,tint,true);
-                    Text(cx+113,cy+97,194,23,s.empty?"空舱":s.taken?"已自动收取":s.considered?"保留当前高价物资":"识别完成",13,s.taken?mint:muted,true);
+                    Text(cx+113,cy+97,194,23,s.empty?"空舱":s.taken?(s.item!=null&&s.item.id=="chronicle"?"馆藏已收入背包":"已自动收取"):s.considered?"保留当前高价物资":"识别完成",13,s.taken?mint:muted,true);
+                    if(s.item!=null && s.item.id=="chronicle")
+                    {
+                        SearchRing(cx+286,cy+102,12,gold,12);
+                        Center(cx+275,cy+90,22,24,"藏",12,gold);
+                    }
                 }
                 else
                 {
@@ -140,7 +189,7 @@ namespace Jingshi
                         SearchIcon(cx+56,cy+70,s,Color.Lerp(cyan,tint,p));
                         Fill(cx+12,cy+28+86*p,88,86*(1-p),new Color(.02f,.044f,.058f));
                         for(int k=0;k<5;k++)Fill(cx+12,cy+28+86*p-k*2,88,2,new Color(.35f,.94f,1,(5-k)*.045f));
-                        Fill(cx+10,cy+28+86*p,92,2,cyan);
+                        Fill(cx+10,cy+28+86*p,92,2,s.item!=null&&s.item.id=="chronicle"?gold:cyan);
                         for(int k=0;k<12;k++)Fill(cx+113+k*15,cy+104,10,3,k<Mathf.FloorToInt(p*12)?cyan:slate);
                     }
                     Text(cx+113,cy+19,190,23,active?"正在扫描物品轮廓":"加密封装",13,active?cyan:muted,true);
