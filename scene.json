@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "47ef08a0e8b902ac5550a1b00f541d9a31c6e85a",
+  "commit": "4890c97c720532a060182676c8cff5d71c589577",
   "project": "main",
   "projects": {
     "horror": {
@@ -6228,8 +6228,12 @@
     "muduo-defense": {
       "title": "木铎防线",
       "path": "p/muduo-defense/"
+    },
+    "mist-tape": {
+      "title": "北师异闻录 · 第十三声铃",
+      "path": "p/mist-tape/"
     }
   },
-  "run": 60,
+  "run": 70,
   "attempt": 1
 }
