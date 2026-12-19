@@ -1,4 +1,3 @@
-import { lessonFor } from './lessons.js'
 import { icon, die } from './icons.js'
 import { avatar } from './avatars.js'
 import {
@@ -15,6 +14,7 @@ import {
   festival,
   destination,
   purchaseCost,
+  bonusAt,
   isDorm,
 } from './game.js'
 import {
@@ -120,7 +120,7 @@ export function startMenu(profile, save, invite) {
         row(btn('solo', icon('solo') + '单人练习'), btn('local', icon('home') + '同屏对战')) +
         btn('guest', icon('link') + '已有邀请？加入房间', 'link')
   }
-  <small class="tip">点地图上的楼，可以预览玩法。</small>
+  <small class="tip">点教学楼或宿舍片区，可以单独试玩。</small>
  </div>`
 }
 export function roster(players, me, mode, g) {
@@ -151,20 +151,33 @@ export function cardStrip(p) {
 export function routeChoice(g, dir) {
   const r = routeTo(g, steps(g) * dir),
     s = r.site
-  const name = dir === 1 ? '顺行' : '逆行'
-  let action = isDorm(r.index)
+  const dorm = isDorm(r.index)
+  const p = active(g)
+  const bonus = bonusAt(g, r.index) + (r.index === destination(p) ? 90 : 0)
+  const gain = dorm
     ? r.owner == null
-      ? '可购买 · ' + purchaseCost(g, r.index)
+      ? '买入 ' + purchaseCost(g, r.index)
       : r.owner === g.turn
-        ? '可管理'
+        ? '我的宿舍'
         : r.fee
-          ? '来访租金 ' + r.fee
-          : '停租中'
-    : lessonFor(s.id).title
+          ? '租金 ' + r.fee
+          : '停租免租'
+    : '通关 +' + (42 + bonus) + ' 经费'
+  const detail = dorm
+    ? r.owner == null
+      ? '当前租金 ' + baseRent(r.index, 1, g.conditions[r.index])
+      : r.owner === g.turn
+        ? '可修缮或升级'
+        : p.waiver && r.fee
+          ? '可用免租券'
+          : '楼主 ' + esc(g.players[r.owner].name)
+    : '+2 学分 · ' + cards[s.card].name
   return btn(
     dir === 1 ? 'forward' : 'reverse',
-    `<span class="way">${name} ${steps(g)} 格</span>${buildingPicture(s, 90)}<strong>${s.name}</strong><small>${r.meet >= 0 ? '相遇 · ' : ''}${action}</small>`,
-    'route-card ' + (isDorm(r.index) ? 'residence' : 'classroom'),
+    `<span class="way">${dir === 1 ? '顺行 →' : '← 逆行'}</span><strong>${s.name}</strong><small>${r.meet >= 0 ? '相遇 · ' : ''}${gain}</small><small>${detail}</small>`,
+    'route-card ' +
+      (dir === 1 ? 'clockwise ' : 'counterclockwise ') +
+      (dorm ? 'residence' : 'classroom'),
   )
 }
 export function logBook(g, all = false) {
@@ -183,15 +196,15 @@ export function sidebar(g, mode, my, mine) {
     controls = `<div class="standby"><strong>${esc(p.name)}${p.bot ? ' 正在行动' : ' 的回合'}</strong><p>${s.name} · ${phaseName[g.phase]}</p>${!['roll', 'route'].includes(g.phase) ? btn('view-event', '查看现场', 'slim') : ''}</div>`
   } else if (g.phase === 'roll') {
     controls = `<div class="turn-head">${ownerName(p)}<span>${icon('pin', 15)}${s.name}</span></div>
-    ${btn('roll', die(5, 34) + '掷骰子 · 1–3 格', 'primary big-roll')}
+    ${btn('roll', die(5, 34) + '掷骰子 · 1–6 格', 'primary big-roll')}
     ${g.round === 1 ? '<div class="subtle">掷骰后选方向，顺行上课，逆行买楼。</div>' : ''}
     <div class="travel-tools">${btn('bike', icon('bike') + '骑车 +2<small>×' + p.bike + '</small>', '', !p.bike)}
     ${btn('choose', icon('ticket') + '选点<small>×' + p.ticket + '</small>', '', !p.ticket)}
     ${btn('bus', icon('bus') + '校车<small>×' + p.bus + '</small>', '', !p.bus)}</div>
     ${p.ride ? btn('quest', icon('flag') + '任务专车 · ' + sites[destination(p)].name, 'quest') : ''}`
   } else if (g.phase === 'route') {
-    controls = `<div class="turn-head">${ownerName(p)}<span>${die(g.die, 26)}${g.mode === 'bike' ? '+2 ' : ''}选方向</span></div>
-    <div class="row routes">${routeChoice(g, 1)}${routeChoice(g, -1)}</div>`
+    controls = `<div class="turn-head">${ownerName(p)}<span>${die(g.die, 26)}${g.mode === 'bike' ? '骑车 ' : ''}${steps(g)} 格 · 选方向</span></div>
+    <div class="row routes">${routeChoice(g, -1)}${routeChoice(g, 1)}</div>`
   } else {
     controls = `<div class="turn-head">${ownerName(p)}<span>${s.name}</span></div>
    <h2>${phaseName[g.phase]}</h2>${btn('view-event', '继续操作', 'primary')}`

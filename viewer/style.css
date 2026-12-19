@@ -652,10 +652,10 @@ textarea {
 }
 .route-card {
   flex-direction: column;
-  gap: 3px;
-  padding: 6px;
+  gap: 2px;
+  padding: 10px 4px;
   position: relative;
-  min-height: 138px;
+  min-height: 108px;
   justify-content: space-between;
 }
 .route-card.classroom {
@@ -1964,6 +1964,179 @@ aside {
   .identity .ginkgo {
     width: 35px;
     height: 34px;
+  }
+}
+
+/* Campus overview and the moment of choosing a destination. Both are separate
+   from the complete 36-stop map so small screens do not inherit its density. */
+#focus-map {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #cfd991;
+}
+#focus-map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+#focus-map g[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+.area-mark:focus-visible .map-sign rect:last-of-type,
+.area-mark:hover .map-sign rect:last-of-type,
+.fork-choice:focus-visible .fork-label rect,
+.fork-choice:hover .fork-label rect {
+  stroke: #f8922f;
+  stroke-width: 6px;
+}
+.fork-choice:hover .fork-label rect:nth-child(2),
+.fork-choice:focus-visible .fork-label rect:nth-child(2) {
+  fill: #fff0a4;
+}
+.playing-campus .area-mark:not(.focal):not(:hover):not(:focus-visible) {
+  filter: saturate(0.74);
+}
+.spot-pulse {
+  animation: spotlight 2.5s ease-out infinite;
+  transform-origin: 0 0;
+}
+@keyframes spotlight {
+  from {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.19, 1.45);
+  }
+}
+.route-dash {
+  animation: flow-lane 1.6s linear infinite;
+}
+@keyframes flow-lane {
+  to {
+    stroke-dashoffset: -50;
+  }
+}
+#map {
+  scroll-margin-top: 8px;
+}
+.route-card small {
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.route-card strong {
+  margin: 3px 0 2px;
+}
+.route-card .way {
+  font-size: 0.8rem;
+}
+.map-caption {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #674332;
+  white-space: nowrap;
+  text-align: center;
+}
+.map-btns {
+  gap: 7px;
+}
+#map-tools .map-switch {
+  background: #214e51;
+  border-color: #214e51;
+}
+.area-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.area-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 4px 12px;
+  background: #e5f1ee;
+  border-color: #c1d6cf;
+}
+.area-tile small {
+  font-weight: 550;
+}
+.area-tile.lot-tile {
+  background: #ffedbe;
+  border-color: #e1bd72;
+}
+.area-tile.is-here {
+  border: 2px solid #bd552c;
+  box-shadow: 0 3px 0 #c46a3a;
+}
+.area-tile svg {
+  max-height: 68px;
+}
+.route-card .way {
+  padding: 4px 12px;
+  background: #245b7c;
+  color: #fff9eb;
+  border-radius: 20px;
+}
+.route-card.clockwise .way {
+  background: #a03923;
+}
+@media (max-width: 760px) {
+  .map-caption {
+    font-size: 0.78rem;
+  }
+  #map-tools .map-switch {
+    white-space: nowrap;
+    gap: 4px;
+  }
+  #map-tools .map-switch span {
+    display: inline;
+  }
+  #map-tools .map-switch .ico {
+    display: none;
+  }
+  #map-tools .extra-map-tool {
+    display: none;
+  }
+  .area-tile svg {
+    height: 54px;
+  }
+  .area-tile {
+    font-size: 0.9rem;
+    padding: 5px 2px 8px;
+  }
+  .area-tile small {
+    font-size: 0.76rem;
+  }
+  #focus-map .map-sign {
+    transform: scale(1.19);
+  }
+  #focus-map .fork-label {
+    transform: scale(1.17);
+  }
+  #focus-map .direction-sign {
+    transform: translate(0, 31px) scale(1.1);
+  }
+}
+@media (max-width: 380px) {
+  #map-tools .map-switch {
+    font-size: 0.75rem;
+  }
+  .route-card small {
+    font-size: 0.73rem;
+  }
+  .map-caption {
+    font-size: 0.73rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

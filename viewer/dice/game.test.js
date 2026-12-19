@@ -1,3 +1,5 @@
+import { areas, areaOf } from './routes.js'
+import { routeChoice } from './ui.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -80,8 +82,7 @@ test('36 linked stations, 18 uniquely numbered dorms and 18 auto-triggered encou
 test('each possible opening throw offers a teaching building or a dorm', () => {
   for (let n = 1; n <= 6; n++) {
     const g = pair()
-    if (n <= 3) assert.ok(act(g, 'roll', () => (n - 0.1) / 3))
-    else assert.ok(act(g, 'step' + n))
+    assert.ok(act(g, 'roll', () => (n - 0.1) / 6))
     assert.equal(steps(g), n)
     assert.match(routeTo(g, n).site.name, /^教.楼$/)
     assert.ok(isDorm(routeTo(g, -n).index))
@@ -486,14 +487,48 @@ test('a failed class cannot be used for a booking even if the player has the rig
   assert.ok(!act(g, 'book' + i))
   assert.ok(act(g, 'continue'))
 })
-test('walking skips no more than two stops; bikes and deliberate travel remain available', () => {
+test('normal six-sided movement, bike and chosen rolls use the same 36 stops', () => {
   for (const [key, n] of [
-    ['roll', 3],
-    ['bike', 5],
+    ['roll', 6],
+    ['bike', 8],
     ['step6', 6],
   ]) {
     const g = pair()
     assert.ok(act(g, key, () => 0.9999))
     assert.equal(steps(g), n)
+  }
+})
+test('the nine map areas cover all 36 stops exactly once, including all seven teaching buildings', () => {
+  assert.equal(areas.length, 9)
+  assert.deepEqual(
+    areas.flatMap((a) => a.stops).sort((a, b) => a - b),
+    sites.map((_, i) => i),
+  )
+  assert.deepEqual(
+    areas[areaOf(1)].stops.map((i) => sites[i].name),
+    ['教二楼', '教三楼', '教四楼', '教七楼', '教八楼', '教九楼', '教十楼'],
+  )
+  for (const [i] of sites.entries()) assert.ok(areas[areaOf(i)].stops.includes(i))
+})
+test('all 576 direction cards show the exact building where the player will land', () => {
+  for (let i = 0; i < sites.length; i++) {
+    for (let n = 1; n <= 8; n++) {
+      const g = pair()
+      active(g).pos = i
+      const roll = n > 6 ? 'bike' : 'roll'
+      assert.ok(act(g, roll, () => ((n > 6 ? n - 2 : n) - 0.1) / 6))
+      for (const d of [-1, 1]) {
+        const next = structuredClone(g)
+        const loc = (i + sites.length + d * n) % sites.length
+        const card = routeChoice(next, d)
+        assert.ok(card.includes(sites[loc].name))
+        assert.ok(card.includes(d === 1 ? '顺行' : '逆行'))
+        assert.ok(!card.includes('undefined'))
+        assert.ok(act(next, d === 1 ? 'forward' : 'reverse'))
+        assert.equal(active(next).pos, loc)
+        assert.equal(active(next).distance, n)
+        assert.ok(roundTrip(next))
+      }
+    }
   }
 })
