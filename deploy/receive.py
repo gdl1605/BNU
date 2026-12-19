@@ -1,4 +1,5 @@
 """The only server command reachable with the BNU Actions key. No shell or code execution."""
+from datetime import datetime, timezone
 import fcntl
 import filecmp
 import json
@@ -37,6 +38,15 @@ def version(scene):
     return int(scene['run']), int(scene['attempt'])
 
 
+def write_release(directory, site, number):
+    published_at = datetime.fromtimestamp((directory / 'scene.json').stat().st_mtime, timezone.utc)
+    record = dict(project=site.get('project', 'main'), commit=site['commit'],
+                  version=number, publishedAt=published_at.isoformat())
+    pending = directory / '.release.json.next'
+    pending.write_text(json.dumps(record) + '\n', encoding='utf-8')
+    os.replace(pending, directory / 'release.json')
+
+
 def project_keys(site):
     for key in site.get('projects', {}):
         if key == 'main' or not re.fullmatch('[a-z0-9][a-z0-9-]*', key):
@@ -51,11 +61,15 @@ def publish(root, stage, project='main'):
     current = root / 'current'
     with (root / '.publish.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        number = 1
         if current.exists():
             live = json.loads((current / 'scene.json').read_bytes())
             if version(live) > version(site):
                 print('SUPERSEDED', live['commit'])
                 return
+            previous = current / 'release.json'
+            if previous.exists():
+                number = json.loads(previous.read_bytes())['version'] + int(live['commit'] != site['commit'])
         files = {site['viewer'], *(m['url'] for m in site['modules'])}
         files.update(site.get('campus', {}).get('maps', {}).values())
         for shot in site.get('campus', {}).get('shots', []):
@@ -87,6 +101,7 @@ def publish(root, stage, project='main'):
         run, attempt = version(site)
         release = root / 'releases' / f'{run}-{attempt}'
         if not release.exists():
+            write_release(stage, site, number)
             stage.rename(release)
         next_link = root / '.next'
         next_link.unlink(missing_ok=True)
