@@ -28,14 +28,31 @@ export function setupMap(select,ready){
      q.z=clamp(q.z,-64-114*span,82+145*span)
    }
  }
- let tick=0,elapsed=0
+ // Merge input, camera and crowd updates into at most one draw per frame.
+ const touch=matchMedia('(pointer: coarse)')
+ let economy=false
+ try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
+ let tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ function schedule(){
+   if(!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
+ }
  function animate(now){
-   if(!document.hidden&&!reduced.matches&&!$('modal').open&&now-tick>=48){
-     elapsed+=Math.min(100,now-tick)*.001;tick=now
-     life.update(elapsed,season,phase===2,plan)
+   frameId=0
+   if(document.hidden)return
+   const active=!reduced.matches&&!$('modal').open
+   const step=economy?90:touch.matches?60:42
+   const walking=active&&now-tick>=step
+   if(walking){elapsed+=Math.min(125,now-tick)*.001;tick=now}
+   if(dirty||walking){
+     const stamp=season+'|'+phase+'|'+plan.join(',')
+     if(walking||stamp!==lifeStamp){
+       life.update(elapsed,season,phase===2,plan)
+       lifeStamp=stamp
+     }
      renderer.render(world,camera)
+     dirty=false
    }
-   requestAnimationFrame(animate)
+   if(active)schedule()
  }
  const view=new V(),ray=new T.Raycaster()
  const bounds=lots.map(([x,z,w,d,y])=>new T.Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,y,z+d/2)))
@@ -67,7 +84,7 @@ export function setupMap(select,ready){
    }
  }
  function paint(){
-   const {a,p,x,z,zoom}=pose, small=w<700
+   const {a,p,x,z,zoom}=pose, small=w<=700
    unit=fit()*zoom
    const ox=w/2,oy=h*(staticMap?.5:.535),sin=Math.sin(a),cos=Math.cos(a)
    if(!staticMap){
@@ -81,15 +98,13 @@ export function setupMap(select,ready){
      })
      if(lastClimate!==season*3+phase){
        lastClimate=season*3+phase;climate(season,phase)
-       renderer.shadowMap.needsUpdate=true
      }
-     life.update(elapsed,season,phase===2,plan)
      if(upgrade&&levels.join('')!==previousLevels){
         upgrade(levels)
         previousLevels=levels.join('')
         renderer.shadowMap.needsUpdate=true
      }
-     renderer.render(world,camera)
+     dirty=true;schedule()
    }else{
      const tx=x*cos-(z-base.z)*sin,ty=(x*sin+(z-base.z)*cos)*Math.sin(p)
      const el=$('backup')
@@ -103,7 +118,10 @@ export function setupMap(select,ready){
      const [X,Z,, ,Y]=lots[i],el=nodes[i],xp=X-x,zp=Z-z
      const px=ox+unit*(cos*xp-sin*zp)
      const py=oy+unit*((xp*sin+zp*cos)*Math.sin(p)-Math.cos(p)*Y)
-     let disabled=!labels||py<(small?193:69)||py>h-(small?133:20)||px<13||px>w-13
+     const compact=small&&h<570
+     const top=small?(compact?133:202):(h<570?91:103)
+     const bottom=small?(compact?60:133):20
+     const disabled=!labels||py<top||py>h-bottom||px<16||px>w-16
      const cramped=placed.some(([lx,ly])=>Math.abs(px-lx)<(small?76:100)&&Math.abs(py-ly)<(small?30:38))
      if(!disabled&&!cramped)placed.push([px,py])
      el.classList.toggle('pip',cramped||((small&&zoom<1.18||px<55||px>w-55)&&i!==selected&&!plan.includes(i)))
@@ -115,7 +133,12 @@ export function setupMap(select,ready){
  }
  function resize(){
    w=canvas.clientWidth;h=canvas.clientHeight
-   constrain(target);constrain(pose);renderer?.setSize(w,h,false)
+   constrain(target);constrain(pose)
+   if(renderer){
+     const budget=economy?1150000:touch.matches?1750000:3800000
+     const ratio=Math.min(window.devicePixelRatio,economy?1.15:1.7,Math.sqrt(budget/(w*h)))
+     renderer.setDrawingBufferSize(w,h,ratio)
+   }
    paint()
  }
  function go(q,duration=410){
@@ -159,9 +182,14 @@ export function setupMap(select,ready){
  function highlight(id){
    const [x,z]=lots[id]||lots[0]
    const a=base.a+Math.round((pose.a-base.a)/TAU)*TAU
-   go({x,z:z-5,zoom:w<700?1.52:2.05,p:.63,a:a+.13},920)
+   go({x,z:z-5,zoom:w<=700?1.52:2.05,p:.63,a:a+.13},920)
  }
  function control(op){
+   if(op==='power'){
+     economy=!economy
+     try{localStorage.setItem('bnu.power',economy?'eco':'normal')}catch{}
+     resize();return economy
+   }
    if(op==='labels'){labels=!labels;paint();return labels}
    if(op==='plus'||op==='minus')go({zoom:target.zoom*(op==='plus'?1.28:1/1.28)},210)
    if(op==='reset')go({...base,a:base.a+Math.round((pose.a-base.a)/TAU)*TAU})
@@ -211,21 +239,21 @@ export function setupMap(select,ready){
    if(i<0)return
    const [X,Z]=lots[i],a=pose.a,zoom=Math.max(pose.zoom,1.34)
    const scale=unit*zoom/pose.zoom
-   const offset=w<700?0:Math.min(w*.165,195)/scale
-   const down=w<700?Math.min(h*.19,156)/scale/Math.sin(pose.p):0
+   const offset=w<=700?0:Math.min(w*.165,195)/scale
+   const down=w<=700?Math.min(h*(h<570?.10:.19),156)/scale/Math.sin(pose.p):0
    go({x:X+offset*Math.cos(a)+down*Math.sin(a),z:Z-offset*Math.sin(a)+down*Math.cos(a),zoom})
  }
  async function init(){
    try{
      renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
-     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.6,Math.sqrt(3800000/(innerWidth*innerHeight))))
+     const size=Math.min(renderer.capabilities.maxTextureSize,touch.matches?2048:3072)
      renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
      camera=new T.OrthographicCamera(-200,200,130,-130,1,1500)
      world=new T.Scene();world.background=new T.Color('#aac89a')
      world.add(new T.HemisphereLight(0xfff6ee,0xd5e5ff,1.89))
      light=new T.DirectionalLight(0xffefcc,2.36)
      light.position.set(-235,305,147)
-     light.castShadow=true;light.shadow.mapSize.set(3072,3072)
+     light.castShadow=true;light.shadow.mapSize.set(size,size)
      Object.assign(light.shadow.camera,{left:-292,right:292,top:284,bottom:-284,near:10,far:849})
      light.shadow.normalBias=.17;light.shadow.bias=-.00007;light.shadow.radius=2.5
      world.add(light)
@@ -238,10 +266,18 @@ export function setupMap(select,ready){
 const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.before(img)
      canvas.style.opacity=0
    }
-   resize();bind();ready(staticMap);if(!staticMap){flyover();requestAnimationFrame(animate)}
+   resize();bind()
+   if(!staticMap){
+     document.addEventListener('visibilitychange',schedule)
+     $('modal').addEventListener('close',schedule)
+     reduced.addEventListener('change',schedule)
+     canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;resize()})
+     flyover()
+   }
+   ready(staticMap)
  }
  const start=init()
- return {control,focus,start,highlight,flyover,update(s,id,viewSeason,viewPhase){
+ return {control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
    levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()

@@ -4,9 +4,17 @@ import {MeshoptDecoder} from 'meshoptimizer/decoder'
 async function request(url,ms){
  for(let i=0;i<2;i++){
    try{
-     const r=await fetch(url,{cache:url.endsWith('.json')?'no-cache':'default',signal:AbortSignal.timeout(ms)})
+     const r=await fetch(url,{cache:i?'reload':url.endsWith('.json')?'no-cache':'default',signal:AbortSignal.timeout(ms)})
      if(!r.ok)throw Error('HTTP '+r.status)
-     return r
+     if(url.endsWith('.json')){
+       const data=await r.json()
+       if(!Array.isArray(data.modules))throw Error('校园资源清单不完整')
+       return data
+     }
+     const bytes=await r.arrayBuffer()
+     const header=new DataView(bytes)
+     if(bytes.byteLength<12||header.getUint32(0,true)!==0x46546c67||header.getUint32(8,true)!==bytes.byteLength)throw Error('模型下载不完整')
+     return bytes
    }catch(e){
      if(i)throw e
      await new Promise(done=>setTimeout(done,460))
@@ -15,9 +23,7 @@ async function request(url,ms){
 }
 let loaded=0
 async function readScene(){
- const res=await request(document.querySelector('meta[name=campus]').content,7000)
- if(!res.ok)throw Error('校园资源清单读取失败')
- const scene=await res.json()
+ const scene=await request(document.querySelector('meta[name=campus]').content,7000)
  for(const [n,shot] of (scene.campus?.shots || []).entries()){
    const url=shot.thumbnail||shot.image
    if(!/^assets[/][A-Za-z0-9_-]+[.]jpg$/.test(url))continue
@@ -32,9 +38,8 @@ export async function geometry(name){
  const url=(await scene)?.modules.find(m=>m.id==='v2/'+name)?.url
  if(!url||!/^assets[/][A-Za-z0-9_-]+[.]glb$/.test(url)) throw Error('缺少校园地标 '+name)
  const response=await request(url,14000)
- if(!response.ok)throw Error('无法读取地标 '+name)
  await MeshoptDecoder.ready
- const doc=await loader.parseAsync(await response.arrayBuffer(),'')
+ const doc=await loader.parseAsync(response,'')
 
     let pos=[],color=[],indices=[]
     let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity]

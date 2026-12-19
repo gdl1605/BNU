@@ -357,3 +357,51 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @keyframes issue-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes climb{from{opacity:.1;transform:translateY(calc(38px * var(--jump)))}to{opacity:1;transform:none}}
 @media(max-width:700px){.issues button{font-size:13px;padding:8px 0}.reveal b{line-height:1.4}.reveal small{letter-spacing:1px;font-size:12px}}
+
+.boot-retry{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);color:#fff6ce;animation:late-link 0s 12s both;font-size:13px}
+@keyframes late-link{from{visibility:hidden}to{visibility:visible}}
+#retry:not([hidden])+.boot-retry{display:none}
+#hud,#markers,button{touch-action:manipulation}
+#drawer,dialog article{overscroll-behavior:contain}
+@media(max-width:700px){
+ .pin{min-width:36px;min-height:42px}
+ .queue{overflow:hidden;text-overflow:ellipsis;max-width:calc(100vw - 20px)}
+ .dock{gap:0}.dock button{min-height:47px}
+ .dock svg{width:21px;height:21px}
+ .dock button sup{right:2px;top:0}
+ .turn{bottom:calc(env(safe-area-inset-bottom) + 71px)}
+ .turn,.dock,.tools{right:max(10px,env(safe-area-inset-right))}
+ .metric span{text-align:center}.metric b{letter-spacing:-.02em}
+}
+@media(max-width:360px){
+ .metric small{font-size:9px}
+ .brand b{letter-spacing:0}
+ .turn .season{padding:0 2px}.season .token{width:24px;height:24px}
+ .turn .next{min-width:95px;gap:1px;font-size:14px}
+ .dock button{font-size:10px}
+ .quest{width:102px;gap:2px}.controls{gap:3px}.controls .stack button{width:clamp(25px,8vw,28px)}
+}
+@media(max-height:569px){
+ .quest,.stack button[data-action=flat],.season .token,.season small,.queue{display:none}
+ .turn{bottom:7px}.turn .season{padding:0 4px}.turn .season b{font-size:12px}
+ .turn .next{min-width:97px;font-size:14px;gap:4px;padding:0 5px;height:36px}
+ .dock{bottom:7px}.dock button{min-height:37px;padding:4px 0}
+ .stack button{height:31px}.controls{gap:6px}
+ dialog,dialog.large{max-height:96dvh}
+ dialog header,dialog footer{padding:9px 16px}dialog header .x{top:5px}
+ .btn{min-height:37px}
+}
+@media(max-height:569px) and (min-width:701px){
+ .dock button{min-width:61px}.controls{top:51%}.tools .weather{position:static}
+}
+@media(max-width:700px) and (max-height:569px){
+ .dock{width:calc(100vw - 235px)}.turn,.dock{height:48px}.tools{top:7px}
+ .turn .season{min-height:36px}.controls{top:54%}
+}
+@media(max-width:540px) and (max-height:569px){
+ .turn .season{display:none}.dock{width:calc(100vw - 146px)}
+}
+@media(max-width:450px) and (max-height:569px){.controls{display:none}}
+
+@media(min-width:701px) and (max-width:760px) and (max-height:569px){.belt{left:42%}.metric{min-width:75px}.tools{gap:3px}}
+@media(max-width:350px) and (min-height:570px){.dock button{letter-spacing:-.3px}.season b{white-space:nowrap}}
