@@ -5356,6 +5356,270 @@
   "note": "风过木铎 · v2.0.0 · 独立复原",
   "modules": [
     {
+      "id": "v2/crow-reflection-east",
+      "name": "乌鸦 · 校园环境采样 east",
+      "library": [
+        "reflection-east.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-east.webp"
+      ],
+      "url": "assets/89669d266769737005acf29b.glb",
+      "bytes": 116832,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-field",
+      "name": "乌鸦 · 校园环境采样 field",
+      "library": [
+        "reflection-field.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-field.webp"
+      ],
+      "url": "assets/bfba0867f9c40d0c53b10f99.glb",
+      "bytes": 101660,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-hall",
+      "name": "乌鸦 · 校园环境采样 hall",
+      "library": [
+        "reflection-hall.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-hall.webp"
+      ],
+      "url": "assets/35a5fcda8526e65c00fbe8c8.glb",
+      "bytes": 88372,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-housing",
+      "name": "乌鸦 · 校园环境采样 housing",
+      "library": [
+        "reflection-housing.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-housing.webp"
+      ],
+      "url": "assets/ab8f2d59c7ac44b8ee2c0dc7.glb",
+      "bytes": 107976,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-library",
+      "name": "乌鸦 · 校园环境采样 library",
+      "library": [
+        "reflection-library.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-library.webp"
+      ],
+      "url": "assets/32a286be3aeccb8aecbeaceb.glb",
+      "bytes": 213072,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-north",
+      "name": "乌鸦 · 校园环境采样 north",
+      "library": [
+        "reflection-north.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-north.webp"
+      ],
+      "url": "assets/dccbbb2b80633d693a8317e0.glb",
+      "bytes": 115900,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-quad",
+      "name": "乌鸦 · 校园环境采样 quad",
+      "library": [
+        "reflection-quad.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-quad.webp"
+      ],
+      "url": "assets/9834add677ed8f2bcabd2e60.glb",
+      "bytes": 95932,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-research",
+      "name": "乌鸦 · 校园环境采样 research",
+      "library": [
+        "reflection-research.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-research.webp"
+      ],
+      "url": "assets/41c5ff928aad391769eb2d35.glb",
+      "bytes": 107512,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-science",
+      "name": "乌鸦 · 校园环境采样 science",
+      "library": [
+        "reflection-science.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-science.webp"
+      ],
+      "url": "assets/b5f7aca542f50afe5caed0d2.glb",
+      "bytes": 111912,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-south",
+      "name": "乌鸦 · 校园环境采样 south",
+      "library": [
+        "reflection-south.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-south.webp"
+      ],
+      "url": "assets/fa82ca45805eb71a047dbe90.glb",
+      "bytes": 117820,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-square",
+      "name": "乌鸦 · 校园环境采样 square",
+      "library": [
+        "reflection-square.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-square.webp"
+      ],
+      "url": "assets/14b0279c11b1d59eab4957be.glb",
+      "bytes": 438324,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
+      "id": "v2/crow-reflection-west",
+      "name": "乌鸦 · 校园环境采样 west",
+      "library": [
+        "reflection-west.webp"
+      ],
+      "triangles": 0,
+      "sourceTriangles": 0,
+      "materials": 0,
+      "textures": [
+        "reflection-west.webp"
+      ],
+      "url": "assets/be6a43a3dfedf0efa60daa66.glb",
+      "bytes": 133316,
+      "owner": "Xiang-Sanshan",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation_z": 0
+    },
+    {
       "id": "v2/bell",
       "name": "木铎",
       "bounds": [
@@ -6211,8 +6475,8 @@
       "sourceTriangles": 227416,
       "materials": 12,
       "textures": [],
-      "url": "assets/3b9ac3f02ef97617b0b2dd93.glb",
-      "bytes": 2325288,
+      "url": "assets/dd5deaec447e24e89ee6a69d.glb",
+      "bytes": 2325436,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6240,8 +6504,8 @@
       "sourceTriangles": 358674,
       "materials": 58,
       "textures": [],
-      "url": "assets/31158ec902118de6a7308288.glb",
-      "bytes": 5700296,
+      "url": "assets/e2a3b4cc94b1ab12fecf5e09.glb",
+      "bytes": 5703568,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6269,8 +6533,8 @@
       "sourceTriangles": 602928,
       "materials": 70,
       "textures": [],
-      "url": "assets/8ec8ea531fc97dc402916c71.glb",
-      "bytes": 8976496,
+      "url": "assets/6bafeabe5e9e8cbd8cfe9b50.glb",
+      "bytes": 8980836,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6298,8 +6562,8 @@
       "sourceTriangles": 275663,
       "materials": 64,
       "textures": [],
-      "url": "assets/8383a8640fff893652999b55.glb",
-      "bytes": 3269088,
+      "url": "assets/77ff052b03dfaa31b3aa7a55.glb",
+      "bytes": 3269520,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6327,8 +6591,8 @@
       "sourceTriangles": 1422591,
       "materials": 204,
       "textures": [],
-      "url": "assets/44c46f40a6890a98355fea77.glb",
-      "bytes": 13891624,
+      "url": "assets/095f80b7176654ffb9403037.glb",
+      "bytes": 13895868,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6356,8 +6620,8 @@
       "sourceTriangles": 215788,
       "materials": 43,
       "textures": [],
-      "url": "assets/cb734a41bf54e51f44add334.glb",
-      "bytes": 3314488,
+      "url": "assets/cfd381fa8d1f05493b19fb3a.glb",
+      "bytes": 3315220,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6385,8 +6649,8 @@
       "sourceTriangles": 671370,
       "materials": 96,
       "textures": [],
-      "url": "assets/c63429003ff80976b7cc049c.glb",
-      "bytes": 11444616,
+      "url": "assets/c1336616cee4d85c28460835.glb",
+      "bytes": 11453372,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6410,14 +6674,14 @@
           24.268999099731445
         ]
       ],
-      "triangles": 390458,
-      "sourceTriangles": 390458,
+      "triangles": 389073,
+      "sourceTriangles": 389073,
       "materials": 116,
       "textures": [
         "五星旗 • 织标与边缝"
       ],
-      "url": "assets/85c34d717d9a203e418cf44d.glb",
-      "bytes": 5111984,
+      "url": "assets/baaebf8818289a7991727f0e.glb",
+      "bytes": 5102484,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6445,8 +6709,8 @@
       "sourceTriangles": 327914,
       "materials": 30,
       "textures": [],
-      "url": "assets/80d6e2d2fced7ca1651a4e45.glb",
-      "bytes": 6066724,
+      "url": "assets/ff9866ead46d72b1f598f469.glb",
+      "bytes": 6076088,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6474,8 +6738,8 @@
       "sourceTriangles": 101072,
       "materials": 30,
       "textures": [],
-      "url": "assets/53c1864d908b285203ee6c52.glb",
-      "bytes": 1930944,
+      "url": "assets/fe99648ad089314f4fce1973.glb",
+      "bytes": 1936452,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6503,8 +6767,8 @@
       "sourceTriangles": 101342,
       "materials": 41,
       "textures": [],
-      "url": "assets/e26bed5af32798fd2a66e0ca.glb",
-      "bytes": 1609596,
+      "url": "assets/884fed945453b16dbeb36285.glb",
+      "bytes": 1611500,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6532,8 +6796,8 @@
       "sourceTriangles": 218267,
       "materials": 64,
       "textures": [],
-      "url": "assets/7c4b856b863662fc3e82c7d5.glb",
-      "bytes": 2626116,
+      "url": "assets/ef8f5c0f9ea76b3a04fb5409.glb",
+      "bytes": 2633440,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6561,8 +6825,8 @@
       "sourceTriangles": 174927,
       "materials": 13,
       "textures": [],
-      "url": "assets/1b5b788923b5d972a3310e5a.glb",
-      "bytes": 1492656,
+      "url": "assets/fe4175fe7213aa737f2c4d97.glb",
+      "bytes": 1493076,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6590,8 +6854,8 @@
       "sourceTriangles": 152468,
       "materials": 11,
       "textures": [],
-      "url": "assets/7360b19af126f8f922d92cac.glb",
-      "bytes": 2407184,
+      "url": "assets/44f06f3d60eb31fd33ac2be4.glb",
+      "bytes": 2413836,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6619,8 +6883,8 @@
       "sourceTriangles": 116268,
       "materials": 37,
       "textures": [],
-      "url": "assets/6c56d43bb9c0a5bac5059413.glb",
-      "bytes": 1452808,
+      "url": "assets/924b15fc4cf18e712f71133b.glb",
+      "bytes": 1454952,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6644,14 +6908,14 @@
           22.164436123697563
         ]
       ],
-      "triangles": 43019870,
-      "sourceTriangles": 36531,
+      "triangles": 43019177,
+      "sourceTriangles": 36479,
       "materials": 27,
       "textures": [
         "Botany • Venation"
       ],
-      "url": "assets/7cb1343c9fa92d254794d49c.glb",
-      "bytes": 1906884,
+      "url": "assets/014e8e5367407e7acbcdaab7.glb",
+      "bytes": 1910156,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6679,8 +6943,8 @@
       "sourceTriangles": 68262,
       "materials": 79,
       "textures": [],
-      "url": "assets/84e76fd3762c08437f33addf.glb",
-      "bytes": 1724280,
+      "url": "assets/3a99f023ae9de48c353a207b.glb",
+      "bytes": 1737608,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6708,8 +6972,8 @@
       "sourceTriangles": 99414,
       "materials": 22,
       "textures": [],
-      "url": "assets/82109d77a3e1a0753ddcde05.glb",
-      "bytes": 2559212,
+      "url": "assets/9f9ad3d415c63af19b5a0a9e.glb",
+      "bytes": 2610196,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6733,14 +6997,14 @@
           17.979999542236328
         ]
       ],
-      "triangles": 128899,
-      "sourceTriangles": 128899,
+      "triangles": 116138,
+      "sourceTriangles": 116138,
       "materials": 54,
       "textures": [
         "五星旗 • 织标与边缝"
       ],
-      "url": "assets/f43ba04a0642be7bdc7d5059.glb",
-      "bytes": 1744968,
+      "url": "assets/00a194b475bb297311b4b2bd.glb",
+      "bytes": 1635388,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6768,8 +7032,8 @@
       "sourceTriangles": 544737,
       "materials": 76,
       "textures": [],
-      "url": "assets/787d5fb7596d48c66b59c445.glb",
-      "bytes": 9896496,
+      "url": "assets/2bdc0ca5070586c7d0a8b99b.glb",
+      "bytes": 9896760,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6793,14 +7057,14 @@
           2.0285830505957847
         ]
       ],
-      "triangles": 1898404,
-      "sourceTriangles": 5236,
+      "triangles": 1698279,
+      "sourceTriangles": 4928,
       "materials": 7,
       "textures": [
         "Botany • Venation"
       ],
-      "url": "assets/2b1c64c57caceb0a5b9c6cdb.glb",
-      "bytes": 327300,
+      "url": "assets/5f34809939a75efc9329328f.glb",
+      "bytes": 328132,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6824,14 +7088,14 @@
           15.033135968804771
         ]
       ],
-      "triangles": 895339,
-      "sourceTriangles": 186660,
+      "triangles": 849311,
+      "sourceTriangles": 181430,
       "materials": 27,
       "textures": [
         "Botany • Venation"
       ],
-      "url": "assets/5367a7e1fef311e173f27761.glb",
-      "bytes": 4130704,
+      "url": "assets/7b60bfc8eaf0227dd8d3bdd7.glb",
+      "bytes": 4119308,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6855,14 +7119,14 @@
           15.866926585335152
         ]
       ],
-      "triangles": 6685677,
-      "sourceTriangles": 147257,
+      "triangles": 6684380,
+      "sourceTriangles": 146805,
       "materials": 47,
       "textures": [
         "Botany • Venation"
       ],
-      "url": "assets/9c98f25bc923a53bbad798dd.glb",
-      "bytes": 3743652,
+      "url": "assets/22ae94f1a8506a2fc279bf5f.glb",
+      "bytes": 3749224,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6890,8 +7154,8 @@
       "sourceTriangles": 155781,
       "materials": 68,
       "textures": [],
-      "url": "assets/1e86c840ca2013a7d371db30.glb",
-      "bytes": 3841012,
+      "url": "assets/cb2cd75e08583c1a077a60cb.glb",
+      "bytes": 3848624,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6919,8 +7183,8 @@
       "sourceTriangles": 87316,
       "materials": 26,
       "textures": [],
-      "url": "assets/0bce55866868aaa3a30f4480.glb",
-      "bytes": 1740784,
+      "url": "assets/d67e32b61a4195b22894a7ed.glb",
+      "bytes": 1741072,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6948,8 +7212,8 @@
       "sourceTriangles": 288666,
       "materials": 34,
       "textures": [],
-      "url": "assets/281ff09529d88abc55e18744.glb",
-      "bytes": 2092320,
+      "url": "assets/edea99311218c5fee4c73201.glb",
+      "bytes": 2092464,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -6977,8 +7241,8 @@
       "sourceTriangles": 183085,
       "materials": 25,
       "textures": [],
-      "url": "assets/1603b6839424fe2ef229eaae.glb",
-      "bytes": 3156028,
+      "url": "assets/233b78c17a07fa8f5d2a0339.glb",
+      "bytes": 3171980,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -7002,12 +7266,12 @@
           3
         ]
       ],
-      "triangles": 196094,
-      "sourceTriangles": 51014,
+      "triangles": 203201,
+      "sourceTriangles": 58121,
       "materials": 0,
       "textures": [],
-      "url": "assets/ca23d889741d3e6208d1a7eb.glb",
-      "bytes": 866452,
+      "url": "assets/5a70eeecec2925c93e86780a.glb",
+      "bytes": 1009848,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -7050,8 +7314,8 @@
         "sophora.webp",
         "undergrowth.webp"
       ],
-      "url": "assets/ee3b53cfb826799be798a6d2.glb",
-      "bytes": 9364176,
+      "url": "assets/f5929e0e481644d25c87997b.glb",
+      "bytes": 11996860,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -7084,8 +7348,8 @@
         "town-1k.webp",
         "town-nr-1k.jpg"
       ],
-      "url": "assets/b7ab37c6f1b3b54170712a89.glb",
-      "bytes": 3157160,
+      "url": "assets/1a6b3e9a7e62584ccbc8ef52.glb",
+      "bytes": 3157200,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -7118,8 +7382,8 @@
         "town-nr.jpg",
         "town.webp"
       ],
-      "url": "assets/3afe97d695d8e434c04c0d5a.glb",
-      "bytes": 13820880,
+      "url": "assets/8c6aa502e29c852cec8d5b67.glb",
+      "bytes": 13820920,
       "owner": "Xiang-Sanshan",
       "position": [
         0,
@@ -7129,9 +7393,9 @@
       "rotation_z": 0
     }
   ],
-  "viewer": "assets/viewer-EJ3VOU2M.js",
-  "commit": "b3bc7052e22c21dbeab5cc13dbe50fa358e984b9",
+  "viewer": "assets/viewer-RLMTEOAE.js",
+  "commit": "6ef4e95d61d2ffb143a768992edf6194854b623e",
   "project": "crow",
-  "run": 90,
+  "run": 208,
   "attempt": 1
 }
