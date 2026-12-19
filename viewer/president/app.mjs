@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {academicChoose,academicView} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
@@ -89,6 +90,7 @@ function hud(){
  </div>
  <nav class="dock shell">
  ${button('sites','校园建设'+(count?'<sup>'+count+'</sup>':''),'build','校园建设')}
+ ${button('acad','学术发展'+(s.job||s.intake?'<sup>✓</sup>':''),'cap','学术发展')}
  ${button('finance','财务处','wallet','财务处')}
  ${button('rank','高校排名','trophy','高校排名')}
  ${button('history','校长日志','history','校长日志')}</nav>
@@ -158,6 +160,12 @@ function list(){
  }).join('')
  show('校园建设','build',`<div class="summary">${kpi('本学期已安排',s.plan.length+' / 2 项')}${kpi('可用经费',money(available()))}${kpi('建设预留',money(price(s)))}</div><div class="sites">${cards}</div>`,hint(final()?'任期届满，可查看各建筑等级。':'点击建筑查看效果或撤销计划。建设费用在本学期末扣除。')+cta(final()?'report':'next',final()?'查看总结':'学期结算'),true)
 }
+let acadPage=0
+function academicPanel(tab=0,scroll=0){
+ acadPage=tab
+ show('学术发展','cap',academicView(s,tab,forecast),cta('close','完成','check'),true)
+ modal.querySelector('article').scrollTop=scroll
+}
 function finance(scroll=0){
 
  const f=forecast(s)
@@ -197,6 +205,7 @@ function history(){
  const log=s.history.slice().reverse().map(h=>`<div class="log">
    <div><b>${term(h.t)}</b><small>${policies[h.policy].name}</small><strong>全国第 ${h.rank} 名</strong></div>
    <p>${h.plan.map(p=>sites[p.id].name+' · '+p.work).join('，')||'本学期未安排建设'}</p>
+   ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
    <small>综合分 ${h.points.toFixed(2)}　净收支 ${signed(h.change)} 万　期末 ${money(h.cash)}</small></div>`).join('')
  show('校长日志','history',`
  <div class="summary">${kpi('已完成学期',s.t+' / 20')}${kpi('建成项目',s.levels.reduce((a,v)=>a+v-1,0)+' 项')}${kpi('最高排名','第 '+Math.min(18,...s.history.map(x=>x.rank))+' 名')}</div>
@@ -212,6 +221,7 @@ function next(){
  ${heading('build','本期建设　'+s.plan.length+'/2')}
  ${projects||'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>'}
  ${row('预算方针',policies[s.policy].name)}
+ ${f.academic?'<p class="campus-note">'+f.academic+'</p>':'<button class="text-btn" data-action="acad">进入学术发展安排本期计划 '+i('chev',15)+'</button>'}
  ${heading('wallet','经费结算')}
  ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
  ${row('预计结余',money(f.cash),'sum')}${row('综合分',score(s.stats).toFixed(2)+' → '+f.points.toFixed(2))}
@@ -229,6 +239,7 @@ function report(){
  ${heading('build',done?'最后一学期':'本期成果')}
  ${h.plan.map(p=>row(sites[p.id].name,p.work)).join('')||hint('本期没有新建项目。')}
  <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
+ ${h.academic?'<p class="campus-note">'+h.academic+'</p>':''}
  ${row('学期净收支',signed(h.change)+' 万','sum')}
  ${done&&s.rank>1?hint('未达成全国第一的任期目标。可以回看校长日志，或重新规划下一段十年。'):''}`,
  cta(done?'history':'stats',done?'校长日志':'办学指标','chart','quiet')+cta(done?'resetGame':'close',done?'再来一局':'进入'+term(s.t).replaceAll(' ','')))
@@ -237,8 +248,9 @@ function guide(){
  show('校长手册','book',`
  <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。')}
- ${heading('wallet','02　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','03　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。第 20 学期结束时排名第一即获胜。')}
+ ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
+ ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。第 20 学期结束时排名第一即获胜。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
@@ -278,6 +290,12 @@ function handle(action,id){
  case 'sky':phase=(phase+1)%3;hud();break
  case 'sites':list();break
  case 'guide':guide();break
+ case 'acad':academicPanel();break
+ case 'acadtab':academicPanel(id);break
+ case 'acadjob':case 'acadintake':{
+   const y=modal.querySelector('article').scrollTop
+   s=academicChoose(s,action,id,forecast);save();hud();academicPanel(acadPage,y);break
+ }
  case 'finance':finance();break
  case 'stats':stats();break
  case 'history':history();break
