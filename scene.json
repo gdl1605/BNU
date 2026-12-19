@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "4890c97c720532a060182676c8cff5d71c589577",
+  "commit": "1b99905c8e5da507e0171306a414151388153faf",
   "project": "main",
   "projects": {
     "horror": {
@@ -6232,8 +6232,12 @@
     "mist-tape": {
       "title": "北师异闻录 · 第十三声铃",
       "path": "p/mist-tape/"
+    },
+    "muduo-echo": {
+      "title": "木铎疑声",
+      "path": "p/muduo-echo/"
     }
   },
-  "run": 70,
+  "run": 74,
   "attempt": 1
 }
