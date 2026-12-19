@@ -12,7 +12,7 @@ namespace Jingshi
         void IconDuel(float x, float y, Color tint, int side)
         {
             var m=GUI.matrix;
-            GUIUtility.RotateAroundPivot(side*8,new Vector2(x,y));
+            Turn(side*8,new Vector2(x,y));
             Fill(x-35,y-8,70,21,ink);
             Fill(x-24,y-14,48,18,tint);
             Fill(x-9,y-1,18,17,ink);

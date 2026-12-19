@@ -26,7 +26,7 @@ namespace Jingshi
             rules=JsonUtility.FromJson<Rules>(Resources.Load<TextAsset>("rules").text);
             profile=PlayerPrefs.HasKey(SaveKey)?JsonUtility.FromJson<Profile>(PlayerPrefs.GetString(SaveKey)):new Profile();
             cam=new GameObject("回收员视角").AddComponent<Camera>();
-            cam.nearClipPlane=.06f;
+            cam.nearClipPlane=.13f;
             cam.farClipPlane=420;
             cam.backgroundColor=new Color(.70f,.61f,.52f);
             cam.clearFlags=CameraClearFlags.SolidColor;
@@ -59,13 +59,17 @@ namespace Jingshi
                 int hz=id=="fire"?180:id=="kill"?99:id=="loot"?840:id=="damage"?68:id=="alert"?520:320;
                 bool wash=id=="pulse"||id=="dash";
                 if(wash) hz=id=="pulse"?640:175;
-                int count=wash?10500:id=="loot"||id=="kill"?7000:2700;
+                if(id=="draw") hz=980;
+                if(id=="jump") hz=109;
+                if(id=="land") hz=67;
+                int count=id=="slice"?6100:wash?10500:id=="loot"||id=="kill"?7000:2700;
                 var samples=new float[count];
                 for (int i=0;i<count;i++)
                 {
                     float t=i/(float)count;
                     float f=hz*(id=="loot"||id=="pulse"?1+t*.45f:1-t*.45f);
                     float noise=id=="fire"||id=="damage"||id=="dash"?UnityEngine.Random.Range(-.14f,.14f):0;
+                    if(id=="slice" || id=="draw") noise=UnityEngine.Random.Range(-.12f,.12f)*Mathf.Sin(t*3.14159f);
                     samples[i]=(.16f*Mathf.Sin(2*Mathf.PI*i*f/24000f)+noise)*Mathf.Exp(-5*t);
                 }
                 clip=AudioClip.Create(id,count,1,24000,false);
@@ -89,7 +93,14 @@ namespace Jingshi
                 arena?.Dispose(); arena=null; duel=null;
             }
             mode=next;
-            bool playing=mode==ScreenMode.Action;
+            SyncCursor();
+        }
+
+        bool pointerFreed;
+        void SyncCursor()
+        {
+            bool playing=mode==ScreenMode.Action && !round.SearchActive;
+            pointerFreed=!playing;
             Cursor.lockState=playing?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=!playing;
         }
@@ -150,7 +161,7 @@ namespace Jingshi
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused && mode==ScreenMode.Action) SetMode(ScreenMode.Paused);
+            if (!focused && mode==ScreenMode.Action) {round.CloseSearch();SetMode(ScreenMode.Paused);}
             if (!focused && mode==ScreenMode.Arena) SetMode(ScreenMode.ArenaPause);
         }
 
@@ -179,25 +190,49 @@ namespace Jingshi
                 else if (mode==ScreenMode.Lobby && Input.GetKeyDown(KeyCode.Return)) StartRound();
                 else if (mode==ScreenMode.Map && (pause||map)) SetMode(ScreenMode.Action);
                 else if (mode==ScreenMode.Paused && pause) SetMode(ScreenMode.Action);
-                else if ((mode==ScreenMode.Loadout||mode==ScreenMode.Results)&&pause) SetMode(ScreenMode.Lobby);
+                else if ((mode==ScreenMode.Loadout||mode==ScreenMode.Results)&&pause) {Store();SetMode(ScreenMode.Lobby);}
                 return;
             }
+            if (round.SearchActive)
+            {
+                if(pause || map || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.S) ||
+                   Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
+                {
+                    round.CloseSearch();SyncCursor();return;
+                }
+                for(int n=0;n<4;n++)
+                    if(Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha1+n))) round.TakeSearchSlot(n);
+                if(Input.GetKeyDown(KeyCode.E)) round.TakeSearchReady();
+                round.SearchHold(Time.deltaTime,Input.GetKey(KeyCode.E));
+                Simulate(default,Time.deltaTime);
+                return;
+            }
+            if(pointerFreed) {SyncCursor();return;}
             if (pause||map) {SetMode(map?ScreenMode.Map:ScreenMode.Paused);return;}
+            if (Input.GetKeyDown(KeyCode.Space)) round.Jump();
+            if (Input.GetKeyDown(KeyCode.Alpha1)) round.EquipBlade(false);
+            else if (Input.GetKeyDown(KeyCode.Alpha2)||Input.GetKeyDown(KeyCode.Alpha3)) round.EquipBlade(true);
+            else if(Input.GetKeyDown(KeyCode.V)||Mathf.Abs(Input.mouseScrollDelta.y)>.01f) round.EquipBlade(!round.Blade);
             if (Input.GetKeyDown(KeyCode.R)) round.StartReload();
             if (Input.GetKeyDown(KeyCode.Q)) round.Heal();
             var input=new Command {
                 move=new Vector2(Key(KeyCode.D)-Key(KeyCode.A),Key(KeyCode.W)-Key(KeyCode.S)),
                 run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),
-                aim=Input.GetMouseButton(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.Space),
+                aim=Input.GetMouseButton(1)||Input.GetMouseButtonDown(1),fire=Input.GetMouseButton(0)||Input.GetMouseButtonDown(0)||Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.J),
                 use=Input.GetKey(KeyCode.E)
             };
             if(Input.GetKeyDown(KeyCode.C)) round.Burst(input.move);
             if(Input.GetKeyDown(KeyCode.F)) round.Pulse();
             float dt=Time.deltaTime;
-            float sensitivity=1.3f*profile.sensitivity/(input.aim?round.Weapon.zoom:1);
+            float sensitivity=1.3f*profile.sensitivity/(input.aim&&!round.Blade?round.Weapon.zoom:1);
             round.Yaw+=Input.GetAxisRaw("Mouse X")*sensitivity+dt*104*(Key(KeyCode.RightArrow)-Key(KeyCode.LeftArrow));
             round.Pitch=Mathf.Clamp(round.Pitch+Input.GetAxisRaw("Mouse Y")*sensitivity+
                 dt*75*(Key(KeyCode.UpArrow)-Key(KeyCode.DownArrow)),-78,78);
+            Simulate(input,dt);
+        }
+
+        void Simulate(Command input,float dt)
+        {
             while (dt>0 && round.Result==Outcome.Active)
             {
                 float step=Mathf.Min(dt,1f/60);
@@ -206,6 +241,7 @@ namespace Jingshi
             }
             view.Frame(round);
             if (round.Result!=Outcome.Active) Finish();
+            else if(pointerFreed!=round.SearchActive) SyncCursor();
         }
 
         static int Key(KeyCode code) => Input.GetKey(code)?1:0;
