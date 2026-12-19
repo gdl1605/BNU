@@ -6,7 +6,8 @@ import {rivalsChoose,rivalsView} from './rivals.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
-import {academicChoose,academicView} from './academics.mjs'
+import {panel,duties,foldAgenda,pending,bubble} from './agenda.mjs'
+import {academicChoose,academicView,meetView} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
 const $=id=>document.getElementById(id)
@@ -111,6 +112,9 @@ const map=setupMap(select,staticMap=>{
 function hud(){
  loadTerm()
  const f=forecast(s),count=s.plan.length
+ const tasks=duties(s)
+ panel(tasks)
+ const dot='<sup class="waiting" aria-label="待安排"></sup>'
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
  <button class="brand shell" data-action="guide" title="校长手册">${crest}<span><b>京师校长</b><small>北京师范大学</small></span></button>
@@ -137,8 +141,8 @@ function hud(){
  </div>
  <nav class="dock shell">
  ${button('sites','校园建设'+(count||s.plot?'<sup>'+(count+Number(!!s.plot))+'</sup>':''),'build','校园建设')}
- ${button('acad','学术发展'+(s.job||s.intake?'<sup>✓</sup>':''),'cap','学术发展')}
- ${button('people','师生'+(s.care?'<sup>✓</sup>':''),'users','师生发展')}
+ ${button('acad','学术发展'+(s.job?'<sup>✓</sup>':!final()?dot:''),'cap','学术发展')}
+ ${button('people','师生'+(s.care?'<sup>✓</sup>':!final()?dot:''),'users','师生发展')}
  ${button('inbox',(!final()&&isMajor(s)?'重大校务':'校务来信')+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
  ${button('finance','财务处','wallet','财务处')}
  ${button('rank','高校排名','trophy','高校排名')}
@@ -149,7 +153,7 @@ function hud(){
  ${!canSave?'<span class="no-save">未自动保存</span>':''}`
  $('markers').innerHTML=sites.map(b=>{
    const id=b.id,inPlan=s.plan.includes(id)
-   return `<button data-action="select" data-id="${id}" class="pin ${b.color} ${inPlan?'pending':''} ${id===selected?'chosen':''}" title="${b.name} · Lv.${s.levels[id]}" aria-label="${b.name} 等级${s.levels[id]}"><span>${i(inPlan?'build':b.icon,17)}<b>${b.name}</b>${inPlan?'<em>筹建</em>':s.levels[id]>1?'<em>Lv.'+s.levels[id]+'</em>':''}</span><u></u></button>`
+   return `<button data-action="select" data-id="${id}" class="pin ${b.color} ${inPlan?'pending':''} ${id===selected?'chosen':''}" title="${b.name} · Lv.${s.levels[id]}" aria-label="${b.name} 等级${s.levels[id]}"><span>${i(inPlan?'build':b.icon,17)}<b>${b.name}</b>${inPlan?'<em>筹建</em>':s.levels[id]>1?'<em>Lv.'+s.levels[id]+'</em>':''}</span><u></u>${bubble(tasks,id)}</button>`
  }).join('')
  document.body.classList.toggle('spring',!final()&&s.t%2===1)
  if(document.body.classList.contains('scenic'))$('hud').querySelector('[data-action=photo]')?.setAttribute('aria-label','退出观景模式')
@@ -178,6 +182,11 @@ function select(id){
  </div>
  ${planned?'<p class="chosen-info">'+i('check',18)+'已预留经费，学期末建成</p>':hint('本学期末生效，指标上限为 100。')}
  <button class="btn wide ${planned?'quiet':''}" data-action="toggle" data-id="${id}" ${blocked?'disabled':''}>${planned?i('undo')+'撤销建设计划':blocked||i('build')+'安排建设　'+money(p.amount)}</button>`
+ if(map.walk?.mode){
+   map.walk.release();selected=-1
+   show(b.name+' · Lv.'+l,b.icon,body,cta('close','继续漫游','walk','quiet')+cta('sites','校园建设','build'))
+   return
+ }
  drawer.innerHTML=`<section><header class="building-head ${b.pic?'photo':''}" ${b.pic?'style="background-image:linear-gradient(0deg,#0d302fe6,transparent 98%),var(--shot-'+Number(b.pic)+',none)"':''}>
  ${close}<h2>${badge(b,20)}${b.name}<small>Lv.${l}</small></h2></header>
  <div class="inside">
@@ -195,6 +204,7 @@ function hideDrawer(){
  document.body.classList.remove('inspecting');hud()
 }
 function show(title,icon,html,foot='',wide=false){
+ if(map.walk?.mode)map.walk.release()
  hideDrawer()
  modal.className=wide?'large':''
  modal.innerHTML=`<header><h2 id="mtitle">${i(icon,23)}${title}</h2>${close}</header><article>${html}</article>${foot?'<footer>'+foot+'</footer>':''}`
@@ -297,6 +307,7 @@ function next(){
  const f=forecast(s)
  const projects=s.plan.map(n=>row(sites[n].name+' · '+project(s,n).work,money(project(s,n).amount))).join('')
  show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新全国排名':'下学期末更新排名'}</em></div>
+ ${pending(duties(s))}
  ${heading('build','本期建设　'+s.plan.length+'/2')}
  ${projects||(s.plot?'':'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>')}
  ${s.plot?row('新校区 · '+plotName(s.plot),money(plotCost(s))):''}
@@ -443,18 +454,36 @@ function configure(){
 function resetGame(){
  show('重新开始任期','undo','<p>这会清除当前档案的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
 }
+function meet(id){
+ const m=meetView(s,id,forecast)
+ if(!m)return
+ const {p,profile,state,why}=m
+ const after=forecast({...s,job:id+1})
+ const action=state?'已签约 · 期末到岗':why||(s.job?'替换计划并任用':'签约任用')
+ show('校园相遇','users',profile+row('安家费',money(p.fee))+row('每学期薪酬',money(p.salary))+row('科研评审实力','+'+p.power)+
+ '<div class="chips">'+chips(p.gain)+'</div>'+row('预计本期结余',money(after.cash),'sum')+
+ (s.job&&!state?'<p class="warning">签约会替换本学期已有的引才、学科或课题计划。</p>':hint('每学期一个学术名额。签约后在学期末正式到岗，可在学术发展里调整。')),
+ cta('close','继续漫游','walk','quiet')+'<button class="btn sun" data-action="appoint" data-id="'+id+'" '+(why||state?'disabled':'')+'>'+action+'</button>')
+}
 function handle(action,id){
  if(finishFilm){if(action==='skip')finishFilm();return}
  const listed=modal.open
  if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
  switch(action){
+ case 'agenda':foldAgenda();break
+ case 'meet':meet(id);break
+ case 'appoint':{
+   const next=academicChoose(s,'acadjob',id+1,forecast)
+   if(next!==s){s=next;save();hud();meet(id)}
+   break
+ }
  case 'select': select(id);break
  case 'close': if(listed)modal.close();else hideDrawer();break
  case 'toggle':{
    const remove=s.plan.includes(id)
    const changed=toggle(s,id)
    if(s===changed){toast(lock(s,id));return}
-   s=changed;save();hideDrawer();map.control('reset')
+   s=changed;save();if(listed)modal.close();hideDrawer();hud();if(!map.walk?.mode)map.control('reset')
    toast(sites[id].name+(remove?'已撤销建设计划':'已列入本学期建设计划'))
    break
  }
@@ -528,6 +557,8 @@ function handle(action,id){
  }
 }
 document.addEventListener('click',e=>{
+ const task=e.target.closest('[data-task]')
+ if(task){handle(task.dataset.task,Number(task.dataset.target));return}
  const b=e.target.closest('button[data-action]')
  if(b&&!b.disabled)handle(b.dataset.action,Number(b.dataset.id))
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}

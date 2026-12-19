@@ -477,3 +477,56 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 .savecard .btn{padding:0 13px;font-size:13px;min-height:36px}
 .endcard{border-radius:14px;background:linear-gradient(105deg,#174744,#23655b);color:#ffe9a4;font-size:18px;text-align:center;padding:14px}
 @media(max-width:570px){.savecard{flex-direction:column;align-items:stretch}.mode-row.levels{display:grid}.mode-row button{padding:9px;gap:4px}.mode-row.levels button{flex-direction:row;align-items:center;gap:8px}.mode-row b{white-space:nowrap}}
+
+#agenda{position:absolute;top:calc(var(--pad) + 222px);left:var(--pad);background:var(--glass);color:#fffbec;border:var(--rim);border-radius:13px;box-shadow:var(--depth);z-index:6;overflow:hidden;width:170px;background:#153e39ef}
+:is(.scenic,.inspecting,.in-rewind) #agenda,#agenda[hidden]{display:none}
+#agenda button{justify-content:flex-start;padding:4px;width:100%;gap:5px;text-align:left;font-size:12px;font-weight:600}
+#agenda button:hover{background:#ffffff20}
+#agenda .agenda-title{color:#ffe2a0;padding:7px 9px}
+.agenda-title strong{margin-left:auto;color:white;font-size:11px}
+.agenda-title svg:last-child{transform:rotate(90deg)}
+#agendaList{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:25px;padding:3px 5px 4px;border-top:1px solid #ffffff26}
+#agendaList p{font-size:9px;line-height:12px;text-align:center;margin:0;color:#d7e1ce}
+.todo i{width:7px;height:7px;border-radius:100%;background:#ff996c;margin-right:1px;display:grid;place-content:center;font-style:normal}
+.todo small{display:none;font-size:10px;margin-left:auto;color:#f8dda0;font-weight:normal}
+.todo.checked,.todo.checked small,.todo.checked i{color:#b7e2ca}.todo.checked i{background:transparent}
+#agenda.fold #agendaList,.walking #agenda:not(.unfold) #agendaList{display:none}
+#agenda.fold,.walking #agenda:not(.unfold){width:126px}
+.walking #agenda{top:78px;left:17px}
+.walking #agenda.unfold{min-width:154px}
+.pin .pin-task{position:absolute;top:-12px;right:-12px;padding:4px 6px;background:#a53f27;color:#fffbea;box-shadow:0 2px 4px #15292142;border-radius:10px;border:1px solid #ffdc9a;font-size:10px;font-weight:bold;line-height:1.1;animation:task-in .38s ease-out}
+@keyframes task-in{from{transform:translateY(5px);opacity:0}}
+.pin .pin-task:hover{background:#76311e;scale:1.09}
+.pin:is(.pip,.pending,.chosen) .pin-task{display:none}
+.dock sup.waiting{height:9px;min-width:9px;right:19%;background:#ff8b5a;border:1px solid #fff4c6}
+.checklist{padding:12px 14px;background:#fcf0d7;margin-top:12px;border-radius:12px;color:#744418}
+.checklist div{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.checklist button{padding:6px 9px;border-radius:8px;font-size:12px;font-weight:bold;background:#fffdf5;gap:4px}
+.checklist small{line-height:1.6}
+#walkUI .teacher-tag{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;gap:4px;background:#fff6d7;color:#164c44;border-radius:15px;padding:7px 11px;box-shadow:0 3px 10px #21251b50;border:1px solid #ffde88;font-weight:bold;font-size:13px}
+.teacher-tag:after{content:"";position:absolute;top:100%;border:6px solid transparent;border-top-color:#fff6d7}
+#walkUI [hidden]{display:none!important}
+.meet{display:flex;gap:16px;align-items:center;padding:16px;color:#fff5db;border-radius:15px;background:linear-gradient(113deg,#174946,#22675a)}
+.meet h2{margin:2px 0}.meet svg{width:64px;height:72px;flex:none}
+@media(min-width:1750px){#agenda{top:267px}}
+@media(min-width:2240px){#agenda{top:295px}}
+@media(max-width:1020px),(max-height:610px){
+ #agenda:not(.unfold) #agendaList{display:none}
+ #agenda:not(.unfold){width:124px}
+ #agenda{top:235px}
+ .pin .pin-task{right:-8px;top:-11px;font-size:9px;padding:3px 5px}
+}
+@media(max-width:800px){#agenda{top:205px}}
+@media(max-width:700px){
+ #agenda{top:178px;left:10px}
+ .walking #agenda{top:108px;left:10px}
+ #agenda .agenda-title{padding:8px;font-size:11px;gap:4px}
+ #agenda .todo{padding:4px} #agendaList{grid-auto-rows:30px} #agenda:not(.unfold){width:112px}
+ .pin .pin-task{display:none}
+}
+@media(max-height:569px){
+ #agenda,.walking #agenda{top:61px;left:8px;max-height:calc(100% - 119px);overflow:auto}
+ .walking #agenda{top:102px;max-height:calc(100% - 142px)}
+ #agenda .agenda-title{padding:7px}
+ #agenda.unfold{z-index:11}
+}

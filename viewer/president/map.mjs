@@ -11,7 +11,7 @@ const TAU=2*Math.PI, V=T.Vector3
 const base={x:0,z:12,zoom:1,a:.40,p:.68}
 export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
- let walk,weather,renderer,light,world,camera,staticMap=false
+ let campus,walk,weather,renderer,light,world,camera,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
  let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -34,7 +34,7 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
- let tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ let lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
  function schedule(){
    if(!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
  }
@@ -46,7 +46,10 @@ export function setupMap(select,ready){
    const step=economy?90:touch.matches?60:42
    const walking=active&&now-tick>=step
    if(walking){elapsed+=Math.min(125,now-tick)*.001;tick=now}
-   if(dirty||walking||roaming){
+   // Keep movement responsive. Idle cameras need only the ambient animation cadence.
+   const moving=roaming&&walk.inMotion(now)
+   if(dirty||walking||moving&&now-lastDraw>=(economy?31:12)){
+     lastDraw=now
      if(walk?.mode)walk.frame(now,w,h,phase)
      const stamp=season+'|'+phase+'|'+plan.join(',')
      if(walking||stamp!==lifeStamp){
@@ -289,14 +292,14 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
      $('modal').addEventListener('close',schedule)
      reduced.addEventListener('change',schedule)
      canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;resize()})
-     walk=campusWalk(world,canvas,paint,select)
+     walk=campusWalk(world,canvas,paint,select);if(campus)walk.update(campus)
      flyover()
    }
    ready(staticMap)
  }
  const start=init()
  return {get walk(){return walk},control,focus,start,highlight,flyover,get economy(){return economy},update(s,id,viewSeason,viewPhase){
-   levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
+   campus=s;walk?.update(s);levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()
  }}
