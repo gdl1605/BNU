@@ -39,7 +39,7 @@ export function actor(scene,extra=false){
  limbs.push({sign,thigh,knee,arm,elbow});
  }
  let phase=0;root.visible=false;
- return {root,pose(t,dt,speed,watch,reach=0){
+ return {root,head,upper,limbs,pose(t,dt,speed,watch,reach=0){
  emote?.(t,reach);phase+=speed*dt*3.65;
  let f=Math.min(1,speed*.42);
  body.position.y=1.05+.043*f*Math.abs(Math.sin(phase));
@@ -55,7 +55,7 @@ export function actor(scene,extra=false){
 }
 
 // A hand-shaped, hollow mask with a moving jaw. The same face is used at a distance and in the lunge.
-function mask(head,closeup=false){
+export function mask(head,closeup=false){
  const porcelain=new T.MeshPhongMaterial({color:0xaca896,specular:0x464539,shininess:11,vertexColors:true,side:T.DoubleSide});
  // Stained porcelain, fine fractures and dragged eye makeup in object space.
  porcelain.onBeforeCompile=shader=>{

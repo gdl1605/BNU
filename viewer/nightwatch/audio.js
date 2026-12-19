@@ -2,7 +2,7 @@ import calls from './crow.json';
 import {compose} from './score.js';
 let scoreBus,bgm=true,recording;
 export function music(v){bgm=v;scoreBus?.on(v)}
-export function score(level,stress){if(sound&&bgm)scoreBus?.tick(level,stress)}
+export function score(level,stress,floor=false){if(sound&&bgm)scoreBus?.tick(level,stress,floor)}
 let ctx,out,noise,bed;
 export let sound=true;
 export function enable(on){

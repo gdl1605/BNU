@@ -1,3 +1,5 @@
+import {EchoNight,dormEndings} from './echo.js';
+import {echoHelp,invitation,echoPhone,audioCue,pressure,hallHUD} from './night2.js';
 import {Thread} from './letters.js';
 import {controls} from './look.js';
 import {knock,sting,music,score} from './audio.js';
@@ -14,12 +16,14 @@ const rules='<p>无异常往前走，发现异常原路返回。连对两次，�
 const pad=x=>String(Math.floor(x)).padStart(2,'0');
 async function main(){
 const {canvas,camera,draw,event,hunter,obstacles}=await world();
-const game=new Night(obstacles,found);
+const plaza=new Night(obstacles,found);
+let game=plaza;
+const secondEnds=new Set(read('dormEnds',[]));
 const keys=new Set();
 let menu=true,modal='',phone=false,intro=false,cut=null,drag=null,locked=false,rejected=false;
 let t=0,last=0,warning='',caption='',ttl=0,nextBeat=0,steps=0,foeSteps=0,footToggle=0;
 let volume=read('sound',true),sens=read('sens',1),view={sway:0,level:0,walking:0,running:0,pace:0,lookX:0,lookY:0,goals:[]};
-const look=controls(game,view);
+let look=controls(game,view);
 let bgm=read('music',true);
 music(bgm);
 const musicLabel=()=>bgm?'配乐　开':'配乐　关';
@@ -59,7 +63,7 @@ function close(){
 }
 function archivePanel(back){
  const entries=archive.map(([name,desc],i)=>'<div class="record"><span class="red cam">'+pad(i+1)+'</span>　'+(found.has(i)?name+'<small>'+desc+'</small>':'未收录')+'</div>').join('');
- overlay('archive','<div class="cam">ARCHIVE　/　'+found.size+' OF 8</div><h2>异闻图鉴</h2>'+entries+'<p>结局　'+endings.map((e,i)=>unlocked.has(i)?e:'？').join('　/　')+'</p>'+btn('done','返回',true));
+ overlay('archive','<div class="cam">ARCHIVE　/　'+found.size+' OF 8</div><h2>异闻图鉴</h2>'+entries+'<p>结局　'+endings.map((e,i)=>unlocked.has(i)?e:'？').join('　/　')+'</p>'+'<p>四楼回声　'+dormEndings.map((e,i)=>secondEnds.has(i)?e:'？').join('　/　')+'</p>'+btn('done','返回',true));
  $('done').onclick=back
 }
 function settings(){
@@ -67,7 +71,7 @@ function settings(){
  overlay(hold?'pause':'help','<div class="cam">CAM 03　/　'+(hold?'PAUSED':'SETTINGS')+'</div><h2>'+(hold?'录像暂停':'操作与设置')+'</h2>'+
  (hold?btn('resume','继续夜巡',true):'')+
  '<label>鼠标灵敏度<input id="sense" type="range" min=".25" max="2.5" step=".05" value="'+sens+'"><span id="ratio">'+sens.toFixed(2)+'</span></label>'+
- btn('audio',label())+btn('music',musicLabel())+btn('soft',low?'突脸强度　低':'突脸强度　标准')+(hold?btn('history','回看室友聊天'):'')+info+rules+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
+ btn('audio',label())+btn('music',musicLabel())+btn('soft',low?'突脸强度　低':'突脸强度　标准')+(hold?btn('history','回看室友聊天'):'')+(view.dorm?echoHelp:info+rules+(!hold?echoHelp:''))+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
  $('audio').onclick=sound;
  $('music').onclick=()=>{bgm=!bgm;music(bgm);save('music',bgm);$('music').textContent=musicLabel()};
  $('soft').onclick=()=>{low=!low;save('soft',low);$('soft').textContent=low?'突脸强度　低':'突脸强度　标准'};
@@ -79,10 +83,15 @@ function pause(){if(!menu&&!modal){settings();enable(false)}}
 function resume(){close();lock();enable(volume);last=performance.now()}
 $('book').onclick=()=>archivePanel(close);$('help').onclick=settings;
 $('about').onclick=()=>{
- overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声　v0.5.0<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>本作重新处理模型、材质与灯光，自制角色、手套和道具。配乐为原创。鸦鸣采自 G McGrane 的 <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:American_Crow.ogg">American Crow</a>（公有领域，剪辑、变调）。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
+ overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声 / 四楼回声　v0.6.0<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>第二夜的宿舍走廊、寝室和情节均为虚构。本作重新处理模型、材质与灯光，自制角色、手套和道具。配乐为原创。鸦鸣采自 G McGrane 的 <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:American_Crow.ogg">American Crow</a>（公有领域，剪辑、变调）。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
  $('done').onclick=close
 };
 function home(){
+ view.dorm=null;view.phone=null;thread=null;game=plaza;look=controls(game,view);
+ document.body.classList.remove('dorm');$('echoDeck').hidden=$('touchListen').hidden=$('rewind').hidden=true;
+ $('shutter').hidden=$('frameTarget').hidden=$('flashPhoto').hidden=true;
+ $('secondCount').textContent=secondEnds.size?secondEnds.size+' / '+dormEndings.length:'新章';
+ for(const key of ['phase','stage','near','look','copies','shot','page'])delete $('hud').dataset[key];
  menu=true;scareTime=null;$('shock').hidden=true;$('splat').hidden=true;view.jump=0;view.flushBirds=false;close();unlock();enable(false);cut=null;phone=intro=false;
  $('menu').hidden=false;$('hud').hidden=true;$('cut').hidden=true;
  $('tally').textContent=found.size+' / 8';
@@ -94,14 +103,20 @@ function clock(){return '00:'+pad(13+game.round*2)}
 let thread,page=0,offset=0,serial=0,notify=0,birdDue=false,panicSeen=0,scareTime=null;
 let low=read('soft',false),drops=0;
 function records(back){
- const log=thread.all.map(m=>'<div class="bubble '+(m.who==='我'?'sent':'')+' '+(m.type==='warn'||m.type==='fake'?'alert':'')+'"><small>'+m.who+'　'+m.time+(m.type==='fake'?'　·　其他设备':m.type==='edit'?'　·　已编辑':m.type==='pin'?'　·　置顶':'')+'</small><div>'+m.s+'</div></div>').join('');
- overlay('messages','<div class="cam">414　/　已恢复 '+thread.all.length+' 条</div><h2>室友 · 牛牛</h2>'+log+btn('done','返回',true));
+ const log=thread.all.map((m,i)=>'<div class="bubble '+(m.who==='我'?'sent':'')+' '+(m.type==='warn'||m.type==='fake'?'alert':'')+'"><small>'+m.who+'　'+m.time+(m.type==='fake'?'　·　其他设备':m.type==='edit'?'　·　已编辑':m.type==='pin'?'　·　置顶':'')+'</small><div>'+m.s+'</div>'+(m.still?'<button class="evidence" data-index="'+i+'" aria-expanded="false"><img src="'+m.still+'" alt="第 '+m.number+' 张取景"><span>CAM 03　/　0'+m.number+'　＋</span></button>':'')+'</div>').join('');
+ overlay('messages','<div class="cam">412　/　已恢复 '+thread.all.length+' 条</div><h2>室友 · 牛牛</h2>'+log+btn('done','返回',true));
+ for(const b of $('panel').querySelectorAll('.evidence'))b.onclick=()=>{
+  const open=b.getAttribute('aria-expanded')!=='true';
+  b.setAttribute('aria-expanded',String(open));
+  b.querySelector('span').textContent='CAM 03　/　0'+thread.all[+b.dataset.index].number+(open?'　−':'　＋');
+  b.scrollIntoView({block:'center'})
+ };
  $('panel').scrollTop=$('panel').scrollHeight;
  $('done').onclick=back
 }
 function preview(m){
  if(!m||phone)return;
- notify=3.5; $('sender').textContent=m.who+(m.type==='fake'?'  ·  其他设备':'  ·  414')+'    '+m.time;
+ notify=3.5; $('sender').textContent=m.who+(m.type==='fake'?'  ·  其他设备':'  ·  412')+'    '+m.time;
  $('excerpt').textContent=m.s;
  $('notice').hidden=false;
  buzz()
@@ -111,12 +126,39 @@ function showPage(v){
  if(page===1)thread.unread=0;
  note(330,.095,.038)
 }
+function changePage(){
+ if(!phone||!active())return;
+ showPage(view.dorm&&game.canFilm?(page+2)%3:1-page)
+}
+function focusPhoto(){
+ if(!active()||!view.dorm||!game.canFilm)return;
+ const {goal,pitch}=game.shotInfo;
+ look.focus(goal,pitch)
+}
+function takePicture(){
+ if(!active()||page!==2||!phone||!view.dorm||!game.canFilm)return;
+ if(!game.plate)return;
+ const m=game.capture();
+ if(m){
+  m.still=game.plate.toDataURL('image/jpeg',.87);
+  game.plate=null
+ }
+}
+function startChase(){
+ if(!active()||!view.dorm||game.phase!=='rewind')return;
+ reset();game.beginChase();$('rewind').hidden=true;last=performance.now()
+}
 function scroll(delta){
  if(!phone||page!==1)return;
  offset=clamp(offset+delta,0,Math.max(0,thread.all.length-5))
 }
 canvas.addEventListener('wheel',e=>{if(active()&&phone){e.preventDefault();scroll(e.deltaY<0?2:-2)}},{passive:false});
 function message(){
+ if(view.dorm){
+  const data=echoPhone(game,page,offset);
+  if(data.film)data.plate=game.plate??=document.createElement('canvas');
+  return data
+ }
  const g=game,base={time:clock(),percent:Math.max(1,17-g.round)};
  if(page===1)return {...base,history:thread.all,word:thread.word,offset,rev:thread.changed};
  if(intro||!g.haunted)return {...base,tag:'夜间留校管理群（13）',heading:'夜巡守则',lines:[
@@ -128,9 +170,9 @@ function message(){
  ['红点是跟着你的东西。','把光对准它，慢慢后退。','!打开手机时它也能移动。','按 Tab 看室友的消息。'],radar}
 }
 function togglePhone(){
- if(!active())return;
+ if(!active()||view.dorm&&game.sealed)return;
  phone=!phone;intro=false;reset();document.body.classList.toggle('phoneUp',phone);
- if(phone){showPage(1);buzz();notify=0;$('notice').hidden=true}else note(-1200,.105,.19);
+ if(phone){showPage(view.dorm&&game.canFilm?2:1);buzz();notify=0;$('notice').hidden=true}else note(-1200,.105,.19);
  if(!phone&&game.training&&game.phase==='look')feedback('走进观察光圈，记住木铎和周围的样子。',3)
 }
 function shock(fn){
@@ -162,17 +204,116 @@ function start(training){
  close();menu=false;cut=null;scareTime=null;lock();enable(volume);
  $('hud').hidden=false;$('menu').hidden=true;$('cut').hidden=true;$('shock').hidden=true;
  $('splat').hidden=true;drops=0;panicSeen=0;
- game.newGame(training);thread=new Thread(game);resetRound();phone=intro=training;view.photo=null;view.takePhoto=false;
+ game.newGame(training);save('knocks',game.knocks);thread=new Thread(game);resetRound();phone=intro=training;view.photo=null;view.takePhoto=false;
  page=training?0:1;offset=0;thread.unread=training?0:3;view.stainEnd=0;
  document.body.classList.toggle('phoneUp',phone);buzz();
  if(!training)preview(thread.all.at(-1))
 }
+function enterDorm(){
+ const lastCode=read('knocks',null);
+ phone=intro=false;cut=null;scareTime=null;menu=true;
+ reset();game=new EchoNight(lastCode);view.dorm=game;look=controls(game,view);
+ Object.assign(view,{light:false,phone:null,jump:0,sway:0,pace:0,running:0,walking:0,goals:[],splatter:false,takePhoto:false});
+ $('air').style.setProperty('--fear',0);$('air').style.setProperty('--grain',.044);
+ document.body.classList.remove('phoneUp');
+ document.body.classList.add('dorm');
+ $('hud').hidden=$('menu').hidden=$('splat').hidden=$('cut').hidden=$('shock').hidden=true;
+ overlay('intro2',invitation(game,lastCode,mobile)+btn('start2','走进四楼',true)+btn('done','返回首页'));
+ enable(volume);knock(game.knocks);
+ $('start2').onclick=()=>{
+  close();menu=false;lock();enable(volume);
+  page=1;offset=0;ttl=0;notify=0;steps=0;thread=game;
+  $('notice').hidden=true;$('hud').hidden=false;last=performance.now();
+  game.say('我在四楼，听见了。','我');
+  preview(game.say('靠近蓝灯。听清了再回。'));
+ };
+ $('done').onclick=home
+}
+$('nightTwo').onclick=enterDorm;
+function endDorm(id,again=false){
+ const g=game;
+ if(!again){
+  secondEnds.add(id);save('dormEnds',[...secondEnds]);
+  if(id===0||id===3)chime(306);else note(68,2,.25)
+ }
+ phone=false;document.body.classList.remove('phoneUp');
+ $('hud').hidden=true;$('notice').hidden=true;
+ const lines=[
+ '早上六点，牛牛把我叫醒。相机里传来下铺的呼吸声。可昨晚，录音键一直握在我自己手里。',
+ '牛牛给我腾了半张床。他问我上铺的同学叫什么名字。床头贴着我的学生证。',
+ '楼长在登记簿上划掉了我的名字。走廊尽头，从此多了一扇没有门牌的门。',
+  '快门响了。上铺的床单慢慢弹平。天亮后，牛牛发来我们的合影。我放大了看，按快门的那只手从上铺伸了下来。'
+ ];
+ const reply=g.all.at(-1);
+ overlay('end','<div class="cam">四楼回声　/　END　0'+(id+1)+'</div><h2>'+dormEndings[id]+'</h2><p>'+lines[id]+'</p><div class="record red">'+reply.who+'　/　'+reply.s+'</div><p>录音 '+g.track.length+' / 3　　失误 '+g.errors+'　　结局 '+secondEnds.size+' / '+dormEndings.length+'</p>'+btn('again2','再上四楼',true)+btn('transcript','查看完整聊天')+btn('home','返回首页'));
+ $('again2').onclick=enterDorm;$('home').onclick=home;
+ $('transcript').onclick=()=>records(()=>endDorm(id,true))
+}
+function echoAction(k){
+ if(!active()||!view.dorm||phone||game.sealed)return;
+ const g=game;
+ if(g.answer){
+  if(k==='Backspace')g.input.pop();
+  else if(/^Digit[123]$/.test(k))g.strike(+k.at(-1));
+  return
+ }
+ if(g.bed||g.blocker&&k==='KeyE'){
+  if(k==='KeyE')togglePhone();else if(k==='Space')focusPhoto();return
+ }
+ if(k==='KeyE'){g.interact();return}
+ if(!['Digit1','Digit2','Space'].includes(k))return;
+ const side=k==='Space'?-1:+k.at(-1)-1;
+ const target=g.aim(side);
+ if(!target)return;
+ if(g.near&&side===-1){
+  look.focus({x:g.player.x,z:g.player.z-1},-.065);return
+ }
+ look.focus(target,g.near?(g.stage===1?-.56:g.stage===2?-.02:-.13):-.072)
+}
+for(const [i,id] of ['touch1','touch2','touch3','touchAhead'].entries())$(id).onclick=()=>{
+ const keypad=game.answer;
+ echoAction((keypad?['Digit1','Digit2','Digit3','Backspace']:['Digit1','Digit2','KeyE','Space'])[i])
+};
+function drainEcho(){
+ const g=game;
+ while(g.queue.length){
+  const e=g.queue.shift();
+  audioCue(g,e);
+  if(e.kind==='message'){
+   if(phone&&page===1){g.unread=0;if(offset)offset++}
+   else if(!g.sealed)preview(e.msg)
+  }
+  if(e.kind==='alarm'||e.kind==='chase'||e.kind==='latch'||e.kind==='rewind'){
+   reset();ttl=0;
+   if(e.kind==='latch')look.focus({x:2,z:g.player.z},.018);
+   $('notice').hidden=true;notify=0;
+  }
+  if(e.kind==='shutter'){
+   reset();phone=false;document.body.classList.remove('phoneUp');view.phone=null;
+   feedback(e.number===3?'第三张。上铺空了。':'已拍下　'+e.number+' / 2　　继续前进',1.1);
+   if(!low)$('flashPhoto').hidden=false;
+  }
+  if(e.kind==='tip')feedback(e.s,1.5);
+  if(e.kind==='clear'){reset();ttl=0}
+  if(e.kind==='unlock'){reset();look.focus({x:2,z:g.player.z},.024);$('notice').hidden=true;ttl=0}
+  if(e.kind==='fail'){
+   g.dreadUntil=g.elapsed+1.7;
+   shock(()=>feedback(e.reason,2.7));return
+  }
+  if(e.kind==='ending'){
+   if(e.id===2)shock(()=>endDorm(e.id));
+   else endDorm(e.id);
+   return
+  }
+ }
+}
+
 function prologue(){
  $('menu').hidden=true;
  overlay('prologue',`<section id="tape">
  <div class="cam"><span class="rec">REC</span> CAM 03　 /　 残留音轨</div>
  <h2>谁在替我拍？</h2>
- <p><time>00:11</time>我叫林砚，住 414，给校电影社掌镜。收工回寝，才发现相机忘在了京师广场。室友牛牛答应给我留门。</p>
+ <p><time>00:11</time>我叫林砚，住 412，给校电影社掌镜。收工回寝，才发现相机忘在了京师广场。室友牛牛答应给我留门。</p>
  <p><time>00:12</time>相机还架在木铎前，正在录像。回放里，我已经从这里走过去五次了。</p>
  <p><time>00:13</time>每次我走出画面，相机就自动倒带。低头一看，脚下又是同一块砖。<em>被困在回放里的，是我。</em></p>
  <blockquote>这盘带子里混进了假画面。没变就往前，变了就回头。连着认对五段，录像才会放到天亮。<small>录音里交代这些的人，声音和我一样。</small></blockquote>
@@ -195,8 +336,8 @@ function finish(id,why,again=false){
  thread.end(id,game)
  }
  const story=thread.all.slice(-2).map(m=>m.who+'　'+m.s).join('<br>');
- overlay('end','<span class="cam">END　/　0'+(id+1)+'</span><h2>'+endings[id]+'</h2><p>'+why+'</p><div class="record red">'+story+'</div><p>夜巡 '+game.round+' 次　·　失误 '+game.level+' 次　·　SAN '+Math.round(game.san)+(drops?'　·　鸦运 '+drops:'')+'</p><p class="gray">'+game.log.join('　')+'</p>'+btn('again','再次夜巡',true)+btn('transcript','恢复室友聊天　'+thread.all.length+' 条')+btn('records','异闻图鉴　'+found.size+' / 8')+btn('home','返回首页'));
- $('again').onclick=()=>start(false);$('home').onclick=home;
+ overlay('end','<span class="cam">END　/　0'+(id+1)+'</span><h2>'+endings[id]+'</h2><p>'+why+'</p><div class="record red">'+story+'</div><p>夜巡 '+game.round+' 次　·　失误 '+game.level+' 次　·　SAN '+Math.round(game.san)+(drops?'　·　鸦运 '+drops:'')+'</p><p class="gray">'+game.log.join('　')+'</p>'+btn('nextNight','第二夜　四楼回声',true)+btn('again','再次夜巡')+btn('transcript','恢复室友聊天　'+thread.all.length+' 条')+btn('records','异闻图鉴　'+found.size+' / 8')+btn('home','返回首页'));
+ $('nextNight').onclick=enterDorm;$('again').onclick=()=>start(false);$('home').onclick=home;
  $('records').onclick=()=>archivePanel(()=>finish(id,why,true));
  $('transcript').onclick=()=>records(()=>finish(id,why,true))
 }
@@ -237,31 +378,34 @@ function effect(e){
  }
 }
 function toggleTorch(){
- if(!active()||phone)return;
- if(game.power<=0){feedback('电量耗尽 · 去下一个绿灯标记补电',1.6);return}
+ if(!active()||phone||view.dorm&&(game.sealed||game.bed))return;
+ if(!view.dorm&&game.power<=0){feedback('电量耗尽 · 去下一个绿灯标记补电',1.6);return}
  game.lamp=!game.lamp;note(-1750,.125,.31)
 }
 function rotate(dx,dy){
- if(!active()||phone)return;
+ if(!active()||phone&&page!==2||view.dorm&&game.sealed)return;
  look.pointer(dx,dy,(mobile?.0043:.00205)*sens,performance.now())
 }
 document.addEventListener('mousemove',e=>{if(locked&&document.pointerLockElement===canvas)rotate(e.movementX,e.movementY)});
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
  if(!active())return;
+ if(view.dorm&&game.phase==='rewind'){startChase();return}
  if(!locked){
  canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId,0];if(e.pointerType==='mouse'&&!mobile)lock()
- }else if(phone||e.button===2)togglePhone();else if(e.button===0)toggleTorch()
+ }else if(phone&&page===2&&e.button===0)takePicture();
+ else if(phone||e.button===2)togglePhone();else if(e.button===0)toggleTorch()
 };
 canvas.onpointermove=e=>{
  if(!drag||locked||drag[2]!==e.pointerId)return;
  const x=e.clientX-drag[0],y=e.clientY-drag[1];rotate(x,y);drag[3]+=Math.hypot(x,y);drag[0]=e.clientX;drag[1]=e.clientY
 };
-canvas.onpointerup=e=>{if(drag?.[2]===e.pointerId&&drag[3]<8&&phone)togglePhone();drag=null};
+canvas.onpointerup=e=>{if(drag?.[2]===e.pointerId&&drag[3]<8&&phone){if(page===2)takePicture();else togglePhone()};drag=null};
 canvas.onlostpointercapture=()=>drag=null;
 document.addEventListener('keydown',e=>{
  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
  const k=e.code;
+ if(modal==='intro2'&&k==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('start2').click();return}
  if(modal==='prologue'&&k==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('begin').click();return}
  if(k==='Escape'){
  if(modal==='pause'||modal==='end')return;
@@ -275,14 +419,26 @@ document.addEventListener('keydown',e=>{
  }
  if(!active())return;
  if(k==='KeyP'){pause();return}
+ if(view.dorm&&game.sealed){
+  if(['KeyE','Enter','Space'].includes(k)){e.preventDefault();startChase()}return
+ }
+ if(phone&&page===2&&['KeyE','Space','Enter'].includes(k)){
+  e.preventDefault();if(k==='Space')focusPhoto();else takePicture();return
+ }
  if(k==='KeyM'||(phone&&['Space','Enter'].includes(k))){e.preventDefault();togglePhone();return}
  if(phone){
-  if(k==='Tab'||k==='KeyC'){e.preventDefault();showPage(1-page)}
+  if(k==='Tab'||k==='KeyC'){e.preventDefault();changePage()}
   if(k==='ArrowUp'||k==='KeyQ')scroll(2);
   if(k==='ArrowDown'||k==='KeyE')scroll(-2);
   return
  }
  if(k==='KeyF'){toggleTorch();return}
+ if(view.dorm&&k==='KeyQ'&&game.phase==='run'){
+  look.focus({x:game.player.x,z:game.player.z+1},-.03);return
+ }
+ if(view.dorm&&['KeyE','Digit1','Digit2','Digit3','Space','Backspace'].includes(k)){
+  e.preventDefault();echoAction(k);return
+ }
  if(k==='KeyE'&&(game.phase==='look'||game.phase==='decide')){look.focus({x:-44.4,z:-11.6},.275);return}
  if(k==='Digit1'||k==='Digit2'||k==='Space'){
  e.preventDefault();if(game.phase==='proof'){look.focus(game.foe);return}const dest=game.goals[k==='Digit2'?1:0];if(dest)look.focus(dest);return
@@ -291,12 +447,14 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{reset();if(!menu&&!modal)pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();enable(false)}else if(modal==='prologue')enable(volume)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();enable(false)}else if(modal==='prologue'||modal==='intro2')enable(volume)});
 for(const b of document.querySelectorAll('[data-code]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.code)};
  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
 }
-$('switchPage').onclick=()=>showPage(1-page);
+$('switchPage').onclick=changePage;
+$('resumeChase').onclick=startChase;
+$('shutter').onclick=takePicture;$('frameTarget').onclick=focusPhoto;
 $('older').onclick=()=>scroll(2);$('newer').onclick=()=>scroll(-2);$('putAway').onclick=togglePhone;
 $('mobileTorch').onclick=toggleTorch;$('mobilePhone').onclick=togglePhone;$('mobilePause').onclick=pause;
 function text(id,val){if($(id).textContent!==val)$(id).textContent=val}
@@ -350,6 +508,11 @@ function update(dt){
  g.yaw+=axis('ArrowLeft','ArrowRight')*dt*1.75;g.pitch=clamp(g.pitch+axis('ArrowUp','ArrowDown')*dt*1.48,-1.48,1.48);
  const f=look.turning?0:axis('KeyW','KeyS'),r=look.turning?0:axis('KeyD','KeyA');
  const a=g.yaw;
+ if(view.dorm){
+  g.tick(dt,r*Math.cos(a)-f*Math.sin(a),-f*Math.cos(a)-r*Math.sin(a),keys.has('ShiftLeft')||keys.has('ShiftRight'),phone);
+  drainEcho();if(!active())return;
+  if(g.elapsed-g.shotAt>.17)$('flashPhoto').hidden=true;
+ }else{
  const e=g.tick(dt,r*Math.cos(a)-f*Math.sin(a),-f*Math.cos(a)-r*Math.sin(a),keys.has('ShiftLeft')||keys.has('ShiftRight'),g.lamp&&!phone,phone);
  effect(e);if(!active())return;
  const incoming=thread.step(g.elapsed,phone&&page===1);
@@ -360,13 +523,14 @@ function update(dt){
  if(panicSeen!==g.panic){panicSeen=g.panic;shock(()=>feedback('稳住呼吸。离它远一点。',2));return}
  if(birdDue&&!phone&&g.elapsed>(g.level?1.12:1.54)-Math.min(.81,view.pace*.17)){view.flushBirds=true;birdDue=false}
  }
+ }
  view.pace+=intro?0:g.moved;
  view.walking+=(Number(g.moved>.001)-view.walking)*Math.min(1,dt*10);
  view.running+=(Number(g.running)-view.running)*Math.min(1,dt*10);
  view.lookX=clamp(view.lookX,-2,2)*Math.exp(-dt*8);view.lookY=clamp(view.lookY,-2,2)*Math.exp(-dt*8);
  if(view.pace>steps+1.38){steps=view.pace;step(footToggle++%2)}
- const stress=Math.max(g.haunted?clamp(1-g.distance/16,0,1):0,(100-g.san)*.0068);
- score(g.level,Math.max(stress,g.streak*.09,g.inTrial?.65:0));
+ const stress=view.dorm?pressure(g):Math.max(g.haunted?clamp(1-g.distance/16,0,1):0,(100-g.san)*.0068);
+ if(!view.dorm)score(g.level,Math.max(stress,g.streak*.09,g.inTrial?.65:0));
  if(g.haunted){
  const {x,z}=g.foe,player=g.player;
  const facing=Math.atan2(player.x-x,player.z-z);
@@ -376,16 +540,16 @@ function update(dt){
  foeSteps+=dt*g.speed;
  if(foeSteps>1.06){foeSteps=0;const pan=Math.sin(g.yaw-angle(player,g.foe));note(-410,.38,.24+stress*.78,0,pan);note(66,.18,.05+stress*.19,0,pan)}
  }
- view.san=g.san;view.freeze=g.freeze;view.elapsed=g.elapsed;view.goals=g.goals;view.level=g.level;view.phone=phone?message():null;view.sway=stress;
- view.light=g.lamp&&!phone;view.time=clock();view.switchOn=g.lamp;
- camera.position.set(g.player.x,1.735+.009*Math.sin(t*1.66)+view.walking*.032*Math.sin(view.pace*4.5),g.player.z);
+ view.san=g.san;view.freeze=g.freeze;view.elapsed=g.elapsed;view.goals=g.goals||[];view.level=view.dorm?g.errors:g.level;view.phone=phone?message():null;view.sway=stress;
+ view.light=g.lamp&&!phone;view.time=view.dorm?g.clock:clock();view.switchOn=g.lamp;
+ camera.position.set(g.player.x,(view.dorm?1.594:1.735)+.009*Math.sin(t*1.66)+view.walking*.032*Math.sin(view.pace*4.5),g.player.z);
  camera.rotation.set(g.pitch,g.yaw,.006*Math.sin(view.pace*2.2)*view.walking+.012*stress*Math.sin(t*12),'YXZ');
  $('air').style.setProperty('--fear',.47*stress);$('air').style.setProperty('--grain',.044+.086*stress);
- ui()
+ if(view.dorm)hallHUD(g,phone,mobile,page,ttl>0?caption:'');else ui()
 }
 function frame(now){
  const dt=clamp((now-last)/1000,.001,.12);last=now;
- if(!document.hidden&&modal==='prologue'){t+=dt;score(0,0);draw(t,true,false,view,dt)}
+ if(!document.hidden&&(modal==='prologue'||modal==='intro2')){t+=dt;score(0,0,modal==='intro2');draw(t,true,false,view,dt)}
  if(!document.hidden&&!modal){
  if(scareTime){
   const sc=scareTime;

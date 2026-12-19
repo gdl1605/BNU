@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 // A soft reflector with a hot central spot and a much wider penumbra.
-export function atmosphere(scene,torch,tex,rand){
+export function atmosphere(scene,torch,tex,rand,bankCount=25){
  torch.map=tex(512,(ctx,n)=>{
   const r=n*.5;
   const grad=ctx.createRadialGradient(r,r,0,r,r,r);
@@ -65,7 +65,7 @@ export function atmosphere(scene,torch,tex,rand){
    ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r)
   }
  });
- const banks=Array.from({length:25},(_,i)=>{
+ const banks=Array.from({length:bankCount},(_,i)=>{
   const sprite=new T.Sprite(new T.SpriteMaterial({map:haze,depthWrite:false,transparent:true,fog:false}));
   const x=-45+rand()*88,z=-74+rand()*85;
   sprite.layers.set(1);sprite.scale.set(17+rand()*16,2.9+rand()*2.6,1);scene.add(sprite);
