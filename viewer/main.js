@@ -1,5 +1,4 @@
 import {unityPlayer} from './raid/unity.js';
-import {launch} from './raid/game.js';
 import {tour} from './tour.js';
 import {showPlaces} from './places.js';
 import {setupExport} from './export.js';
@@ -39,7 +38,7 @@ async function show() {
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
   if (campus) {
-    if (game) return params.get('mode')==='unity'?unityPlayer(data.raid.player):launch(data.raid);
+    if (game) return unityPlayer(data.raid.player);
     if (params.get('mode')==='places') return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);

@@ -1,6 +1,6 @@
 # 京师回收线 · BNU
 
-[Unity 键鼠版](https://snapulse.cn/bnu/p/extraction/?mode=unity) · [Three.js 网页版](https://snapulse.cn/bnu/p/extraction/) · [核心玩法、装备与操作](docs/project/README.md) · [校园原景](https://snapulse.cn/bnu/p/extraction/?mode=places)
+[进入游戏](https://snapulse.cn/bnu/p/extraction/) · [核心玩法、装备与操作](docs/project/README.md) · [校园原景](https://snapulse.cn/bnu/p/extraction/?mode=places)
 
 ## 项目分支
 
