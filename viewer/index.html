@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN</title>
+<title>快跑鸦！ · BNU RUN v2</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -34,6 +34,8 @@
     <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd>下蹲</button>
     <span class="divider"></span>
     <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
+    <span class="divider"></span>
+    <button id="openBook" title="打开校园集章册 (B)" aria-label="校园集章册"><canvas id="bookIcon" width="18" height="16"></canvas>集章册 <span id="bookCount">0/4</span></button>
   </footer>
   <div id="curtain" hidden>
     <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="paper">
@@ -44,7 +46,18 @@
         <div><canvas width="38" height="26" id="sample2"></canvas><p><b>低飞乌鸦，蹲下躲</b><span id="hint2"></span></p></div>
         <div><canvas width="38" height="26" id="sample3"></canvas><p><b>跳起接住木铎</b><span>木铎能替你挡一次撞击。</span></p></div>
       </div>
+      <div id="album" hidden>
+        <div id="stampList">
+          <button class="stampRow" id="stamp0"><canvas id="seal0" width="34" height="28"></canvas><span><b id="place0"></b><small id="clue0"></small></span></button>
+          <button class="stampRow" id="stamp1"><canvas id="seal1" width="34" height="28"></canvas><span><b id="place1"></b><small id="clue1"></small></span></button>
+          <button class="stampRow" id="stamp2"><canvas id="seal2" width="34" height="28"></canvas><span><b id="place2"></b><small id="clue2"></small></span></button>
+          <button class="stampRow" id="stamp3"><canvas id="seal3" width="34" height="28"></canvas><span><b id="place3"></b><small id="clue3"></small></span></button>
+        </div>
+        <canvas id="souvenir" width="114" height="56" hidden></canvas>
+        <p id="bookHint"></p>
+      </div>
       <div id="result" hidden><div id="distance"></div><p id="summary"></p></div>
+      <button id="viewBook" class="viewBook">查看集章册</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
