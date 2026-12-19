@@ -1,312 +1,202 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="campus" content="scene.json">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
-  <link rel="icon" href="data:,">
-  <style>:root { color-scheme: light; --ink: #27302c; --red:#902f3b; --paper:#fffefa; --rule:#dbdcd4; }
-* { box-sizing:border-box; }
-body { margin:0; background:#efeee9; color:var(--ink); display:grid; grid-template-rows:auto 1fr auto; height:100vh; height:100dvh; font:14px/1.45 system-ui,"PingFang SC","Microsoft YaHei",sans-serif; }
-button { font:inherit; color:inherit; border:0; background:transparent; padding:0; cursor:pointer; }
-button:focus-visible { outline:3px solid #b67054; outline-offset:2px; }
-button:hover { background:#eeeae3; }
-button svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; }
-header, footer { display:flex; align-items:center; justify-content:space-between; background:var(--paper); padding:16px clamp(16px,3.3vw,60px); gap:16px; }
-header { border-bottom:1px solid var(--rule); }
-.brand, nav, nav button, #switcher { display:flex; align-items:center; }
-.brand { gap:13px; }
-h1, h2, p { margin:0; }
-h1 { font-size:19px; font-weight:650; letter-spacing:.04em; }
-#note, .hint { color:#74766c; font-size:12px; letter-spacing:.04em; }
-nav { background:#f1f0eb; padding:4px; border-radius:10px; }
-nav button { border-radius:7px; font-size:14px; font-weight:550; padding:8px 18px; gap:7px; }
-nav [aria-pressed="true"] { box-shadow:0 1px 4px #2327191c; background:white; color:var(--red); }
-main { min-height:0; position:relative; overflow:hidden; background:radial-gradient(ellipse at 45% 40%,#f7f6f2,#e9e8e1); }
-canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab; }
-canvas:active { cursor:grabbing; }
-#notice { position:absolute; top:6%; left:50%; transform:translateX(-50%); color:#64393a; background:var(--paper); box-shadow:0 3px 8px #302f2811; padding:8px 14px; border-radius:10px; }
-#pins { position:absolute; inset:0; pointer-events:none; }
-.pin { position:absolute; left:0; top:0; pointer-events:auto; white-space:nowrap; background:var(--paper); border:1px solid #33302618; box-shadow:0 2px 10px #30241814; padding:5px 11px; font-weight:600; color:#493735; border-radius:7px; font-size:13px; }
-.pin:after { position:absolute; content:''; width:1px; height:19px; top:100%; left:50%; background:#753431; }
-.pin:before { position:absolute; content:''; top:calc(100% + 16px); left:calc(50% - 3px); width:6px; height:6px; border-radius:50%; background:var(--red); box-shadow:0 0 0 2px white; }
-#toolbar,aside { position:absolute; right:clamp(16px,3.3vw,60px); bottom:23px; border-radius:12px; background:#fffefbf5; box-shadow:0 3px 15px #352a2014; border:1px solid #41332514; }
-#toolbar { display:grid; overflow:hidden; }
-#toolbar button,#close { width:42px; height:42px; display:grid; place-items:center; }
-#toolbar button+button { border-top:1px solid #e8e5dd; }
-aside { left:clamp(16px,3.3vw,60px); right:auto; padding:17px 22px 18px; min-width:235px; }
-#close { position:absolute; right:4px; top:4px; border-radius:9px; }
-aside small { font-size:12px; color:var(--red); font-weight:600; }
-h2 { font-size:23px; margin:4px 0 6px; }
-p { color:#595c56; font-size:13px; margin-top:4px; font-variant-numeric:tabular-nums; }
-footer { border-top:1px solid var(--rule); padding-block:14px max(14px,env(safe-area-inset-bottom)); }
-#switcher { gap:6px; overflow:auto; }
-#switcher button { white-space:nowrap; padding:9px 17px; font-weight:550; border-radius:22px; }
-#switcher [aria-pressed="true"], .pin[aria-pressed="true"] { color:white; background:var(--red); }
-.hint { flex:none; }
-@media(max-width:710px) {
-  header { padding:13px 14px; gap:4px; }
-  .brand { gap:8px; }
-  .brand svg { width:32px; }
-  h1 { font-size:16px; }
-  #note { font-size:10px; }
-  nav button { padding:8px 10px; font-size:13px; gap:4px; }
-  nav svg,.hint { display:none; }
-  #switcher { gap:2px; }
-  #switcher button { padding:9px 13px; font-size:13px; }
-  .pin { font-size:12px; padding:4px 8px; }
-  aside { min-width:0; max-width:calc(100% - 88px); padding:14px 16px; }
-  h2 { font-size:20px; }
-  #stats, #location { font-size:12px; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Skydive 2048 · 多人竞速</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CjxnIHN0cm9rZT0iIzE3MmU1MCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxNUwxNCAyN0gxOEwzMCAxNU0xMSAxNUwxNSAyN00yMSAxNUwxNyAyNyIgZmlsbD0ibm9uZSIvPgo8cGF0aCBmaWxsPSIjZmY3MDQ2IiBkPSJNMiAxN1YxMEg1VjZIMTBWM0gyMlY2SDI3VjEwSDMwVjE3TDI1IDE1TDIxIDE3TDE2IDE1TDExIDE3TDcgMTVaIi8+CjxwYXRoIGZpbGw9IiNmZmY4ZGYiIGQ9Ik0xMSAxNlY5TDE0IDNIMThMMjEgOVYxNkwxNiAxNFoiLz4KPHBhdGggZmlsbD0iI2ZmY2Y0MiIgZD0iTTEyIDI0SDIwVjMxSDEyWiIvPjwvZz48L3N2Zz4K">
+  <style>*{box-sizing:border-box}
+:root{--ink:#192f4e;--paper:#fffbeb;--gold:#ffd34c;--blue:#a6e2ff;--shadow:0 6px 0 var(--ink);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-weight:700}
+body,h1,h2,p,ol{margin:0}
+body{background:#9cdefa;min-height:100svh;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+#sky{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:-1}
+header,.tools,.brand,button,.field,h1,h2,nav,.subtitle,.caption,#keys{display:flex;align-items:center}
+header{justify-content:space-between;padding:24px 4vw 0;gap:8px}
+.brand{font:1000 24px/1 "Arial Black",system-ui;letter-spacing:-1px;gap:8px;text-shadow:0 2px #fff8}
+.brand b{font-weight:1000}
+.brand img{width:40px}
+.tools{gap:12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;justify-content:center;gap:8px;transition:transform .1s,background .12s,box-shadow .1s;white-space:nowrap}
+button svg,.field svg,[data-icon]{width:21px;height:21px;flex-shrink:0}
+button:disabled{opacity:.6;cursor:default}
+.small,.panel,dialog,#toast,#keys button{border:3px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);border-radius:20px}
+.small,#keys button{border-radius:11px;height:44px;box-shadow:0 3px var(--ink);padding:0 14px;font-size:14px}
+#sound{width:45px;padding:0}
+.small:hover,#keys button:hover{background:#fff0ac}
+button:active:enabled,#keys .held{transform:translateY(3px);box-shadow:none}
+main{flex:1;display:grid;align-items:center;justify-items:center;padding:32px 20px 60px;width:100%}
+#home,#arena{display:flex;gap:clamp(54px,8vw,144px);align-items:center;justify-content:center;width:100%}
+.hero{display:flex;flex-direction:column;align-items:center;position:relative;width:min(40vw,462px);padding-top:4px;transform:translateY(-16px)}
+.mascot{width:58%;transform:rotate(-7deg);margin-bottom:-2%;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(3deg)}}
+.logo{width:100%;filter:drop-shadow(0 4px 0 #fff8);z-index:1}
+.logo svg{display:block;width:100%;overflow:visible}
+.subtitle{font-size:clamp(18px,2vw,25px);gap:16px;font-weight:1000;letter-spacing:2px;margin-top:20px;text-shadow:0 2px #fff}
+.subtitle i{display:block;width:38px;height:5px;box-shadow:0 9px var(--ink);background:var(--ink);margin-bottom:9px;transform:skew(35deg)}
+.subtitle i:last-child{transform:skew(-35deg)}
+.panel,dialog{border-width:4px;padding:30px;box-shadow:0 7px 0 var(--ink),inset 0 -6px #f3e3bd,0 14px 0 #27528022}
+#entry,aside{width:400px;max-width:100%}
+h1,h2{font-size:26px;line-height:1.3;font-weight:900;gap:12px;justify-content:center;letter-spacing:1px}
+h1 span,h1 svg,h2 span,h2 svg{width:32px!important;height:32px!important}
+nav{background:#e9e4d5;padding:4px;gap:4px;border-radius:12px;margin:22px 0}
+nav button{height:40px;flex:1;border-radius:9px;color:#596374;font-size:15px}
+nav button.active{background:var(--ink);color:white}
+label,.caption{font-size:14px;display:block;margin:20px 0 9px;font-weight:800}
+.field,#durations button{border:2px solid var(--ink);border-radius:10px;background:#fff;box-shadow:0 2px #162c4938}
+.field{height:48px;gap:10px;padding:0 14px}
+.field:focus-within{outline:3px solid #87d5f8}
+input{outline:none;width:100%;border:none;background:transparent;font-weight:600;min-width:0}
+input::placeholder{color:#87919e}
+#durations{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#durations button{height:42px;font-size:14px;padding:0}
+#durations button:hover,nav button:not(.active):hover{background:#d7ecfa}
+#durations button.active{background:var(--blue);box-shadow:0 2px var(--ink);font-weight:900}
+.primary{border-radius:12px;background:var(--gold);box-shadow:0 4px 0 var(--ink),inset 0 -5px #ffae35,inset 0 3px #ffed9d;border:3px solid var(--ink);width:100%;height:56px;margin-top:26px;font-size:18px;font-weight:900;gap:12px}
+.primary:enabled:hover{background:#ffe474;transform:translateY(-1px)}
+#solo{margin:22px auto -4px;font-size:15px}
+#solo:hover{text-decoration:underline}
+#solo span,#solo svg{width:16px;height:16px}
+dialog{max-width:min(440px,92vw);color:inherit}
+dialog::backdrop{background:#0b274e80}
+p{font-weight:550;font-size:15px;line-height:1.7;margin:15px 0 0}
+#toast{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);padding:12px 16px;border-radius:12px;text-align:center;width:max-content;max-width:95%;z-index:5;overflow-wrap:anywhere}
+#arena{gap:48px}
+#room{text-align:center}
+#number{font:1000 44px/1.2 ui-monospace,monospace;letter-spacing:6px;margin-bottom:14px}
+#copy{margin:auto}
+.caption{display:flex;justify-content:space-between;border-top:2px dashed #bfc2bd;padding-top:14px;margin-top:24px}
+#mode{color:#436285}
+ol{padding:0;list-style:none}
+li{display:flex;align-items:center;padding:10px;gap:9px;border-radius:8px;font-size:15px}
+li.me{background:#ffe99a}
+li b{font-family:monospace;font-size:17px}
+li .nick{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+li small{font-size:12px;color:#46546a}
+#info{text-align:center;color:#3a5573;font-size:14px}
+#play{width:min(58svh,480px,48vw)}
+.stats{display:flex;justify-content:space-around;align-items:center;padding:12px 4px 14px;margin-bottom:18px;text-align:center;font-size:13px;box-shadow:0 4px var(--ink);border-radius:15px}
+.stats div{width:33%}
+.stats div+div{border-left:2px dashed #c6c5b9}
+.stats strong{display:block;font:1000 25px/1.2 system-ui;font-variant-numeric:tabular-nums}
+#clock.urgent{color:#ce3c29}
+#board{position:relative;width:100%;aspect-ratio:1;background:#34567b;padding:2.2%;display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:2.1%;touch-action:none;user-select:none;container-type:inline-size;box-shadow:var(--shadow)}
+.cell{background:#244567;border-radius:10px;display:grid;place-items:center;font:1000 10cqw/1 system-ui;letter-spacing:-.05em;color:var(--ink)}
+.cell.tile{background:var(--color);box-shadow:inset 0 3px #fff6,inset 0 -5px #182e4d30,0 2px #172e50}
+.cell.pop{animation:pop .14s ease-out}
+@keyframes pop{from{transform:scale(.78)}}
+#mask{position:absolute;inset:0;display:grid;place-items:center;background:#162c49a6;color:white;font-size:36px;font-weight:950;border-radius:14px;z-index:1;text-shadow:0 4px var(--ink)}
+#keys{justify-content:center;gap:12px;margin:20px auto 0}
+#keys button{width:60px;height:46px}
+#race{display:flex;position:relative;height:166px;margin:20px -8px 0;background:linear-gradient(#7acaff,#ddf4fc);border-radius:12px;border:2px solid var(--ink);overflow:hidden;padding:0 6px}
+#race:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 37px,#fff7 37px 39px)}
+.lane{position:relative;flex:1}
+.flyer{position:absolute;left:50%;transform:translateX(-50%);transition:bottom .3s;display:flex;align-items:center;flex-direction:column;font:bold 12px system-ui}
+.flyer img{width:40px}
+.flyer b{background:var(--paper);border-radius:5px;white-space:nowrap;padding:1px 4px}
+.flyer.mine b{background:var(--gold)}
+@media(max-height:760px) and (min-width:801px){
+  main{padding:14px 18px 24px}header{padding-top:14px}.hero{width:min(39vw,420px)}
+  #play{width:min(56svh,46vw)}aside{padding:20px}#race{height:120px}li{padding:6px}#keys{margin-top:14px}
 }
-body { grid-template-columns:minmax(0,1fr) }
-.actions {display:flex; align-items:center; gap:18px; flex-shrink:0}
-#source {font-size:13px; color:#605c55; text-decoration:none}
-#source:hover, dialog a {color:var(--red)}
-dialog {border:0; border-radius:16px; padding:28px; max-width:min(420px,88vw); color:var(--ink); background:var(--paper)}
-dialog::backdrop {background:#21302655; backdrop-filter:blur(4px)}
-dialog button {float:right;font-size:22px}
-dialog p {margin:12px 0 0;line-height:1.7}
-#switcher {scrollbar-width:thin;min-width:0}
-#notice {pointer-events:none;white-space:nowrap;font-size:12px}
-@media(max-width:760px) {
-  header {flex-wrap:wrap}
-  .actions {gap:12px;width:100%}
-  .actions nav {margin-left:auto}
-  #source {font-size:12px}
-  #notice {top:10px}
+@media(max-width:900px){
+  #home,#arena{gap:30px}.panel{padding:22px}.stats{padding:10px 0}.hero{width:36vw}#entry,aside{width:365px}
 }
-aside small {display:block; padding-right:24px}
-@media(min-width:761px) and (max-width:1410px) {
-  #switcher button {padding-inline:12px}
-  .hint {display:none}
-}
-
-[hidden] {display:none!important}
-#gallery {position:absolute;inset:0;background:#172021;color:white;isolation:isolate;display:grid;place-items:center}
-#render {position:absolute;width:100%;height:100%;object-fit:contain}
-#gallery:after {content:"";position:absolute;inset:62% 0 0;pointer-events:none;background:linear-gradient(transparent,#0d14195e)}
-#previous,#next {position:absolute;top:50%;transform:translateY(-50%);width:42px;height:50px;background:#17202170;color:#fff;border:1px solid #ffffff3a;border-radius:12px;font:32px/1 system-ui;padding-bottom:6px}
-#previous {left:2%} #next {right:2%}
-#previous:hover,#next:hover {background:#172021c2}
-#caption {z-index:1;position:absolute;bottom:5%;left:3.3%;right:3.3%;display:flex;align-items:flex-end;justify-content:space-between;text-shadow:0 1px 6px #0008}
-#caption small {font:500 12px/1.4 system-ui;letter-spacing:1.5px}
-#place {font-weight:570;font-size:clamp(22px,2vw,36px);margin:5px 0 0;letter-spacing:.08em}
-#enter {color:#302b25;background:var(--paper);border-radius:22px;padding:11px 19px;font-weight:550;box-shadow:0 1px 8px #0002}
-#enter:hover {color:var(--red);background:white}
-#shotlist {display:flex;gap:6px;width:100%;overflow-x:auto;scrollbar-width:thin;justify-content:safe center}
-#shotlist button {padding:10px clamp(10px,1.35vw,24px);font-weight:550;white-space:nowrap;border-radius:24px}
-#shotlist [aria-pressed=true] {color:white;background:var(--red)}
-body.walking #switcher,body.walking .hint,body.cinematic #pilot,
-body.cinematic #toolbar,body.cinematic #pins,body.cinematic #details,body.cinematic .hint,
-body.cinematic #switcher {display:none}
-body.cinematic canvas {visibility:hidden}
-body.cinematic #notice {z-index:1}
-@media(max-width:760px) {
- .actions {gap:10px}
- .actions nav button {padding:7px 9px}
- #gallery {background:#171f1f}
- #caption {align-items:center;bottom:6%;left:5%;right:5%;gap:5px}
- #caption small {font-size:10px;letter-spacing:.6px}
- #enter {font-size:12px;padding:9px 13px;flex-shrink:0}
- #previous,#next {height:37px;width:30px;font-size:24px}
- #shotlist button {font-size:13px;padding:9px 12px}
-}
-@media(max-width:365px){.actions{gap:7px}.actions nav button {padding:7px 6px}}
-
-#format {display:none}
-@media(max-aspect-ratio:1/1) {
-  #gallery:not(.full) #render {object-fit:cover;object-position:var(--focus,50%) center}
-  #format {display:block;position:absolute;top:16px;right:16px;font-size:12px;letter-spacing:.1em;color:white;background:#17202194;border-radius:16px;padding:7px 13px}
-  #gallery:after {background:linear-gradient(transparent,#0d141991)}
-}
-
-#pilot {position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:7px 15px;border-radius:20px;white-space:nowrap;background:#182521cc;color:white;pointer-events:none;font-size:12px}
-#pilot small {display:none}
-@media(pointer:coarse), (max-width:670px) {
-  #pilot span {display:none}
-  #pilot small {display:inline;font-size:12px}
-}
-
-body.listing {display:block;background:#faf9f5;overflow:auto}
-.listing main,.listing footer,.listing nav,.cinematic #quality,.cinematic #single {display:none}
-.listing header {padding-inline:max(5%,(100vw - 1390px)/2)}
-#places {max-width:1390px;width:90%;margin:0 auto;padding:clamp(24px,4vw,56px) 0}
-.listing-head {display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:0 0 26px}
-.listing-head h2 {font-size:clamp(26px,3vw,38px);font-weight:600;letter-spacing:.03em;margin:0}
-#filters,.render-actions,.sizes {display:flex;gap:8px;align-items:center}
-#filters button {border-radius:22px;padding:8px 17px;color:#60655e}
-#filters [aria-pressed=true] {background:var(--ink);color:white}
-#cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 23px}
-.place {color:inherit;text-decoration:none;display:block}
-.place figure {margin:0;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#e7e6dc}
-.place img {width:100%;height:100%;object-fit:cover;transition:transform .32s}
-.place:hover img {transform:scale(1.035)}
-.place h3 {font-size:19px;font-weight:610;margin:13px 0 5px;display:flex;justify-content:space-between;align-items:center}
-.place h3 span {font-weight:400;color:var(--red)}
-.place small,.byline {color:#787971;font-size:12px;letter-spacing:.07em}
-.byline {text-align:center;margin-top:48px}
-#home {color:var(--red);font-weight:560;font-size:14px;text-decoration:none;white-space:nowrap}
-.primary {border-radius:9px;color:white;background:var(--red);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;font-weight:550;white-space:nowrap;text-decoration:none}
-.primary:hover {background:#762331}
-.primary:disabled {opacity:.65;cursor:progress}
-#quality {padding:7px 10px;font-size:13px;border:1px solid #d6d7cf;border-radius:7px}
-#quality[aria-pressed=true] {color:var(--red)}
-#exporter .primary {font-size:14px;float:none;cursor:pointer}
-#exporter .sizes {margin-block:20px 12px;gap:16px;flex-wrap:wrap}
-#exporter input {accent-color:var(--red)}
-#exporter .render-actions {justify-content:space-between;margin-block:20px}
-#exporter details {font-size:13px;color:#64665f}
-#exporter summary {cursor:pointer}
-#job-note {color:var(--red)}
-#save-view {font-size:13px}
-@media (max-width:1150px) {
-  header {flex-wrap:wrap;gap:10px;padding-block:11px}
-  .actions {gap:11px;flex-wrap:wrap}
-  .actions nav button {padding:7px 10px}
-  .actions button svg {display:none}
-  #single {padding:8px 11px;font-size:13px}
-}
-@media (max-width:930px) { #cards {grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media (max-width:760px) {
-  .listing .actions {width:auto}
-  .listing-head {margin-bottom:18px;gap:12px}
-  #filters {gap:4px;flex-wrap:wrap}
-  #filters button {padding:7px 11px;font-size:13px}
-  .actions {gap:7px}
-  .actions nav {margin:0 auto 0 0}
-  #quality {font-size:12px;padding:6px}
-  #home {font-size:13px}
-  .actions #source {margin-right:auto}
-  .actions nav button {font-size:12px;padding:7px}
-  .place h3 {font-size:17px;margin:9px 0 2px}
-  #cards {gap:20px 12px}
-}
-@media (max-width:540px) {
-  .listing #source {font-size:11px}
-  .listing header {gap:5px}
-  body:not(.listing) #source {display:none}
-  .actions nav {order:3;margin:0}
-  #single {order:2;margin-left:auto}
-  #quality {order:4;margin-left:auto}
-  #cards {grid-template-columns:1fr}
-}
-
-#tour-entry {display:flex;align-items:center;justify-content:space-between;position:relative;isolation:isolate;overflow:hidden;padding:32px 38px;border-radius:17px;min-height:188px;background:#344039;color:white;text-decoration:none;margin-bottom:34px}
-#tour-entry img,#tour-entry:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 55%;z-index:-2;transition:transform .35s}
-#tour-entry:after {content:"";z-index:-1;background:linear-gradient(95deg,#142920e8,#192e266b 48%,#19261d22 74%,#19261d59)}
-#tour-entry:hover img {transform:scale(1.025)}
-#tour-entry small {font-size:12px;letter-spacing:.17em;color:#e3ece1}
-#tour-entry strong {display:block;font-size:34px;letter-spacing:.08em;line-height:1.5;margin:4px 0}
-#tour-entry b {font-weight:600;color:var(--ink);background:var(--paper);border-radius:26px;padding:13px 22px}
-.tour #switcher,.tour .hint,.tour-plan #flight,.tour-plan #locator {display:none}
-#locator {position:absolute;bottom:22px;left:22px;border-radius:13px;background:#fffefaed;box-shadow:0 2px 18px #172a2930;overflow:hidden;display:grid;width:154px;padding:6px}
-#fold-map,#altitude {display:block;font-size:12px;line-height:24px;text-align:center;font-weight:550}
-#altitude {font-variant-numeric:tabular-nums}
-#tour-map {width:100%;user-select:none;aspect-ratio:890/1090;background:#e0e7df;border-radius:7px;cursor:crosshair;display:block}
-#flight {position:absolute;right:clamp(16px,3.3vw,60px);bottom:165px;display:grid;border-radius:12px;overflow:hidden;background:#fffefbf5;box-shadow:0 3px 15px #352a2014}
-#flight button {width:42px;height:42px;font-size:20px;touch-action:none;user-select:none}
-#flight button:active {background:var(--red);color:white}
-#flight button+button {border-top:1px solid #e8e5dd}
 @media(max-width:760px){
-  #tour-entry {padding:20px;min-height:166px;margin-bottom:25px;gap:10px}
-  #tour-entry b {padding:9px 13px;font-size:12px;white-space:nowrap}
-  #tour-entry strong {font-size:25px}
-  #tour-entry span {display:none}
-  #locator {left:12px;bottom:12px;width:112px}
-  .tour #pilot {top:10px;bottom:auto;max-width:90%}
-  .tour #notice {top:53px}
+  header{padding:14px 14px 0}.brand{font-size:16px;gap:4px}.brand img{width:30px}.tools{gap:6px}.small,#sound{padding:0 9px;height:36px;font-size:13px;border-width:2px}#sound{width:36px}#help span{display:none}
+  main{padding:22px 14px 40px}#home,#arena{flex-direction:column;gap:24px}
+  .hero{width:min(72vw,290px);transform:none;padding:0}.mascot{width:44%}.subtitle{font-size:16px;margin-top:8px}
+  #entry,aside{width:min(400px,100%)}h1,h2{font-size:22px}
+  nav{margin:16px 0}label{margin-top:14px}.primary{margin-top:20px}#solo{margin-bottom:0}
+  #play{width:min(100%,450px)}#keys button{width:54px}#arena{gap:26px}.stats strong{font-size:22px}
+  body.inside .brand b{display:none}body.inside .hero{display:none}
 }
-@media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#932E38"/>
-        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
-      </svg>
-      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
-    </div>
-    <div class="actions">
-      <a id="home" href="./" hidden>← 全部地点</a>
-      <button id="source" aria-label="模型来源与许可">模型来源</button>
-    <nav aria-label="视角">
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
-      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
-      <button id="stills" aria-pressed="false" hidden>成片对照</button>
-    </nav>
-      <button id="quality" aria-pressed="false" title="切换到完整周边环境" hidden>轻量预览</button>
-      <button id="single" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>渲染单张</button>
-    </div>
-  </header>
-  <dialog id="credits">
-    <form method="dialog"><button aria-label="关闭来源">×</button></form>
-    <small>模型来源与许可</small>
-    <h2>风过木铎</h2>
-    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
-  </dialog>
-  <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
-    <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
-  </section>
-  <dialog id="exporter">
-    <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
-    <small>BLENDER　/　CYCLES</small>
-    <h2>渲染单张</h2>
-    <p id="camera-info"></p>
-    <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
-    <p id="job-note" role="status"></p>
-    <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
-    <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
-  </dialog>
-  <main>
-    <section id="gallery" aria-label="原作机位" hidden>
-      <img id="render" alt="" fetchpriority="high">
-      <button id="format" aria-pressed="false">全幅</button>
-      <button id="previous" aria-label="上一镜">‹</button>
-      <button id="next" aria-label="下一镜">›</button>
-      <div id="caption">
-        <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">返回漫游</button>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+  <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CjxnIHN0cm9rZT0iIzE3MmU1MCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxNUwxNCAyN0gxOEwzMCAxNU0xMSAxNUwxNSAyN00yMSAxNUwxNyAyNyIgZmlsbD0ibm9uZSIvPgo8cGF0aCBmaWxsPSIjZmY3MDQ2IiBkPSJNMiAxN1YxMEg1VjZIMTBWM0gyMlY2SDI3VjEwSDMwVjE3TDI1IDE1TDIxIDE3TDE2IDE1TDExIDE3TDcgMTVaIi8+CjxwYXRoIGZpbGw9IiNmZmY4ZGYiIGQ9Ik0xMSAxNlY5TDE0IDNIMThMMjEgOVYxNkwxNiAxNFoiLz4KPHBhdGggZmlsbD0iI2ZmY2Y0MiIgZD0iTTEyIDI0SDIwVjMxSDEyWiIvPjwvZz48L3N2Zz4K" alt="">SKYDIVE <b>2048</b></div>
+  <div class="tools">
+    <button id="sound" class="small" aria-label="音效" title="音效"></button>
+    <button id="help" class="small"><span data-icon="help"></span>玩法说明</button>
+    <button id="leave" class="small" hidden>离开</button>
+  </div>
+</header>
+<main>
+  <section id="home">
+    <div class="hero">
+      <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTQgMTEwIiBzaGFwZS1yZW5kZXJpbmc9ImNyaXNwRWRnZXMiPgo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiMxYjM0NTMiIHN0cm9rZS13aWR0aD0iMS43Ij4KPHBhdGggZD0iTTcgNDBMNDAgNzJNMjggMzlMNDIgNzBNNTYgNDBMNTcgNjdNODYgMzlMNzIgNzJNMTA3IDQwTDc0IDcyIi8+CjwvZz4KPHBhdGggZmlsbD0iIzE4MmU0YyIgZD0iTTMgNDVWMjlIN1YyMUgxMlYxNUgxOFYxMEgyNlY2SDM2VjNINDdWMUg2N1YzSDc4VjZIODhWMTBIOTZWMTVIMTAyVjIxSDEwN1YyOUgxMTFWNDVIMTA0VjQySDk3VjQwSDkxVjQySDg3VjQ1SDgzVjQySDc3VjQwSDY2VjQySDYwVjQ1SDU0VjQySDQ4VjQwSDM3VjQySDMxVjQ1SDI3VjQySDIzVjQwSDE3VjQySDEwVjQ1WiIvPgo8ZyBpZD0iaGFsZiI+CjxwYXRoIGZpbGw9IiNmZjZhNDQiIGQ9Ik02IDQxVjMwSDEwVjIySDE1VjE2SDIxVjEySDI4VjlIMzdWNkg0NVY5SDQxVjE0SDM2VjIxSDMyVjMwSDI5VjQwSDI4VjM4SDI0VjM3SDE2VjM5SDEwVjQxWiIvPgo8cGF0aCBmaWxsPSIjZGE0MTQxIiBkPSJNNiA0MVYzM0gxMFYzMUgxN1YyOUgyNlYzMUgzMFYzOEgyNFYzN0gxNlYzOUgxMFY0MVoiLz4KPHBhdGggZmlsbD0iI2ZmZjhkZCIgZD0iTTMwIDQwVjMwSDMzVjIySDM3VjE1SDQyVjEwSDQ3VjZINTJWMTJINDlWMjBINDZWMjlINDVWMzdIMzZWMzlaIi8+CjxwYXRoIGZpbGw9IiNmZmQ3OWIiIGQ9Ik0zMCA0MFYzMUgzNFYyOUg0NVYzN0gzNlYzOVoiLz4KPHBhdGggZmlsbD0iI2ZmNzI0NCIgZD0iTTQ1IDM3VjMwSDQ3VjIwSDUwVjEySDUzVjRINThWNDJINTZWNDBINTJWMzhINDhWMzdaIi8+CjxwYXRoIGZpbGw9IiNkZjQwNDEiIGQ9Ik00NSAzN1YzMEg0OVYyOUg1OFY0Mkg1NlY0MEg1MlYzOEg0OFYzN1oiLz4KPHBhdGggZmlsbD0iI2ZmYWM3MiIgZD0iTTE0IDI1VjIySDE4VjE4SDIyVjE1SDI4VjEySDM0VjE1SDI5VjE4SDIzVjIySDE5VjI1WiIvPgo8L2c+PHVzZSBocmVmPSIjaGFsZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTE0KSBzY2FsZSgtMSAxKSIvPgo8cGF0aCBmaWxsPSIjZmZhYzcyIiBkPSJNNTMgOVY2SDYxVjlaIi8+CjxnIGZpbGw9IiMxNzJlNTAiPgo8cGF0aCBkPSJNNDAgODRINDhWOTNINDRWOThIMzdWMTAySDI2Vjk5SDIxVjk0SDE4Vjg0SDI0Vjg4SDMyVjkxSDM3Vjg4SDQwWiIvPgo8cGF0aCBmaWxsPSIjZjA4MzMwIiBkPSJNMjMgOTNIMjlWOTJIMzdWOTBINDJWOTVIMzZWOTlIMjdWOTdIMjNaIi8+CjxwYXRoIGZpbGw9IiNmZmYwY2IiIGQ9Ik0yMSA4N0gyM1Y5MUgyOFY5NUgyM1Y5M0gyMVoiLz4KPHBhdGggZD0iTTM5IDUxSDQ0VjU0SDQ4VjU3SDUxVjU1SDYzVjU3SDY2VjU0SDcwVjUxSDc1VjY2SDc4VjY5SDgxVjc2SDc4VjgwSDc0VjgzSDY5Vjg5SDczVjk0SDc3VjEwMEg2OFY5N0g2M1Y5NEg1N1Y5OEg1NFYxMDRINDVWOThINDhWOTNINDVWODVINDJWODJIMzhWNzlIMzRWNzVIMzFWNjlIMzVWNjZIMzlaIi8+CjxwYXRoIGZpbGw9IiNmZjhhMzYiIGQ9Ik00MiA1NUg0NFY1OEg0OFY2MUg1MlY1OEg2M1Y2MUg2N1Y1OEg3MFY1NUg3MlY2OUg3NVY3Nkg3MVY3OUg2NVY4NEg0OVY3OUg0M1Y3NkgzOVY3MEg0MloiLz4KPHBhdGggZmlsbD0iI2ZmZjJjZiIgZD0iTTQyIDcySDUzVjc1SDYxVjcySDczVjc2SDY5Vjc5SDY0VjgxSDUwVjc5SDQ1Vjc2SDQyWiIvPgo8cGF0aCBkPSJNNDMgNjBINDZWNjRINDNaTTY4IDYwSDcxVjY0SDY4Wk01NCA3NEg2MFY3Nkg1OFY3OEg1NlY3Nkg1NFoiLz4KPHBhdGggZmlsbD0iI2ZhNTk1MCIgZD0iTTQzIDc0SDQ4Vjc2SDQzWk02NiA3NEg3MVY3Nkg2NloiLz4KPHBhdGggZD0iTTM5IDY0SDc1VjcxSDcxVjczSDYwVjcxSDU4VjY4SDU2VjcxSDU0VjczSDQzVjcxSDM5WiIvPgo8cGF0aCBmaWxsPSIjNGNhY2YwIiBkPSJNNDMgNjZINTRWNzBINDNaTTYwIDY2SDcxVjcwSDYwWiIvPgo8cGF0aCBmaWxsPSIjZmZmIiBkPSJNNDQgNjZINDhWNjhINDZWNzBINDRaTTYxIDY2SDY1VjY4SDYzVjcwSDYxWiIvPgo8cGF0aCBmaWxsPSIjZmZjNjM3IiBkPSJNMzQgNzFIMzhWNzVIMzRaTTc2IDcxSDc5Vjc1SDc2Wk00OSA4M0g2NVY4N0g0OVoiLz4KPHBhdGggZmlsbD0iIzM4OGFjNSIgZD0iTTQ5IDg3SDY2VjkxSDYyVjkySDUzVjk2SDUwWiIvPgo8cGF0aCBmaWxsPSIjZmY3MTM4IiBkPSJNNTAgODRINTRWOTBINTBaTTYxIDg0SDY1VjkwSDYxWk02NyA5MUg3MFY5NUg2N1oiLz4KPHBhdGggZmlsbD0iI2ZmZmNkZCIgZD0iTTU1IDg2SDYwVjg5SDU1WiIvPgo8L2c+PC9zdmc+Cg==" class="mascot" alt="乘着降落伞的小狐狸">
+      <div class="logo" aria-label="2048">
+        <svg viewBox="-6 -6 222 86" aria-hidden="true">
+          <defs>
+            <path id="letters" fill-rule="evenodd" d="M0 8H8V0H40V8H48V38H40V44H14V54H48V68H0V38H8V31H34V14H14V22H0Z M55 8H63V0H95V8H103V60H95V68H63V60H55Z M69 14V54H89V14Z M110 0H124V29H143V0H157V68H143V43H110Z M164 8H172V0H204V8H212V28H205V39H212V60H204V68H172V60H164V39H171V28H164Z M178 13V27H198V13Z M178 40V55H198V40Z"/>
+            <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff5a3"/><stop offset=".12" stop-color="#ffeb71"/><stop offset=".52" stop-color="#ffde4f"/><stop offset=".53" stop-color="#ffcd36"/><stop offset="1" stop-color="#ffb338"/></linearGradient>
+          </defs>
+          <use href="#letters" transform="translate(0 6)" stroke="#172e50" stroke-width="8" fill="#eb692d"/>
+          <use href="#letters" stroke="#172e50" stroke-width="7" fill="none"/>
+          <use href="#letters" fill="url(#gold)"/>
+          <path stroke="#fffbcf" stroke-width="3" d="M10 2H38M65 2H93M112 2H122M145 2H155M174 2H202"/>
+        </svg>
       </div>
-    </section>
-    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
-    <div id="pins"></div>
-    <div id="notice" role="status">正在读取校园场景</div>
-    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
-    <div id="flight" hidden>
-      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
-      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
+      <div class="subtitle"><i></i>限 时 空 降 赛<i></i></div>
     </div>
-    <div id="toolbar" aria-label="地图操作">
-      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <form id="entry" class="panel">
+      <h1><span data-icon="game"></span>多人对战</h1>
+      <nav><button type="button" id="create" class="active">创建房间</button><button type="button" id="join">加入房间</button></nav>
+      <label for="name">选手昵称</label>
+      <div class="field"><span data-icon="user"></span><input id="name" maxlength="16" placeholder="输入你的昵称" required autocomplete="nickname"></div>
+      <div id="timing">
+        <label>比赛时长</label>
+        <div id="durations">
+          <button type="button" data-min="1">1 分钟</button><button type="button" data-min="3" class="active">3 分钟</button><button type="button" data-min="5">5 分钟</button><button type="button" data-min="10">10 分钟</button>
+        </div>
+      </div>
+      <div id="invite" hidden>
+        <label for="code">房间号</label>
+        <div class="field"><span data-icon="hash"></span><input id="code" placeholder="输入 6 位房间号" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"></div>
+      </div>
+      <button class="primary" id="submit"><span id="action">创建房间</span><span data-icon="arrow"></span></button>
+      <button id="solo" type="button"><span data-icon="play"></span>单人练习</button>
+    </form>
+  </section>
+  <section id="arena" hidden>
+    <div id="play" hidden>
+      <div class="stats panel">
+        <div>合并得分<strong id="points">0</strong></div>
+        <div>最大数字<strong id="best">2</strong></div>
+        <div>剩余时间<strong id="clock">03:00</strong></div>
+      </div>
+      <div id="board" class="panel" role="grid" aria-label="2048 棋盘">
+        <div id="mask" hidden></div>
+      </div>
+      <div id="keys"></div>
     </div>
-    <aside id="details" hidden>
-      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <small id="category"></small>
-      <h2 id="label"></h2>
-      <p id="location"></p>
-      <p id="stats"></p>
-      <p id="budget"></p>
+    <aside class="panel">
+      <h2 id="title"></h2>
+      <div id="room">
+        <label>房间号</label>
+        <div id="number"></div>
+        <button id="copy" class="small"><span data-icon="copy"></span>复制邀请链接</button>
+      </div>
+      <div id="race" hidden></div>
+      <div class="caption"><span id="roster"></span><span id="mode"></span></div>
+      <ol id="players"></ol>
+      <p id="info"></p>
+      <button class="primary" id="start">开始比赛</button>
     </aside>
-  </main>
-  <footer>
-    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
-    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
-    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
-  </footer>
-  <script type="module" src="assets/viewer-EODGHIXX.js"></script>
+  </section>
+</main>
+<dialog>
+  <h2>玩法说明</h2>
+  <p>每位选手用自己的电脑打开同一房间，由各自的 Skydive 看屏幕并操作棋盘。房主开赛后，全员倒数 3 秒，一起出发。</p>
+  <p>用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p>大家从相同的棋盘开始。每得 1 分，降落伞升高 1 米。合出 2048 后继续计分。时间到或所有棋盘锁定时，总分最高者获胜，同分并列。</p>
+  <button class="primary" id="ok">知道了</button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="assets/viewer-PII5RFGC.js"></script>
 </body>
 </html>
