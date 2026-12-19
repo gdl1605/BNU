@@ -480,7 +480,7 @@ namespace Bnu
                 if (Tap(lx + 14, 528, 152, 36, "第一人称视角", scFirstPerson ? Gold : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
                 if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
                 string tip1 = scCritIdx == 2 ? "左手握前两条腿 · 右手握后两条腿" : scCritIdx == 3 ? "3发散射喷子 (近一枪死 / 远衰减散射)" : "左手握前两条腿 · 右手握后两条腿";
-                string tip2 = scCritIdx == 2 ? "双耳居中对准单点 · R 挤压换弹" : scCritIdx == 3 ? "R 长拉尾巴弹回 · 转身叫两声换弹" : "R 转过来面朝玩家捧腹大笑换弹";
+                string tip2 = scCritIdx == 2 ? "双耳居中对准单点 · R 挤压并回头叫两声" : scCritIdx == 3 ? "R 长拉尾巴弹回 · 转身叫两声换弹" : "R 转过来面朝玩家捧腹大笑换弹";
                 Label(lx + 16, 574, 310, tip1, 12, Fog);
                 Label(lx + 16, 596, 310, tip2, 12, Fog);
             }
