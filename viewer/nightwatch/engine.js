@@ -158,7 +158,6 @@ export class Night{
  }
  if(this.phase==='look'){
  this.ready=true;this.phase='decide';this.goals=this.training?[gates[0]]:gates;
- this.yaw=angle(p,{x:-44.4,z:-11.6});this.pitch=.275;
  return {kind:'observe'}
  }
  if(this.training){this.training=false;return {kind:'tutorial'}}

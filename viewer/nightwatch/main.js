@@ -1,5 +1,6 @@
 import {Thread} from './letters.js';
-import {knock,sting} from './audio.js';
+import {controls} from './look.js';
+import {knock,sting,music,score} from './audio.js';
 import {world} from './world.js';
 import {enable,note,chime,buzz,step} from './audio.js';
 import {Night,archive,clamp,distance,angle,endings} from './engine.js';
@@ -8,7 +9,7 @@ const read=(k,f)=>{try{return JSON.parse(localStorage.getItem('js.v2.'+k))??f}ca
 const save=(k,v)=>{try{localStorage.setItem('js.v2.'+k,JSON.stringify(v))}catch{}};
 const found=new Set(read('found',[])),unlocked=new Set(read('ends',[]));
 const btn=(id,txt,primary=false)=>'<button id="'+id+'" class="'+(primary?'mainBtn':'other')+'">'+txt+'</button>';
-const info='<p>WASD 行走，移动鼠标转身。Shift 奔跑，F 或左键切换手电，M 或右键抬起手机。手机内按 Tab 切换聊天与雷达，滚轮或上下键翻记录。Esc 暂停并放开鼠标。触屏可用方向键、拖动转头。</p><p>按 1 对准观察点或前进方向，按 2 对准返回方向，再按 W 走到光圈内。方向键也能转头。</p>';
+const info='<p>WASD 行走，移动鼠标转身。Shift 奔跑，F 或左键切换手电，M 或右键抬起手机。手机内按 Tab 切换聊天与雷达，滚轮或上下键翻记录。Esc 暂停并放开鼠标。触屏可用方向键、拖动转头。</p><p>按 E 看木铎，按 1 对准观察点或前进方向，按 2 对准返回方向，再按 W 走到光圈内。方向键也能转头。</p>';
 const rules='<p>无异常往前走，发现异常原路返回。连对两次，在圆场持续照住借脸人。连对五次后，按室友最初的暗号认门。每次走错都会让广场更暗，失误不会因答对而消除。</p><p>脚印、乌鸦、散落的人影不算异闻。靠近追踪者会消耗理智，低 SAN 会引发幻觉。第三次失误后，180 秒内穿过三道绿灯才能逃生。被抓到或超时就会永远留校。</p>';
 const pad=x=>String(Math.floor(x)).padStart(2,'0');
 async function main(){
@@ -18,16 +19,20 @@ const keys=new Set();
 let menu=true,modal='',phone=false,intro=false,cut=null,drag=null,locked=false,rejected=false;
 let t=0,last=0,warning='',caption='',ttl=0,nextBeat=0,steps=0,foeSteps=0,footToggle=0;
 let volume=read('sound',true),sens=read('sens',1),view={sway:0,level:0,walking:0,running:0,pace:0,lookX:0,lookY:0,goals:[]};
+const look=controls(game,view);
+let bgm=read('music',true);
+music(bgm);
+const musicLabel=()=>bgm?'配乐　开':'配乐　关';
 const mobile=navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches;
 document.body.classList.toggle('mobile',mobile);
 const label=()=>volume?'声音　开':'声音　关';
 const active=()=>!menu&&!modal&&!cut&&!scareTime;
 function sound(){
- volume=!volume;enable(volume);save('sound',volume);if(volume)note(390);
+ volume=!volume;enable(volume&&modal!=='pause');save('sound',volume);if(volume)note(390);
  $('sound').textContent=label();if($('audio'))$('audio').textContent=label()
 }
 $('sound').textContent=label();$('sound').onclick=sound;
-function reset(){keys.clear();drag=null;view.lookX=view.lookY=0}
+function reset(){look.cancel();keys.clear();drag=null;view.lookX=view.lookY=0}
 function unlock(){if(document.pointerLockElement===canvas)document.exitPointerLock()}
 function feedback(text,seconds=3){ttl=seconds;caption=text}
 function refused(){
@@ -41,6 +46,7 @@ function lock(){
 }
 document.addEventListener('pointerlockchange',()=>{
  const before=locked;locked=document.pointerLockElement===canvas;
+ drag=null;look.capture(performance.now());
  if(locked){rejected=false;if(modal||menu)unlock()}
  else if(before&&!modal&&!menu)pause();
 });
@@ -61,8 +67,9 @@ function settings(){
  overlay(hold?'pause':'help','<div class="cam">CAM 03　/　'+(hold?'PAUSED':'SETTINGS')+'</div><h2>'+(hold?'录像暂停':'操作与设置')+'</h2>'+
  (hold?btn('resume','继续夜巡',true):'')+
  '<label>鼠标灵敏度<input id="sense" type="range" min=".25" max="2.5" step=".05" value="'+sens+'"><span id="ratio">'+sens.toFixed(2)+'</span></label>'+
- btn('audio',label())+btn('soft',low?'突脸强度　低':'突脸强度　标准')+(hold?btn('history','回看室友聊天'):'')+info+rules+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
+ btn('audio',label())+btn('music',musicLabel())+btn('soft',low?'突脸强度　低':'突脸强度　标准')+(hold?btn('history','回看室友聊天'):'')+info+rules+(hold?btn('quit','结束本局，返回首页'):btn('done','返回首页',true)));
  $('audio').onclick=sound;
+ $('music').onclick=()=>{bgm=!bgm;music(bgm);save('music',bgm);$('music').textContent=musicLabel()};
  $('soft').onclick=()=>{low=!low;save('soft',low);$('soft').textContent=low?'突脸强度　低':'突脸强度　标准'};
  if(hold)$('history').onclick=()=>records(settings);
  $('sense').oninput=e=>{sens=+e.target.value;save('sens',sens);$('ratio').textContent=sens.toFixed(2)};
@@ -72,7 +79,7 @@ function pause(){if(!menu&&!modal){settings();enable(false)}}
 function resume(){close();lock();enable(volume);last=performance.now()}
 $('book').onclick=()=>archivePanel(close);$('help').onclick=settings;
 $('about').onclick=()=>{
- overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声　v0.4.0<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>本作重新处理模型、材质与灯光，自制角色、手套和道具。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
+ overlay('about','<div class="cam">JINGSHI　/　VOL. 01</div><h2>失联录像</h2><p>京师异闻录 · 木铎无声　v0.5.0<br>虚构故事，与现实中的校园事件无关。</p><p>场景改编自 Xiang-Sanshan 的 <a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》与《木铎金声 · 京师广场》v2</a>，经 gdl1605/BNU 转制。可授权部分沿用 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。雕塑、标志等第三方权利见原作许可。</p><p>本作重新处理模型、材质与灯光，自制角色、手套和道具。配乐为原创。鸦鸣采自 G McGrane 的 <a target="_blank" rel="noopener" href="https://commons.wikimedia.org/wiki/File:American_Crow.ogg">American Crow</a>（公有领域，剪辑、变调）。照片取自游戏内虚拟场景，未调用设备摄像头。</p><p class="gray">Three.js · meshoptimizer　/　MIT<br>图鉴、结局与偏好保存在本浏览器。</p>'+btn('done','返回',true));
  $('done').onclick=close
 };
 function home(){
@@ -81,7 +88,7 @@ function home(){
  $('tally').textContent=found.size+' / 8';
  document.body.classList.remove('phoneUp');
  hunter.root.visible=false;event(-1);view.goals=[];view.sway=0;
- $('air').style.setProperty('--fear',0);$('air').style.setProperty('--grain',.065)
+ $('air').style.setProperty('--fear',0);$('air').style.setProperty('--grain',.047)
 }
 function clock(){return '00:'+pad(13+game.round*2)}
 let thread,page=0,offset=0,serial=0,notify=0,birdDue=false,panicSeen=0,scareTime=null;
@@ -160,7 +167,20 @@ function start(training){
  document.body.classList.toggle('phoneUp',phone);buzz();
  if(!training)preview(thread.all.at(-1))
 }
-$('play').onclick=()=>start(true);
+function prologue(){
+ $('menu').hidden=true;
+ overlay('prologue',`<section id="tape">
+ <div class="cam"><span class="rec">REC</span> CAM 03　 /　 残留音轨</div>
+ <h2>谁在替我拍？</h2>
+ <p><time>00:11</time>我叫林砚，住 414，给校电影社掌镜。收工回寝，才发现相机忘在了京师广场。室友牛牛答应给我留门。</p>
+ <p><time>00:12</time>相机还架在木铎前，正在录像。回放里，我已经从这里走过去五次了。</p>
+ <p><time>00:13</time>每次我走出画面，相机就自动倒带。低头一看，脚下又是同一块砖。<em>被困在回放里的，是我。</em></p>
+ <blockquote>这盘带子里混进了假画面。没变就往前，变了就回头。连着认对五段，录像才会放到天亮。<small>录音里交代这些的人，声音和我一样。</small></blockquote>
+ </section>`+btn('begin','拿起相机',true)+btn('done','返回首页'));
+ $('begin').onclick=()=>start(true);$('done').onclick=home;
+ enable(volume);score(0,0);note(-255,.92,.27);note(110,2,.083,.33)
+}
+$('play').onclick=prologue;
 $('direct').onclick=()=>start(false);
 function transition(title,body,fn,duration=2.65,line=''){
  reset();cut={fn,time:duration};phone=intro=false;document.body.classList.remove('phoneUp');
@@ -194,7 +214,7 @@ function effect(e){
  }
  if(e.kind==='observe'){
   note(680,.18,.04);
-  feedback(g.training?'记住现在的广场。转向前主楼，走进绿色光圈。':'检查木铎、月亮、灯色与台边的人数。',3.15);
+  feedback((mobile?'转向木铎':'按 E 看木铎')+(g.training?'，记住广场。再往前走进绿灯。':'，检查月亮、灯色和台边的人数。'),3.15);
   return
  }
  if(e.kind==='tutorial'){
@@ -223,11 +243,9 @@ function toggleTorch(){
 }
 function rotate(dx,dy){
  if(!active()||phone)return;
- const k=(mobile?.0043:.00205)*sens;
- game.yaw-=k*dx;game.pitch=clamp(game.pitch-k*dy,-1.48,1.48);
- view.lookX-=dx*.012;view.lookY+=dy*.01
+ look.pointer(dx,dy,(mobile?.0043:.00205)*sens,performance.now())
 }
-document.addEventListener('mousemove',e=>{if(locked)rotate(e.movementX,e.movementY)});
+document.addEventListener('mousemove',e=>{if(locked&&document.pointerLockElement===canvas)rotate(e.movementX,e.movementY)});
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
  if(!active())return;
@@ -244,6 +262,7 @@ canvas.onlostpointercapture=()=>drag=null;
 document.addEventListener('keydown',e=>{
  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
  const k=e.code;
+ if(modal==='prologue'&&k==='Enter'&&document.activeElement?.tagName!=='BUTTON'){e.preventDefault();$('begin').click();return}
  if(k==='Escape'){
  if(modal==='pause'||modal==='end')return;
  if(modal){$('done')?.click();return}
@@ -264,14 +283,15 @@ document.addEventListener('keydown',e=>{
   return
  }
  if(k==='KeyF'){toggleTorch();return}
+ if(k==='KeyE'&&(game.phase==='look'||game.phase==='decide')){look.focus({x:-44.4,z:-11.6},.275);return}
  if(k==='Digit1'||k==='Digit2'||k==='Space'){
- e.preventDefault();if(game.phase==='proof'){game.aim(game.foe);return}const dest=game.goals[k==='Digit2'?1:0];if(dest)game.aim(dest);return
+ e.preventDefault();if(game.phase==='proof'){look.focus(game.foe);return}const dest=game.goals[k==='Digit2'?1:0];if(dest)look.focus(dest);return
  }
  keys.add(k)
 });
 document.addEventListener('keyup',e=>keys.delete(e.code));
 window.addEventListener('blur',()=>{reset();if(!menu&&!modal)pause()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();enable(false)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();enable(false)}else if(modal==='prologue')enable(volume)});
 for(const b of document.querySelectorAll('[data-code]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.code)};
  b.onlostpointercapture=()=>keys.delete(b.dataset.code)
@@ -299,7 +319,7 @@ function ui(){
  text('position',g.exhausted?'力竭　/　恢复中':g.running?'RUN':'CAM 03');
  text('warning',!g.haunted?'':g.freeze?'它停下了':g.distance<6?'它就在附近':g.level===3?'它在追你':'有人跟着你');
  text('clock',clock()+':'+pad(g.elapsed%60));
- text('bindings',phone?(page?'Tab 夜巡 / 雷达　　滚轮 翻阅　　M 收起':'Tab 室友聊天　　M 收起手机')+(g.haunted?'　·　时间仍在流逝':''):rejected?'点击锁定视角　·　拖动也可转头':mobile?'':g.phase==='proof'?'1 对准　　F 手电　　保持照明':g.training?'WASD 行走　　1 对准　　Shift 跑　　M 手机　　Esc 暂停':(g.goals.length===2?'1 / 2 对准　　':'1 对准　　')+'F 手电　　M 手机'+(thread.unread?' ('+thread.unread+')':''));
+ text('bindings',phone?(page?'Tab 夜巡 / 雷达　　滚轮 翻阅　　M 收起':'Tab 室友聊天　　M 收起手机')+(g.haunted?'　·　时间仍在流逝':''):rejected?'点击锁定视角　·　拖动也可转头':mobile?'':g.phase==='proof'?'1 对准　　F 手电　　保持照明':g.training?'WASD 行走　　E 木铎　　1 对准　　Shift 跑　　M 手机　　Esc 暂停':(g.phase==='decide'?'E 木铎　　':'')+(g.goals.length===2?'1 / 2 对准　　':'1 对准　　')+'F 手电　　M 手机'+(thread.unread?' ('+thread.unread+')':''));
  text('caption',ttl>0?caption:'');
  if(!hide)for(let i=0;i<2;i++){
  const el=$('target'+i),goal=g.goals[i];el.hidden=!goal;
@@ -325,8 +345,10 @@ function update(dt){
  }
  if(t>view.stainEnd)$('splat').hidden=true;
  if(!intro){
+ if(axis('ArrowLeft','ArrowRight')||axis('ArrowUp','ArrowDown'))look.cancel();
+ look.tick(dt);
  g.yaw+=axis('ArrowLeft','ArrowRight')*dt*1.75;g.pitch=clamp(g.pitch+axis('ArrowUp','ArrowDown')*dt*1.48,-1.48,1.48);
- const f=axis('KeyW','KeyS'),r=axis('KeyD','KeyA');
+ const f=look.turning?0:axis('KeyW','KeyS'),r=look.turning?0:axis('KeyD','KeyA');
  const a=g.yaw;
  const e=g.tick(dt,r*Math.cos(a)-f*Math.sin(a),-f*Math.cos(a)-r*Math.sin(a),keys.has('ShiftLeft')||keys.has('ShiftRight'),g.lamp&&!phone,phone);
  effect(e);if(!active())return;
@@ -336,7 +358,7 @@ function update(dt){
   else if(!phone)preview(incoming)
  }
  if(panicSeen!==g.panic){panicSeen=g.panic;shock(()=>feedback('稳住呼吸。离它远一点。',2));return}
- if(birdDue&&!phone&&g.elapsed>(g.level?1.12:1.54)){view.flushBirds=true;birdDue=false}
+ if(birdDue&&!phone&&g.elapsed>(g.level?1.12:1.54)-Math.min(.81,view.pace*.17)){view.flushBirds=true;birdDue=false}
  }
  view.pace+=intro?0:g.moved;
  view.walking+=(Number(g.moved>.001)-view.walking)*Math.min(1,dt*10);
@@ -344,6 +366,7 @@ function update(dt){
  view.lookX=clamp(view.lookX,-2,2)*Math.exp(-dt*8);view.lookY=clamp(view.lookY,-2,2)*Math.exp(-dt*8);
  if(view.pace>steps+1.38){steps=view.pace;step(footToggle++%2)}
  const stress=Math.max(g.haunted?clamp(1-g.distance/16,0,1):0,(100-g.san)*.0068);
+ score(g.level,Math.max(stress,g.streak*.09,g.inTrial?.65:0));
  if(g.haunted){
  const {x,z}=g.foe,player=g.player;
  const facing=Math.atan2(player.x-x,player.z-z);
@@ -357,11 +380,12 @@ function update(dt){
  view.light=g.lamp&&!phone;view.time=clock();view.switchOn=g.lamp;
  camera.position.set(g.player.x,1.735+.009*Math.sin(t*1.66)+view.walking*.032*Math.sin(view.pace*4.5),g.player.z);
  camera.rotation.set(g.pitch,g.yaw,.006*Math.sin(view.pace*2.2)*view.walking+.012*stress*Math.sin(t*12),'YXZ');
- $('air').style.setProperty('--fear',.47*stress);$('air').style.setProperty('--grain',.066+.09*stress);
+ $('air').style.setProperty('--fear',.47*stress);$('air').style.setProperty('--grain',.044+.086*stress);
  ui()
 }
 function frame(now){
  const dt=clamp((now-last)/1000,.001,.12);last=now;
+ if(!document.hidden&&modal==='prologue'){t+=dt;score(0,0);draw(t,true,false,view,dt)}
  if(!document.hidden&&!modal){
  if(scareTime){
   const sc=scareTime;

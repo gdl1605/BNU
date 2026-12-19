@@ -1,3 +1,8 @@
+import calls from './crow.json';
+import {compose} from './score.js';
+let scoreBus,bgm=true,recording;
+export function music(v){bgm=v;scoreBus?.on(v)}
+export function score(level,stress){if(sound&&bgm)scoreBus?.tick(level,stress)}
 let ctx,out,noise,bed;
 export let sound=true;
 export function enable(on){
@@ -5,13 +10,16 @@ export function enable(on){
  if(!window.AudioContext)return;
  if(!ctx&&sound){
  ctx=new AudioContext();out=ctx.createGain();out.gain.value=.55;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=7;limiter.attack.value=.004;out.connect(limiter).connect(ctx.destination);
+ scoreBus=compose(ctx,out);scoreBus.on(bgm);
+ const data=Uint8Array.from(atob(calls.ogg),c=>c.charCodeAt(0));
+ ctx.decodeAudioData(data.buffer).then(buf=>{recording=buf}).catch(()=>console.warn('Ogg playback unavailable'));
  noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);let d=noise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  bed=ctx.createBufferSource();bed.buffer=noise;bed.loop=true;
  let f=ctx.createBiquadFilter();f.frequency.value=355;f.Q.value=1.7;
- let g=ctx.createGain();g.gain.value=.085;bed.connect(f).connect(g).connect(out);bed.start();
+ let g=ctx.createGain();g.gain.value=.049;bed.connect(f).connect(g).connect(out);bed.start();
  for(let hz of [48,48.21,71.87,96.1]){
- const osc=ctx.createOscillator(),amp=ctx.createGain();amp.gain.value=.023;osc.frequency.value=hz;
+ const osc=ctx.createOscillator(),amp=ctx.createGain();amp.gain.value=.012;osc.frequency.value=hz;
  osc.connect(amp).connect(out);osc.start()}
  }
  if(ctx){if(on)ctx.resume().catch(()=>{});out.gain.setTargetAtTime(on?.55:0,ctx.currentTime,.03)}
@@ -29,33 +37,48 @@ export function chime(h=175){[1,2.01,2.71,4.09,5.32].forEach((x,i)=>note(x*h,3.6
 export function buzz(){note(113,.26,.18);note(115,.3,.16,.23)}
 export function step(left){note(-680,.26,.52,0,left?-.3:.3);note(78,.11,.13)}
 
-// Irregular vocal folds, moving formants and wing beats. No external samples.
-function cry(crow,delay,pan){
+// Synthesized jump-scare voice.
+function cry(delay,pan){
  if(!sound||!ctx)return;
- const d=crow?.46:.86,t=ctx.currentTime+delay;
+ const d=.86,t=ctx.currentTime+delay;
  const src=ctx.createBufferSource(),len=Math.ceil(ctx.sampleRate*d),b=ctx.createBuffer(1,len,ctx.sampleRate),a=b.getChannelData(0);
  let phase=0;
  for(let i=0;i<len;i++){
   const u=i/len,air=Math.random()*2-1;
-  phase+=Math.PI*2*(crow?430+165*Math.sin(4.6*u)+41*Math.sin(31*u):210+560*Math.sin(2.85*u)+18*Math.sin(102*u))*(1+.115*air)/ctx.sampleRate;
+  phase+=Math.PI*2*(210+560*Math.sin(2.85*u)+18*Math.sin(102*u))*(1+.115*air)/ctx.sampleRate;
   const voice=Math.sin(phase)+.32*Math.sin(phase*2.01)+.35*Math.sin(phase*3.08)+.17*Math.sin(phase*.5);
-  a[i]=(.63*voice+.16*air)*Math.min(1,u*24)*Math.pow(1-u, .57)*(.72+.25*Math.sin(u*(crow?131:94)))
+  a[i]=(.63*voice+.16*air)*Math.min(1,u*24)*Math.pow(1-u, .57)*(.72+.25*Math.sin(u*94))
  }
  src.buffer=b;
  const p=ctx.createStereoPanner();p.pan.value=pan;p.connect(out);
- for(const [hz,q,vol] of (crow?[[1190,2.6,.37],[2420,2.1,.26]]:[[840,2.3,.4],[1830,3,.27],[3300,4,.17]])){
+ for(const [hz,q,vol] of ([[840,2.3,.4],[1830,3,.27],[3300,4,.17]])){
   const f=ctx.createBiquadFilter(),g=ctx.createGain();
   f.type='bandpass';f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(hz*.7,t+d);
   f.Q.value=q;g.gain.value=vol;src.connect(f).connect(g).connect(p)
  }
  src.start(t)
 }
-export function flock(){
- cry(true,0,-.62);cry(true,.27,.45);cry(true,1.08,-.17);
- for(let i=0;i<11;i++)note(-410-i*53,.25,.52-i*.031,.115*i,-.8+.135*i)
+// G McGrane, American Crow (public domain). Clip individual calls with short fades.
+export function flock(pan=0){
+ if(!sound||!ctx)return;
+ const take=(offset,dur,delay,speed,level,pos)=>{
+  if(!recording)return;
+  const t=ctx.currentTime+delay,end=t+dur/speed,src=ctx.createBufferSource(),env=ctx.createGain(),p=ctx.createStereoPanner();
+  src.buffer=recording;src.playbackRate.value=speed;
+  p.pan.setValueAtTime(pos,t);p.pan.linearRampToValueAtTime(pos*.42,end);
+  env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(level,t+.028);
+  env.gain.setValueAtTime(level,end-.062);env.gain.linearRampToValueAtTime(0,end);
+  src.connect(env).connect(p).connect(out);src.start(t,offset);src.stop(end)
+ };
+ const rate=.87+Math.random()*.12;
+ take(.065,.48,0,rate,.69,pan);
+ take(2.11,.82,.27,rate+.035,.56,pan*.43+.37);
+ take(4.48,.63,1.17,rate-.085,.48,-.51);
+ take(4.48,.63,1.39,rate-.085,.095,.43);
+ for(let i=0;i<13;i++)note(-420-i*49,.24,.35-i*.018,.104*i,pan*(1-i/9))
 }
 export function sting(){
- cry(false,.032,0);note(-1280,.46,.52);note(48,1.2,.38);note(44,1.48,.3,.04);note(-271,.78,.43,.23)
+ cry(.032,0);note(-1280,.46,.52);note(48,1.2,.38);note(44,1.48,.3,.04);note(-271,.78,.43,.23)
 }
 export function knock(n=2){
  for(let i=0;i<n;i++){note(-376,.18,.66,i*.32,-.65);note(136,.27,.18,i*.32,-.58);note(73,.34,.13,i*.32)}
