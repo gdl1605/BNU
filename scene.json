@@ -6194,13 +6194,13 @@
     }
   ],
   "midnight": {
-    "player": "assets/ca0720b2ec01791acdcb26d5.js",
+    "player": "assets/09e1cdc62d2a7aa37be9d772.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 710,
-      "totalBytes": 40247610,
+      "totalBytes": 40247715,
       "coreChunks": 16,
-      "coreBytes": 24251665,
+      "coreBytes": 24251668,
       "chunks": [
         {
           "file": "assets/80ea5794d2e1cb1a42c7b7f8.glb",
@@ -6301,9 +6301,9 @@
           "core": true
         },
         {
-          "file": "assets/ce1243ffcbe325f403e6951b.glb",
+          "file": "assets/838b65aae782a230be6f1b58.glb",
           "meshes": 18,
-          "bytes": 3384264,
+          "bytes": 3384267,
           "verts": 559855,
           "core": true
         },
@@ -6315,16 +6315,16 @@
           "core": true
         },
         {
-          "file": "assets/5bd8eca676c214dded5fcb33.glb",
+          "file": "assets/6277f1ab7fe4ee5f794f862f.glb",
           "meshes": 23,
-          "bytes": 737345,
+          "bytes": 737344,
           "verts": 443311,
           "core": false
         },
         {
-          "file": "assets/5e012621c4859ef61a2ffef1.glb",
+          "file": "assets/68c3c9d0f2ee81cd8e7823e4.glb",
           "meshes": 15,
-          "bytes": 854326,
+          "bytes": 854338,
           "verts": 417228,
           "core": false
         },
@@ -6336,16 +6336,16 @@
           "core": false
         },
         {
-          "file": "assets/cd0d337de5483ce5e431e1f1.glb",
+          "file": "assets/e60a8f3bc692dcb40b1b8a5d.glb",
           "meshes": 1,
           "bytes": 961665,
           "verts": 313046,
           "core": false
         },
         {
-          "file": "assets/40aabb9d905133009be8fa25.glb",
+          "file": "assets/6f6d0ec94e0f7f9c83a78177.glb",
           "meshes": 20,
-          "bytes": 831115,
+          "bytes": 831131,
           "verts": 303806,
           "core": false
         },
@@ -6385,37 +6385,37 @@
           "core": false
         },
         {
-          "file": "assets/44031fcb52c8346391a1479e.glb",
+          "file": "assets/8d2fa6e796709f41c238a9ca.glb",
           "meshes": 14,
-          "bytes": 862833,
+          "bytes": 862836,
           "verts": 402535,
           "core": false
         },
         {
-          "file": "assets/7c840edac803742768ab5b7b.glb",
+          "file": "assets/82eb1aa595daade6ef7d9563.glb",
           "meshes": 4,
-          "bytes": 965777,
+          "bytes": 965780,
           "verts": 341187,
           "core": false
         },
         {
-          "file": "assets/81deeb9e9d2bac0fb5f0d53b.glb",
+          "file": "assets/ffe9187618dab07170974d86.glb",
           "meshes": 47,
-          "bytes": 778448,
+          "bytes": 778473,
           "verts": 567985,
           "core": false
         },
         {
-          "file": "assets/6385a9114fb0f7e4652af3e0.glb",
+          "file": "assets/95e977937071a4b2f1704561.glb",
           "meshes": 56,
-          "bytes": 750045,
+          "bytes": 750066,
           "verts": 553289,
           "core": false
         },
         {
-          "file": "assets/5d19d8cdde69af772258e517.glb",
+          "file": "assets/92144be0bb5183e72e5aa354.glb",
           "meshes": 31,
-          "bytes": 290002,
+          "bytes": 290025,
           "verts": 275406,
           "core": false
         }
@@ -6423,8 +6423,8 @@
     }
   },
   "viewer": "assets/viewer-GQEZINUN.js",
-  "commit": "2708043090454ae0b76eec0d854153a19af4f115",
+  "commit": "6a469499ddaf5917b2943138540fd9e317ef757f",
   "project": "midnight",
-  "run": 196,
+  "run": 222,
   "attempt": 1
 }
