@@ -42,15 +42,15 @@ export function titleScreen(){
    get('sound').setAttribute('aria-pressed',String(sound))
    sync()
  }
- function show({hasGame,info,rewind,sound,volume}){
+ function show({hasGame,info,rewind,sound,volume,archived=false}){
    root.hidden=false
    document.body.classList.add('on-title')
    const resume=get('resume'),newGame=get('newGame')
    resume.disabled=!hasGame
-   resume.querySelector('span').innerHTML='继续游戏'+(hasGame?'<small>'+info+'</small>':'')
+   resume.querySelector('span').innerHTML=(archived?'旧档回顾':'继续游戏')+(hasGame?'<small>'+info+'</small>':'')
    resume.title=hasGame?info:'还没有存档'
-   resume.classList.toggle('primary',hasGame)
-   newGame.classList.toggle('primary',!hasGame)
+   resume.classList.toggle('primary',hasGame&&!archived)
+   newGame.classList.toggle('primary',!hasGame||archived)
    const past=get('rewind')
    past.disabled=!rewind
    past.querySelector('span').innerHTML='回溯模式<small>'+(rewind?'1902 — 1919':'第 6 学期结束后解锁')+'</small>'
