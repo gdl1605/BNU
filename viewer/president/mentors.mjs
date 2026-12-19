@@ -1,3 +1,5 @@
+import {clubs} from './voices.mjs'
+import {walkerName} from './yearbook.mjs'
 import * as T from 'three'
 import {ground} from './paths.mjs'
 import {gather} from './commons.mjs'
@@ -19,11 +21,32 @@ export function mentors(world,holder){
    el.className='teacher-tag';el.hidden=true;holder.append(el)
    return el
  })
+ const encounter={
+   ready:false,x:0,z:0,id:-1,
+   place(id,x,y){
+     // Preserve the click target while a player reaches for a cyclist.
+     if(nearby.dataset.action==='passerby'&&!nearby.hidden&&nearby.matches(':hover')&&!document.body.classList.contains('free-look'))return
+     this.id=id
+     if(id<0){if(!nearby.hidden)nearby.hidden=true;return}
+     locate('passerby',id,x,y)
+   }
+ }
+ function locate(action,id,x,y){
+   if(nearby.dataset.action!==action||nearby.dataset.id!==String(id)||nearby.hidden){
+     nearby.dataset.action=action;nearby.dataset.id=String(id)
+     const name=action==='campusTalk'?clubs[groups[id].roster][0][0]:walkerName(id)
+     nearby.textContent=name+' · 交谈'
+   }
+   if(nearby.hidden)nearby.hidden=false
+   nearby.style.left=Math.max(70,Math.min(width-70,(x+1)*width/2))+'px'
+   nearby.style.top=Math.max(111,height*(1-y)/2)+'px'
+ }
  function sync(s,active){
+   encounter.ready=false;encounter.id=-1
    mesh.visible=!!active
    if(!active||!s){tags.forEach(el=>el.hidden=true);nearby.hidden=true;last=null;return}
    const {season,phase}=document.body.dataset
-   if(last===s&&climate===season+phase)return
+   if(last===s&&climate===season+phase){lastTime=-1;return}
    climate=season+phase;last=s;lastTime=-1
    groups=gather(s,+season,+phase)
    tags.forEach(el=>el.hidden=true)
@@ -36,13 +59,14 @@ export function mentors(world,holder){
    }
  }
  const clothes=['#245b66','#8b4840','#3e537a']
- function frame(t,p,camera,w,h,still){
+ function frame(t,p,camera,w,h,still,sprinting){
    if(!mesh.visible||!last)return
    if(still)t=0
-   if(lastTime>=0&&Math.abs(t-lastTime)<.045&&p.x===lastX&&p.z===lastZ&&camera.quaternion.equals(lastQ)&&width===w&&height===h)return
+   if(lastTime>=0&&Math.abs(t-lastTime)<.045&&p.x===lastX&&p.z===lastZ&&camera.quaternion.equals(lastQ)&&width===w&&height===h&&sprinting===lastSprint)return
+   lastSprint=sprinting
    lastTime=t;lastX=p.x;lastZ=p.z;lastQ.copy(camera.quaternion);width=w;height=h
    camera.updateMatrixWorld()
-   let count=0,closest=8
+   let count=0,closest=8,offCenter=1
    near=-1
    const showing=tags.find(el=>!el.hidden)
    for(let k=0;k<visitors.length;k++){
@@ -78,33 +102,33 @@ export function mentors(world,holder){
      box(-.373,.96,.16,.1,.47,.36,'#be773f')
      box(-.373,1.17,.16,.11,.035,.32,'#fff5d4')
      point.set(x,y+2.44,z).project(camera)
-     if(dist<closest&&point.z<1&&point.z>0&&Math.abs(point.x)<.97&&Math.abs(point.y)<.87){near=k;closest=dist}
+     if(dist<closest&&point.z<1&&point.z>0&&Math.abs(point.x)<.97&&Math.abs(point.y)<.87){near=k;closest=dist;offCenter=Math.abs(point.x)}
    }
-   if(showing&&showing!==tags[near])showing.hidden=true
+   // A professor beside (or almost inside) the camera should not hide
+   // a group the player is actually looking at. Keep just the winning tag.
    let student=false
-   if(near===-1){
+   if(near===-1||offCenter>.35||closest<2.6){
      let distance=11.2,choice=-1
      for(let j=0;j<groups.length;j++){
        const g=groups[j],d=Math.hypot(p.x-g.x,p.z-g.z)
        if(d>distance)continue
        point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
        if(point.z<0||point.z>1||Math.abs(point.x)>.96||Math.abs(point.y)>.77)continue
+       if(near!==-1&&closest>=2.6&&Math.abs(point.x)+.085>=offCenter)continue
        choice=j;distance=d
      }
      if(choice>=0){
        const g=groups[choice]
        point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
-       student=true
-       if(nearby.dataset.id!==String(choice)||nearby.hidden){
-         nearby.dataset.id=String(choice)
-         nearby.textContent=g.kind==='graduate'?'毕业合影 · 交谈':'路过同学 · 交谈'
-       }
-       nearby.style.left=Math.max(70,Math.min(w-70,(point.x+1)*w/2))+'px'
-       nearby.style.top=Math.max(111,h*(1-point.y)/2)+'px'
-       if(nearby.hidden)nearby.hidden=false
+       student=true;near=-1
+       locate('campusTalk',choice,point.x,point.y)
      }
    }
-   if(!student&&!nearby.hidden)nearby.hidden=true
+   if(showing&&showing!==tags[near])showing.hidden=true
+   encounter.ready=!student&&near===-1&&!sprinting
+   encounter.x=p.x;encounter.z=p.z
+   if(!encounter.ready)encounter.id=-1
+   if(!student&&!nearby.hidden&&(!encounter.ready||nearby.dataset.action!=='passerby'))nearby.hidden=true
    if(near!==-1){
      const el=tags[near],[ox,z,range]=paths[near],x=ox+range*Math.sin(t*.51+near)
      point.set(x,ground(x,z)+2.44,z).project(camera)
@@ -114,7 +138,7 @@ export function mentors(world,holder){
    mesh.count=count;mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
  }
- let lastX,lastZ,width,height
+ let lastX,lastZ,width,height,lastSprint
  const lastQ=new T.Quaternion()
- return {sync,frame}
+ return {sync,frame,encounter}
 }

@@ -17,7 +17,8 @@ import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
 import {missions,chooseView,switchRoute,routeStatus,routeEpilogue} from './missions.mjs'
 import {documentNote,hall,newly} from './correspondence.mjs'
-import {gather,reply,colleague} from './commons.mjs'
+import {gather,reply} from './commons.mjs'
+import {studentId,facultyVoice,studentVoice,copyBook,recentStudents} from './dialogue.mjs'
 import {academicChoose,academicView,meetView,resident} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
@@ -260,7 +261,7 @@ function stats(){
 let peopleTab=0
 function peoplePanel(tab=0,y=0){
  peopleTab=tab
- show('师生与校友','users',peopleView(s,tab,forecast),row('预计期末',money(final()?s.cash:forecast(s).cash))+cta('close','返回校园','check'),true)
+ show('师生与校友','users',peopleView(s,tab,forecast,tab===1?recentStudents(s,slot):''),row('预计期末',money(final()?s.cash:forecast(s).cash))+cta('close','返回校园','check'),true)
  modal.querySelector('article').scrollTop=y
 }
 function competitors(tab=0,y=0){
@@ -563,6 +564,7 @@ function activate(i,game,saveNew,fresh=false){
    }
    localStorage.setItem(keySlot,String(i))
  }catch{if(!fresh||canSave){show('未能保存','save',hint('请检查浏览器的可用空间。'),cta('close','返回'));return}}
+ if(saveNew&&game===s&&i!==slot)copyBook(s,slot,i)
  nextLetter=false;slot=i;storeKey=slotNames[i];s=game;canSave=true
  enterGame(fresh);if(!fresh)toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
 }
@@ -581,17 +583,41 @@ function configure(){
 function resetGame(){
  show('重新开始任期','undo','<p>这会清除当前档案的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
 }
-function meet(id){
+let conversation=null
+function meet(id,panel=false,returning=false){
  const m=meetView(s,id,forecast)
  if(!m)return
- const {p,profile,state,why}=m
+ const {p,state,why}=m
+ const voice=facultyVoice(s,slot,p,state,returning?conversation?.record:null)
+ conversation={...voice,panel}
  const after=forecast({...s,job:id+1})
  const action=state?'已签约 · 期末到岗':why||(s.job?'替换计划并任用':'签约任用')
- show('校园相遇','users',profile+row('安家费',money(p.fee))+row('每学期薪酬',money(p.salary))+row('科研评审实力','+'+p.power)+
+ show(panel?'人才面谈':'校园相遇','users',voice.html+row('安家费',money(p.fee))+row('每学期薪酬',money(p.salary))+row('科研评审实力','+'+p.power)+
  '<div class="chips">'+chips(p.gain)+'</div>'+row('预计本期结余',money(after.cash),'sum')+
  (!state&&!why?comparePlans(forecast(s),after,!!s.job):'')+
  (s.job&&!state?'<p class="warning">签约会替换本学期已有的引才、学科或课题计划。</p>':hint('每学期一个学术名额。签约后在学期末正式到岗，可在学术发展里调整。')),
- cta('close','继续漫游','walk','quiet')+'<button class="btn sun" data-action="appoint" data-id="'+id+'" '+(why||state?'disabled':'')+'>'+action+'</button>')
+ (panel?cta('acad','返回引才','undo','quiet'):cta('close','继续漫步','walk','quiet'))+'<button class="btn sun" data-action="appoint" data-id="'+id+'" '+(why||state?'disabled':'')+'>'+action+'</button>')
+}
+function staffTalk(id,panel){
+ const p=resident(s,id)
+ if(!p)return
+ const person=s.people.staff.find(x=>x.id===id)
+ conversation=facultyVoice(s,slot,p)
+ show('故园重逢','cap',conversation.html+
+   row('累计任教',(person?.years||1)+' 学期')+row('合作论文',(person?.papers||0)+' 篇')+
+   (person?row('忠诚度',person.loyalty+' / 100'):''),
+   panel?cta('people','返回师资团队','undo','quiet')+cta('close','完成','check'):
+   cta('close','继续漫步','walk','quiet')+cta('people','教师发展','users'))
+}
+function studentTalk(id,g=null,member=0,panel=false){
+ if(g)id=studentId(g.roster,member)
+ const voice=studentVoice(s,slot,id,scenery(),phase,g,member)
+ if(!voice)return
+ conversation={...voice,g,member}
+ show(panel?'同学近况':g?.title||'校园偶遇','users',voice.html+
+   hint('学生满意度 '+s.stats[5]+'%　·　'+foliage[scenery()]+' '+sunlight[phase]),
+   panel?cta('recentStudents','返回学生发展','undo','quiet')+cta('close','完成','check'):
+   cta('close','继续漫步','walk','quiet')+cta('recentStudents','学生发展','users'))
 }
 function launchRewind(){
  if(!canRewind(s)||$('founding')||map.walk?.mode)return
@@ -641,20 +667,29 @@ function handle(action,id){
  }
  case 'loadGames':slotMenu();break
  case 'about':about();break
- case 'meet':meet(id);break
- case 'colleague':{
-   const prof=resident(s,id)
-   if(prof)show('故园重逢','cap',colleague(s,prof),cta('close','继续漫游','walk','quiet')+cta('people','教师发展','users'))
-   break
- }
+ case 'facultyVisit':case 'meet':meet(id,action==='facultyVisit');break
+ case 'facultyNews':case 'colleague':staffTalk(id,action==='facultyNews');break
+ case 'ask':conversation?.ask(modal.querySelector('.voice'),id);break
+ case 'passerby':case 'callStudent':studentTalk(id,null,0,action==='callStudent');break
  case 'campusTalk':{
    const g=gather(s,scenery(),phase)[id]
-   if(g)show(g.title,'users','<p class="old-letter">“'+g.line+'”</p><p class="hint">学生满意度 '+s.stats[5]+'%　·　'+foliage[scenery()]+' '+sunlight[phase]+'</p>',cta('close','继续漫游','walk','quiet')+cta('people','师生事务','users'))
+   if(g)studentTalk(null,g)
+   break
+ }
+ case 'nextStudent':{
+   const g=conversation?.g
+   if(g)studentTalk(null,g,(conversation.member+1)%g.count)
+   break
+ }
+ case 'recentStudents':{
+   peoplePanel(1)
+   const contacts=modal.querySelector('.contacts')
+   if(contacts)contacts.open=true
    break
  }
  case 'appoint':{
    const next=academicChoose(s,'acadjob',id+1,forecast)
-   if(next!==s){s=next;save();hud();meet(id);response(action,before)}
+   if(next!==s){s=next;save();hud();meet(id,conversation?.panel,true);response(action,before)}
    break
  }
  case 'select': select(id);break
