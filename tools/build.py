@@ -1,6 +1,7 @@
 """Build independently authored modules, then compose the static site and review files."""
 import argparse
 from base64 import b64encode
+import gzip
 import hashlib
 import json
 import os
@@ -133,6 +134,25 @@ def main():
         scene.pop('campus', None)
     elif 'campus' in scene:
         scene['modules'] = []
+        midnight_dir = ROOT / 'Unity' / 'Midnight'
+        wp_gz = midnight_dir / 'WebPlayer.js.gz'
+        chunks_dir = midnight_dir / 'web_chunks'
+        if wp_gz.is_file() and (chunks_dir / 'manifest.json').is_file():
+            player = output / 'midnight-player.js'
+            player.write_bytes(gzip.decompress(wp_gz.read_bytes()))
+            player_url = stage_asset(player, assets)
+            media.add(player_url)
+            manifest = json.loads((chunks_dir / 'manifest.json').read_text(encoding='utf-8'))
+            staged_chunks = []
+            for ch in manifest.get('chunks', []):
+                src_chunk = chunks_dir / ch['file']
+                tmp_chunk = output / (Path(ch['file']).stem + '.glb')
+                shutil.copyfile(src_chunk, tmp_chunk)
+                url = stage_asset(tmp_chunk, assets)
+                media.add(url)
+                staged_chunks.append({**ch, 'file': url})
+            manifest['chunks'] = staged_chunks
+            scene['midnight'] = {'player': player_url, 'manifest': manifest}
         scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'
         shots = json.loads((views/'shots.json').read_bytes())

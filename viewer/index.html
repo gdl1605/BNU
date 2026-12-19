@@ -4,9 +4,23 @@
   <meta charset="utf-8">
   <meta name="campus" content="scene.json">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
+  <title>午夜之前 · BNU 海淀校园</title>
   <link rel="icon" href="data:,">
-  <style>__CSS__</style>
+  <style>__CSS__
+  body.in-game > header, body.in-game > main, body.in-game > footer, body.in-game > #places { display: none !important; }
+  #midnight { position: fixed; inset: 0; width: 100%; height: 100%; background: #06101c; z-index: 50; }
+  #midnight-canvas { width: 100%; height: 100%; display: block; background: #06101c; outline: none; }
+  #midnight-boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 30% 20%, #0d2238 0%, #06101c 70%); z-index: 60; transition: opacity .35s ease; color: #eef5f8; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; }
+  #midnight-boot.hidden { opacity: 0; pointer-events: none; }
+  .mn-card { width: min(520px, 90vw); padding: 34px 36px; background: rgba(6, 16, 26, .94); border-top: 4px solid #61fad1; box-shadow: 0 24px 64px rgba(0,0,0,.55); }
+  .mn-tag { font-size: 13px; letter-spacing: .25em; color: #61fad1; margin-bottom: 12px; }
+  .mn-card h1 { font-size: 36px; font-weight: 600; margin: 0 0 10px; }
+  .mn-sub { font-size: 15px; color: #ffd063; margin-bottom: 22px; line-height: 1.5; }
+  .mn-bar-bg { width: 100%; height: 10px; background: #1d3545; overflow: hidden; margin-bottom: 12px; }
+  .mn-bar-fill { width: 0%; height: 100%; background: #61fad1; transition: width .12s linear; }
+  .mn-meta { display: flex; justify-content: space-between; font-size: 13px; color: #9eb7c4; }
+  .mn-err { margin-top: 16px; color: #ff694a; font-size: 14px; white-space: pre-wrap; }
+  </style>
 </head>
 <body>
   <header>
@@ -94,6 +108,19 @@
     <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
+  <section id="midnight" hidden>
+    <canvas id="midnight-canvas" aria-label="午夜之前游戏画布"></canvas>
+    <div id="midnight-boot">
+      <div class="mn-card">
+        <div class="mn-tag">BNU / 海淀校园</div>
+        <h1>午夜之前</h1>
+        <div class="mn-sub">第一人称校园逃生 · 21:30 后从东门撤离 · 电脑键鼠操作</div>
+        <div class="mn-bar-bg"><div class="mn-bar-fill" id="midnight-bar"></div></div>
+        <div class="mn-meta"><span id="midnight-status">正在连接校园资源…</span><span id="midnight-pct">0%</span></div>
+        <div class="mn-err" id="midnight-err" hidden></div>
+      </div>
+    </div>
+  </section>
   <script type="module" src="__ENTRY__"></script>
 </body>
 </html>

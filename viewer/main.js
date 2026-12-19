@@ -1,3 +1,4 @@
+import {midnightPlayer} from './midnight/unity.js';
 import {tour} from './tour.js';
 import {showPlaces} from './places.js';
 import {setupExport} from './export.js';
@@ -30,6 +31,10 @@ async function show() {
   $('note').title = data.commit;
   if (campus) {
     const params = new URLSearchParams(location.search);
+    if (data.midnight && !params.has('shot') && !params.has('region') && !['places','campus'].includes(params.get('mode'))) {
+      document.body.classList.add('in-game');
+      return midnightPlayer(data.midnight);
+    }
     if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
