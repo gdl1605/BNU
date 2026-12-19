@@ -110,11 +110,11 @@ body[data-page='closed'] canvas {
   display: none;
 }
 body[data-page='closet'] #view {
-  cursor: grab;
+  cursor: move;
   touch-action: none;
 }
-body[data-page='closet'] #view:active {
-  cursor: grabbing;
+body[data-page='closet'] :is(.wardrobe, .inspect, .outfit-name, .bottom) {
+  pointer-events: auto;
 }
 body[data-page='result'] #menus:before,
 body[data-page='arena'] #menus:before {
@@ -481,6 +481,14 @@ body[data-page='closet'] #menus:before {
 body[data-page='closet'] .screen {
   animation: none;
 }
+/* Leave only the turntable open to hover, including over the gaps between controls. */
+body[data-page='closet'] .screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  clip-path: polygon(0 0, 100% 0, 100% 10%, 40% 10%, 40% 82%, 100% 82%, 100% 100%, 0 100%);
+}
 body[data-page='closet'] .back {
   left: 5.4%;
   top: 4.4%;
@@ -792,6 +800,9 @@ body[data-page='closet'] .season:hover {
   }
 }
 @media (max-aspect-ratio: 94/100) {
+  body[data-page='closet'] .screen::before {
+    clip-path: inset(42% 0 0);
+  }
   body[data-page='closet'] #view {
     background: radial-gradient(ellipse at 50% 24%, #847866, #353e3b 34%, #121e1a 61%);
   }

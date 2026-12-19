@@ -111,6 +111,8 @@ async function start() {
     }
     if (e.code === 'KeyP' || e.code === 'KeyH') {
       game.paused = !game.paused
+      if (game.paused) ui.camera.release()
+      else ui.camera.capture()
       keys.clear()
       return
     }
@@ -132,7 +134,7 @@ async function start() {
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   window.addEventListener('blur', () => {
     keys.clear()
-    game.aimMode = false
+    ui.camera.release()
   })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
@@ -144,19 +146,10 @@ async function start() {
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onmousedown = (e) => {
     effects.unlock()
-    if (e.button === 2 && game.page === 'play') game.aimMode = true
+    if (e.button === 2 && game.page === 'play' && !game.paused && !b.driving) game.aimMode = true
   }
   window.addEventListener('mouseup', (e) => {
     if (e.button === 2) game.aimMode = false
-  })
-  canvas.onclick = () => {
-    if (game.page === 'play') canvas.requestPointerLock?.()?.catch(() => {})
-  }
-  window.addEventListener('mousemove', (e) => {
-    if (game.page !== 'play' || b.driving || game.paused || (!document.pointerLockElement && !e.buttons))
-      return
-    b.look -= e.movementX * 0.003 * game.settings.mouse
-    b.pitch = T.MathUtils.clamp(b.pitch - e.movementY * 0.003 * game.settings.mouse, -1.48, 0.78)
   })
   let last = performance.now(),
     update = 0,

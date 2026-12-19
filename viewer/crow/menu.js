@@ -4,6 +4,7 @@ import * as T from 'three'
 import { svg, missions } from './theme.js'
 import { exhibit } from './exhibit.js'
 import { portrait } from './portrait.js'
+import { cameraInput } from './camera-input.js'
 
 const listing = [
   ['play', '开始游戏'],
@@ -35,12 +36,9 @@ export function menu(game, effects) {
   const host = document.getElementById('menus'),
     view = exhibit(game),
     fitting = closet(game, view),
-    canvas = game.renderer.domElement
+    camera = cameraInput(game, view)
   let started = false,
     chosen = 0,
-    lastX,
-    lastY,
-    drag = false,
     previous = 'home'
   function draw() {
     const { page, race, skin, settings: s } = game
@@ -154,11 +152,12 @@ export function menu(game, effects) {
     game.page = page
     if (page === 'play') {
       started = true
+      camera.capture()
       view.leave()
       game.world.update(game.b.p, game.quality)
       portrait(game)
     } else {
-      document.exitPointerLock?.()
+      camera.release()
       game.world.update(new T.Vector3(0, 6, 9), game.quality)
       view.enter()
     }
@@ -197,25 +196,6 @@ export function menu(game, effects) {
     localStorage.setItem('bnu.settings', JSON.stringify(game.settings))
     game.adjustQuality(game.settings.quality)
   })
-  canvas.addEventListener('pointerdown', (e) => {
-    if (game.page !== 'closet') return
-    canvas.setPointerCapture(e.pointerId)
-    drag = true
-    lastX = e.clientX
-    lastY = e.clientY
-  })
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    view.angle -= (e.clientX - lastX) * 0.013
-    view.pitch = T.MathUtils.clamp(view.pitch + (e.clientY - lastY) * 0.009, -0.37, 1.3)
-    lastX = e.clientX
-    lastY = e.clientY
-  })
-  canvas.onlostpointercapture = () => (drag = false)
-  canvas.onwheel = (e) => {
-    if (game.page === 'closet')
-      view.zoom = Math.max(0.69, Math.min(2.7, view.zoom * Math.exp(-e.deltaY * 0.001)))
-  }
   function key(code) {
     if (game.page === 'play') {
       if (code === 'KeyM') {
@@ -245,5 +225,5 @@ export function menu(game, effects) {
   }
   game.finish = () => open('result')
   open(location.hash === '#closet' ? 'closet' : 'home')
-  return { open, key, view, fitting }
+  return { open, key, view, fitting, camera }
 }

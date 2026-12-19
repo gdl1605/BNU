@@ -7,7 +7,7 @@ const bright = '#ead19c',
   radians = Math.PI * 2
 const clamp = (x) => Math.min(1, Math.max(0, x))
 const help = [
-  ['鼠标', '观察 · 单击锁定'],
+  ['鼠标', '移动环顾 · 单击锁定'],
   ['右键', '俯视瞄准'],
   ['WASD', '移动 · 松开减速'],
   ['空格', '小跳 · 按住爬升'],
@@ -355,7 +355,7 @@ export function hud(game, places) {
     }
     if (b.air && landing && !b.land) return prompt('F　降落至' + landing)
     if (!b.ammo) return prompt('寻找地图上的绿色食物标记', H - 75, '#d2ebbb')
-    if (game.t < 6 && !game.race?.active && !game.aimMode) prompt('右键俯视　 Q 投放　 H 指南', H - 58)
+    if (game.t < 6 && !game.race?.active && !game.aimMode) prompt('移动鼠标环顾　右键俯视　Q 投放　H 指南', H - 58)
   }
   function extras(dt) {
     const { chaos, stamp, race, vehicle } = game

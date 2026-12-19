@@ -113,7 +113,7 @@ export function closet(game, view) {
       <button data-to="caw">${mark('voice')}鸣叫</button>
     </div>
     <footer class="bottom">
-      <div class="keys"><span>拖动旋转</span><span>滚轮缩放</span><span><kbd>空格</kbd>切换动作</span></div>
+      <div class="keys"><span>移动鼠标旋转</span><span>滚轮缩放</span><span><kbd>空格</kbd>切换动作</span></div>
       <button class="season" data-to="play">穿戴并进入校园 ${mark('arrow')}</button>
     </footer>`
   }
