@@ -14,6 +14,10 @@ def git(*args):
     return subprocess.check_output(['git', *args], text=True, cwd=ROOT).strip()
 
 
+def login():
+    return subprocess.check_output(['gh', 'api', 'user', '--jq', '.login'], text=True).strip()
+
+
 def fetch(branch):
     git('fetch', '-q', 'origin', f'refs/heads/{branch}:refs/remotes/origin/{branch}')
 
@@ -117,16 +121,20 @@ def start(p, task):
     print(f'{name} → {p.branch} · 当前目录使用该项目的 ship 和维护规则')
 
 
-def register(key, title, owner):
-    from access import require_authority
-    require_authority([FILE, '.github/CODEOWNERS'], 'origin/main')
+def register(key, title, owner=None):
+    from access import check_login, policy
+    account = login()
+    admin, _ = policy('origin/main')
+    owner = owner.lstrip('@') if owner else account
+    if account.casefold() != admin.casefold():
+        check_login(owner, [FILE], account)
     current = registry()
     if key in current:
         raise SystemExit(f'已登记 {key} → {current[key].branch}')
     if git('status', '--porcelain', '--', FILE):
         raise SystemExit('请先保存当前注册表改动')
     rows = json.loads(git('show', 'origin/main:' + FILE))
-    rows[key] = dict(title=title, branch='project/' + key, owner=owner.lstrip('@'))
+    rows[key] = dict(title=title, branch='project/' + key, owner=owner)
     parse(rows)
     start(current['main'], 'register-' + key)
     (ROOT / FILE).write_text(json.dumps(rows, indent=2, ensure_ascii=False)+'\n', encoding='utf-8')
@@ -138,9 +146,9 @@ def initialize(p):
     if p.key == 'main':
         raise SystemExit('main 已经存在')
     admin, _ = policy('origin/main')
-    login = subprocess.check_output(['gh', 'api', 'user', '--jq', '.login'], text=True).strip()
-    if login.casefold() != admin.casefold():
-        check_login(p.owner, [p.branch], login)
+    account = login()
+    if account.casefold() != admin.casefold():
+        check_login(p.owner, [p.branch], account)
     if git('ls-remote', '--heads', 'origin', 'refs/heads/'+p.branch):
         raise SystemExit(f'{p.branch} 已建立，后续任务使用 --start {p.key} 任务名')
     if git('status', '--porcelain', '--', '.github/CODEOWNERS'):
@@ -156,6 +164,17 @@ def initialize(p):
     print(f'已建立 {p.branch} → {p.site} · {p.path} · 后续使用 --start {p.key} 任务名')
 
 
+def check_registry_update(before, after, author, admin):
+    parse(after)
+    if author.casefold() == admin.casefold():
+        return
+    if any(after.get(key) != row for key, row in before.items()):
+        raise SystemExit(f'修改已有项目登记由主站维护人 @{admin} 处理')
+    for key in after.keys() - before.keys():
+        if after[key]['owner'].casefold() != author.casefold():
+            raise SystemExit(f'自助新增 {key} 的负责人须为 PR 作者 @{author}')
+
+
 def ci():
     parser = argparse.ArgumentParser()
     parser.add_argument('branch')
@@ -169,11 +188,15 @@ def ci():
         from access import policy, maintenance, check_login
         work(projects, args.head, args.branch)
         changed = git('diff', '--no-renames', '--name-only', '-z', args.base, 'HEAD').strip('\0').split('\0')
+        owner, patterns = policy(args.base)
         if FILE in changed:
             if p.key != 'main':
                 raise SystemExit('项目注册由 main 维护')
-            registry(None)
-        owner, patterns = policy(args.base)
+            if not (ROOT / FILE).is_file():
+                raise SystemExit('主站须保留项目注册表')
+            before = json.loads(git('show', f'{args.base}:{FILE}'))
+            after = json.loads((ROOT / FILE).read_text(encoding='utf-8'))
+            check_registry_update(before, after, args.author, owner)
         reserved = maintenance(changed, patterns)
         if reserved:
             check_login(owner, reserved, args.author)

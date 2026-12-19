@@ -7,8 +7,8 @@
 - 先确认用户的项目。真实校园归 `main`。每个玩法、游戏或平行宇宙长期维护在 `project/<id>`，映射以 `origin/main` 的 [projects.json](projects.json) 为准。命令与授权见 [项目分支](docs/exec-plans/active/玩法项目.md)。
 - 每次开工用 `bash tools/ship.sh --start <id> <任务名>` 从对应远端归属分支创建 `task/<id>/<任务名>`。切换后读取该分支自己的 AGENTS.md、Skill 和工具。已有任务在原任务分支继续。历史个人分支按真实校园处理。
 - 归属分支在授权初始化后只接收 PR。任务分支通过 [bnu-ship](.agents/skills/bnu-ship/SKILL.md) 交付给自己的归属分支。用户要求 ship、提 PR 或发布时核对整条任务分支，创建或复用 PR，等待 campus-check，自动合并指定提交并回读该项目网址。只读请求保持原范围。
-- 项目注册由主站维护人管理，首次创建远端归属分支需要建项委托。注册、创建项目、修改内容和对外交付依各自任务授权执行。
-- Gary 授权的玩法 ship 默认包含开通该项目在 BNU 正式域名下的 `/bnu/p/<id>/` 入口，以及入口生效后通过 PR 更新 `main` 的 README。DNS、反向代理和服务器接入按各自的基础设施维护范围处理。
+- 受委托创建玩法时，具有仓库写权限的成员用自己的 GitHub 账号执行 `bash tools/ship.sh --create <id> <标题>`。主站 PR 检查新条目属于 PR 作者；已有项目的登记由主站维护人管理。
+- 玩法 ship 包含开通该项目在 BNU 正式域名下的 `/bnu/p/<id>/` 入口，以及入口生效后通过 PR 更新 `main` 的 README。DNS、反向代理和服务器接入按各自的基础设施维护范围处理。
 
 ## 节点完成时
 

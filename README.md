@@ -81,6 +81,7 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 任务 | 在项目根目录执行 |
 |---|---|
 | 查看注册表 | `bash tools/ship.sh --list` |
+| 自助创建并首次发布玩法 | 用最新版主站工具运行 `bash tools/ship.sh --create 项目编号 '玩法标题'` |
 | 真实校园新任务 | `bash tools/ship.sh --start main library-stairs` |
 | 独立项目新任务 | `bash tools/ship.sh --start 项目编号 任务名` |
 | 刷新看板，查看认领部位 | `python tools/board.py` |
