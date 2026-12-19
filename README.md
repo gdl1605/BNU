@@ -24,6 +24,7 @@
 | 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v3` | 2026-12-19 18:50 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
 | 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v2` | 2026-12-19 19:44 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
 | 京师秋日 | [snapulse.cn/bnu/p/jingshi-autumn/](https://snapulse.cn/bnu/p/jingshi-autumn/) | `v1` | 2026-12-19 20:08 | [`project/jingshi-autumn`](https://github.com/gdl1605/BNU/tree/project/jingshi-autumn) |
+| 早八！快跑 · 双人 PK | [snapulse.cn/bnu/p/morning-rush-pk/](https://snapulse.cn/bnu/p/morning-rush-pk/) | `v1` | 2026-12-19 20:19 | [`project/morning-rush-pk`](https://github.com/gdl1605/BNU/tree/project/morning-rush-pk) |
 
 <!-- /bnu:online-projects -->
 
