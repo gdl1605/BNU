@@ -15,13 +15,13 @@ description: 交付 BNU 工作分支。创建或复用 PR，等待 campus-check 
 
 1. 查看工作区和暂存区，用明确路径提交本次修改。`git fetch origin` 后用 `bash tools/ship.sh --plan` 读取目标，用 `git log --oneline origin/归属分支..HEAD` 核对整条分支。脚本会推送分支上的全部提交。其他任务的提交单独留在原分支。
 2. 按 [PR 模板](../../../.github/pull_request_template.md) 写明部位、依据和实际预览。完整解决认领任务时给交付命令加 `--issue 编号`，由脚本关联并在合并后关闭 Issue。部分完成时正文用 `Refs #编号`。复用 PR 时核对已有正文和关联。
-3. 运行 `bash tools/ship.sh --body-file output/pr.md`。本地进程等待 `campus-check`，通过后按提交号合并并回读结果。遇到冲突、检查失败或审查阻塞，报告具体原因和 PR 地址。
+3. 在任务分支运行 `git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s -- --body-file output/pr.md`。先更新并运行主站交付工具；本地进程等待 `campus-check`，通过后按提交号合并并回读结果。遇到冲突、检查失败或审查阻塞，报告具体原因和 PR 地址。
 
 ## 玩法项目
 
 项目 PR 写明项目编号、改动范围、玩法入口与实际试玩结果。长期项目用 `Refs #编号` 关联项目总 Issue，`--issue` 用于本次完成的单项任务。项目编号、归属分支、发布路径和建项步骤见[项目手册](../../../docs/exec-plans/active/玩法项目.md)。`--merge` 在目标项目内运行。
 
-仓库成员从最新主站工具运行 `bash tools/ship.sh --create 项目编号 标题`，用自己的 GitHub 账号登记并首次发布。玩法 ship 包含现有生产域名下的项目入口开通。正式入口生效后，由 ship 将该项目同步到主线 README。已上线的入口可用 `bash tools/ship.sh --sync-readme 项目编号` 手动同步。
+仓库成员用最新主站工具的 `--create 项目编号 标题`，以自己的 GitHub 账号登记并初始化玩法。玩法 ship 包含现有生产域名下的项目入口开通。正式入口生效后，由 ship 将网址、线上版本和发布时间同步到主线 README。已上线的入口可用 `--sync-readme 项目编号` 手动同步。
 
 ## 处理范围
 
