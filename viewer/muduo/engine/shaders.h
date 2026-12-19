@@ -70,7 +70,7 @@ vec3 windowLight(vec2 yz) {
  return vec3(shape*(.81+.19*blur),blur,spill);
 }
 vec3 roomLight(vec3 n, vec3 v, vec2 st){
- vec3 p=P-vec3(500.,0.,-200.);
+ vec3 p=P-vec3(500.,0.,P.z < -225. ? -250. : -200.);
  vec3 albedo=C;
  float grain=texture(stone,st*.43).g;
  float grain2=texture(asphalt,st*.19).g;
@@ -125,6 +125,11 @@ vec3 roomLight(vec3 n, vec3 v, vec2 st){
  light+=vec3(.34,.325,.282)*exp(-max(0.,w)*1.56)*exp(-local*local*1.56);
  float lit=visibility(detailMap,P+n*.007,nearShadow,.000046);
  light+=vec3(2.30,2.01,1.51)*lit*max(dot(vec3(.808,.419,.414),n),0.);
+ if(P.z < -225.){
+  vec3 d=vec3(2.68,1.14,2.98)-p;
+  float r=length(d);
+  light+=vec3(1.03,.62,.235)*smoothstep(.01,.22,d.y)*max(0.,dot(n,d/max(.01,r)))/(1.+14.*r*r);
+ }
  vec3 c=albedo*sqrt(max(light,.001))*warm*border*floorOcclusion;
  if(kind==11||kind==15){
   float gloss=pow(max(0.,dot(normalize(dir+v),n)),18.);

@@ -72,3 +72,9 @@ https://fe.bnu.edu.cn/djgz/gzdt/dd43f15d924a4b45bf2df2502a49b030.htm
 The Case of the Golden Idol   https://www.playstack.com/games/goldenidol/
 Outer Wilds   https://www.mobiusdigitalgames.com/news/demaking-outer-wilds
 从作品和开发者介绍中研究声音顺序、场景证据与探索之间的关系。各游戏的角色、关卡、美术和音乐未用于本副本。
+
+
+四、V6 新案《没有北方的地图》
+游戏取用前述海淀校园几何。主楼、木铎、曦园和敬文讲堂的关系据共建校园模型布置。曦园的叶片、藤枝和门洞石材以及讲堂立面的门窗、牌匾等细部为美术估算。行走范围与虚拟机位均供游戏使用。
+拾铎社档案室、露天课堂、周末工作坊、校样及人物是虚构创作。桌面的折页是简化的路线底图，展开后的四张写生卡由代码按实景机位另绘，画幅、比例及树木均作取舍。档案室桌椅、书柜、书页、磁带和灯具由三维几何构建。纸张与调查界面为屏幕合成，沿用已有分层手部素材。
+档案室音乐、铅笔、纸折和脚步声由 sound/make.py 合成。其余音轨和署名沿用前述资料。

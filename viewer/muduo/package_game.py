@@ -65,8 +65,12 @@ def stage(root, assets, scene):
             parts.append(_stage_data(assets, block))
         size = source.tell()
     wasm_path = _stage_data(assets, wasm)
-    scene["game"] = {"title": "木铎疑声", "version": "v5", "size": size,
+    photo = (root / "reading-room.jpg").read_bytes()
+    name = hashlib.sha256(photo).hexdigest()[:24] + ".jpg"
+    (assets / name).write_bytes(photo)
+    cover = "assets/" + name
+    scene["game"] = {"title": "木铎疑声", "version": "v6", "cover": cover, "size": size,
                      "sha256": digest.hexdigest(), "parts": parts,
                      "wasm": wasm_path, "wasmSha256": hashlib.sha256(wasm).hexdigest(),
                      "assets": game_data}
-    return set(parts) | {wasm_path}
+    return set(parts) | {wasm_path, cover}

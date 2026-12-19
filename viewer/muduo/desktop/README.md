@@ -1,8 +1,8 @@
-# 木铎疑声 · 第十三个座位 | 3D Demo v5
+# 木铎疑声 · 拾铎社 | 3D Demo v6
 
-离线第一人称单人推理游戏。新案有四种可选身份，共六站。标题页按回车开始或继续，G 漫游，L 进入旧案《新馆门口见》，旧案标题页按 X 返回。操作和存档位置见 [游戏说明](游戏说明.txt)。
+离线第一人称单人推理游戏。在档案室按回车进入地图案，按 2 进入《第十三个座位》，按 3 打开《新馆门口见》，G 漫游。操作和存档位置见 [游戏说明](游戏说明.txt)。
 
-三维校园取自 Xiang-Sanshan《风过木铎》与《木铎金声 · 京师广场》及 BNU 共建副本。请保留 [校园资料](校园资料.txt)、场景清单与 `credits/` 中的署名、许可和修改记录。两个案件的档案与人物均为虚构，`print-19.png` 是 AI 生成的剧情合影。
+三维校园取自 Xiang-Sanshan《风过木铎》与《木铎金声 · 京师广场》及 BNU 共建副本。请保留 [校园资料](校园资料.txt)、场景清单与 `credits/` 中的署名、许可和修改记录。三个案件的档案与人物均为虚构，`print-19.png` 是 AI 生成的剧情合影。
 
 ## 构建
 
@@ -27,7 +27,8 @@ bash windows-build.sh game.cpp Nightwalk.exe
 
 ## 资源和程序结构
 
-- 新案的四种身份、开场、现场对白、提示与尾声见 `seat-story.h`。流程和证物交互见 `seat.h` 与 `desk.h`。剧情按六站推进，光照随现场变化。底片第 17 格为木铎，第 18 格为校钟，第 19 格为合影。
+- 地图案包括 north.h、north_story.h 和 north_art.h。reading_room.py 生成档案室，north_garden.py 生成曦园和讲堂局部模型，route_art.py 绘制四张地图。north_replay.cpp 验证各委托、调查顺序、存读档和结局。
+- 合影案的四种身份、开场、现场对白、提示与尾声见 `seat-story.h`。流程和证物交互见 `seat.h` 与 `desk.h`。剧情按六站推进，光照随现场变化。底片第 17 格为木铎，第 18 格为校钟，第 19 格为合影。
 - `seat_props.py` 生成海棠园旁老校钟、教七楼东侧一二·九纪念碑及敬文讲堂旁的露天课堂展陈。第十三把椅子单独实例化，便于玩家旋转。位置、比例、铭文字形和展陈细节均为游戏估算。
 - 旧案保留 `case.json`、`game.cpp`、`map.h`、`album.h`、`walk.h` 和 `evidence.h` 中的来信、录音调查与路线。旧案的 `script.h` 由 `pack.py` 从 `case.json` 生成。
 - `models/` 保存 20 层校园 GLB 与 5 份纹理。`campus/` 内的布局、地标、机位和 12 张 Cycles 外景用于定位、地图与相册。文件摘要见 `场景清单.tsv`。
@@ -43,9 +44,10 @@ bash windows-build.sh game.cpp Nightwalk.exe
 
 ```bash
 mkdir -p frames cache
-for target in seat_replay replay routes views capture; do
+for target in north_replay seat_replay replay routes views capture; do
     g++ -O2 -std=c++17 "$target.cpp" headless.cpp -ldl -o "$target"
 done
+for n in 0 1 2 3; do ./north_replay "$n"; done
 ./seat_replay
 ./replay frames
 ./routes
@@ -54,9 +56,9 @@ g++ -O2 -std=c++17 game.cpp test_sdl.cpp -l:libSDL2-2.0.so.0 -ldl -o sdlcheck
 ./sdlcheck
 ```
 
-`seat_replay` 检查新案流程。`replay` 检查旧案的两条路线、存档、音频和尾声。`routes` 模拟连续步行至旧案的关键证物，`views` 导出机位检查图。`sdlcheck` 在临时目录中模拟新案第一站的 SDL 按键，检查鼠标捕获、对白和新旧存档隔离。
+`seat_replay` 检查合影案流程。`replay` 检查旧案的两条路线、存档、音频和尾声。`routes` 模拟连续步行至旧案的关键证物，`views` 导出机位检查图。`sdlcheck` 在临时目录中模拟合影案第一站的 SDL 按键，检查鼠标捕获、对白和新旧存档隔离。
 
-手动验收新案时，可分别核对四个身份的开场、翻看案卷、暂停续读、展陈椅子转向和最后的展签选择。再进旧案查看原进度。
+手动验收合影案时，可分别核对四个身份的开场、翻看案卷、暂停续读、展陈椅子转向和最后的展签选择。再进旧案查看原进度。
 
 ## 打包与旧案录制
 
@@ -64,7 +66,7 @@ g++ -O2 -std=c++17 game.cpp test_sdl.cpp -l:libSDL2-2.0.so.0 -ldl -o sdlcheck
 python release.py
 ```
 
-`release.py` 在上一级目录生成 `木铎疑声-3D-Demo-v5.zip` 与 `木铎疑声-3D-Demo-v5源码.zip`，并校验解压后的每个文件。网页前端及其构建脚本保存在 BNU 仓库，网页打包流程见仓库内的 `viewer/muduo/README.md`。
+`release.py` 在上一级目录生成 `木铎疑声-3D-Demo-v6.zip` 与 `木铎疑声-3D-Demo-v6源码.zip`，并校验解压后的每个文件。网页前端及其构建脚本保存在 BNU 仓库，网页打包流程见仓库内的 `viewer/muduo/README.md`。
 
 如需录制旧案的演示，可用 FFmpeg 合成 `capture` 输出的离线画面和游戏配乐。此处的 18 fps 为视频编码帧率。
 

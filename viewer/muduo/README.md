@@ -1,8 +1,19 @@
-# 木铎疑声 · 第十三个座位
+# 木铎疑声 · 拾铎社档案室
 
 本项目归属 `project/muduo-echo`，站点路径为 `/bnu/p/muduo-echo/`。在仓库根目录执行 `bash tools/ship.sh --demo`，用桌面浏览器打开终端打印的本机地址。
 
-## 试玩
+## V6 新案《没有北方的地图》
+
+点「走进档案室」，点击桌面折图或按回车。也可以用 2 打开合影，3 打开磁带，G 自由漫游。回到旧案合影封面按 J 可进入档案室。三案各自存档。旧书签 #chapter1 仍指向独立的《第十七格》重玩入口。
+
+明天要印发一本校园图册。编辑请你删掉一张重复的主楼图，一位来过师大的老师却说两张都用过。选好身份，再选一封信。委托决定从哪个方向查起。后面的两条调查线也可以自选先后。
+
+- 现场用 WASD 移动，拖动或按方向键转向，B 收放图卡，Z 放大。Q 沿推荐路线靠近，再按或用方向键、WASD 接管。E 或单击核对现场。R 回到当前路段的起点。移动过程重新载入时会回到本段的出发机位。
+- Tab 开合调查笔记。按 F 并排比较，左右键更换右页。现场确认过的图卡可在单页按 T 翻看背面。L 回看已核对的结论。H 分层提示。M 开关声音。Esc 暂停。
+- 拼图时依次选择写生卡，点下方已放的卡可从该处撤回，退格撤掉最后一张，C 清空。两种寄卡选择有各自尾声。
+- 新案首份进度在选定委托后写入浏览器 bnu.muduo-echo.north.save.v6。地图和两个旧案各用单独的存档，重开地图案会在选定新委托后替换地图记录。
+
+## 《第十三个座位》与《新馆门口见》
 
 2026 年，校史展筹备组收到一组标着“1955”的照片。合影背面有十二个名字，前排却多出一把空椅。选择「开始调查」，以校史调查员、摄影社成员、物理系学生或校友后代的身份进入故事。每种身份都有自己的开场和现场发现，可独立走完六站。已有进度时选「继续调查」。
 
@@ -13,9 +24,11 @@
 - D 在解谜时取得身份专属材料。H 查看提示，C 隐藏或恢复现场界面，M 切换声音，Esc 暂停。可从暂停菜单重新开局。
 - 网页封面另有「自由漫游」和「旧案　新馆门口见」。桌面标题页按 L 打开旧案，在旧案标题页按 X 返回新案封面。旧案保留两封来信、六站调查和音轨对齐玩法。
 
-浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 `deflate-raw` 的 DecompressionStream，请使用 HTTPS 或 localhost。两个案件在当前浏览器的同一站点分别使用 `bnu.muduo-echo.seat.save.v5` 与 `bnu.muduo-echo.case1.save.v1` 保存进度。桌面版存档位置见 [游戏说明](desktop/游戏说明.txt)。
+浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 `deflate-raw` 的 DecompressionStream，请使用 HTTPS 或 localhost。两宗旧案在当前浏览器的同一站点分别使用 `bnu.muduo-echo.seat.save.v5` 与 `bnu.muduo-echo.case1.save.v1` 保存进度。桌面版存档位置见 [游戏说明](desktop/游戏说明.txt)。
 
 ## 运行方式
+
+V6 的案件控制、场景机位、存档及调查笔记在 engine/north.h，对话和纸背内容在 north_story.h，图卡转动及持物在 north_art.h。desktop/reading_room.py 搭建独立室内空间，north_garden.py 为共建校园增加局部细节，route_art.py 生成四张图卡。封面 reading-room.jpg 来自档案室宽景机位。V6 的新增档案室、课堂活动及人物均属虚构。
 
 `engine/` 中的 C++ 驱动剧情、相机、步行碰撞、实时光照和调查界面。首章的照片观察、现场拼接和后续核对见 `chapter.h`。首章相纸通过 `propMotion.h` 的透视投影旋转，手部由分层写实图像绘制。新案用 `seat.h`、`desk.h`、`folder.h` 和 `seat-story.h` 管理场景、推理与对白。旧案沿用 `desktop/case.json`、`script.h` 和 `evidence.h`。`web/host.cpp` 提供 WebAssembly 内存接口，`web/webgl-bridge.js` 将 OpenGL 的子集映射到 WebGL 2，`web/runtime.js` 管理输入、合成、音频和存档。浏览器将界面叠加到显存中的三维画面上。
 
@@ -35,11 +48,13 @@ cd output/muduo-source
 python -m pip install -r requirements.txt
 python sound/make.py
 bash build.sh
+g++ -O2 -std=c++17 north_replay.cpp headless.cpp -ldl -o north_replay
+for n in 0 1 2 3; do ./north_replay "$n"; done
 g++ -O2 -std=c++17 seat_replay.cpp headless.cpp -ldl -o seat_replay
 ./seat_replay
 python release.py
 cd ../..
-cp output/木铎疑声-3D-Demo-v5.zip viewer/muduo/desktop.zip
+cp output/木铎疑声-3D-Demo-v6.zip viewer/muduo/desktop.zip
 cp output/muduo-source/{asset_idx.h,script.h,plan.h} viewer/muduo/engine/
 bash viewer/muduo/web/build.sh
 bash tools/ship.sh --demo
