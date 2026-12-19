@@ -14,7 +14,8 @@ export function titleScreen(){
  '<nav aria-label="选择游戏">'+item('resume','继续游戏','next')+item('newGame','开始新游戏','school')+
  item('loadGames','读取存档','save')+item('rewind','回溯模式','history')+
  '<div class="title-links">'+item('settings','游戏设置','gear')+item('about','关于游戏','book')+'</div></nav></div>'+
- '<div class="title-place">'+icon('leaf',15)+'海淀校园　·　京师广场</div>'
+ '<div class="title-place">'+icon('leaf',15)+'海淀校园　·　京师广场</div>'+
+ '<div class="title-fiction">非官方创作 · 校名、人物与排名均为虚构</div>'
  document.getElementById('game').append(root)
  let enabled=false,listening=false,low=false,reset
  function volume(){

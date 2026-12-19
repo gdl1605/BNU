@@ -12,7 +12,7 @@ export function headline(s){
  if(h.dispatch?.stage===4)return ['good','校务来信 · 问题已缓解','finish']
  if(h.rank>h.oldRank)return ['risk','排名回落 · 关注办学短板','warn']
  if(h.academic?.includes('结题'))return ['rare','科研专刊 · 课题结项','rare']
- if(h.oldRank>h.rank)return ['rare','全国排名 · 上升 '+(h.oldRank-h.rank)+' 名','rise']
+ if(h.oldRank>h.rank)return ['rare','模拟排名 · 上升 '+(h.oldRank-h.rank)+' 名','rise']
  if(h.dispatch?.story)return ['good',h.dispatch.story[0],h.dispatch.story[2]<0?'fund':'rare']
  if(h.plan.length||h.plot)return ['good','工程竣工 · 校园焕新','finish']
  if(h.job&&h.job<=9)return ['good','新教授到岗','finish']
@@ -43,7 +43,7 @@ export function honour(modal,s,mixer,title){
  box.dataset.tier=tier
  const special=h.academic?.includes('结题')
  const paper=gold||special||h.t%2&&tier!=='risk'
- const mast=tier==='risk'?'校务通报':paper?'京师校报':'学期纪要'
+ const mast=tier==='risk'?'校务通报':paper?'模拟校报':'学期纪要'
  box.querySelector('.token')?.remove()
  box.insertAdjacentHTML('afterbegin','<div class="honour-line"><b>'+mast+'</b><span>'+label+'</span></div>')
  const result=box.querySelector('h2')
