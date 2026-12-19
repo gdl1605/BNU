@@ -151,6 +151,16 @@ export function setupMap(select,ready){
    })
    return index
  }
+ function flyover(){
+   if(staticMap||reduced.matches)return
+   go({...base,x:-24,z:51,a:.11,p:1.02,zoom:1.26},0)
+   go(base,1650)
+ }
+ function highlight(id){
+   const [x,z]=lots[id]||lots[0]
+   const a=base.a+Math.round((pose.a-base.a)/TAU)*TAU
+   go({x,z:z-5,zoom:w<700?1.52:2.05,p:.63,a:a+.13},920)
+ }
  function control(op){
    if(op==='labels'){labels=!labels;paint();return labels}
    if(op==='plus'||op==='minus')go({zoom:target.zoom*(op==='plus'?1.28:1/1.28)},210)
@@ -228,10 +238,10 @@ export function setupMap(select,ready){
 const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.before(img)
      canvas.style.opacity=0
    }
-   resize();bind();ready(staticMap);if(!staticMap)requestAnimationFrame(animate)
+   resize();bind();ready(staticMap);if(!staticMap){flyover();requestAnimationFrame(animate)}
  }
  const start=init()
- return {control,focus,start,update(s,id,viewSeason,viewPhase){
+ return {control,focus,start,highlight,flyover,update(s,id,viewSeason,viewPhase){
    levels=s.levels;plan=s.plan;selected=id;season=viewSeason;phase=viewPhase
 
    if(w>1)paint()
