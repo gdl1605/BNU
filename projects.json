@@ -4,6 +4,11 @@
     "branch": "main",
     "owner": "gdl1605"
   },
+  "crow": {
+    "title": "模拟乌鸦：BNU",
+    "branch": "project/crow",
+    "owner": "chenruixuecrx"
+  },
   "extraction": {
     "title": "京师回收线",
     "branch": "project/extraction",
@@ -14,9 +19,9 @@
     "branch": "project/skydive",
     "owner": "gdl1605"
   },
-  "crow": {
-    "title": "模拟乌鸦：BNU",
-    "branch": "project/crow",
-    "owner": "chenruixuecrx"
+  "tulips": {
+    "title": "郁见京师",
+    "branch": "project/tulips",
+    "owner": "coderLuckyM"
   }
 }
