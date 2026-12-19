@@ -1,9 +1,9 @@
 {
   "project": "night-bell",
   "title": "第十三声",
-  "viewer": "assets/night-bell-89eabc37b72a317690758d5a.js",
+  "viewer": "assets/night-bell-f9da2e92a38582568cc35b00.js",
   "modules": [],
-  "commit": "d2da4f25d48e736bfa4fc7bbd3e381902a82713a",
+  "commit": "23e4ac1cdfa994cc178af7c15cda6252b4b067f9",
   "download": {
     "name": "NightBell-Windows-x64.zip",
     "bytes": 46875946,
@@ -26,6 +26,17 @@
       "assets/night-bell-zip-b02fc93e773cbca6152b90ce.js"
     ]
   },
-  "run": 158,
+  "movie": {
+    "name": "gameplay.mp4",
+    "bytes": 12178392,
+    "sha256": "48edc143e2113ae1767c265cf25fe4a92df86d737ba3774dd882ff536518a56f",
+    "chunks": [
+      "assets/night-bell-video-a8ffc4228ac743198458ed20.js",
+      "assets/night-bell-video-47447bc210385de580aec213.js",
+      "assets/night-bell-video-4f0e6c49ced888d91fff49c1.js",
+      "assets/night-bell-video-3a1ae05e02a1911c1455e1b3.js"
+    ]
+  },
+  "run": 181,
   "attempt": 1
 }
