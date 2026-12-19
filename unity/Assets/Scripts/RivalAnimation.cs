@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Jingshi
 {
     // Procedural joint animation in metres. The two-bone legs keep stance feet fixed in world space.
-    public sealed class RivalActor
+    public sealed partial class RivalActor
     {
         sealed class Leg
         {

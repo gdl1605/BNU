@@ -127,3 +127,60 @@ body.in-game > :not(#raid) {display:none}
   #fp-credit {white-space:normal;position:static;transform:none;margin-top:2em}
 }
 @media(prefers-reduced-motion:reduce) {.fp-layout {animation:none}}
+
+#raid-room-overlay {
+  --raid-room-paper:#fff9eb;--raid-room-muted:#a5bbc0;--raid-room-orange:#ffa155;--raid-room-cyan:#77dce0;
+  position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+  padding:24px;box-sizing:border-box;background:rgba(1,9,14,.68);backdrop-filter:blur(9px);
+  color:var(--raid-room-paper);font:15px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  text-align:left;touch-action:pan-y;user-select:text;overscroll-behavior:contain;
+}
+#raid-room-overlay[hidden] {display:none!important}
+#raid-room-overlay * {box-sizing:border-box}
+#raid-room-dialog {
+  width:min(100%,590px);max-height:calc(100dvh - 48px);overflow:auto;position:relative;
+  padding:28px 32px 23px;border:1px solid #cfe6ef29;border-radius:14px;
+  background:linear-gradient(120deg,#14242d,#0b1921);
+  box-shadow:0 28px 100px #000a;scrollbar-color:#4d737c #081b25;outline:none;
+}
+#raid-room-overlay .raid-room-header {display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:28px}
+#raid-room-overlay .raid-room-eyebrow {font-size:12px;font-weight:650;letter-spacing:.16em;color:var(--raid-room-cyan)}
+#raid-room-overlay .raid-room-close {border:0;background:transparent;color:var(--raid-room-muted);font:300 30px/1 system-ui;cursor:pointer;width:36px;height:36px;padding:0}
+#raid-room-overlay .raid-room-close:hover {color:var(--raid-room-paper);background:#ffffff0b}
+#raid-room-overlay .raid-room-title {margin:14px 0 8px;font-size:clamp(22px,3.4vw,28px);line-height:1.35;letter-spacing:.025em;font-weight:750;color:var(--raid-room-paper)}
+#raid-room-overlay .raid-room-rule {margin:0 0 25px;color:#d5e3e4;font-size:15px;line-height:1.65}
+#raid-room-overlay .raid-room-step+.raid-room-step {border-top:1px solid #7ba4ad2e;margin-top:23px;padding-top:21px}
+#raid-room-overlay .raid-room-step-heading {display:flex;gap:11px;align-items:center}
+#raid-room-overlay .raid-room-step-number {font:650 12px/1.4 ui-monospace,monospace;letter-spacing:.06em;color:var(--raid-room-orange);min-width:20px}
+#raid-room-overlay .raid-room-step-title {margin:0;font-size:17px;line-height:1.5;font-weight:650;color:var(--raid-room-paper)}
+#raid-room-overlay .raid-room-description {margin:7px 0 14px;color:var(--raid-room-muted);font-size:13px;line-height:1.6}
+#raid-room-overlay .raid-room-button {appearance:none;min-height:43px;padding:10px 17px;border:1px solid #58798375;border-radius:2px;color:#e6f1f1;background:#173541;font-family:inherit;font-size:14px;line-height:1.5;font-weight:650;cursor:pointer;transition:background .15s,border-color .15s;text-align:center;touch-action:manipulation;white-space:normal}
+#raid-room-overlay .raid-room-button:hover {background:#244b59;border-color:#8dc4caa6}
+#raid-room-overlay .raid-room-primary {background:var(--raid-room-orange);color:#152226;border-color:var(--raid-room-orange);box-shadow:inset 0 1px #ffc095;font-weight:750}
+#raid-room-overlay .raid-room-primary:hover {background:#ffa563;border-color:#ffa563}
+#raid-room-overlay .raid-room-button:disabled {opacity:.44;cursor:default;box-shadow:none}
+#raid-room-overlay button:focus-visible,#raid-room-overlay textarea:focus-visible {outline:2px solid var(--raid-room-cyan);outline-offset:3px}
+#raid-room-overlay .raid-room-input,#raid-room-overlay .raid-room-output {display:block;width:100%;resize:vertical;min-height:79px;max-height:190px;padding:11px 13px;border:1px solid #466772;border-radius:2px;background:#03131ce6;color:#dcebee;font:13px/1.55 ui-monospace,"PingFang SC",monospace;overflow-wrap:anywhere;word-break:break-all;white-space:pre-wrap;user-select:text;touch-action:auto;caret-color:var(--raid-room-cyan)}
+#raid-room-overlay .raid-room-output {color:#b4d5d9;background:#07151d}
+#raid-room-overlay textarea::placeholder {color:#718c95;opacity:1;word-break:normal}
+#raid-room-overlay .raid-room-actions {display:flex;gap:9px;align-items:stretch;margin-top:11px}
+#raid-room-overlay .raid-room-actions .raid-room-primary {flex:1}
+#raid-room-overlay .raid-room-footer-actions {border-top:1px solid #7ba4ad2e;margin-top:22px;padding-top:15px}
+#raid-room-overlay .raid-room-footer-actions .raid-room-button {background:transparent;border-color:transparent;padding-left:0;color:var(--raid-room-muted);min-height:32px}
+#raid-room-overlay .raid-room-waiting {display:flex;align-items:center;gap:13px;padding:23px 18px;margin:16px 0 3px;border:1px solid #557b853b;background:#12323b6e;color:#c2e1e3;font-size:14px}
+#raid-room-overlay .raid-room-pulse {flex:0 0 8px;width:8px;height:8px;background:var(--raid-room-cyan);border-radius:50%;box-shadow:0 0 0 5px #77dce018;animation:raid-room-pulse 1.7s ease-in-out infinite}
+#raid-room-overlay .raid-room-privacy {margin:17px 0 0;padding-top:14px;border-top:1px solid #7ba4ad2e;color:#88a4ae;font-size:11px;line-height:1.6}
+#raid-room-overlay .raid-room-notice {margin:17px 0 0;padding:10px 12px;border-left:2px solid var(--raid-room-orange);color:#f3c699;background:#402c1d45;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-notice[hidden] {display:none}
+@keyframes raid-room-pulse {50% {opacity:.45;box-shadow:0 0 0 8px #77dce005}}
+@media(max-width:600px) {
+  #raid-room-overlay {padding:12px}
+  #raid-room-dialog {max-height:calc(100dvh - 24px);padding:20px 19px 19px}
+  #raid-room-overlay .raid-room-title {font-size:23px}
+  #raid-room-overlay .raid-room-rule {font-size:14px;margin-bottom:20px}
+  #raid-room-overlay .raid-room-button {min-height:46px;padding:10px 13px}
+  #raid-room-overlay .raid-room-description {font-size:12px}
+  #raid-room-overlay .raid-room-input,#raid-room-overlay .raid-room-output {font-size:16px;min-height:86px}
+}
+@media(max-height:540px) {#raid-room-overlay {align-items:flex-start}#raid-room-dialog {padding-top:17px}#raid-room-overlay .raid-room-rule {margin-bottom:15px}}
+@media(prefers-reduced-motion:reduce) {#raid-room-overlay .raid-room-pulse {animation:none}#raid-room-overlay .raid-room-button {transition:none}}

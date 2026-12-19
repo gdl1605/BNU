@@ -22,7 +22,7 @@ namespace Jingshi
             bool paused=mode==ScreenMode.Paused;
             fieldMenuVisible=paused || showingHelp;
             WebGLInput.captureAllKeyboardInput=!fieldMenuVisible;
-            JingshiFieldMenu(paused?(round.HighRisk?3:1):showingHelp?2:0,
+            JingshiFieldMenu(paused?(round.Opponent!=null?4:round.HighRisk?3:1):showingHelp?2:0,
                 Mathf.RoundToInt(profile.sensitivity*100),Mathf.RoundToInt(profile.adsSensitivity*100),
                 profile.muted?1:0,paused?Mathf.CeilToInt(round.TimeLeft):0,paused?round.Value:0,
                 paused?round.Hp:0,paused?round.Bag.Count:0);

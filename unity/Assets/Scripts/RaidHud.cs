@@ -104,6 +104,19 @@ namespace Jingshi
             width=Screen.width/scale; height=Screen.height/scale;
             labelTransform=Matrix4x4.Scale(new Vector3(1/scale,1/scale,1));
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
+            if(peerLoading && !peerRoomUI)
+            {
+                GUI.DrawTexture(new Rect(0,0,width,height),coverArt,ScaleMode.ScaleAndCrop);
+                FrontGradient(.93f);
+                Text(width*.067f,height*.5f-50,480,65,"准备下一局",37,white,true);
+                Text(width*.067f,height*.5f+31,490,35,"等待双方进入京师广场",17,muted);
+                return;
+            }
+            if(peerRoomUI)
+            {
+                GUI.DrawTexture(new Rect(0,0,width,height),coverArt,ScaleMode.ScaleAndCrop);
+                return;
+            }
             if(fieldMenuVisible)
             {
                 if(showingHelp) GUI.DrawTexture(new Rect(0,0,width,height),coverArt,ScaleMode.ScaleAndCrop);

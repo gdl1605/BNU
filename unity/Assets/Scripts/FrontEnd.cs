@@ -89,9 +89,15 @@ namespace Jingshi
             Fill(arrow-11,mid-1,24,2,ink);
             Stroke(arrow+4,mid-8,arrow+13,mid,2,ink);Stroke(arrow+4,mid+8,arrow+13,mid,2,ink);
             if(GUI.Button(deploy,GUIContent.none,GUIStyle.none)){StartRound();return;}
-            if(FrontLink(x-10,y+403,122,"战备仓库")){SetMode(ScreenMode.Loadout);return;}
-            Fill(x+124,y+415,1,18,fineLine);
-            if(FrontLink(x+137,y+403,114,"更多玩法")){showingMore=true;return;}
+            if(FrontLink(x-9,y+403,100,"战备仓库")){SetMode(ScreenMode.Loadout);return;}
+            Fill(x+102,y+415,1,18,fineLine);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            if(FrontLink(x+113,y+403,106,"好友联机",true)){OpenRoom();return;}
+            Fill(x+228,y+415,1,18,fineLine);
+            if(FrontLink(x+236,y+403,102,"更多玩法")){showingMore=true;return;}
+#else
+            if(FrontLink(x+116,y+403,118,"更多玩法")){showingMore=true;return;}
+#endif
 
             var op=Array.Find(rules.operators,o=>o.id==profile.operatorId);
             var weapon=Array.Find(rules.guns,g=>g.id==profile.gun);

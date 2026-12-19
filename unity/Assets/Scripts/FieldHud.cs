@@ -47,19 +47,27 @@ namespace Jingshi
             float cx=width*.5f,cy=height*.5f;
             if(!round.SearchActive)
             {
-                if(!round.Mantling)Sight(cx,cy);
+                if(!round.Mantling)
+                {
+                    Sight(cx,cy);
+                    FieldPeerAim(cx,cy);
+                }
                 Radar(24,24,136);
             }
             DrawInstruments(cx,cy);
 
-            Text(width-126,22,104,18,"行动剩余",13,muted,false,TextAnchor.MiddleRight);
+            Text(width-148,22,126,18,round.Opponent!=null?"好友对抗":"行动剩余",13,muted,false,TextAnchor.MiddleRight);
             Text(width-145,40,123,35,Clock(round.TimeLeft),27,round.TimeLeft<31?frontRed:white,true,TextAnchor.MiddleRight);
-            if(round.HighRisk)Text(width-150,77,128,24,"高危 ×1.6",13,gold,false,TextAnchor.MiddleRight);
+            if(round.Opponent!=null)FieldPeerRules();
+            else if(round.HighRisk)Text(width-150,77,128,24,"高危 ×1.6",13,gold,false,TextAnchor.MiddleRight);
             if(!round.SearchActive)
             {
                 FieldWorldHints(cx,cy);
-                DrawRivals(cx,cy);
-                Incoming(cx,cy);
+                if(round.Opponent==null)
+                {
+                    DrawRivals(cx,cy);
+                    Incoming(cx,cy);
+                }
                 if(round.Grounded && (round.Near!=null || round.AtExit))
                 {
                     bool extraction=round.AtExit;
@@ -165,7 +173,7 @@ namespace Jingshi
         {
             foreach(var c in round.Chests)
             {
-                if(c.open || c==round.Near || round.Aiming)continue;
+                if(c.open || c==round.Near || round.Aiming || round.Opponent!=null && c.airdrop)continue;
                 if(c==guidedCache)
                 {
                     var p=c.position+Vector3.up*(1.35f+.035f*Mathf.Sin(round.Clock*3));
@@ -174,7 +182,7 @@ namespace Jingshi
                 else if(!c.archive && (round.Scan>0 || (c.position-round.Eye).sqrMagnitude<56))
                     Ping(c.position+Vector3.up*1.43f,c.core?violet:c.loot.pool=="rare"?gold:orange);
             }
-            foreach(var bot in round.Bots)
+            if(round.Opponent==null)foreach(var bot in round.Bots)
             {
                 if(bot.hp<=0)continue;
                 if(bot.alert || bot.jam>0)
@@ -241,7 +249,7 @@ namespace Jingshi
                     FieldVeil(cx-w*.5f,91,w,27);
                     Center(cx-w*.5f,91,w,26,round.Notice,14,gold);
                 }
-                if(round.ArchiveAlarm>0 && !round.AtExit)
+                if(round.Opponent==null && round.ArchiveAlarm>0 && !round.AtExit)
                 {
                     FieldVeil(width-236,110,216,33);
                     Text(width-233,112,210,26,"档案馆警报  "+Mathf.CeilToInt(round.ArchiveAlarm)+" 秒",14,gold,false,TextAnchor.MiddleRight);
@@ -256,8 +264,48 @@ namespace Jingshi
                 }
             }
             if(round.Scan>0 && !round.SearchActive)
+            {
                 Text(27,180,148,23,"扫描  "+round.Scan.ToString("0.0")+" 秒",13,cyan);
+                FieldPeerBearing();
+            }
             SightFeedback(cx,cy);
+        }
+
+        void FieldPeerRules()
+        {
+            const float y=79;
+            FieldVeil(width-294,y-2,274,26);
+            Text(width-297,y,275,24,"先带货撤离或击倒对手",13,muted,false,TextAnchor.MiddleRight);
+            float protection=Mathf.Max(0,3-round.Clock);
+            if(protection>0)
+            {
+                FieldVeil(width-206,y+26,186,27);
+                Text(width-205,y+28,183,23,"入场保护  "+Mathf.CeilToInt(protection)+" 秒",13,mint,false,TextAnchor.MiddleRight);
+            }
+        }
+
+        void FieldPeerAim(float cx,float cy)
+        {
+            if(round.Opponent==null || !round.OnPlayerTarget || round.HitTime>0)return;
+            var tint=round.Clock<3?gold:orange;
+            Fill(cx-1.3f,cy-1.3f,2.6f,2.6f,tint);
+            // Target confirmation follows the combat ray and therefore respects walls and cover.
+            float gap=round.Blade?18:round.Aiming?14:16;
+            Stroke(cx-gap-3,cy,cx-gap,cy,1,tint);
+            Stroke(cx+gap,cy,cx+gap+3,cy,1,tint);
+        }
+
+        void FieldPeerBearing()
+        {
+            var peer=round.Opponent;
+            if(peer==null || peer.Hp<=0 || peer.Result!=Outcome.Active)return;
+            var to=peer.Eye-round.Eye;to.y=0;
+            float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
+            float absolute=Mathf.Abs(bearing);
+            string direction=absolute<22.5f?"前方":absolute<67.5f?(bearing>0?"右前方":"左前方"):
+                absolute<112.5f?(bearing>0?"右侧":"左侧"):absolute<157.5f?(bearing>0?"右后方":"左后方"):"后方";
+            FieldVeil(21,204,229,27);
+            Text(27,205,217,24,"对手  "+direction+" · "+Mathf.RoundToInt(to.magnitude)+" m",13,orange);
         }
 
         void Ability(float x,float y,string name,float remaining,float cooldown,Color tint)

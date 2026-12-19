@@ -66,7 +66,8 @@ namespace Jingshi
             sun.transform.rotation=Quaternion.Euler(10.1f,-144.25f,0);
             RenderSettings.sun=sun;
             coverArt=ReadCover();
-            QualitySettings.vSyncCount=1;
+            QualitySettings.vSyncCount=0;
+            Application.targetFrameRate=60;
             if(profile.sensitivity<=0) profile.sensitivity=1;
             if(profile.adsSensitivity<=0)profile.adsSensitivity=profile.sensitivity;
             SetMode(Application.absoluteURL.Contains("mode=arena")?ScreenMode.ArenaMenu:ScreenMode.Lobby);
@@ -89,6 +90,7 @@ namespace Jingshi
                 arena?.Dispose(); arena=null; duel=null;
             }
             mode=next;
+            Application.targetFrameRate=next==ScreenMode.Action || next==ScreenMode.Arena || next==ScreenMode.Airlift || peerPlaying?60:30;
             SyncCursor();
             if (next==ScreenMode.Paused || fieldMenuVisible) PresentPanel();
         }
@@ -116,6 +118,7 @@ namespace Jingshi
 
         void Finish()
         {
+            if(round.Opponent!=null){QuitRoom();return;}
             profile.Settle(round);
             Store();
             if(round.Result==Outcome.Extracted)
@@ -175,6 +178,7 @@ namespace Jingshi
 
         void Update()
         {
+            if(PeerFrame())return;
             bool pause=Input.GetKeyDown(KeyCode.Escape)||Input.GetKeyDown(KeyCode.P);
             if(EditPanel(pause))return;
             bool map=Input.GetKeyDown(KeyCode.M)||Input.GetKeyDown(KeyCode.Tab);
