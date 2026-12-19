@@ -2,11 +2,10 @@
 // Keep the carriageways around the perimeter open, but stop before the city.
 const radius=.55,west=-192,east=193,north=-156,south=186
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const cells=new Map(),solids=[]
+const cells=new Map()
 const tile=(x,z)=>Math.floor(x/16)+64*Math.floor(z/16)
 function add(x,z,w,d,r,tall){
  const b={x,z,w,d,r,tall}
- if(tall)solids.push(b)
  const u=w+r+radius+.5,v=d+r+radius+.5
  for(let a=Math.floor((x-u)/16);a<=Math.floor((x+u)/16);a++)
    for(let c=Math.floor((z-v)/16);c<=Math.floor((z+v)/16);c++){
@@ -147,14 +146,21 @@ export function step(pos,dx,dz){
  }
 }
 
-// Clip the follow camera's horizontal arm against walls and cylindrical
-// obstacles. Low planting, benches and water stay below the camera.
-export function boom(x,z,dx,dz){
+// The camera arm and lines of sight span only a few 16-unit cells. Use
+// the existing spatial index instead of scanning the entire campus each frame.
+export function boom(x,z,dx,dz){return trace(x,z,dx,dz,.28)}
+export function inSight(x,z,x2,z2){return trace(x,z,x2-x,z2-z,0)===1}
+function trace(x,z,dx,dz,margin){
  const len2=dx*dx+dz*dz
  if(len2<1e-10)return 1
- const margin=.28
+ const ax=Math.floor(Math.min(x,x+dx)/16),bx=Math.floor(Math.max(x,x+dx)/16)
+ const az=Math.floor(Math.min(z,z+dz)/16),bz=Math.floor(Math.max(z,z+dz)/16)
  let max=1
- for(const b of solids){
+ for(let a=ax;a<=bx;a++)for(let c=az;c<=bz;c++){
+  const list=cells.get(a+64*c)
+  if(!list)continue
+  for(const b of list){
+   if(!b.tall)continue
    const u=b.x-x,v=b.z-z
    if(Math.abs(u)>b.w+b.r+margin+Math.abs(dx)*max||Math.abs(v)>b.d+b.r+margin+Math.abs(dz)*max)continue
    if(b.r){
@@ -169,6 +175,7 @@ export function boom(x,z,dx,dz){
      const lo=Math.max(loX,loZ),hi=Math.min(hiX,hiZ,max)
      if(hi>=0&&lo<=hi)max=Math.min(max,lo)
    }
+  }
  }
  return clamp(max,0,1)
 }

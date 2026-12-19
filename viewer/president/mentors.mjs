@@ -1,7 +1,8 @@
 import {clubs} from './voices.mjs'
 import {walkerName} from './yearbook.mjs'
 import * as T from 'three'
-import {ground} from './paths.mjs'
+import {ground,inSight} from './paths.mjs'
+import {promptKey} from './keyboard.mjs'
 import {gather} from './commons.mjs'
 import {candidates,resident} from './academics.mjs'
 
@@ -24,25 +25,30 @@ export function mentors(world,holder){
  const encounter={
    ready:false,x:0,z:0,id:-1,
    place(id,x,y){
-     // Preserve the click target while a player reaches for a cyclist.
-     if(nearby.dataset.action==='passerby'&&!nearby.hidden&&nearby.matches(':hover')&&!document.body.classList.contains('free-look'))return
      this.id=id
      if(id<0){if(!nearby.hidden)nearby.hidden=true;return}
      locate('passerby',id,x,y)
    }
  }
+ function pin(el,x,y){
+   const u=Math.round(Math.max(78,Math.min(width-78,(x+1)*width/2)))
+   const v=Math.round(Math.max(height<420?96:111,height*(1-y)/2))
+   if(u===el.pinX&&v===el.pinY)return
+   el.pinX=u;el.pinY=v
+   el.style.transform='translate3d('+u+'px,'+v+'px,0) translate(-50%,-100%)'
+ }
  function locate(action,id,x,y){
    if(nearby.dataset.action!==action||nearby.dataset.id!==String(id)||nearby.hidden){
      nearby.dataset.action=action;nearby.dataset.id=String(id)
      const name=action==='campusTalk'?clubs[groups[id].roster][0][0]:walkerName(id)
-     nearby.textContent=name+' · 交谈'
+     promptKey(nearby,'talk',name,'交谈')
    }
    if(nearby.hidden)nearby.hidden=false
-   nearby.style.left=Math.max(70,Math.min(width-70,(x+1)*width/2))+'px'
-   nearby.style.top=Math.max(111,height*(1-y)/2)+'px'
+   pin(nearby,x,y)
  }
  function sync(s,active){
    encounter.ready=false;encounter.id=-1
+   nearby.hidden=true
    mesh.visible=!!active
    if(!active||!s){tags.forEach(el=>el.hidden=true);nearby.hidden=true;last=null;return}
    const {season,phase}=document.body.dataset
@@ -55,18 +61,18 @@ export function mentors(world,holder){
      const el=tags[k];el.hidden=true
      if(!p||p.full)continue
      el.dataset.action=p.onStaff?'colleague':'meet';el.dataset.id=String(p.id)
-     el.textContent=p.name+' · '+(p.onStaff?'听近况':s.job===p.id+1?'已预约':'交谈')
+     promptKey(el,'talk',p.name,p.onStaff?'近况':'交谈')
    }
  }
  const clothes=['#245b66','#8b4840','#3e537a']
  function frame(t,p,camera,w,h,still,sprinting){
    if(!mesh.visible||!last)return
    if(still)t=0
-   if(lastTime>=0&&Math.abs(t-lastTime)<.045&&p.x===lastX&&p.z===lastZ&&camera.quaternion.equals(lastQ)&&width===w&&height===h&&sprinting===lastSprint)return
+   if(lastTime>=0&&Math.abs(t-lastTime)<.045&&p.x===lastX&&p.z===lastZ&&camera.quaternion.equals(lastQ)&&camera.position.equals(lastEye)&&width===w&&height===h&&sprinting===lastSprint)return
    lastSprint=sprinting
-   lastTime=t;lastX=p.x;lastZ=p.z;lastQ.copy(camera.quaternion);width=w;height=h
+   lastTime=t;lastX=p.x;lastZ=p.z;lastQ.copy(camera.quaternion);lastEye.copy(camera.position);width=w;height=h
    camera.updateMatrixWorld()
-   let count=0,closest=8,offCenter=1
+   let count=0,closest=8,offCenter=1,score=Infinity
    near=-1
    const showing=tags.find(el=>!el.hidden)
    for(let k=0;k<visitors.length;k++){
@@ -101,8 +107,12 @@ export function mentors(world,holder){
      }
      box(-.373,.96,.16,.1,.47,.36,'#be773f')
      box(-.373,1.17,.16,.11,.035,.32,'#fff5d4')
+     if(dist>8)continue
      point.set(x,y+2.44,z).project(camera)
-     if(dist<closest&&point.z<1&&point.z>0&&Math.abs(point.x)<.97&&Math.abs(point.y)<.87){near=k;closest=dist;offCenter=Math.abs(point.x)}
+     const lateral=Math.abs(point.x),cost=dist+1.8*lateral-(el===showing ? .42 : 0)
+     if(cost<score&&point.z<1&&point.z>0&&lateral<.97&&Math.abs(point.y)<.87&&inSight(p.x,p.z,x,z)){
+       near=k;closest=dist;offCenter=lateral;score=cost
+     }
    }
    // A professor beside (or almost inside) the camera should not hide
    // a group the player is actually looking at. Keep just the winning tag.
@@ -115,6 +125,7 @@ export function mentors(world,holder){
        point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
        if(point.z<0||point.z>1||Math.abs(point.x)>.96||Math.abs(point.y)>.77)continue
        if(near!==-1&&closest>=2.6&&Math.abs(point.x)+.085>=offCenter)continue
+       if(!inSight(p.x,p.z,g.x,g.z))continue
        choice=j;distance=d
      }
      if(choice>=0){
@@ -133,12 +144,12 @@ export function mentors(world,holder){
      const el=tags[near],[ox,z,range]=paths[near],x=ox+range*Math.sin(t*.51+near)
      point.set(x,ground(x,z)+2.44,z).project(camera)
      if(el.hidden)el.hidden=false
-     el.style.left=Math.min(w-70,Math.max(70,w*(point.x+1)/2))+'px';el.style.top=Math.max(111,h*(1-point.y)/2)+'px'
+     pin(el,point.x,point.y)
    }
    mesh.count=count;mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
  }
  let lastX,lastZ,width,height,lastSprint
- const lastQ=new T.Quaternion()
+ const lastQ=new T.Quaternion(),lastEye=new T.Vector3()
  return {sync,frame,encounter}
 }

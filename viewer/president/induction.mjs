@@ -1,7 +1,7 @@
 import {spotlight} from './spotlight.mjs'
 import {confirmRestart} from './lesson-save.mjs'
 import {icon} from './art.mjs'
-import {prefs} from './options.mjs'
+import {prefs,pretty} from './options.mjs'
 
 const principal=`<svg aria-hidden="true" class="old-prof" viewBox="0 0 60 60">
 <circle cx="30" cy="30" r="29" fill="#f5d494"/><path fill="#1c5f53" d="M8 56Q11 41 30 41T52 56Q30 65 8 56"/>
@@ -20,7 +20,7 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  const light=spotlight(game,modal,board,map)
  const chapter=['办学目标','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
  const lessons=[]
- const step=(unit,selector,text)=>lessons.push({unit,part:lessons.filter(a=>a.unit===unit).length,selector,text})
+ const step=(unit,selector,text,key)=>lessons.push({unit,part:lessons.filter(a=>a.unit===unit).length,selector,text,key})
  const close=(unit,txt)=>step(unit,'exit',txt)
  const s=state()
  const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
@@ -56,7 +56,14 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  if(roaming){
    step(6,'#hud [data-action=walk]','跟我到校园里走走。点上方的「校园漫步」，我们从京师广场出发。')
    step(6,'#walkUI [data-view="1"]','先点「第一人称」。教学结束后，移动鼠标就能环视，按住 Alt 再点界面。手机直接滑动转头。')
-   step(6,'#walkUI [data-view="0"]','靠近老师可以点名字交谈，走近建筑可以就地升级。点「俯瞰」回到管理地图。')
+   const touch=matchMedia('(pointer: coarse)').matches
+   const talk=prefs.keys.talk,visit=prefs.keys.visit
+   step(6,'#walkUI .teacher-tag:not([hidden])',
+     '林教授在前面。'+(touch?'轻触他头顶的提示':'按 '+pretty(talk))+'，和他打个招呼。',talk)
+   step(6,'exit','以后也能在路上聘任老师、听学生说近况。'+(touch?'点「继续漫步」。':'按 Enter 继续漫步。'),'Enter')
+   step(6,'#visit','这里是京师广场。'+(touch?'轻触右下角的建设提示':'按 '+pretty(visit))+'，看看这片广场能怎么改造。',visit)
+   step(6,'exit',(touch?'先不动工。点「继续漫步」回到广场。':'方向键选方案，Enter 确认，Esc 返回。今天先不动工，按 Enter 回到广场。'),'Enter')
+   step(6,'#walkUI [data-view="0"]','以后看到头顶的提示，就可以停下聊聊了。点「俯瞰」回到管理地图。')
  }
  step(7,'#hud .turn [data-action=next]','计划排好了。点「下一学期」，先核对办学支出和期末结余。')
  step(7,'#modal [data-action=confirm]','确定后就不能撤销了。现在点「确认结算」，看看图书馆和林教授的消息。')
@@ -83,7 +90,7 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  let target=null,timer=0,ended=false,waiting=false,turn=0,confirm=null
  const cancel=new AbortController()
  const capture={capture:true,signal:cancel.signal}
- function clear(){light.clear();target?.classList.remove('mentor-target');target=null;board.remove()}
+ function clear(){light.clear();target?.classList.remove('mentor-target');target?.removeAttribute('data-lesson-key');target=null;board.remove()}
  function quit(outcome){
    if(ended)return
    ended=true;clearTimeout(timer);cancel.abort();confirm?.remove()
@@ -115,6 +122,7 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
    const finish=idx===lessons.length-1
    const local=modal.open
    target.classList.add('mentor-target')
+   if(step.key)target.dataset.lessonKey=step.key
    board.className=local?'in-panel':step.selector.startsWith('#drawer')?'with-building':step.unit===6&&map.walk?.mode?'with-walk':'on-campus'
    board.dataset.step=String(idx);board.dataset.unit=step.unit;board.dataset.part=step.part
    board.innerHTML=principal+'<div><b>老校长　·　'+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+' / 8</small></b><p>'+step.text+'</p></div>'+
@@ -153,6 +161,12 @@ export function guideTerm({state,demo,map,onExit,resume,remember,reopen}){
  }
  function keyboard(e){
    if(confirm?.open)return
+   const expected=target?.dataset.lessonKey
+   if(expected&&e.code===expected&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&!(expected==='Enter'&&e.target.closest('[data-teach]'))){
+     e.stopImmediatePropagation();e.preventDefault()
+     if(!waiting&&!e.repeat)target.click()
+     return
+   }
    if(e.key==='Escape'||map.walk?.mode&&Object.values(prefs.keys).includes(e.code)){
      e.stopImmediatePropagation();e.preventDefault()
    }

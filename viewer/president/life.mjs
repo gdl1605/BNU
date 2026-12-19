@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {inSight} from './paths.mjs'
 import {gather} from './commons.mjs'
 
 // Follow the kerbs and pedestrian paths from world.mjs. Distances are in
@@ -264,7 +265,7 @@ export function campusLife(world){
          const dist=(dx*dx+dz*dz)*(previous?.65:1)
          if(dist<best){
            tag.set(point.x,path.ground+2.96,point.z).project(camera)
-           if(tag.z>0&&tag.z<1&&Math.abs(tag.x)<.87&&Math.abs(tag.y)<.72){
+           if(tag.z>0&&tag.z<1&&Math.abs(tag.x)<.87&&Math.abs(tag.y)<.72&&inSight(encounter.x,encounter.z,point.x,point.z)){
              best=dist;student=id;labelX=tag.x;labelY=tag.y
            }
          }
