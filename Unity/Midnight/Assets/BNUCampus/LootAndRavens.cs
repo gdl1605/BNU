@@ -20,7 +20,19 @@ namespace Bnu
             void Piece(float x,float y,float z,float w,float h,float d,Color c){
                 Map.Part(PrimitiveType.Cube,new Vector3(x,y,z),new Vector3(w,h,d),c,view.transform);
             }
-            if(item==Item.Paper||item==Item.Card){
+            if(item==Item.Critter){
+                if(Students.GetNaiwaVisual(value,out var nm,out var nmat)){
+                    var model=new GameObject("MiniCritter");
+                    model.transform.SetParent(view.transform,false);
+                    model.transform.localPosition=new Vector3(0,-.18f,0);
+                    model.transform.localScale=Vector3.one*(value==2?0.36f:0.32f);
+                    model.AddComponent<MeshFilter>().sharedMesh=nm;
+                    model.AddComponent<MeshRenderer>().sharedMaterial=nmat;
+                }else{
+                    Piece(0,0,0,.28f,.24f,.34f,Gold);
+                }
+                Map.Part(PrimitiveType.Cylinder,new Vector3(0,-.26f,0),new Vector3(.56f,.022f,.56f),Gold,view.transform);
+            }else if(item==Item.Paper||item==Item.Card){
                 bool card=item==Item.Card;
                 Piece(0,0,0,.42f,card?.28f:.53f,.016f,Paper);
                 Piece(0,card?.09f:.20f,0,.42f,.064f,.02f,card?PubgTeal:Ocean);
@@ -57,7 +69,9 @@ namespace Bnu
                 float d=Vector3.Distance(p.pos,it.pos);if(d<best){best=d;idx=i;}
             }
             if(idx<0)return false;
-            var l=loot[idx];p.prompt="[E]  拾取"+Gear[(int)l.kind];
+            var l=loot[idx];
+            string itemLabel=l.kind==Item.Critter?(Students.CritterNames[Mathf.Clamp(l.value,0,3)]+" 模型"):Gear[(int)l.kind];
+            p.prompt="[E]  拾取"+itemLabel;
             if(use){
                 switch(l.kind){
                     case Item.Paper:p.round.Papers.Add(l.value);break;
@@ -65,8 +79,15 @@ namespace Bnu
                     case Item.Book:p.bookOwned=true;p.weapon=Item.Book;break;
                     case Item.Chalk:p.ammo+=l.value;p.weapon=Item.Chalk;break;
                     case Item.Card:p.cards.Add(l.value);break;
+                    case Item.Critter:
+                        p.critterKind=Mathf.Clamp(l.value,0,3);
+                        p.critterMag=Runner.CritterMagSize;
+                        p.critterReload=0f;
+                        p.weapon=Item.Critter;
+                        break;
                 }
-                p.Tell("已拾取 "+Gear[(int)l.kind]);RemoveLoot(idx);p.prompt="";
+                p.Tell(l.kind==Item.Critter?("已拾取 "+itemLabel+"  ·  右键双耳瞄准  左键连射  R 挤压换弹"):("已拾取 "+itemLabel),l.kind==Item.Critter?3.5f:2.5f);
+                RemoveLoot(idx);p.prompt="";
             }
             return true;
         }

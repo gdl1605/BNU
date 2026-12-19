@@ -436,7 +436,7 @@ namespace Bnu
                     :"搜集课表、习得技能、躲避追捕。21:30 后自东门撤离。";
                 Label(84,214,448,subLine,16,Gold);
                 Box(84,248,440,1,BorderCol);
-                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1/2/3  切换装备","Q  数学分析    R  换书    C  喝咖啡    左键攻击/抛粉笔"};
+                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1-4  切换装备   R  换弹/换书","Q/Z/X/V/G/T  释放各科课程技能    C  喝咖啡    右键  瞄准/投书"};
                 for(int i=0;i<lines.Length;i++)Label(84,268+34*i,448,lines[i],15,Fog);
 
                 // Live mouse sensitivity slider
@@ -497,21 +497,30 @@ namespace Bnu
                 if(i<4&&Match.Slot>=0&&d<30)title=Round.Names[(int)Match.Schedule[Match.Slot,i]];
                 Pin(Doors[i]+Vector3.up*3.3f,title+" "+Mathf.RoundToInt(d)+"m",i==5?Gold:White);
             }
-            foreach(var a in crowd)
-                if(!a.monster && (a.pos-Position).sqrMagnitude<144 && Map.Clear(a.pos,Position))
+            foreach(var a in crowd){
+                float sq=(a.pos-Position).sqrMagnitude;
+                bool scan=me.aiScan>0f&&!a.student&&sq<65f*65f;
+                if(a.wild&&sq<22f*22f&&Map.Clear(a.pos,Position))
+                    Pin(a.pos+Vector3.up*1.35f,a.Title,Gold,76);
+                else if(!a.monster&&!a.wild&&((sq<144&&Map.Clear(a.pos,Position))||scan))
                     Pin(a.pos+Vector3.up*2.25f,a.frozenUntil>time?(a.rooted?"定身":"眩晕"):a.Title,a.student?PubgTeal:Danger,72);
-            foreach(var g in loot)if(Vector3.Distance(Position,g.pos)<14)Pin(g.pos+Vector3.up*1.3f,Gear[(int)g.kind],Gold,78);
+                else if(a.monster&&scan)
+                    Pin(a.pos+Vector3.up*2.1f,a.Title,Gold,76);
+            }
+            foreach(var g in loot)if(Vector3.Distance(Position,g.pos)<(me.aiScan>0?32:14))
+                Pin(g.pos+Vector3.up*1.3f,g.kind==Item.Critter?Students.CritterNames[Mathf.Clamp(g.value,0,3)]+"模型":Gear[(int)g.kind],Gold,88);
 
-            Box(width/2-9,359,6,2,new Color(0,0,0,.55f));Box(width/2-8,359,5,1,new Color(1,1,1,.88f));
-            Box(width/2+3,359,6,2,new Color(0,0,0,.55f));Box(width/2+3,359,5,1,new Color(1,1,1,.88f));
-            Box(width/2-1,351,2,6,new Color(0,0,0,.55f));Box(width/2,352,1,5,new Color(1,1,1,.88f));
-            Box(width/2-1,363,2,6,new Color(0,0,0,.55f));Box(width/2,363,1,5,new Color(1,1,1,.88f));
+            // Clean center dot crosshair (replaces 4-arm cross)
+            Color dotCol=me.aiming?Gold:new Color(1f,1f,1f,.95f);
+            Box(width/2-2.5f,357.5f,5f,5f,new Color(0,0,0,.62f));
+            Box(width/2-1.5f,358.5f,3f,3f,dotCol);
 
             DrawCompass();
             DrawTopRightBadges();
             DrawKit();
             DrawBottomVitals(hp,stamina,mathCD);
             DrawSquadStrip();
+            DrawSkillsDock();
             DrawMinimap();BikeHud();
 
             if(toastTime>0){Center(88,toast,15,White);}
@@ -574,18 +583,38 @@ namespace Bnu
             // Right Column: Skills & Tactical Gear Status
             float rx=x+586,ry0=y+70,rw=268;
             Label(rx,ry0,rw,"已学技能  ·  AI Token "+Match.Tokens,15,Gold);
+            string[] skillKeys={"Q","Z","X","V","G","T"};
             for(int i=0;i<6;i++){
                 int l=Match.Level[i];
                 float sy=ry0+34+i*42;
                 Box(rx,sy,rw,34,l>0?new Color(.16f,.15f,.11f,.92f):new Color(.09f,.10f,.12f,.82f));
                 Box(rx,sy,3,34,l>0?Gold:new Color(1,1,1,.14f));
-                Label(rx+12,sy+4,rw-20,(l>0?"●  ":"○  ")+Round.Skills[i]+(l==1?" · 自学":""),14,l>0?White:Fog);
+                Label(rx+12,sy+4,rw-20,(l>0?"●  ":"○  ")+"["+skillKeys[i]+"] "+Round.Skills[i]+(l==1?" · 弱":""),14,l>0?White:Fog);
             }
             Label(rx,ry0+296,rw,"当前装备状态",14,Gold);
             Box(rx,ry0+326,rw,72,new Color(.09f,.10f,.12f,.86f));
             Frame(rx,ry0+326,rw,72,BorderCol);
-            Label(rx+12,ry0+334,rw-20,"粉笔 ×"+me.ammo+"   ·   签字笔 "+(me.pen?"有":"无")+"   ·   课本 "+(me.bookOwned?"有":"无"),13,White);
+            string critStr=me.critterKind>=0?Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)]+"("+me.critterMag+")":"无";
+            Label(rx+12,ry0+334,rw-20,"粉笔 ×"+me.ammo+"  笔:"+(me.pen?"有":"无")+"  书:"+(me.bookOwned?"有":"无")+"  小怪:"+critStr,13,White);
             Label(rx+12,ry0+362,rw-20,me.coffee>0?"咖啡增益 "+Mathf.CeilToInt(me.coffee)+"s":(me.cup?"随身咖啡已备好（按 C）":"无状态增益"),13,Gold);
+        }
+        static readonly string[] SkillHotkeys={"Q","Z","X","V","G","T"};
+        static readonly string[] SkillShort={"眩晕","美金","身教","英语","AI","天象"};
+        void DrawSkillsDock(){
+            float[] cds={me.math,me.bioCd,me.eduCd,me.engCd,me.aiCd,me.astroCd};
+            float x=22f,y=Connected?456f:656f;
+            for(int i=0;i<6;i++){
+                if(Match.Level[i]<=0)continue;
+                bool ready=cds[i]<=0.05f&&(i!=4||Match.Tokens>0);
+                Box(x,y,68,38,ready?new Color(.14f,.13f,.08f,.88f):InkSoft);
+                Frame(x,y,68,38,ready?Gold:BorderCol);
+                Label(x+5,y+2,20,SkillHotkeys[i],12,ready?Gold:Fog);
+                if(i==4)RightLabel(x+22,y+2,41,"×"+Match.Tokens,11,Match.Tokens>0?Gold:Danger);
+                Label(x+4,y+17,60,ready?SkillShort[i]:(Mathf.CeilToInt(cds[i])+"s"),12,ready?White:Fog,true);
+                x+=73f;
+            }
+            if(me.aiScan>0f)ShadowLabel(22f,y-22f,220,"AI 透视扫描  "+Mathf.CeilToInt(me.aiScan)+"s",12,PubgTeal);
+            else if(me.bioBoost>0f)ShadowLabel(22f,y-22f,220,"十万美金加速  "+Mathf.CeilToInt(me.bioBoost)+"s",12,Gold);
         }
     }
 }

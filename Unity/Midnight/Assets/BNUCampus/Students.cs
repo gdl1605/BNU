@@ -15,6 +15,14 @@ static class Students {
  static Vector3[,] humanJoints;
  static Material armbandMat;
  static int NaiwaIndex(ActorRole role)=>role==ActorRole.Beast?0:role==ActorRole.BeastPink?1:role==ActorRole.BeastDog?2:role==ActorRole.BeastMouse?3:-1;
+ public static readonly string[] CritterNames={"奶蛙·黄","奶蛙·粉","奶狗","奶鼠"};
+ public static bool GetNaiwaVisual(int kind,out Mesh mesh,out Material mat){
+    EnsureNaiwa();
+    if(naiwaMeshes!=null&&kind>=0&&kind<4&&naiwaMeshes[kind]){
+        mesh=naiwaMeshes[kind];mat=naiwaMats[kind];return true;
+    }
+    mesh=null;mat=null;return false;
+ }
  static int HumanIndex(ActorRole role)=>role==ActorRole.PlayerAlly?0:role==ActorRole.PlayerEnemy?1:role==ActorRole.Student?2:role==ActorRole.Monitor?3:role==ActorRole.Assistant?4:5;
  static void EnsureHumans(){
     if(humanMeshes!=null)return;

@@ -12,19 +12,20 @@ namespace Bnu
             public float phase;
         }
         readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
-        GameObject held,rideRig;Item displayed;int rideRigKind=-1;
+        GameObject held,rideRig;Item displayed;int rideRigKind=-1,displayedCritterKind=-1;
+        Transform critBody,critHandL,critHandR;
         GameObject[] arcDots;
         Material arcMat;
         void ClearAvatars(){
             foreach(var a in models.Values)if(a.go)Destroy(a.go);
             models.Clear();
-            if(held)Destroy(held);displayed=Item.Empty;
+            if(held)Destroy(held);displayed=Item.Empty;displayedCritterKind=-1;critBody=critHandL=critHandR=null;
             if(rideRig)Destroy(rideRig);rideRigKind=-1;
             if(arcDots!=null){foreach(var d in arcDots)if(d)Destroy(d);arcDots=null;}
             if(arcMat){Destroy(arcMat);arcMat=null;}
         }
         void UpdateChalkArc(){
-            bool show=me!=null&&me.Walking&&!menu&&!paused&&!showMap&&me.ride<0&&me.weapon==Item.Chalk&&me.ammo>0;
+            bool show=me!=null&&me.Walking&&!menu&&!paused&&!showMap&&!bigMap&&me.ride<0&&me.weapon==Item.Chalk&&me.ammo>0;
             if(!show){
                 if(arcDots!=null)foreach(var d in arcDots)if(d)d.SetActive(false);
                 return;
@@ -119,15 +120,55 @@ namespace Bnu
                 }
             }
             foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.go.SetActive(false);
-            if(displayed!=me.weapon){
+            if(displayed!=me.weapon||(displayed==Item.Critter&&displayedCritterKind!=me.critterKind)){
                 if(held)Destroy(held);
                 displayed=me.weapon;
-                if(displayed!=Item.Empty)held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
+                displayedCritterKind=displayed==Item.Critter?me.critterKind:-1;
+                critBody=critHandL=critHandR=null;
+                if(displayed==Item.Critter&&me.critterKind>=0){
+                    held=CharacterRig.BuildHeldCritter(Map,me.critterKind,Map.View.transform,out critBody,out critHandL,out critHandR);
+                }else if(displayed!=Item.Empty){
+                    held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
+                }
+            }
+            bool wantAds=me.Walking&&!menu&&!paused&&!bigMap&&me.ride<0&&displayed==Item.Critter&&me.aiming&&me.critterReload<=0f;
+            me.adsBlend=Mathf.MoveTowards(me.adsBlend,wantAds?1f:0f,dt*7.5f);
+            if(Map!=null&&Map.View){
+                Map.View.fieldOfView=Mathf.Lerp(72f,50f,me.adsBlend);
             }
             if(held){
                 bool activeHeld=me.Walking&&!menu&&!paused&&me.ride<0&&(displayed!=Item.Chalk||me.ammo>0||me.attackAnim>0);
                 held.SetActive(activeHeld);
-                if(displayed==Item.Chalk&&me.attackAnim>0){
+                if(displayed==Item.Critter){
+                    bool dog=me.critterKind==2;
+                    float adsY=dog?0.302f:me.critterKind==3?0.278f:0.295f;
+                    float hzF=dog?0.095f:0.065f;
+                    float hzB=dog?-0.095f:-0.065f;
+                    if(me.critterReload>0f){
+                        // Accordion reload: both hands squeeze front legs & hind legs together twice!
+                        float u=1f-Mathf.Clamp01(me.critterReload/Runner.CritterReloadTime);
+                        float sq=Mathf.Pow(Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f)),0.7f);
+                        float lift=Mathf.Sin(u*Mathf.PI);
+                        held.transform.localPosition=new Vector3(.08f-.03f*lift,-.24f+.03f*lift,.41f-.03f*sq);
+                        held.transform.localRotation=Quaternion.Euler(8f*lift,-6f+12f*lift,14f*lift);
+                        if(critBody)critBody.localScale=new Vector3(1f+.28f*sq,1f+.22f*sq,1f-.48f*sq);
+                        if(critHandL)critHandL.localPosition=new Vector3(-.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzF,.020f,sq));
+                        if(critHandR)critHandR.localPosition=new Vector3(.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzB,-.020f,sq));
+                    }else{
+                        float swayX=Mathf.Sin(time*2.2f)*0.004f*(1f-me.adsBlend*0.85f);
+                        float swayY=Mathf.Cos(time*4.4f)*0.003f*(1f-me.adsBlend*0.85f);
+                        float rec=me.fireRecoil;
+                        Vector3 hipPos=new Vector3(.20f+swayX,-.26f+swayY,.44f-.032f*rec);
+                        Vector3 adsPos=new Vector3(swayX,-adsY+swayY,.35f-.024f*rec);
+                        held.transform.localPosition=Vector3.Lerp(hipPos,adsPos,me.adsBlend);
+                        Quaternion hipRot=Quaternion.Euler(-2.8f*rec,-7f,0f);
+                        Quaternion adsRot=Quaternion.Euler(-2.0f*rec,0f,0f);
+                        held.transform.localRotation=Quaternion.Slerp(hipRot,adsRot,me.adsBlend);
+                        if(critBody)critBody.localScale=new Vector3(1f+.05f*rec,1f+.04f*rec,1f-.08f*rec);
+                        if(critHandL)critHandL.localPosition=new Vector3(-.085f,.02f,hzF);
+                        if(critHandR)critHandR.localPosition=new Vector3(.085f,.02f,hzB);
+                    }
+                }else if(displayed==Item.Chalk&&me.attackAnim>0){
                     // 2-phase overhand chalk throw: wind-up back/up -> forward flick release -> recover
                     float u=1f-Mathf.Clamp01(me.attackAnim/.36f);
                     float px,py,pz,rx,ry,rz;
@@ -175,7 +216,11 @@ namespace Bnu
             }
         }
         void ItemIcon(float x,float y,Item item,Color c){
-            if(item==Item.Book){
+            if(item==Item.Critter){
+                Box(x+3,y+2,5,6,c);Box(x+17,y+2,5,6,c);
+                Box(x+3,y+6,19,12,c);
+                Box(x+7,y+10,3,3,InkDeep);Box(x+15,y+10,3,3,InkDeep);
+            }else if(item==Item.Book){
                 Box(x,y+2,24,16,c);Box(x+2,y+4,20,10,InkDeep);
                 Box(x+3,y+4,18,9,c);Box(x+5,y+15,18,1,InkDeep);
             }else if(item==Item.Pen){
@@ -190,14 +235,14 @@ namespace Bnu
                 string room=Shareable?activeRoomCode+"    F9  邀请":IsLanHost?hostAddress:address;
                 ShadowLabel(24,18,269,room,13,White);
             }
-            foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
+            foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<(me.aiScan>0?95:52)&&(me.aiScan>0||Map.Clear(Position,p.pos)))
                 Pin(p.pos+Vector3.up*2.14f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
             if(me.hitTimer>0)Center(328,"×",36,Danger);
             if(me.ride>=0)return;
             float right=width-234;
-            for(int i=3;i>=1;i--){
-                Item item=(Item)i;
-                if(item==Item.Pen?!me.pen:item==Item.Book?!me.bookOwned:me.ammo<=0)continue;
+            for(int i=4;i>=1;i--){
+                Item item=i==4?Item.Critter:(Item)i;
+                if(item==Item.Critter?me.critterKind<0:item==Item.Pen?!me.pen:item==Item.Book?!me.bookOwned:me.ammo<=0)continue;
                 right-=62;
                 bool active=me.weapon==item;
                 Box(right,663,59,32,active?White:InkSoft);
@@ -205,7 +250,16 @@ namespace Bnu
                 Label(right+3,665,16,i.ToString(),12,tint,true);
                 ItemIcon(right+23,669,item,tint);
             }
-            if(me.weapon==Item.Chalk){
+            if(me.weapon==Item.Critter&&me.critterKind>=0){
+                string cname=Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)];
+                if(me.critterReload>0f){
+                    Center(614,cname+"  ·  挤压换弹中…",17,Gold);
+                }else{
+                    RightLabel(width/2-83,607,76,me.critterMag+"/"+Runner.CritterMagSize,26,me.critterMag>3?White:Danger);
+                    Box(width/2+3,624,1,18,BorderCol);
+                    ShadowLabel(width/2+15,619,170,cname+(me.aiming?" · 瞄准中":" · 右键瞄准 R换弹"),13,me.aiming?Gold:White);
+                }
+            }else if(me.weapon==Item.Chalk){
                 RightLabel(width/2-83,607,76,me.ammo.ToString(),31,me.ammo>0?White:Danger);
                 Box(width/2+3,624,1,18,BorderCol);
                 ShadowLabel(width/2+15,619,98,"粉笔",14,White);

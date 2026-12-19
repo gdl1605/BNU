@@ -16,16 +16,19 @@ namespace Bnu
                 case Item.Chalk:return new Attack(48,.5f,9.5f,25);
                 case Item.Pen:return new Attack(2.6f,.8f,22,50);
                 case Item.Book:return thrown?new Attack(36,1.5f,25,40):new Attack(3,1.2f,25,45);
+                case Item.Critter:return new Attack(55,.10f,10f,10);
                 default:return default;
             }
         }
     }
     public sealed partial class CampusGame
     {
-        public static readonly string[] Gear={"空手","粉笔","签字笔","书","个人课表","学生卡"};
+        public static readonly string[] Gear={"空手","粉笔","签字笔","书","个人课表","学生卡","小怪模型"};
         public const float ChalkSpeed=24f,ChalkUp=1.6f,ChalkGravity=12f,ChalkPreviewMaxLen=7.5f;
         sealed class ChalkShot { public Runner owner; public Vector3 pos,vel; public float age; public GameObject view; }
+        sealed class CritterBolt { public Vector3 start,end; public float age,life; public GameObject view; }
         readonly System.Collections.Generic.List<ChalkShot> chalks=new System.Collections.Generic.List<ChalkShot>();
+        readonly System.Collections.Generic.List<CritterBolt> bolts=new System.Collections.Generic.List<CritterBolt>();
         public static void ChalkLaunch(Runner p,out Vector3 origin,out Vector3 velocity){
             var q=Quaternion.Euler(p.pitch,p.yaw,0);
             var fwd=q*Vector3.forward;
@@ -38,6 +41,27 @@ namespace Bnu
         void ClearChalks(){
             foreach(var s in chalks)if(s.view)Destroy(s.view);
             chalks.Clear();
+            foreach(var b in bolts)if(b.view)Destroy(b.view);
+            bolts.Clear();
+        }
+        void SpawnCritterBolt(Runner p,Vector3 targetPt){
+            var q=Quaternion.Euler(p.pitch,p.yaw,0);
+            var fwd=q*Vector3.forward;
+            var right=q*Vector3.right;
+            var up=q*Vector3.up;
+            Vector3 muzzle=p.pos+Vector3.up*(1.62f+p.jumpY)+fwd*.58f+(p.aiming?up*(-.04f):(right*.18f-up*.14f));
+            Color col=p.critterKind==1?new Color(1f,.58f,.78f):p.critterKind==2?new Color(.98f,.92f,.68f):p.critterKind==3?new Color(.74f,.92f,1f):new Color(1f,.86f,.28f);
+            var g=Map.Part(PrimitiveType.Sphere,muzzle,new Vector3(.055f,.055f,.24f),col);
+            Vector3 d=targetPt-muzzle;
+            if(d.sqrMagnitude>0.01f)g.transform.rotation=Quaternion.LookRotation(d);
+            bolts.Add(new CritterBolt{start=muzzle,end=targetPt,age=0f,life=Mathf.Clamp(d.magnitude/95f,0.045f,0.16f),view=g});
+        }
+        void StepBolts(float dt){
+            for(int i=bolts.Count-1;i>=0;i--){
+                var b=bolts[i];b.age+=dt;
+                if(b.age>=b.life){if(b.view)Destroy(b.view);bolts.RemoveAt(i);}
+                else if(b.view)b.view.transform.position=Vector3.Lerp(b.start,b.end,b.age/b.life);
+            }
         }
         void LaunchChalk(Runner p){
             ChalkLaunch(p,out var origin,out var vel);
@@ -50,6 +74,7 @@ namespace Bnu
             chalks.Add(new ChalkShot{owner=p,pos=origin,vel=vel,view=g});
         }
         public void StepChalks(float dt){
+            StepBolts(dt);
             if(chalks.Count==0)return;
             var attack=Attack.For(Item.Chalk,false);
             int steps=Mathf.Max(1,Mathf.CeilToInt(dt/0.02f));
@@ -77,14 +102,15 @@ namespace Bnu
                     if(done)break;
                     foreach(var a in crowd){
                         if(a.student||a.warden||a.health<=0)continue;
-                        float rad=a.monster?0.68f*a.size:0.48f;
-                        float maxH=a.monster?1.85f*a.size:1.85f;
+                        bool isCritter=a.monster||a.wild;
+                        float rad=isCritter?0.68f*a.size:0.48f;
+                        float maxH=isCritter?1.85f*a.size:1.85f;
                         if(next.y<-0.05f||next.y>maxH)continue;
                         float dx=next.x-a.pos.x,dz=next.z-a.pos.z;
                         if(dx*dx+dz*dz<=rad*rad){
-                            if(a.monster){
+                            if(isCritter){
                                 a.health-=attack.monster;
-                                s.owner.Tell(a.health<=0?"夜怪已击倒":"夜怪  −"+attack.monster,.85f);
+                                s.owner.Tell(a.health<=0?(a.Title+" 已击倒"):(a.Title+"  −"+attack.monster),.85f);
                             }else{
                                 a.frozenUntil=time+2.5f;a.rooted=false;
                                 s.owner.Tell(a.Title+"  眩晕",1);
@@ -106,10 +132,70 @@ namespace Bnu
         }
         void EquipAndAttack(Runner p){
             var input=p.input;
+            var prevWep=p.weapon;
             if(input.Has(One)&&p.ammo>0)p.weapon=Item.Chalk;
             if(input.Has(Two)&&p.pen)p.weapon=Item.Pen;
             if(input.Has(Three)&&p.bookOwned)p.weapon=Item.Book;
+            if(input.Has(Four)&&p.critterKind>=0)p.weapon=Item.Critter;
+            if(p.weapon!=prevWep&&prevWep==Item.Critter){p.critterReload=0f;p.aiming=false;}
             if(input.Has(Drink)&&p.cup){p.cup=false;p.coffee=600;p.Tell("咖啡生效，冲刺消耗减半");}
+
+            if(p.weapon==Item.Critter){
+                if(p.critterKind<0){p.weapon=Item.Empty;p.aiming=false;return;}
+                bool wantsReload=input.Has(Next)&&p.critterMag<Runner.CritterMagSize&&p.critterReload<=0f;
+                if(wantsReload||(input.Has(Hit)&&p.critterMag<=0&&p.critterReload<=0f)){
+                    p.critterReload=Runner.CritterReloadTime;
+                    p.aiming=false;
+                    p.Tell("挤压换弹中…",1.1f);
+                    return;
+                }
+                p.aiming=p.critterReload<=0f&&input.Has(Throw);
+                if(p.critterReload>0f||p.cooldown>0f||!input.Has(Hit)||p.critterMag<=0)return;
+                var catk=Attack.For(Item.Critter,false);
+                p.critterMag--;
+                p.cooldown=catk.interval;p.attackAnim=.10f;p.fireRecoil=1f;p.ranged=true;p.serial++;
+                var cOrigin=p.pos+Vector3.up*(1.62f+p.jumpY);
+                var cFwd=Quaternion.Euler(p.pitch,p.yaw,0)*Vector3.forward;
+                float cBest=catk.reach;
+                float tol=p.aiming?.06f:.12f;
+                bool CritterLock(Vector3 pos,float radius,float height){
+                    Vector3 diff=pos+Vector3.up*height-cOrigin;
+                    float d=Vector3.Dot(diff,cFwd);
+                    if(d<0||d>cBest)return false;
+                    var offset=diff-cFwd*d;
+                    offset.y=Mathf.Sign(offset.y)*Mathf.Max(0,Mathf.Abs(offset.y)-height*.72f);
+                    if(offset.magnitude>radius+tol||!Map.Clear(p.pos,pos))return false;
+                    cBest=d;return true;
+                }
+                Runner cPlayer=null;Walker cNpc=null;
+                foreach(var target in players){
+                    if(target.team!=p.team&&target.Walking&&target.grace<=0&&CritterLock(target.pos,.37f,.98f))cPlayer=target;
+                }
+                foreach(var a in crowd){
+                    if(a.student||a.warden||a.health<=0)continue;
+                    bool isC=a.monster||a.wild;
+                    if(CritterLock(a.pos,isC?.58f*a.size:.39f,isC?.85f*a.size:.98f))cNpc=a;
+                }
+                Vector3 hitPt=cOrigin+cFwd*Mathf.Min(cBest,46f);
+                SpawnCritterBolt(p,hitPt);
+                if(cNpc!=null){
+                    if(cNpc.monster||cNpc.wild){
+                        cNpc.health-=catk.monster;
+                        p.Tell(cNpc.health<=0?(cNpc.Title+" 已击倒"):(cNpc.Title+"  −"+catk.monster),.65f);
+                    }else{
+                        cNpc.frozenUntil=time+2.5f;cNpc.rooted=false;
+                        p.Tell(cNpc.Title+"  眩晕",.8f);
+                    }
+                    p.hitTimer=.16f;
+                }else if(cPlayer!=null){
+                    Damage(cPlayer,catk.damage);
+                    p.Tell("命中 P"+(cPlayer.id+1)+"   −"+catk.damage,.65f);
+                    p.hitTimer=.16f;
+                }
+                return;
+            }
+            p.aiming=false;
+
             bool thrown=p.weapon==Item.Book&&input.Has(Throw);
             if(p.cooldown>0||(!thrown&&!input.Has(Hit))||p.weapon==Item.Empty)return;
             if(p.weapon==Item.Chalk && p.ammo<=0)return;
@@ -140,12 +226,13 @@ namespace Bnu
             }
             foreach(var a in crowd){
                 if(a.student||a.warden||a.health<=0)continue;
-                if(LockOn(a.pos,a.monster?.55f*a.size:.39f,a.monster?a.size:.98f))npc=a;
+                bool isC=a.monster||a.wild;
+                if(LockOn(a.pos,isC?.58f*a.size:.39f,isC?a.size:.98f))npc=a;
             }
             if(npc!=null){
-                if(npc.monster){
+                if(npc.monster||npc.wild){
                     npc.health-=attack.monster;
-                    p.Tell(npc.health<=0?"灯鼓蛙已击倒":"灯鼓蛙  −"+attack.monster,.85f);
+                    p.Tell(npc.health<=0?(npc.Title+" 已击倒"):(npc.Title+"  −"+attack.monster),.85f);
                 }else{
                     bool bind=p.weapon==Item.Pen;
                     npc.frozenUntil=time+(bind?4:2.5f);npc.rooted=bind;
@@ -167,8 +254,9 @@ namespace Bnu
             if(p.ammo>0)Drop(p.pos,Item.Chalk,p.ammo);
             if(p.pen)Drop(p.pos,Item.Pen,0);
             if(p.bookOwned)Drop(p.pos,Item.Book,0);
+            if(p.critterKind>=0)Drop(p.pos,Item.Critter,p.critterKind);
             p.cards.Clear();p.round.Papers.Clear();p.ammo=0;p.weapon=Item.Empty;
-            p.pen=p.bookOwned=p.cup=false;
+            p.pen=p.bookOwned=p.cup=false;p.critterKind=-1;p.critterMag=0;p.critterReload=0f;p.aiming=false;
         }
         void Rescue(Runner p,bool office){
             foreach(var dead in players){

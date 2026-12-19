@@ -273,36 +273,88 @@ namespace Bnu
             int nearest=-1;p.prompt="";
             for(int i=0;i<Doors.Length;i++)if(Vector3.Distance(p.pos,Doors[i])<5)nearest=i;
             if(nearest!=6)p.study=0;
-            if(Pickup(p,use))return;
-            if(nearest>=0&&nearest<4){
-                int s=r.Slot;
-                p.prompt=s<0?"课间休息":"[E] 听课  /  "+Round.Names[(int)r.Schedule[s,nearest]]+"   ·   10 秒";
-                if(use){
-                    string msg=r.Enroll(nearest);
-                    if(msg!=null)p.Tell(msg);else return;
+            if(!Pickup(p,use)){
+                if(nearest>=0&&nearest<4){
+                    int s=r.Slot;
+                    p.prompt=s<0?"课间休息":"[E] 听课  /  "+Round.Names[(int)r.Schedule[s,nearest]]+"   ·   10 秒";
+                    if(use){
+                        string msg=r.Enroll(nearest);
+                        if(msg!=null)p.Tell(msg);else return;
+                    }
+                }else if(nearest==4){
+                    p.prompt=r.Admin?"教务处  /  已开通查询":"[E] 解锁全校课表";
+                    if(use){r.Admin=true;p.Tell("查询权限已开通  ·  按住 Tab 查看全校课表");}
+                }else if(nearest==5){
+                    p.prompt=r.IsNight?"[E] 从东门撤离":"东门  /  21:30 开放";
+                    if(use&&r.Escape())return;
+                }else if(nearest==6){
+                    if(cmd.Has(Command.Next)&&(p.weapon!=Item.Critter||p.critterMag>=Runner.CritterMagSize)){p.book=(p.book+1)%6;p.study=0;}
+                    ReadBook(p,cmd.Has(Command.Study),dt);
+                }else if(nearest==7){
+                    p.prompt=p.stained?"[E] 领取咖啡与书":p.redeemed?"已领取":"杏坛路乌鸦事件  /  领取处";
+                    if(use)Claim(p);
+                }else if(nearest==9||nearest==10){
+                    p.prompt=nearest==9?"[E] 学八楼 · 刷卡救人":"[E] 总务处 · 补卡救人 50 元";
+                    if(use)Rescue(p,nearest==10);
                 }
-            }else if(nearest==4){
-                p.prompt=r.Admin?"教务处  /  已开通查询":"[E] 解锁全校课表";
-                if(use){r.Admin=true;p.Tell("查询权限已开通  ·  按住 Tab 查看全校课表");}
-            }else if(nearest==5){
-                p.prompt=r.IsNight?"[E] 从东门撤离":"东门  /  21:30 开放";
-                if(use&&r.Escape())return;
-            }else if(nearest==6){
-                if(cmd.Has(Command.Next)){p.book=(p.book+1)%6;p.study=0;}
-                ReadBook(p,cmd.Has(Command.Study),dt);
-            }else if(nearest==7){
-                p.prompt=p.stained?"[E] 领取咖啡与书":p.redeemed?"已领取":"杏坛路乌鸦事件  /  领取处";
-                if(use)Claim(p);
-            }else if(nearest==9||nearest==10){
-                p.prompt=nearest==9?"[E] 学八楼 · 刷卡救人":"[E] 总务处 · 补卡救人 50 元";
-                if(use)Rescue(p,nearest==10);
             }
             if(cmd.Has(Command.Cast)&&r.Level[0]>0&&p.math<=0){
                 p.math=45;
-                foreach(var a in crowd)if(!a.student&&Vector3.Distance(p.pos,a.pos)<16){
+                foreach(var a in crowd)if(!a.student&&!a.wild&&Vector3.Distance(p.pos,a.pos)<16){
                     a.frozenUntil=time+(r.Level[0]==2?15:5);a.rooted=false;
                 }
                 p.Tell("眩晕瘫坐  /  附近追捕者与怪物被定住");
+            }
+            if(cmd.Has(Command.SkillBio)&&r.Level[1]>0&&p.bioCd<=0){
+                p.bioCd=40;p.bioBoost=4f;
+                float heal=r.Level[1]==2?45f:25f;
+                p.health=Mathf.Min(100f,p.health+heal);
+                p.energy=Mathf.Min(100f,p.energy+60f);p.exhausted=false;
+                p.cash+=r.Level[1]==2?100:50;
+                p.Tell("十万美金  /  生命 +"+(int)heal+"  余额 +"+(r.Level[1]==2?100:50)+"  移速提升");
+            }
+            if(cmd.Has(Command.SkillEdu)&&r.Level[2]>0&&p.eduCd<=0){
+                p.eduCd=35;
+                float dur=r.Level[2]==2?12f:6f;
+                foreach(var a in crowd)if(!a.student&&!a.monster&&!a.wild&&Vector3.Distance(p.pos,a.pos)<18){
+                    a.frozenUntil=time+dur;a.rooted=false;
+                }
+                foreach(var q in players)if(q.team==p.team&&q.Walking&&Vector3.Distance(p.pos,q.pos)<20){
+                    q.health=Mathf.Min(100f,q.health+25f);q.energy=Mathf.Min(100f,q.energy+30f);
+                }
+                p.Tell("言传身教  /  感化附近巡逻 "+(int)dur+" 秒并鼓舞队友");
+            }
+            if(cmd.Has(Command.SkillEng)&&r.Level[3]>0&&p.engCd<=0){
+                p.engCd=35;
+                float dur=r.Level[3]==2?8f:4f;
+                p.grace=Mathf.Max(p.grace,dur);
+                p.energy=100f;p.exhausted=false;
+                p.Tell("英语资格  /  免抓通行 "+(int)dur+" 秒并回满体力");
+            }
+            if(cmd.Has(Command.SkillAI)&&r.Level[4]>0&&p.aiCd<=0){
+                if(r.Tokens<=0){p.Tell("AI Token 不足",1.5f);}
+                else{
+                    r.Tokens--;p.aiCd=20;
+                    float dur=r.Level[4]==2?15f:8f;
+                    p.aiScan=Mathf.Max(p.aiScan,dur);
+                    if(p.critterKind>=0){p.critterMag=Runner.CritterMagSize;p.critterReload=0f;}
+                    else{p.ammo+=8;}
+                    p.Tell("AI 系统  /  透视扫描 "+(int)dur+" 秒 · 弹药补给 (余 "+r.Tokens+" Token)");
+                }
+            }
+            if(cmd.Has(Command.SkillAstro)&&r.Level[5]>0&&p.astroCd<=0){
+                p.astroCd=25;
+                if(r.IsNight){
+                    p.forecast=12;
+                    if(r.Level[5]==2)foreach(var q in players)if(q.team==p.team&&q!=p)q.Tell("队友夜观天象：下一波来自"+WaveFrom(Wave),3f);
+                    p.Tell("夜观天象  /  下一波来自"+WaveFrom(Wave),4f);
+                }else{
+                    int sl=r.Slot>=0?r.Slot:0;
+                    for(int rm=0;rm<4;rm++)r.Papers.Add(rm);
+                    string hint="";
+                    for(int rm=0;rm<4;rm++)hint+=(rm>0?"  ":"")+Round.Rooms[rm]+":"+Round.Names[(int)r.Schedule[sl,rm]];
+                    p.Tell("夜观天象  /  "+hint,5f);
+                }
             }
             if(r.IsNight&&r.Level[5]>0&&p.pitch<-55){
                 p.observe+=dt;
