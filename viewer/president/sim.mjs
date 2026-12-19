@@ -39,7 +39,7 @@ export function rankings(points,year,game={}){
   return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
 }
 export const rank=(p,y,game)=>rankings(p,y,game).find(r=>r.self).rank
-export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0)=>({v:1,seed,rulesFrom,decision:0,...academics(),t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
+export const start=(seed=crypto.getRandomValues(new Uint32Array(1))[0],rulesFrom=0)=>({v:1,seed,rulesFrom,crisisFrom:0,decision:0,...academics(),t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
 export const cost=(s,id)=>Math.round(sites[id].cost*[1,1.28,1.65][s.levels[id]-1]/10)*10
 export const price=s=>s.plan.reduce((a,id)=>a+cost(s,id),0)
 export const students=s=>24680+(s.acad?.students||0)+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
@@ -95,7 +95,7 @@ export function advance(s){
   if(f.cash<0)throw Error('本学期结余不足，请调整预算')
   const entry={decision:s.decision,decisionNote:f.decisionNote,job:s.job,intake:s.intake,academic:f.academic,t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
     oldRank:s.rank,rank:f.newRank,points:f.points,cash:f.cash,change:f.change,spent:f.spent,income:f.income,expense:f.expense,count:f.count}
-  return {v:1,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
+  return {v:1,crisisFrom:s.crisisFrom,seed:s.seed,rulesFrom:s.rulesFrom,decision:0,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
     rank:f.newRank,official:s.t%2?f.points:s.official}
 }
 // Replay decisions when restoring so an interrupted write cannot supply invalid balances.
@@ -121,6 +121,7 @@ export function restore(data){
   const old=data.seed===undefined
   if(!old&&(!Number.isInteger(data.seed)||data.seed<0||data.seed>4294967295||!Number.isInteger(data.rulesFrom)||data.rulesFrom<0||data.rulesFrom>data.t))throw Error('存档版本错误')
   let s=old?start(undefined,data.t):start(data.seed,data.rulesFrom)
+  s.crisisFrom=Number.isInteger(data.crisisFrom)?clamp(data.crisisFrom,0,20):Math.min(data.t+1,20)
   for(const h of data.history)s=advance(apply(s,{decision:h.decision,job:h.job,intake:h.intake,policy:h.policy,plan:h.plan.map(x=>x.id)}))
   return apply(s,data)
 }

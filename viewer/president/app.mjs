@@ -1,7 +1,7 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
-import {eventFor,eventChoose,eventView} from './events.mjs'
+import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {academicChoose,academicView} from './academics.mjs'
 import {setupMap} from './map.mjs'
 import {icon as i,token,crest} from './art.mjs'
@@ -97,7 +97,7 @@ function hud(){
  <nav class="dock shell">
  ${button('sites','校园建设'+(count?'<sup>'+count+'</sup>':''),'build','校园建设')}
  ${button('acad','学术发展'+(s.job||s.intake?'<sup>✓</sup>':''),'cap','学术发展')}
- ${button('inbox','校务来信'+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
+ ${button('inbox',(!final()&&isMajor(s)?'重大校务':'校务来信')+(!final()&&!s.decision?'<sup>1</sup>':''),'flag','校务来信')}
  ${button('finance','财务处','wallet','财务处')}
  ${button('rank','高校排名','trophy','高校排名')}
  ${button('history','校长日志','history','校长日志')}</nav>
@@ -195,6 +195,7 @@ function finance(scroll=0){
 function stats(){
  const f=forecast(s)
  show('办学指标','chart',`<div class="summary">${kpi('综合分',score(s.stats))}${kpi('在校学生',fmt(students(s)),delta(f.count-students(s)))}${kpi('满意度',s.stats[5]+'%',delta(f.stats[5]-s.stats[5]))}</div>
+ ${row('校园舆论',sentiment(s)+' / 100','opinion')}
  ${heading('chart','七项排名指标')}
  <div class="statbars">${dimensions.map((name,j)=>`<div><label>${name}<small>权重 ${weights[j]}%</small></label><div><span style="width:${s.stats[j]}%"></span></div><strong>${s.stats[j]}${delta(f.stats[j]-s.stats[j])}</strong></div>`).join('')}</div>
  ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国排名。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','高校排名'))
@@ -214,9 +215,16 @@ function league(){
  ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
  hint('游戏虚构榜单，每年春季学期结束后更新。')+cta('stats','评分详情'))
 }
+let nextLetter=false
+modal.addEventListener('close',()=>{
+ if(!nextLetter||modal.open||finishFilm)return
+ nextLetter=false
+ if(!final()&&isMajor(s)&&!s.decision)inbox()
+})
 function inbox(scroll=0){
+ nextLetter=false
  if(final())return history()
- show('校务来信','flag',eventView(s,forecast),row('预计结余',money(forecast(s).cash))+cta('close','返回校园','check'),true)
+ show(isMajor(s)?'重大校务 · 请批示':'校务来信','flag',eventView(s,forecast),row('预计结余',money(forecast(s).cash))+cta('close','返回校园','check'),true)
  modal.querySelector('article').scrollTop=scroll
 }
 const issueButtons=()=>'<div class="issues">'+button('annual','京师年报','press','查看最新年报')+button('medals','成就馆','medal','查看任期成就')+'</div>'
@@ -262,6 +270,7 @@ function settle(){
  const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
  const isNews=won||projects.length||h.academic
  const finish=()=>{
+   nextLetter=!final()&&isMajor(s)
    report()
    if(won||h.rank<h.oldRank||h.academic?.includes('结题')){
      celebrate(modal,won)
@@ -310,7 +319,7 @@ function guide(){
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。点季节与太阳切换四季和昼夜景色，不影响学期。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }
@@ -388,7 +397,7 @@ function handle(action,id){
    settle();break
  case 'resetGame':resetGame();break
  case 'restart':
-   s=start();save();modal.close();hud();map.control('reset');map.flyover();toast('新任期开始，欢迎回到京师！');break
+   nextLetter=false;s=start();save();modal.close();hud();map.control('reset');map.flyover();toast('新任期开始，欢迎回到京师！');break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    chime('ok');hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
