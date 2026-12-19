@@ -3523,3 +3523,125 @@ button.skill-title:hover {
     animation: none !important;
   }
 }
+
+.online-line {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.online-line button {
+  font-size: 1.02rem;
+  padding: 13px 6px;
+}
+button.join-by-code {
+  background: #255a51;
+  color: #fff8e0;
+  box-shadow: 0 4px 0 #163831;
+  border-color: #183b33;
+}
+button.join-by-code:hover:enabled {
+  background: #307368;
+}
+.code-tip {
+  text-align: center;
+  color: #6b604a;
+  font-size: 0.84rem;
+}
+.code-pass {
+  position: relative;
+  border-radius: 18px;
+  padding: 18px 16px;
+  background: linear-gradient(145deg, #ffedb1, #ffda77);
+  border: 1px solid #e6b149;
+  box-shadow: 0 3px 0 #b67732;
+  color: #623719;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pass-heading,
+.code-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.pass-heading {
+  font-weight: 800;
+}
+.pass-heading small {
+  margin-left: auto;
+  color: #744323;
+  font-size: 0.8rem;
+}
+.code-line {
+  border-block: 1px dashed #b7793d9c;
+  padding-block: 10px;
+  justify-content: space-between;
+}
+.code-pass input {
+  background: #fffaf0;
+  border: 1px solid #b57937;
+  text-align: center;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.14em;
+  font-size: clamp(1.72rem, 4vw, 2.35rem);
+  font-weight: 850;
+  padding: 12px 0 12px 0.14em;
+  min-width: 0;
+  width: 100%;
+  color: #592617;
+}
+.code-line input {
+  padding: 0;
+  flex: 1;
+  letter-spacing: 0.075em;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: text;
+  font-size: clamp(1.6rem, 2.6vw, 2.15rem);
+}
+.code-line button {
+  flex: none;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.87rem;
+  border-color: #c88434;
+  background: #fff7d5;
+  color: #6b370e;
+  box-shadow: 0 2px 0 #c48634;
+}
+.code-pass p {
+  font-size: 0.88rem;
+  color: #703d1c;
+  line-height: 1.5;
+}
+#join-message:empty {
+  display: none;
+}
+#join-message {
+  color: #892320;
+  font-weight: 650;
+}
+#code::placeholder {
+  color: #b3a793;
+}
+@media (max-width: 370px), (max-height: 520px) and (orientation: landscape) {
+  .online-line button {
+    font-size: 0.89rem;
+    padding: 9px 2px;
+    gap: 4px;
+  }
+  .code-pass {
+    padding: 12px 10px;
+    gap: 7px;
+  }
+  .code-line input {
+    font-size: 1.5rem;
+  }
+  .code-line button {
+    padding: 6px;
+    font-size: 0.8rem;
+  }
+}

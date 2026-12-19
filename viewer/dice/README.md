@@ -90,13 +90,13 @@
 
 ## 联机和存档
 
-所有人先刷新到同一版，旧版的本地单人和同屏进度可续玩。房主创建房间，为每位同学单独发送邀请链接。好友打开链接后生成回执，房主粘贴回执完成 WebRTC 直连。2–4 人对局由房主浏览器生成骰点并检查座位、回合、操作和余额。访客离开后电脑接管，房主关闭页面会结束本桌。适用于互信的朋友局。
+房主选择昵称、棋子和轮数后，点「创建房间」。大厅显示一个 6 位数字房间码，点击复制后只发给一起玩的同学。其他人点「加入房间」，输入同一个码并确认。前导零要保留。房间有 2–4 人时，房主可以开始。开局后不再接收新成员，好友掉线由电脑接管。房主关闭页面会结束本桌。请先刷新到相同版本。
 
-使用支持 WebRTC 和 Compression Streams 的现代浏览器。邀请和回执含候选网络地址，仅私发给信任的玩家。公网地址通过公共 STUN 探测，未配置 TURN 中继，严格 NAT 可能无法直连。单人和同屏对局在本机保留最近一局进度，不保存邀请或回执。
+本项目沿用仓库已有的 [PeerJS 1.5.5](vendor/peerjs.min.js)（MIT，来自 project/jingshi-autumn 的 viewer/autumn/vendor）。仅在创建或加入房间时联系 PeerJS Cloud 交换连接信息，使用公共 STUN 辅助 WebRTC 直连。房间码仅用于找房，适合互信的朋友局。对等端可能获知彼此的网络地址。未配置 TURN 中继，严格 NAT 或信令服务不可达时可能无法连接。单人和同屏仍可离线运行，保留最近一局进度，联机房间码不写入存档。
 
 ## 本机检查
 
-在任务分支运行 `node --test viewer/dice/game.test.js viewer/dice/talents.test.js` 检查规则和存档兼容性，`bash tools/ship.sh --demo` 打开网页预览。用 `python tools/build.py --offline` 可导出 `output/campus-dice.html`。平台使用主线最新的 [ship 流程](../../.agents/skills/bnu-ship/SKILL.md)，项目构建沿用 `index.html`、`scene.json` 和 `assets/` 下的哈希脚本。
+在任务分支运行 `node --test viewer/dice/game.test.js viewer/dice/talents.test.js viewer/dice/room.test.js` 检查规则和存档兼容性，`bash tools/ship.sh --demo` 打开网页预览。用 `python tools/build.py --offline` 可导出 `output/campus-dice.html`。平台使用主线最新的 [ship 流程](../../.agents/skills/bnu-ship/SKILL.md)，项目构建沿用 `index.html`、`scene.json` 和 `assets/` 下的哈希脚本。
 
 ## 地图与署名
 

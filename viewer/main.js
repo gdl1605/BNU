@@ -37,7 +37,6 @@ import { board, refreshBoard } from './dice/map.js'
 import { icon, die } from './dice/icons.js'
 import {
   btn,
-  field,
   esc,
   toolBtn,
   label,
@@ -53,7 +52,7 @@ import {
   intro,
 } from './dice/ui.js'
 import { eventPage } from './dice/classroom.js'
-import { Room, clean } from './dice/room.js'
+import { Room, clean, isCode, normalizeCode, roomErrors } from './dice/room.js'
 import { loadSettings, saveSettings, getSave, saveTable } from './dice/storage.js'
 import { chime, unlock } from './dice/sound.js'
 import { animate, follow, cancelMotion, startMeter, stopMeter, hitPosition } from './dice/animation.js'
@@ -80,7 +79,7 @@ let g = null,
   toastTimer,
   requested = false,
   trial = null
-let invite = location.hash.startsWith('#join=') ? location.hash.slice(6) : ''
+if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname)
 let zoom = 1,
   detailed = false
 const mine = () => !!g && g.phase !== 'end' && !active(g).bot && (mode === 'local' || my === g.turn)
@@ -106,7 +105,7 @@ function header() {
   $('tools').innerHTML =
     toolBtn('sound', settings.sound ? 'sound' : 'muted', '音效' + (settings.sound ? '开' : '关')) +
     toolBtn('rules', 'book', '玩法') +
-    (mode === 'home' && !$('code') ? '' : toolBtn('home', 'home', '退出'))
+    (mode === 'home' ? '' : toolBtn('home', 'home', '退出'))
   $('meta').textContent = g
     ? modeName[mode] + ' · ' + festival(g).title
     : mode === 'home'
@@ -269,7 +268,7 @@ function showRules() {
       ) +
       '<h3>联机与保存</h3>' +
       note(
-        '联机时每人一条独立邀请，房主页面需保持打开。好友离开后电脑接管。严格网络环境可能无法直连。单人、同屏对局自动在本机保存最近一局。',
+        '房主点「创建房间」，其他人点「加入房间」，输入相同的 6 位数字房间码。房主需保持页面打开。好友离开后电脑接管。严格网络环境可能无法直连。单人、同屏对局自动在本机保存最近一局。',
       ) +
       btn('motion', '减少动画 · ' + (settings.reduced ? '开' : '关'), 'slim') +
       '<small>地图改编自 Xiang-Sanshan 的 <a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">《风过木铎》v2</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 署名。位置与间距为棋盘玩法调整，剧情和楼宇交易均属虚构。</small>',
@@ -458,7 +457,7 @@ function home() {
   old?.destroy()
   header()
   mapMode(false)
-  panel.innerHTML = startMenu(settings, getSave(), invite)
+  panel.innerHTML = startMenu(settings, getSave())
   panel.scrollTop = 0
 }
 function persist() {
@@ -559,7 +558,6 @@ function doMove(key) {
   } else act(g.turn, g.seq, key)
 }
 function start() {
-  if (mode === 'host' && channel.pending && channel.pending.seat == null) channel.close(channel.pending)
   detailed = false
   setZoom(1)
   marks = []
@@ -569,32 +567,91 @@ function start() {
   paint()
 }
 function lobby() {
+  if (!channel?.ready || !seats.length) return
+  header()
+  const host = mode === 'host'
+  const tip = !host
+    ? '已加入房间，等待房主开始游戏。'
+    : !channel.online
+      ? '正在恢复房间连接，已加入的同学可以继续。'
+      : seats.length === 4
+        ? '房间已满，可以开始游戏。'
+        : '把同一个房间码告诉同学，最多再加入 ' + (4 - seats.length) + ' 人。'
+  panel.innerHTML =
+    label('好友联机 · ' + settings.rounds + ' 轮', host ? '等待同学加入' : '已加入房间') +
+    `<div class="code-pass">
+      <div class="pass-heading">${icon('ticket', 21)} <b>房间码</b><small>${host ? '我是房主' : '我是成员'}</small></div>
+      <div class="code-line"><input aria-label="房间码" id="room-code" readonly value="${channel.code}" />${btn('copy', icon('copy', 17) + '复制', 'slim')}</div>
+      <p>${tip}</p>
+    </div>` +
+    '<div class="turn-head"><b>房间成员</b><span>' +
+    seats.length +
+    ' / 4 人</span></div>' +
+    roster(seats, my, mode, null) +
+    (host
+      ? btn(
+          'start',
+          seats.length < 2 ? '等待至少 1 位同学' : '开始游戏 · ' + seats.length + ' 人',
+          'primary',
+          seats.length < 2,
+        ) + '<small>请保持房主页面打开。开局后停止加入，离线的同学由电脑接管。</small>'
+      : '') +
+    btn(host ? 'home' : 'quit', host ? '解散房间' : '退出房间', 'link')
+  panel.scrollTop = 0
+}
+function joinPage(code = '', error = '') {
+  mode = 'guest'
   header()
   panel.innerHTML =
-    label('好友联机 · ' + seats.length + ' / 4', '课前集合') +
-    roster(seats, my, mode, null) +
-    (mode === 'host'
-      ? btn('start', '开始游戏 · ' + settings.rounds + ' 轮', 'primary', seats.length < 2) +
-        (seats.length < 4 ? btn('offer', icon('link') + '邀请一位同学') : '') +
-        note('一人一条邀请，双方保持页面打开。开始后退出的同学由电脑接管。')
-      : note('已连接 · 等待房主开始 ' + settings.rounds + ' 轮对局。'))
+    label('好友联机 · 2–4 人', '加入房间') +
+    '<p>输入房主提供的 6 位数字房间码。</p>' +
+    `<div class="code-pass join-pass">
+ <label for="code" class="pass-heading">${icon('ticket', 21)} 房间码</label>
+ <input id="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="join-message" placeholder="000000" value="${esc(code)}" />
+ <p role="alert" id="join-message">${esc(error)}</p></div>` +
+    btn('join', icon('friends') + '加入房间', 'primary') +
+    btn('quit', '返回首页', 'link') +
+    '<small>只加入信任的房间，连接时双方可能获知对方的网络地址。</small>'
+  panel.scrollTop = 0
+  $('code').focus()
+  $('code').select()
 }
-function network(host) {
+function failedRoom(host, code, message) {
+  const old = channel
+  channel = null
+  old?.destroy()
+  dismiss()
+  if (!host) {
+    joinPage(code, message)
+    return
+  }
+  panel.innerHTML =
+    label('好友联机', '创建房间失败') +
+    note(esc(message)) +
+    btn('host', '重新创建', 'primary') +
+    btn('quit', '返回首页', 'link')
+}
+async function network(host, code = '') {
   mode = host ? 'host' : 'guest'
   header()
+  panel.innerHTML =
+    label('好友联机', host ? '正在创建房间…' : '正在加入房间…') +
+    note(host ? '正在分配 6 位房间码。' : '正在连接房主，请稍候。') +
+    btn('quit', '取消', 'link')
   const room = new Room(
     (link, msg) => {
       if (channel !== room) return
       if (host) {
-        if (msg.type === 'hello' && link.seat == null && !g && seats.length < 4) {
-          if (msg.version !== version) {
-            room.close(link)
-            toast('请让好友刷新至相同版本')
-            return
-          }
+        if (msg.type === 'hello' && link.seat == null) {
+          if (msg.version !== version) return room.reject(link, 'version')
+          if (g) return room.reject(link, 'started')
+          if (seats.length >= 4) return room.reject(link, 'full')
+          if (typeof msg.name !== 'string' || msg.name.length > 32) return room.reject(link, 'invalid')
           link.seat = seats.length
           const base = clean(msg.name)
-          const name = seats.some((p) => p.name === base) ? base + '·' + (link.seat + 1) : base
+          let name = base,
+            n = 2
+          while (seats.some((p) => p.name === name)) name = base + '·' + n++
           seats.push(player(name, false, freeSkin(seats, msg.skin)))
           broadcast()
           lobby()
@@ -604,17 +661,13 @@ function network(host) {
           link.seat != null &&
           g &&
           msg.match === g.match &&
-          typeof msg.key === 'string'
+          typeof msg.key === 'string' &&
+          msg.key.length < 32
         ) {
           act(link.seat, msg.seq, msg.key)
         }
       } else if (msg.type === 'state') {
-        if (!validState(msg)) {
-          room.close(link)
-          return
-        }
-        invite = ''
-        if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname)
+        if (!validState(msg) || msg.my === 0) return room.close(link, 'invalid')
         my = msg.my
         seats = msg.roster
         settings.rounds = msg.rounds
@@ -629,15 +682,20 @@ function network(host) {
         g ? paint(changed) : lobby()
       }
     },
-    (link, open) => {
+    (link, open, reason) => {
       if (channel !== room) return
       if (open) {
         if (!host) room.send({ type: 'hello', version, name: playerName(), skin: settings.skin }, link)
         return
       }
       if (!host) {
+        const why = roomErrors[reason] || roomErrors.closed
+        if (!g) {
+          failedRoom(false, code, why)
+          return
+        }
         home()
-        toast('连接已断开，请重新获取邀请')
+        toast(why)
         return
       }
       if (link.seat == null) return
@@ -653,37 +711,17 @@ function network(host) {
         lobby()
       }
     },
+    () => {
+      if (host && channel === room && !g) lobby()
+    },
   )
   channel = room
-}
-async function offer() {
-  const room = channel
-  panel.innerHTML = label('联机邀请', '正在准备邀请…') + note('正在收集直连地址，请稍候。')
-  const url = await room.offer()
-  if (channel !== room) return
-  panel.innerHTML =
-    label('邀请一位同学', '发送邀请，粘贴回执') +
-    field('copy', '① 将链接单独发给好友', url, true) +
-    btn('copy', icon('copy') + '复制邀请链接') +
-    field('reply', '② 粘贴好友发回的回执码') +
-    btn('accept', '连接好友', 'primary') +
-    btn('lobby', '返回大厅', 'link') +
-    '<small>双方保持页面打开。邀请含网络连接信息，请仅发给信任的人。</small>'
-}
-async function answer() {
-  const code = $('code')?.value || invite
-  if (!code) throw Error('请先粘贴邀请链接')
-  network(false)
-  const room = channel
-  panel.innerHTML = label('好友联机', '正在生成回执…')
-  const reply = await room.answer(code)
-  if (room !== channel) return
-  panel.innerHTML =
-    label('最后一步', '把回执发给房主') +
-    field('copy', '回执码', reply, true) +
-    btn('copy', icon('copy') + '复制回执码', 'primary') +
-    note('等待房主粘贴回执并连接。请保持页面打开。') +
-    btn('quit', '取消')
+  try {
+    await room.open(code)
+    if (host && channel === room) lobby()
+  } catch (err) {
+    if (channel === room) failedRoom(host, code, err.message || roomErrors.offline)
+  }
 }
 
 async function command(key) {
@@ -692,15 +730,14 @@ async function command(key) {
     dismiss()
     return
   }
-  if (key === 'quit' || key === 'ignore') {
-    invite = ''
-    if (location.hash) history.replaceState(null, '', location.pathname)
+  if (key === 'quit') {
     home()
     return
   }
   if (key === 'home') {
+    if (!g && (!channel?.ready || mode === 'guest')) return home()
     modal(
-      label('返回校园', '要退出当前对局吗？') +
+      label('返回校园', !g ? '要解散这个房间吗？' : '要退出当前对局吗？') +
         note(
           mode === 'host'
             ? '房主离开后联机对局会结束。'
@@ -893,9 +930,7 @@ async function command(key) {
     mode = key
     seats = [player(playerName(), false, settings.skin)]
     if (key === 'host') {
-      network(true)
-      lobby()
-      return
+      return network(true)
     }
     for (let i = 1; i < (key === 'solo' ? 2 : settings.count); i++) {
       const skin = freeSkin(seats, (settings.skin + i) % 4)
@@ -904,36 +939,25 @@ async function command(key) {
     start()
     return
   }
-  if (key === 'lobby') {
-    if (channel.pending && channel.pending.seat == null) channel.close(channel.pending)
-    lobby()
-    return
-  }
-  if (key === 'offer') return offer()
-  if (key === 'guest') {
-    mode = 'guest'
-    header()
-    panel.innerHTML =
-      label('好友邀请', '加入房间') +
-      field('code', '粘贴房主发来的邀请链接', invite) +
-      btn('answer', '生成回执码', 'primary') +
-      btn('quit', '返回首页')
-    return
-  }
-  if (key === 'answer') return answer()
-  if (key === 'accept') {
-    await channel.accept($('reply').value)
-    toast('正在直连，请保持双方页面打开')
-    return
+  if (key === 'guest') return joinPage()
+  if (key === 'join' && $('code')) {
+    const code = normalizeCode($('code').value)
+    if (!isCode(code)) {
+      $('join-message').textContent = '请输入完整的 6 位数字房间码。'
+      $('code').focus()
+      return
+    }
+    return network(false, code)
   }
   if (key === 'copy') {
-    const input = $('copy')
-    input.select()
+    const input = $('room-code')
+    if (!input) return
     try {
       await navigator.clipboard.writeText(input.value)
-      toast('已复制')
+      toast('房间码已复制')
     } catch {
-      toast(document.execCommand('copy') ? '已复制' : '请手动复制已选中的内容')
+      input.select()
+      toast(document.execCommand('copy') ? '房间码已复制' : '已选中房间码，请手动复制')
     }
     return
   }
@@ -943,6 +967,29 @@ async function command(key) {
   }
   doMove(key)
 }
+panel.addEventListener('input', (e) => {
+  if (e.target.id !== 'code') return
+  const compact = normalizeCode(e.target.value)
+  if (compact !== e.target.value) e.target.value = compact
+  $('join-message').textContent = /^\d*$/.test(compact) ? '' : '房间码只能包含数字。'
+})
+panel.addEventListener('paste', (e) => {
+  if (e.target.id !== 'code') return
+  const value = normalizeCode(e.clipboardData.getData('text'))
+  e.preventDefault()
+  if (!isCode(value)) {
+    $('join-message').textContent = '请粘贴 6 位数字房间码。'
+    return
+  }
+  e.target.value = value
+  $('join-message').textContent = ''
+})
+panel.addEventListener('keydown', (e) => {
+  if (e.target.id === 'code' && e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault()
+    panel.querySelector('[data-action="join"]')?.click()
+  }
+})
 dialog.addEventListener('input', (e) => {
   if (e.target.id !== 'search-stops' || !catalog) return
   catalog.query = e.target.value
@@ -957,10 +1004,6 @@ document.addEventListener('click', (e) => {
   if (el.dataset.site != null) showSite(+el.dataset.site)
   else
     command(el.dataset.action).catch((err) => {
-      if (['offer', 'answer'].includes(el.dataset.action)) {
-        if (mode === 'host') lobby()
-        else home()
-      }
       toast('操作失败 · ' + (err.message || '请重新连接'))
     })
 })
