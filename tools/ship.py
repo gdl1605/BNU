@@ -1,6 +1,7 @@
 """BNU GitHub delivery: local work, pull request, merge and independent publication receipt."""
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 import json
 import os
 from pathlib import Path
@@ -11,11 +12,12 @@ from tempfile import TemporaryDirectory
 from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
+from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import projects as routes
 from access import maintenance, policy, require_authority
-from changes import ROOT, affects_site, between, project_base
+from changes import ROOT, affects_site, between
 from check_effect import inspect_site
 
 
@@ -66,7 +68,21 @@ def plan():
     print('只推送当前分支已提交的内容，工作区改动保留在本地。')
 
 
-def with_project_link(readme, project, url, repo):
+def online_release(url, project):
+    req = Request(url.rstrip('/') + '/scene.json', headers={'Cache-Control': 'no-cache'})
+    with urlopen(req) as response:
+        scene = json.load(response)
+        modified = response.headers.get('Last-Modified')
+    if scene.get('project', 'main') != project:
+        raise ValueError(f'站点返回的项目与 {project} 有差异')
+    date = '—'
+    if modified:
+        china = timezone(timedelta(hours=8))
+        date = parsedate_to_datetime(modified).astimezone(china).strftime('%Y-%m-%d %H:%M')
+    return f"#{scene['run']}.{scene['attempt']}", date
+
+
+def with_project_link(readme, project, url, repo, release):
     before, start, rest = readme.partition('<!-- bnu:online-projects -->\n\n')
     table, end, after = rest.partition('\n\n<!-- /bnu:online-projects -->')
     if not start or not end:
@@ -74,14 +90,19 @@ def with_project_link(readme, project, url, repo):
     title = project.title.replace('\n', ' ').replace('|', r'\|')
     address = urlsplit(url)
     branch_url = f'https://github.com/{repo}/tree/{project.branch}'
-    row = (f'| {title} | [{address.netloc}{address.path}]({url}) | `{project.key}` | '
-           f'[`{project.branch}`]({branch_url}) |')
-    lines = table.splitlines()
-    for i, line in enumerate(lines):
-        if f' | `{project.key}` | [`' in line:
-            lines[i] = row
-            break
-    else:
+    branch_link = f'[`{project.branch}`]({branch_url})'
+    version, published = release
+    row = f'| {title} | [{address.netloc}{address.path}]({url}) | `{version}` | {published} | {branch_link} |'
+    lines = []
+    found = False
+    for line in table.splitlines():
+        if line.endswith(f' | {branch_link} |'):
+            if not found:
+                lines.append(row)
+                found = True
+        else:
+            lines.append(line)
+    if not found:
         lines.append(row)
     return before + start + '\n'.join(lines) + end + after
 
@@ -129,11 +150,13 @@ class GitHub:
             actual = inspect_site(url, project=project.key)
             if project.key != 'main':
                 routes.fetch(project.branch)
-                if not any(map(affects_site, between(project_base(actual), actual))):
+                base = git('merge-base', 'origin/main', actual)
+                if not any(map(affects_site, between(base, actual))):
                     raise SystemExit(f'{project.key} 当前是建项时继承的校园模板，正式入口等待项目内容发布。')
+        release = online_release(url, project.key)
         readme = git('show', 'origin/main:README.md')
-        if with_project_link(readme, project, url, self.repo) == readme:
-            print('README · 正式入口已登记', url)
+        if with_project_link(readme, project, url, self.repo, release) == readme:
+            print('README · 已是线上版本', url)
             return
 
         # The project worktree may contain work from another owner or uncommitted files.
@@ -148,21 +171,24 @@ class GitHub:
                 in_main('bash', 'tools/ship.sh', '--start', 'main', name)
                 path = worktree / 'README.md'
                 original = path.read_text(encoding='utf-8')
-                updated = with_project_link(original, project, url, self.repo)
+                updated = with_project_link(original, project, url, self.repo, release)
                 if updated == original:
                     print('README · 正式入口已登记', url)
                     return
                 path.write_text(updated, encoding='utf-8')
-                in_main('git', 'commit', '-m', f'更新 README 正式入口：{project.key}', '--', 'README.md')
+                in_main('git', 'commit', '-m', f'更新 README 线上版本：{project.key}', '--', 'README.md')
                 in_main('bash', 'tools/ship.sh')
             finally:
                 git('worktree', 'remove', '--force', str(worktree))
 
     def open_pr(self, body, issue):
         branch = git('branch', '--show-current')
-        project = routes.work(routes.registry(), branch)
+        projects = routes.registry()
+        project = routes.work(projects, branch)
         if project.key != 'main':
             routes.fetch(project.branch)
+        elif git('merge-base', 'origin/main', 'HEAD') != git('rev-parse', 'origin/main'):
+            subprocess.run(['git', 'merge', '--no-edit', 'origin/main'], check=True)
         head = git('rev-parse', 'HEAD')
         base = git('merge-base', project.ref, head)
         paths = between(base, head)
@@ -170,6 +196,20 @@ class GitHub:
         if not paths:
             raise SystemExit('当前提交与归属分支的共同起点相同，先提交这次改动。')
         require_authority(paths, project.ref)
+        # Older project branches invoke the current main launcher with a four-column row.
+        link_task = re.fullmatch(r'task/main/link-(.+)-[a-f0-9]{8}', branch)
+        if link_task and paths == ['README.md'] and link_task[1] in projects:
+            linked = projects[link_task[1]]
+            original = (ROOT / 'README.md').read_text(encoding='utf-8')
+            if f' | `{linked.key}` | [`{linked.branch}`]' in original:
+                url = self.site_url(linked, canonical=True)
+                updated = with_project_link(original, linked, url, self.repo, online_release(url, linked.key))
+                if updated.rstrip('\n') == git('show', f'{base}:README.md'):
+                    print('README · 已是线上版本', url)
+                    return None
+                (ROOT / 'README.md').write_text(updated, encoding='utf-8')
+                git('commit', '--amend', '--no-edit', '--', 'README.md')
+                head = git('rev-parse', 'HEAD')
         if git('status', '--porcelain'):
             print('工作区另有改动。本地预览包含工作区，推送和 CI 只取提交', head)
         if any(path != routes.FILE and affects_site(path) for path in paths):
@@ -340,7 +380,7 @@ class GitHub:
             previous = actual
             print('静态包已推送，等待生产机同步。')
             sleep(8)
-        if wait and project.key != 'main':
+        if wait:
             self.sync_readme(project, verified_url=url)
         return True
 
@@ -411,6 +451,8 @@ def main():
         gh.receipt(gh.pr(args.status), False)
         return
     pr = gh.pr(args.merge) if args.merge is not None else gh.open_pr(args.body_file, args.issue)
+    if pr is None:
+        return
     pr = gh.merge(pr, args.head or pr['headRefOid'])
     if args.issue and pr['state'] == 'MERGED':
         # GitHub automatically closes linked tasks only on its default branch.
