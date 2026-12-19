@@ -1,6 +1,17 @@
 # BNU 校园共建
 
-真实校园、独立玩法和[平行宇宙](docs/exec-plans/active/玩法项目.md)各有长期分支、维护人和站点。开工用 `bash tools/ship.sh --start 项目编号 任务名`。交付用 `bash tools/ship.sh` 创建或复用 PR，等待 `campus-check`，合入该项目的归属分支并回读站点。
+## 项目分支
+
+| 项目 | 项目编号 | 归属分支（PR 目标） | 在线体验 |
+|---|---|---|---|
+| 海淀校园 | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) | [漫游校园](https://snapulse.cn/bnu/) |
+| 星夜京师 | `starry` | [`project/starry`](https://github.com/gdl1605/BNU/tree/project/starry) | [进入星夜京师](https://snapulse.cn/bnu/p/starry/) |
+
+用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
+
+最新分支和维护人见[项目注册表](projects.json)。新增玩法或平行宇宙见[项目手册](docs/exec-plans/active/玩法项目.md)。
+
+## 海淀校园概览
 
 **首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，首页先按建筑、广场与地标、园林与运动选景。点选地点后加载轻量漫游，右上角可以切换完整环境或[渲染单张](docs/单张渲染.md)。拖动转向，WASD 移动，Q/E 降低或升高，Shift 加速。底栏切换 12 个机位，成片对照展示所选机位的 Cycles 渲染。原教学模型保留为本地预览。
 
