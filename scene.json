@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "1ac75ea90717737238de710500b1cf0a2b8baae4",
+  "commit": "2413687a41164282b7f7f97afec94eb36a1c8bcd",
   "project": "main",
   "projects": {
     "horror": {
@@ -6260,8 +6260,12 @@
     "night-bell": {
       "title": "第十三声",
       "path": "p/night-bell/"
+    },
+    "jingshi-autumn": {
+      "title": "京师秋日",
+      "path": "p/jingshi-autumn/"
     }
   },
-  "run": 151,
+  "run": 182,
   "attempt": 1
 }
