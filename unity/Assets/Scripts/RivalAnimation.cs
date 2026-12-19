@@ -39,14 +39,16 @@ namespace Jingshi
             var rig=new OperatorRig();meshes.Add(rig);return rig;
         }
 
-        public RivalActor(Transform parent,bool heavy)
+        public RivalActor(Transform parent,bool heavy,Operator outfit=null)
         {
             this.heavy=heavy;
             root=Joint(parent,heavy?"重装回收队员":"战术回收队员",Vector3.zero);
             pelvis=Joint(root,"骨盆与躯干",new Vector3(0,.94f,0));
-            Rig().RivalTorso(pelvis,heavy);
+            if(outfit==null)Rig().RivalTorso(pelvis,heavy);
+            else Rig().FieldUniform(pelvis,outfit,false);
             head=Joint(pelvis,"颈与头部",new Vector3(0,.55f,0));
-            Rig().RivalHead(head,heavy);
+            if(outfit==null)Rig().RivalHead(head,heavy);
+            else Rig().FieldUniform(head,outfit,true);
             upper=Joint(pelvis,"肩与持枪手臂",new Vector3(0,.48f,0));
             muzzle=Rig().RivalUpper(upper,heavy);
             for(int i=0;i<2;i++)
