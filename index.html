@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="campus" content="scene.json">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#80c9ec">
+<title>京师秋日 · 北师大校园物语</title>
+<link rel="icon" href="data:,">
+<style>:root{--ink:#503032;--dark:#713b28;--cream:#fff0c5;--light:#fff9de;--gold:#f9bf51;--green:#458361;--shadow:#512b2c42;font:16px/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;color:var(--ink);font-weight:600}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body,#app{margin:0;width:100%;height:100%;overflow:hidden;background:#8eb456;overscroll-behavior:none}
+#app{position:relative;isolation:isolate;user-select:none}button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;position:relative;display:inline-flex;gap:.5rem;align-items:center;justify-content:center;padding:.55rem .85rem;border:2px solid var(--ink);font-weight:800;background:linear-gradient(#fff5cd 50%,#ffe9ad 50%);box-shadow:inset 0 3px #fffde8,inset 0 -3px #dca051,0 3px var(--ink);border-radius:8px;line-height:1.35;min-height:42px;touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #199d98;outline-offset:3px}
+button:not(:disabled):active{transform:translateY(2px);box-shadow:inset 0 2px #fff6ba55,0 1px var(--ink)}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(1.065);color:#8b3a20;translate:0 -1px}}
+button:disabled{filter:grayscale(.7);opacity:.65;cursor:default}
+button.green{background:linear-gradient(#81bd76 51%,#70ae6d 51%);color:#233f35;box-shadow:inset 0 3px #c7e797,inset 0 -4px #48815a,0 3px var(--ink)}
+button.gold{background:linear-gradient(#ffda77 50%,#ffc460 50%);box-shadow:inset 0 4px #fff2ae,inset 0 -4px #ee8c39,0 3px var(--ink)}
+canvas{image-rendering:pixelated;display:block}
+#titleScene,#fall,#world,#hud,#veil{position:absolute;inset:0;width:100%;height:100%}
+#world{touch-action:none;cursor:crosshair}#fall,#hud{pointer-events:none}.tap{pointer-events:auto}
+#titleScene{background:#7fcfff center 52% /cover no-repeat}
+.start{position:absolute;left:27.4%;top:48.5%;transform:translate(-50%,-50%);width:min(47vw,85vh,774px);display:flex;flex-direction:column;align-items:center;gap:clamp(36px,8vh,105px)}
+.logo{position:relative;width:100%}
+h1{height:1px;width:1px;position:absolute;overflow:hidden;clip-path:inset(100%)}
+#logotype{width:100%;height:auto;filter:drop-shadow(0 5px 0 #814e3436)}
+.subtitle{display:flex;justify-content:center;gap:.7em;align-items:center;color:#fffada;font-size:clamp(17px,min(2vw,3.6vh),34px);letter-spacing:.26em;font-weight:900;line-height:1.2;white-space:nowrap;text-shadow:0 3px 0 #306392,2px 0 #306392,-2px 0 #306392,0 -2px #306392,-2px 2px #306392,2px 2px #306392}
+.subtitle:before,.subtitle:after{content:"";width:12%;height:4px;background:#fff5cb;border:2px solid #39698d;box-shadow:0 2px #39698d}
+#titleButtons{display:flex;flex-direction:column;align-items:stretch;gap:clamp(12px,2vh,23px);width:54%;min-width:225px}
+#titleButtons button{font-size:clamp(18px,min(1.7vw,3.3vh),28px);height:clamp(52px,7.9vh,80px);letter-spacing:.13em;border:3px solid #542d24;gap:.7em;box-shadow:inset 0 0 0 2px #fff6c2,inset 0 -6px #de9547,inset 0 5px #fffde3,0 4px #552a24,0 8px #652d202c;border-radius:10px}
+#titleButtons button.gold{background:linear-gradient(#ffdc70 50%,#ffbe4b 50%)}
+#titleButtons button:after,#titleButtons button:before{content:"";position:absolute;background:#c17a3a;width:5px;height:5px;box-shadow:0 2px #fff8bb;border-radius:1px;left:5%}
+#titleButtons button:after{left:auto;right:5%}#titleButtons button:active{transform:translateY(3px)}
+.ic{width:1.56em;height:1.56em;flex-shrink:0}
+.tools{position:absolute;top:max(env(safe-area-inset-top),23px);right:max(env(safe-area-inset-right),24px);display:flex;gap:13px}.tools button,#corner button{font-size:1.22rem;min-width:47px;padding:.36rem .48rem}
+.card{border:3px solid #573333;border-radius:12px;background:#fff0c9;box-shadow:0 4px #592e27,inset 0 0 0 3px #f5af4e,inset 0 0 0 5px #ffe599,0 9px 0 #55312326}
+#profile,#corner,#mission,#dock,#nearby,#steer,#moveHelp{position:absolute}
+#profile{top:18px;left:18px;padding:10px 15px 11px 9px;display:flex;gap:10px;align-items:center}
+#profile .face{width:47px;height:65px;display:grid;place-items:center;background:#fbcd71;border:2px solid #925635;border-radius:6px}
+.face canvas{height:100%;max-height:63px}
+#profile .small{display:flex;gap:6px;align-items:center;line-height:1.1;color:#82563c}.time{font:bold 25px/1.25 ui-monospace,Consolas,monospace;letter-spacing:.03em}
+.meter{display:flex;gap:6px;align-items:center;font-size:12px;line-height:1.1}.meter b{display:block;background:#cc9e68;border:1.5px solid var(--ink);height:10px;width:98px;border-radius:3px;overflow:hidden}.meter i{background:linear-gradient(#b0da68 50%,#70ae5f 50%);height:100%;display:block}
+#mission{left:18px;top:122px;padding:11px 16px;text-align:left;gap:10px;font-size:15px;justify-content:start}
+#mission small{display:block;font-weight:600}.small,small{font-size:.84rem;color:#916045}strong{color:#934326}
+#corner{right:18px;top:18px;display:flex;gap:10px;align-items:flex-start}
+#corner .online{font-size:15px;min-height:47px}#corner .zoom{font:800 24px/1 monospace}
+#dock{left:50%;bottom:max(19px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:10px;background:#df9951;max-width:98vw}
+#dock button{flex-direction:column;gap:1px;font-size:14px;padding:3px 8px 5px;min-width:68px;box-shadow:inset 0 2px #fffdea,inset 0 -3px #f4c16e,0 2px #a65a35;background:#fff1c4;border-color:#84442d;border-radius:5px;white-space:nowrap}
+#dock button.active{background:#ffcc61;box-shadow:inset 0 0 0 3px #ffeb83,0 0 0 2px #fff3aa}#dock .ic{width:31px;height:31px}
+#moveHelp{left:50%;transform:translateX(-50%);bottom:114px;color:#fff9dc;background:#402d2bd9;white-space:nowrap;padding:6px 15px;border-radius:8px;font-size:14px}
+#nearby{right:20px;bottom:30px}
+#steer{display:none;left:17px;bottom:114px;width:92px;height:92px;background:#54352d66;border:3px solid #fff6ceaa;border-radius:50%;touch-action:none}
+#steer div{width:40px;height:40px;position:absolute;left:23px;top:23px;border-radius:50%;border:3px solid #6d3a34;background:#ffe3a6da}
+#veil{display:grid;place-items:center;padding:12px;background:#31232e66;backdrop-filter:blur(2px);z-index:3}
+#panel{position:relative;padding:22px;width:min(490px,96vw);max-height:94vh;max-height:94dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#c88843 transparent}
+#panel.wide{width:min(960px,96vw)}
+h2{font-size:1.34rem;line-height:1.4;display:flex;align-items:center;gap:9px;margin:0 0 13px;color:#603526;font-weight:900;padding-right:35px}
+h3{font-size:1.06rem;margin:13px 0 6px}p{margin:.65em 0;font-weight:500;line-height:1.6}
+.close{position:absolute;top:17px;right:16px;min-height:32px;padding:0;width:34px;height:32px;line-height:1;font-size:23px}
+.room{width:100%;height:auto;border-radius:6px;outline:2px solid #713f35;margin-bottom:15px}
+.stack{display:grid;gap:10px;margin-top:12px}.stack button{text-align:center}
+.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 3px}.row>*{flex:1;white-space:nowrap}
+.note{font-size:.9rem;color:#865233;background:#f7deb0;padding:9px 12px;border-radius:6px;margin:10px 0}
+label{display:block;font-size:.9rem;margin:9px 0 4px;color:#814b34}
+input,select,textarea{display:block;background:#fffbdf;border:2px solid #a16840;border-radius:6px;padding:9px 12px;width:100%;min-width:0;user-select:text}
+select{cursor:pointer}textarea{height:69px;font:14px monospace}
+.avatars{display:flex;justify-content:space-between;gap:5px}.avatars button{flex:1;padding:4px 1px 6px;background:#ffedbe}.avatars button.selected{background:#ffcb54;border-color:#87442b;outline:2px solid #d17a31}.avatars canvas{width:100%;max-width:47px}
+.routebox{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) minmax(200px,28%);gap:16px}
+#atlas{width:100%;max-height:76vh;max-width:73.2vh;margin:auto;cursor:pointer;touch-action:manipulation;border:3px solid #71452f;border-radius:6px;image-rendering:auto}
+.routes{display:grid;gap:9px;max-height:75vh;overflow-y:auto;padding:2px 5px 6px 1px}.routes button{justify-content:start;padding:.38rem .7rem}
+.times{padding:9px 0;display:flex;justify-content:space-between;border-bottom:1px dashed #ce995e;gap:12px;align-items:center}.times button{font-size:14px}
+#toast{position:absolute;z-index:5;left:50%;top:9%;transform:translateX(-50%);border:2px solid #fee4a3;border-radius:8px;padding:10px 18px;background:#48312eea;color:#fff5d6;box-shadow:0 3px #56373855;text-align:center;pointer-events:none;width:max-content;max-width:90%;font-size:15px}
+.bigcode{font:bold 28px/1.4 monospace;letter-spacing:.16em;user-select:all;color:#245e4a}
+@media(pointer:coarse){#steer{display:block}#nearby{bottom:119px}#moveHelp{display:none}}
+@media(max-width:740px),(max-aspect-ratio:9/10){
+ .start{left:50%;top:43%;width:min(97vw,60vh);gap:10vh}
+ #titleScene{background-position:72% 50%}.logo{filter:drop-shadow(0 3px #442d2722)}
+ #titleButtons{width:63%}#titleButtons button{height:56px}
+ .tools{right:14px;top:15px}.tools button{min-width:41px;min-height:39px;font-size:16px}
+ #profile{left:9px;top:11px;padding:9px 11px;gap:5px}#profile .face{display:none}
+ #mission{left:9px;top:107px;font-size:14px;padding:9px 12px;max-width:205px}#mission .ic{display:none}
+ #corner{right:9px;top:11px;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:150px}#corner button,#corner .online{font-size:14px;min-height:39px;min-width:39px}#corner .zoom{display:none}
+ #dock{width:max-content;gap:3px;padding:8px;bottom:max(9px,env(safe-area-inset-bottom))}#dock button{padding:4px 2px 5px;font-size:13px;min-width:0;width:min(12.4vw,62px)}#dock .ic{width:26px;height:26px}
+ #nearby{right:13px;bottom:103px}
+ .routebox{display:block}.routes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;max-height:unset}.routes .small,.routes select{grid-column:span 2}.routes button{font-size:14px}
+ #panel{padding:18px}h2{font-size:1.25rem}
+}
+@media(max-height:550px) and (min-aspect-ratio:11/10){
+ .start{left:28%;top:48%;gap:5vh;width:48vw}#titleButtons{min-width:175px;gap:9px}#titleButtons button{min-height:0;height:11vh;font-size:16px}
+ #profile{transform-origin:top left;transform:scale(.77);left:10px;top:10px}#mission{left:10px;top:88px;transform-origin:top left;transform:scale(.8)}
+ #dock{transform:translateX(-50%) scale(.84);transform-origin:center bottom;bottom:9px}#steer{bottom:23px}#nearby{bottom:90px}
+ #corner{top:12px;right:12px}#moveHelp{display:none}
+}
+@media(max-width:440px){
+ .avatars canvas{width:34px}#panel .row>*{max-width:100%}#panel .row{gap:8px}
+ .start{width:94vw;top:44%;gap:11vh}
+ #titleScene{background-position:74% 50%}
+ .subtitle{font-size:19px}.routes button{font-size:14px;gap:.25em;padding-inline:5px}
+ .routes button .ic{width:21px;height:21px}
+ #titleButtons{min-width:min(210px,78vw)}#titleButtons button{font-size:18px}
+ #panel .times{font-size:15px}#panel .times button{padding-inline:10px}
+}
+</style>
+</head>
+<body>
+<main id="app">
+<canvas id="world" hidden aria-label="北师大校园，可点击地面或建筑寻路"></canvas>
+<section id="titleScene" aria-label="京师秋日">
+ <div class="start">
+   <div class="logo"><h1>京师秋日</h1><canvas id="logotype" width="264" height="80" aria-hidden="true"></canvas>
+   <div class="subtitle">北师大校园物语</div></div>
+   <div id="titleButtons"></div>
+ </div>
+ <div class="tools" id="tools"></div>
+</section>
+<canvas id="fall" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+ <div id="profile" class="card tap"></div>
+ <button id="mission" class="card tap"></button>
+ <div id="corner" class="tap"></div>
+ <div id="moveHelp"></div>
+ <nav id="dock" class="tap card" aria-label="快捷菜单"></nav>
+ <div id="steer" class="tap"><div></div></div>
+ <button id="nearby" class="tap" hidden></button>
+</div>
+<div id="veil" hidden><section aria-modal="true" role="dialog" aria-labelledby="heading" id="panel" class="card"></section></div>
+<div id="toast" role="status" hidden></div>
+</main>
+<script type="module" src="assets/viewer-NEDKP55L.js"></script>
+</body>
+</html>
