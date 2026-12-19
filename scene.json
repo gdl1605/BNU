@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "2413687a41164282b7f7f97afec94eb36a1c8bcd",
+  "commit": "b0c524a5c6dc6790552c0f7da6c67b25af3f6690",
   "project": "main",
   "projects": {
     "horror": {
@@ -6264,8 +6264,12 @@
     "jingshi-autumn": {
       "title": "京师秋日",
       "path": "p/jingshi-autumn/"
+    },
+    "chime-night": {
+      "title": "北师微恐怪谈",
+      "path": "p/chime-night/"
     }
   },
-  "run": 182,
+  "run": 188,
   "attempt": 1
 }
