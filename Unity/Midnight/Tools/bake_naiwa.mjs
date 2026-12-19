@@ -65,10 +65,10 @@ function bakePet(pet, mode, targetHeight) {
   const inds = [];
   let minY = 1e9, maxY = -1e9;
 
-  // First pass: measure overall height
+  // First pass: measure overall height (skip InstancedMesh soap bubbles from mud.js!)
   const tmpV = new T.Vector3();
   pet.root.traverse(obj => {
-    if (!obj.isMesh || !obj.geometry) return;
+    if (!obj.isMesh || obj.isInstancedMesh || !obj.geometry) return;
     const pos = obj.geometry.attributes.position;
     if (!pos) return;
     for (let i = 0; i < pos.count; i++) {
@@ -82,7 +82,7 @@ function bakePet(pet, mode, targetHeight) {
   const nMat = new T.Matrix3();
   const tmpN = new T.Vector3();
   pet.root.traverse(obj => {
-    if (!obj.isMesh || !obj.geometry) return;
+    if (!obj.isMesh || obj.isInstancedMesh || !obj.geometry) return;
     const g = obj.geometry;
     const pos = g.attributes.position;
     if (!pos) return;
@@ -144,12 +144,12 @@ function bakePet(pet, mode, targetHeight) {
     const index = g.index;
     if (index) {
       for (let i = 0; i < index.count; i += 3) {
-        // Flip triangle winding for Unity left-handed CW front faces
-        inds.push(baseVert + index.getX(i), baseVert + index.getX(i + 2), baseVert + index.getX(i + 1));
+        // RH (x,y,z) copied directly into LH Unity flips screen winding automatically: keep (i, i+1, i+2) for outward CW faces!
+        inds.push(baseVert + index.getX(i), baseVert + index.getX(i + 1), baseVert + index.getX(i + 2));
       }
     } else {
       for (let i = 0; i < pos.count; i += 3) {
-        inds.push(baseVert + i, baseVert + i + 2, baseVert + i + 1);
+        inds.push(baseVert + i, baseVert + i + 1, baseVert + i + 2);
       }
     }
   });
