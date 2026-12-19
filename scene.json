@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "b0c524a5c6dc6790552c0f7da6c67b25af3f6690",
+  "commit": "a3fdda4518ce86687d0537c5dba2abaa1f58b835",
   "project": "main",
   "projects": {
     "horror": {
@@ -6204,6 +6204,10 @@
     "morning-rush": {
       "title": "早八！快跑",
       "path": "p/morning-rush/"
+    },
+    "morning-rush-pk": {
+      "title": "早八！快跑 · 双人 PK",
+      "path": "p/morning-rush-pk/"
     },
     "extraction": {
       "title": "京师回收线",
@@ -6270,6 +6274,6 @@
       "path": "p/chime-night/"
     }
   },
-  "run": 188,
+  "run": 199,
   "attempt": 1
 }
