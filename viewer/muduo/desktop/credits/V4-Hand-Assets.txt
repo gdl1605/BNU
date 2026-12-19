@@ -1,0 +1,4 @@
+Four first-person hand plates (historian, photographer, physics, alumnus):
+original AI-generated illustrations for the game, Dec 2026. No real person's
+likeness or scientific/historical claim is intended. These are fixed-angle
+photo-realistic RGBA layers, not skinned 3D hand models.

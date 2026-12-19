@@ -29,9 +29,9 @@ extern "C" int host_dx(){return 0;}
 extern "C" int host_dy(){return 0;}
 extern "C" void host_capture(int x){locked=x;}
 extern "C" void host_gl_error(const char *msg){fprintf(stderr,"%s\n",msg);abort();}
-static void step(int key=0,int ms=1300,int x=-1,int y=-1){
+static void step(int key=0,int ms=1300,int x=-1,int y=-1,bool edge=true){
  B d[256]={},e[256]={};
- d[key]=e[key]=1;
+ d[key]=1;e[key]=edge;
  game_frame(canvas,clockMs+=ms,x,y,d,e);count++;
  assert(!R::GetError());
  if(Seat::active)assert(locked==(Seat::page==Seat::Walk));
@@ -42,15 +42,76 @@ static void check(Seat::Page expect){
   abort();
  }
 }
-static void picture(const char* what){
+static void picture(const char* what,bool settle=true){
  if(!dump)return;
- step();
- char dst[128];snprintf(dst,sizeof dst,"frames/v3-%02d-%s.ppm",shots++,what);
+ if(settle)step();
+ char dst[128];snprintf(dst,sizeof dst,"frames/v4-%02d-%s.ppm",shots++,what);
  FILE* f=fopen(dst,"wb");assert(f);
  fprintf(f,"P6\n1280 720\n255\n");for(U x:canvas){putc(x>>16&255,f);putc(x>>8&255,f);putc(x&255,f);}fclose(f);
 }
+// A future stop cannot leak into the cabinet, even if the rail wraps or a
+// player presses a number early. Acquisition is verified separately from
+// narrative availability: a received original can still be in the hand.
+static void noFuture(){
+ using namespace Seat;
+ for(int id=(p.station+1)*4;id<24;id++)assert(!available(id)&&!filed(id));
+ if(p.station==2&&!(p.done&4))assert(!available(10)&&!filed(10));
+ if(p.station==5&&!(p.done&32))assert(!available(22)&&!filed(22));
+}
 static void lines(Seat::Page mode){
- check(mode);for(int i=0;i<Seat::beats(mode);i++){check(mode);step(13);}
+ using namespace Seat;
+ check(mode);
+ for(int i=0;i<beats(mode);i++){
+  check(mode);int id=acquisitionCandidate();
+  bool receiving=id>=0&&available(id)&&!filed(id);
+  step(13);
+  if(receiving){assert(filed(id));assert(filingID==id&&filedAt==clockMs);}
+  noFuture();
+ }
+}
+static void opening(int role){
+ using namespace Seat;
+ check(Prologue);assert(p.role==role&&p.beat==0);
+ assert(available(0)&&!filed(0)&&!available(1)&&!available(22));
+ picture("opening");
+ // Direct inspection while still holding the first photograph.
+ step(1,50,399,260);check(Journal);
+ assert(folderDetail&&focusID==0&&!filed(0));picture("held-detail");
+ step('F');assert(compareID<0);step('B');assert(page==Journal&&pinnedItem<0);
+ step('6');assert(jpage==0&&focusID==0);
+ step('Z');assert(glass[1].z==2);
+ step('Z');assert(glass[1].z==1);
+ // The cabinet has no photograph in it until the player puts it away.
+ step(1,50,766,43);assert(!folderDetail&&focusID<0);
+ step(1,50,350,250);assert(!folderDetail&&focusID<0);
+ picture("empty-shelf");
+ step(9);check(Prologue);assert(!p.beat&&!filed(0));
+ if(role==0){
+  step(13);assert(p.beat==1);step(8);assert(!p.beat);
+  step(27);check(Menu);step('D');step(13);assert(p.quick);
+  game_init();step(13);check(Prologue);assert(!filed(0));
+ }
+ for(int i=0;i<2;i++){
+  step(13);check(Prologue);assert(p.beat==i+1&&!filed(0));
+ }
+ // Acquire via the visible continuation button for roles 0/2, via keyboard
+ // for roles 1/3. The same action ends precisely one line, then animates.
+ if(role%2)step(13);else step(1,1300,1120,680);
+ check(Arrive);assert(p.beat==0&&filed(0)&&!filed(1));
+ assert(filingID==0&&filedAt==clockMs);
+ step(0,220);picture("filing",false);
+ step(0,450);assert(filingID<0);
+ if(role==0){game_init();step(13);check(Arrive);assert(p.beat==0&&filed(0)&&!filed(1));}
+ // Reopen after acquisition. The same artifact is now an item on the shelf.
+ step(9);check(Journal);
+ assert(!folderDetail&&focusID==0&&filed(0));picture("first-shelf");
+ if(role%2)step(13);else step(1,50,350,250);
+ assert(folderDetail&&focusID==0);
+ step(1,50,335,380);assert(glass[1].z==2);picture("reopened-photo");
+ step('Z');assert(glass[1].z==1);
+ step('F');assert(compareID<0);noFuture();
+ if(role%2)step(9);else step(1,50,1128,44);
+ check(Arrive);assert(p.beat==0);
 }
 static void investigate(int i){
  check(Seat::Walk);step();picture("walk");
@@ -64,20 +125,25 @@ static void investigate(int i){
 static void solve(int i){
  using namespace Seat;
  picture("bench");
- step('D');assert(hint);step('D');assert(!hint);
+ assert(!filed(i*4+3));
+ step('D');assert(hint&&filed(i*4+3));assert(filingID==i*4+3);
+ step('D');assert(!hint&&filed(i*4+3));
  step('H');assert(hint);step('H');assert(!hint);
  switch(i){
   case 0:step('2');check(Bench);step('3');break;
   case 1:step('2');step('1');step('3');check(Bench);
          step('3');step('1');game_init();step(13);check(Bench);assert(nFilm==2);step('2');break;
   case 2:step('2');check(Bench);step('3');step('2');picture("date");game_init();step(13);assert(sel==1);step('2');break;
-  case 3:
-         step(9);check(Journal);assert(focusID==12);step('F');
+  case 3:{
+         step(9);check(Journal);assert(!folderDetail&&focusID==12);step(13);assert(folderDetail);step('F');
          assert(compareID==12&&focusID==13);picture("ink");
          step(1,100,535,405);assert(glass[0].z==2);
          step(1,100,1090,380);assert(glass[1].z==2);picture("match");
+         int x=glass[1].x;
+         step(1,100,1090,380);step(1,100,1180,380,false);
+         step(0,100,1180,380);assert(glass[1].z==2&&glass[1].x!=x);
          step('L');picture("history");step(9);check(Bench);
-         step('1');check(Bench);step('2');break;
+         step('1');check(Bench);step('2');break;}
   case 4:step(13);check(Bench);step(37);step(0,140);picture("turn");step(37);
          step();assert(R::seatTurns==0);picture("turned");step(13);check(Bench);picture("room");assert(sel==1);
          step('1');picture("drawing");game_init();step(13);assert(sel==3);
@@ -95,42 +161,60 @@ int main(int argc,char**){
  picture("cover");step('L');assert(!Seat::active);step('X');assert(Seat::active);
  for(int role=0;role<4;role++){
   using namespace Seat;
+  dump=argc>1;
   check(Cover);
   if(role){step('N');check(Restart);step(13);}else step(13);
   check(Pick);picture("pick");step('1'+role);check(Prologue);
-  assert(p.role==role);picture("opening");
-  step(1,50,399,260);check(Journal);assert(available(0)&&!available(1)&&!available(22));
-  step(9);check(Prologue);
-  if(role==0){
-    step(13);assert(p.beat==1);step(8);assert(!p.beat);
-    step(27);check(Menu);step('D');step(13);assert(p.quick);
-  }
-  lines(Prologue);
+  opening(role);
+  if(role)dump=false;
   for(int i=0;i<6;i++){
    assert(p.station==i);picture("arrival");
    lines(Arrive);investigate(i);
-   if(!i){step(9);step(37);picture("reverse");step(9);}
+   if(!i){
+    step(9);check(Journal);assert(!folderDetail);step(37);step(13);
+    assert(folderDetail&&focusID==1);picture("reverse");step(9);
+   }
    if(i==2){
-    step(9);check(Journal);picture("journal");assert(focusID==8);step('F');
-    step('1');assert(compareID==8&&focusID==2);step(37);step(37);picture("compare");
-    assert(focusID==0);step('3');step('B');assert(pinnedItem==8);
+    step(9);check(Journal);picture("journal");assert(!folderDetail&&focusID==8);
+    step(1,50,350,250);assert(folderDetail&&focusID==8);step('F');assert(compareID==8);
+    step('1');assert(compareID==8&&focusID==2);
+    step(37);step(37);picture("compare");assert(focusID==0);
+    step('F');assert(compareID<0);
+    step(1,50,545,104);assert(focusID==8&&jpage==2);
+    step(1,50,382,670);check(Bench);assert(pinnedItem==8);
     game_init();step(13);check(Bench);assert(p.station==2&&p.role==role&&pinnedItem==8);step('B');assert(pinnedItem<0);
    }
    solve(i);
+   for(int k=0;k<=4*i+3;k++)assert(filed(k));
    if(i!=5){
     check(Transfer);step(0,185);step(0,230);step(0,510);check(Arrive);
    }
   }
   check(Decision);picture("choice");assert(p.done==63);
-  step(9);for(int id=0;id<24;id++)assert(available(id));step(9);
+  step(9);check(Journal);
+  for(int id=0;id<24;id++)assert(available(id)&&filed(id));step(9);
   for(int ending=0;ending<2;ending++){
    step('1'+ending);check(Epilogue);assert(p.ending==ending);picture("ending");lines(Epilogue);
    check(Credit);picture("close");step(ending?27:13);
   }
-  dump=false;fprintf(stderr,"PASS %s, six sites + evidence + both endings (%d frames)\n",roles[role],count);
+  fprintf(stderr,"PASS %s, six sites + cabinet acquisition/reader/compare/pin + both endings (%d frames)\n",roles[role],count);
+  dump=false;
  }
  pocket.station=12;game_init();assert(!Seat::hasSlot);
  pocket={Seat::signature,2,3,Seat::Bench,0,0,0,1,15,7,1,0}; // Unmodified v2 save.
  game_init();assert(Seat::hasSlot);step(13);check(Seat::Bench);assert(Seat::p.station==3);
+ assert(Seat::p.used&Seat::archiveMark);
+ for(int id=0;id<16;id++)assert(Seat::filed(id)==Seat::available(id));
+ assert(Seat::filed(3)&&!Seat::filed(7)&&!Seat::filed(11)&&!Seat::filed(15));
+ noFuture();
+ // V3 workbench progress (child's perspective) and existing pinned evidence
+ // import alongside archive entries. A skipped role extra stays skipped.
+ pocket={Seat::signature,2,4,Seat::Bench,6,0,0,1,31,15,7,(13<<6)|3};
+ game_init();assert(Seat::hasSlot);step(13);check(Seat::Bench);
+ assert(Seat::p.station==4&&Seat::p.role==2&&Seat::sel==2&&Seat::seatPos==1&&Seat::pinnedItem==12);
+ assert(Seat::p.used&Seat::archiveMark);
+ for(int id=0;id<20;id++)assert(Seat::filed(id)==Seat::available(id));
+ assert(!Seat::filed(15)&&!Seat::filed(19));noFuture();
+ fprintf(stderr,"PASS legacy v2/v3 slot imports\n");
  return 0;
 }

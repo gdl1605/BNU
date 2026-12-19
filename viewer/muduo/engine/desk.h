@@ -30,8 +30,8 @@ static void mark(int x,int y,int i){
 }
 static void question(S q,S lead){
  gradient(0,435,W,285,deep,0,253);rect(0,527,W,193,deep,176);
- text(69,570,q,2,light);
- text(69,675,why[0]?why:lead,0,why[0]?amber:dim);
+ text(69,570,q,12,light);
+ text(69,675,why[0]?why:lead,14,why[0]?amber:dim);
 }
 static bool option(int i,S name){
  return label(68+i*386,592,371,name,49+i);
@@ -182,15 +182,15 @@ static void work(){
   case 3:manuscript();break;case 4:stage();break;case 5:signatures();break;}
  if(page!=Bench)return;
  gradient(0,0,W,105,deep,205,0);
- text(61,51,number(s+1,2),1,amber);text(105,51,s==4&&sel?"最后一课    /    课堂复原":jobs[s],1,light,0,2);
+ text(61,51,s==4&&sel?"最后一课    /    课堂复原":jobs[s],11,light);
  if(label(794,26,186,tools[p.role],'D')){
   if(hint&&!(p.choice&(1<<s)))hint=false;
-  else {hint=true;p.choice&=~(1<<s);p.used|=1<<s;persist();}
+  else {hint=true;p.choice&=~(1<<s);if(!(p.used&(1<<s)))acquire(4*s+3);p.used|=1<<s;persist();}
  }
  if(label(993,26,116,"提示  H",'H')){
   hint=!(hint&&(p.choice&(1<<s)));p.choice|=1<<s;why="";
  }
- if(label(1122,26,101,"证据夹",9)){pauseFor(Journal);return;}
+ if(label(1122,26,101,"档案柜",9)){pauseFor(Journal);return;}
  if(hint){
   bool assist=p.choice&(1<<s);
   rect(439,82,772,144,deep,250);rect(439,82,3,144,amber);

@@ -96,7 +96,7 @@ static void showError(const char *msg){
     if(driver&&std::strcmp(driver,"dummy")&&std::strcmp(driver,"offscreen"))
         SDL_ShowSimpleMessageBox(0x10,"木铎疑声 · 新馆门口见  |  3D",msg,inputWindow);
 }
-static char dataPath[PATH_MAX], savePath[PATH_MAX], newPath[PATH_MAX];
+static char dataPath[PATH_MAX], savePath[PATH_MAX], newPath[PATH_MAX], oldSeatPath[PATH_MAX], oldCasePath[PATH_MAX];
 static bool readExact(const char *name,void *dst,int n) {
     if(!name[0] || !dst || n<=0) return false;
     FILE *fp = std::fopen(name,"rb");
@@ -112,7 +112,7 @@ extern "C" int host_assets(void *dst,int bytes) {
     exitCode=1;
     return 0;
 }
-extern "C" int host_load(void *dst,int bytes) { return readExact(bytes==76?savePath:newPath,dst,bytes); }
+extern "C" int host_load(void *dst,int bytes) { return readExact(bytes==76?savePath:newPath,dst,bytes)||readExact(bytes==76?oldCasePath:oldSeatPath,dst,bytes); }
 extern "C" int host_save(const void *src,int n) {
     const char *path=n==76?savePath:newPath;
     if(!path[0] || !src || n<=0) return 0;
@@ -243,8 +243,10 @@ static void locate(char *dst,char *dir,const char *file) {
 int main() {
     if(SDL_Init(0x20)) { std::fprintf(stderr,"Video: %s\n",SDL_GetError()); return 1; }
     locate(dataPath,SDL_GetBasePath(),"assets.nw");
-    locate(newPath,SDL_GetPrefPath("Nightwalk","3Dv2"),"seat.dat");
-    locate(savePath,SDL_GetPrefPath("Nightwalk","3Dv1"),"save.dat");
+    locate(oldSeatPath,SDL_GetPrefPath("Nightwalk","3Dv2"),"seat.dat");
+    locate(newPath,SDL_GetPrefPath("Nightwalk","3Dv4-Trial"),"seat.dat");
+    locate(oldCasePath,SDL_GetPrefPath("Nightwalk","3Dv1"),"save.dat");
+    locate(savePath,SDL_GetPrefPath("Nightwalk","3Dv4-Trial"),"case1.dat");
     Rect desk{};
     int w=W,h=H;
     if(!SDL_GetDisplayUsableBounds(0,&desk) && (w>desk.w || h+60>desk.h)) {
@@ -252,7 +254,7 @@ int main() {
         w=smaller.w;h=smaller.h;
     }
     const int center=0x2fff0000;
-    Window *win=SDL_CreateWindow("木铎疑声 · 第十三个座位  |  3D Demo v2",center,center,w,h,0x24);
+    Window *win=SDL_CreateWindow("木铎疑声 · 第十三个座位  |  3D Demo v4 Trial",center,center,w,h,0x24);
     if(win) SDL_SetWindowMinimumSize(win,640,360);
     SDL_SetHint("SDL_RENDER_SCALE_QUALITY","linear");
     // Keep SDL presentation on the CPU, or its renderer could replace the

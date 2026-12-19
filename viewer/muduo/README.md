@@ -12,7 +12,7 @@
 - D 在解谜时取得身份专属材料。H 查看提示，C 隐藏或恢复现场界面，M 切换声音，Esc 暂停。可从暂停菜单重新开局。
 - 网页封面另有「自由漫游」和「旧案　新馆门口见」。桌面标题页按 L 打开旧案，在旧案标题页按 X 返回新案封面。旧案保留两封来信、六站调查和音轨对齐玩法。
 
-浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 `deflate-raw` 的 DecompressionStream，请使用 HTTPS 或 localhost。两个案件在当前浏览器的同一站点分别使用 `bnu.muduo-echo.seat.save.v2` 与 `bnu.muduo-echo.case1.save.v1` 保存进度。桌面版存档位置见 [游戏说明](desktop/游戏说明.txt)。
+浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 `deflate-raw` 的 DecompressionStream，请使用 HTTPS 或 localhost。两个案件在当前浏览器的同一站点分别使用 `bnu.muduo-echo.seat.save.v4-trial` 与 `bnu.muduo-echo.case1.save.v4-trial` 保存进度。桌面版存档位置见 [游戏说明](desktop/游戏说明.txt)。
 
 ## 运行方式
 
@@ -38,7 +38,7 @@ g++ -O2 -std=c++17 seat_replay.cpp headless.cpp -ldl -o seat_replay
 ./seat_replay
 python release.py
 cd ../..
-cp output/木铎疑声-3D-Demo-v3.zip viewer/muduo/desktop.zip
+cp output/木铎疑声-3D-Demo-v4-试玩.zip viewer/muduo/desktop.zip
 cp output/muduo-source/{asset_idx.h,script.h,plan.h} viewer/muduo/engine/
 bash viewer/muduo/web/build.sh
 bash tools/ship.sh --demo

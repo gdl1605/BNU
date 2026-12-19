@@ -66,7 +66,7 @@ static void put(int x,int y,const Glyph& g,U col){
 // y is a baseline. align 0,1,2 -> left, center, right.
 static void text(int x,int y,S s,int f=1,U c=cream,int align=0,int tracking=0){
  if(align)x-=(measure(f,s,tracking)*align)/2;
- while(*s){int ch=rune(s);if(ch==10)break;const auto& g=glyph(f,ch);int drift=(f==9||f==8)?(ch+x*3)%5-2:0;
+ while(*s){int ch=rune(s);if(ch==10)break;const auto& g=glyph(f,ch);int drift=0;
   put(x,y+drift,g,c);x+=g.dx+tracking;}
 }
 static int para(int x,int y,int w,S s,int ft=1,U c=light,int dy=32){
@@ -77,7 +77,7 @@ static int para(int x,int y,int w,S s,int ft=1,U c=light,int dy=32){
   bool tail=nc==0x3002||nc==0xff0c||nc==0x201d||nc==0xff1f||nc==0x300d||nc==0xff01;
   if(tx+g.dx+(tail?glyph(ft,nc).dx:0)>x+w&&tx>x){tx=x;y+=dy;}
   if(tx==x&&k==32)continue;
-  put(tx,y+(ft==9?(k+tx*3)%5-2:0),g,c);tx+=g.dx;
+  put(tx,y,g,c);tx+=g.dx;
  }return y+dy;
 }
 #include "field.h"

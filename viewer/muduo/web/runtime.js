@@ -1,5 +1,5 @@
 import { glBridge } from './webgl-bridge.js';
-const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v1', SAVE='bnu.muduo-echo.seat.save.v2';
+const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v4-trial', SAVE='bnu.muduo-echo.seat.save.v4-trial';
 const storageSlot=n=>n===76?LEGACY:SAVE;
 const $=id=>document.getElementById(id);
 const dec=new TextDecoder();
@@ -84,7 +84,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     host_assets:(ptr,n)=>Number(ptr===x.data()&&n===meta.assets.size),
     host_load(ptr,n){
       try{
-        const b=JSON.parse(localStorage.getItem(storageSlot(n)));
+        const b=JSON.parse(localStorage.getItem(storageSlot(n))??localStorage.getItem(n===76?'bnu.muduo-echo.case1.save.v1':'bnu.muduo-echo.seat.save.v2'));
         if(!Array.isArray(b)||b.length!==n)return 0;
         bytes.set(b,ptr);return 1;
       }catch{return 0;}
