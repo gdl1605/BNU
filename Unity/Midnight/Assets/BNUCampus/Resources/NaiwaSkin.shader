@@ -20,6 +20,7 @@ Shader "Campus/NaiwaSkin" {
    struct appdata {
     float4 vertex : POSITION;
     half3 normal : NORMAL;
+    float4 tangent : TANGENT;
     half4 color : COLOR;
     float2 uv0 : TEXCOORD0;
     float2 uv1 : TEXCOORD1;
@@ -55,25 +56,20 @@ Shader "Campus/NaiwaSkin" {
     float ph = _Atk.y;
     float str = saturate(_Atk.z);
 
-    // Mode 1: 奶蛙/奶鼠 捧腹大笑 (100% C1-continuous whole-mesh field -> zero seam tear or belly clipping)
+    // Mode 1: 奶蛙/奶鼠 捧腹大笑 (exact Catmull-Clark subdivided belly-hug morph target in tangent.xyz + laugh rock)
     if (mode > 0.5 && mode < 1.5 && str > 0.001) {
      float pulse = sin(ph);
      float rock = sin(ph * 0.45);
-     float isMouseV = step(2.5, _Kind);
-     // 1) Smooth outer-arm hug & belly-patting tremor (strictly 0 on belly core, ramps smoothly on outer arms)
-     float armMinX = lerp(0.37, 0.48, isMouseV);
-     float armMaxX = lerp(0.51, 0.64, isMouseV);
-     float armW = smoothstep(armMinX, armMaxX, abs(p.x)) * smoothstep(0.45, 0.66, p.y) * smoothstep(1.26, 1.04, p.y) * str;
-     if (armW > 0.001) {
-      float side = (p.x >= 0.0) ? 1.0 : -1.0;
-      p.z += (0.14 + 0.03 * pulse) * armW;
-      p.x -= side * (0.075 + 0.018 * pulse) * armW;
-      p.y += (0.035 + 0.048 * pulse) * armW;
-     }
-     // 2) Round cream belly heaves outward rhythmically with laughter
-     float bellyW = smoothstep(0.06, 0.30, p.z) * smoothstep(0.46, 0.72, p.y) * smoothstep(1.18, 0.88, p.y) * smoothstep(0.38, 0.16, abs(p.x)) * str;
-     p.z += bellyW * (0.042 + 0.046 * pulse);
-     p.x *= 1.0 + bellyW * (0.032 + 0.035 * pulse);
+     // 1) True sculpted morph: both arms fold symmetrically across the front of the belly!
+     p += a.tangent.xyz * str;
+     // Subtle rapid hand-patting & tummy-clutching tremor on the hugged hands
+     float armW = a.tangent.w * str;
+     p.y += 0.024 * pulse * armW;
+     p.z += 0.014 * pulse * armW;
+     // 2) Round cream belly heaves outward rhythmically with laughter (excluding arms so hands never clip inside)
+     float bellyW = smoothstep(0.06, 0.30, p.z) * smoothstep(0.46, 0.72, p.y) * smoothstep(1.18, 0.88, p.y) * smoothstep(0.40, 0.14, abs(p.x)) * (1.0 - a.tangent.w) * str;
+     p.z += bellyW * (0.028 + 0.032 * pulse);
+     p.x *= 1.0 + bellyW * (0.022 + 0.024 * pulse);
      // 3) Head tilts way back cackling (smooth neck blend so zero seam tear)
      float hw = smoothstep(1.15, 1.32, p.y) * str;
      if (hw > 0.001) {
@@ -82,17 +78,17 @@ Shader "Campus/NaiwaSkin" {
       p = hp + rotX(p - hp, headBack);
       nrm = rotX(nrm, headBack);
      }
-     // 4) Upper body leans back & shudders side-to-side while feet stay grounded
+     // 4) Upper body leans back & shudders side-to-side while feet stay grounded (carrying both hugged arms cleanly)
      float uw = smoothstep(0.32, 0.54, p.y) * str;
      if (uw > 0.001) {
-      float leanBack = (-0.24 - 0.10 * sin(ph * 0.5 + 0.6)) * uw;
-      float swayZ = 0.16 * rock * uw;
+      float leanBack = (-0.22 - 0.12 * sin(ph * 0.5 + 0.6)) * uw;
+      float swayZ = 0.15 * rock * uw;
       float3 hip = float3(0.0, 0.42, 0.0);
       float3 rel = p - hip;
       rel = rotX(rel, leanBack);
       rel = rotZ(rel, swayZ);
       p = hip + rel;
-      p.y += 0.038 * abs(pulse) * uw;
+      p.y += 0.036 * abs(pulse) * uw;
       nrm = rotZ(rotX(nrm, leanBack), swayZ);
      }
     }
