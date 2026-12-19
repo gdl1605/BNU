@@ -84,6 +84,52 @@ namespace Bnu
             return held;
         }
 
+        // First-person held miniature critter (奶蛙/奶狗/奶鼠): left hand holds front legs, right hand holds hind legs.
+        public static GameObject BuildHeldCritter(Campus map, int kind, Transform camParent, out Transform bodyPivot, out Transform handL, out Transform handR)
+        {
+            var root = new GameObject("HeldCritter_" + kind);
+            root.transform.SetParent(camParent, false);
+
+            bodyPivot = new GameObject("CritterBody").transform;
+            bodyPivot.SetParent(root.transform, false);
+            bool dog = kind == 2;
+            float sc = dog ? 0.21f : kind == 3 ? 0.185f : 0.175f;
+            if (Students.GetNaiwaVisual(kind, out var nm, out var nmat))
+            {
+                var meshGo = new GameObject("Mesh");
+                meshGo.transform.SetParent(bodyPivot, false);
+                meshGo.transform.localScale = Vector3.one * sc;
+                meshGo.AddComponent<MeshFilter>().sharedMesh = nm;
+                meshGo.AddComponent<MeshRenderer>().sharedMaterial = nmat;
+            }
+            else
+            {
+                Box(map, bodyPivot, 0, .14f, 0, .14f, .16f, .24f, Yellow);
+            }
+
+            // Left hand gripping the front two legs (+Z front side)
+            float hzF = dog ? .095f : .065f;
+            float hzB = dog ? -.095f : -.065f;
+            handL = Pivot("LeftHand", root.transform, -.085f, .02f, hzF);
+            handL.localRotation = Quaternion.Euler(28f, 34f, -38f);
+            Cyl(map, handL, -.04f, -.16f, -.03f, .082f, .085f, .088f, Ivory, 12f, 0, 18f);
+            Cyl(map, handL, -.02f, -.075f, -.01f, .078f, .028f, .078f, Indigo, 10f, 0, 14f);
+            Sph(map, handL, .012f, .010f, .005f, .072f, .092f, .056f, Skin);
+            for (int i = 0; i < 4; i++) Sph(map, handL, .035f, .042f - i * .016f, .022f, .062f, .021f, .028f, Skin);
+            Sph(map, handL, .032f, .032f, -.016f, .030f, .055f, .028f, Skin);
+
+            // Right hand gripping the hind two legs (-Z rear side)
+            handR = Pivot("RightHand", root.transform, .085f, .02f, hzB);
+            handR.localRotation = Quaternion.Euler(26f, -32f, 36f);
+            Cyl(map, handR, .04f, -.16f, -.03f, .082f, .085f, .088f, Ivory, 12f, 0, -18f);
+            Cyl(map, handR, .02f, -.075f, -.01f, .078f, .028f, .078f, Indigo, 10f, 0, -14f);
+            Sph(map, handR, -.012f, .010f, .005f, .072f, .092f, .056f, Skin);
+            for (int i = 0; i < 4; i++) Sph(map, handR, -.035f, .042f - i * .016f, .022f, .062f, .021f, .028f, Skin);
+            Sph(map, handR, -.032f, .032f, -.016f, .030f, .055f, .028f, Skin);
+
+            return root;
+        }
+
         // First-person bicycle / e-bike handlebars with both student hands gripping the bar.
         public static GameObject BuildRideRig(Campus map, bool electric, Transform camParent)
         {

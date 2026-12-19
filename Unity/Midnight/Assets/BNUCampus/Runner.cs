@@ -4,13 +4,14 @@ using static Bnu.Campus;
 
 namespace Bnu
 {
-    public enum Item : byte { Empty, Chalk, Pen, Book, Paper, Card }
+    public enum Item : byte { Empty, Chalk, Pen, Book, Paper, Card, Critter }
     public struct Command
     {
         public float x,z,yaw,pitch;
         public int buttons;
         public const int Run=1, Study=2, Use=4, Next=8, Cast=16, Hit=32, Throw=64,
-            One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096, Jump=8192;
+            One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096, Jump=8192,
+            Four=16384, SkillBio=32768, SkillEdu=65536, SkillEng=131072, SkillAI=262144, SkillAstro=524288;
         public bool Has(int flag)=>(buttons&flag)!=0;
         public void ClearEdges()=>buttons&=Run|Study|Hit|Throw|Look;
 #if !MIDNIGHT_SERVER
@@ -23,11 +24,17 @@ namespace Bnu
             if(Input.GetKeyDown(KeyCode.E))b|=Use;
             if(Input.GetKeyDown(KeyCode.R))b|=Next;
             if(Input.GetKeyDown(KeyCode.Q))b|=Cast;
+            if(Input.GetKeyDown(KeyCode.Z))b|=SkillBio;
+            if(Input.GetKeyDown(KeyCode.X))b|=SkillEdu;
+            if(Input.GetKeyDown(KeyCode.V))b|=SkillEng;
+            if(Input.GetKeyDown(KeyCode.G))b|=SkillAI;
+            if(Input.GetKeyDown(KeyCode.T))b|=SkillAstro;
             if(Input.GetMouseButton(0))b|=Hit;
             if(Input.GetMouseButton(1))b|=Throw;
             if(Input.GetKeyDown(KeyCode.Alpha1))b|=One;
             if(Input.GetKeyDown(KeyCode.Alpha2))b|=Two;
             if(Input.GetKeyDown(KeyCode.Alpha3))b|=Three;
+            if(Input.GetKeyDown(KeyCode.Alpha4))b|=Four;
             if(Input.GetKeyDown(KeyCode.C))b|=Drink;
             return new Command{x=Input.GetAxisRaw("Horizontal"),z=Input.GetAxisRaw("Vertical"),
                 yaw=yaw,pitch=pitch,buttons=b|Look};
@@ -59,6 +66,12 @@ namespace Bnu
         public readonly HashSet<int> cards=new HashSet<int>();
         public bool pen,bookOwned,stained,cup,redeemed,rescuable,exhausted;
         public float health=100,energy=100,yaw=6,pitch,grace=4,cooldown,math,study,coffee,observe,forecast;
+        public float bioCd,bioBoost,eduCd,engCd,aiCd,aiScan,astroCd;
+        public const int CritterMagSize=15;
+        public const float CritterReloadTime=1.25f;
+        public int critterKind=-1,critterMag;
+        public float critterReload,adsBlend,fireRecoil;
+        public bool aiming;
         public float timeLeft,hitTimer,flash,attackAnim;
         public string toast="",prompt="";
         public Item weapon;
@@ -144,11 +157,23 @@ namespace Bnu
                 energy=Mathf.Min(100,energy+5*dt);
                 if(exhausted&&energy>=20f)exhausted=false;
             }
-            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?8.4f:4.8f)));
+            float boost=bioBoost>0f?1.25f:1f;
+            float aimSlow=aiming?0.72f:1f;
+            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?8.4f:4.8f)*boost*aimSlow));
         }
         public void StepTimers(float dt){
-            coffee=Mathf.Max(0,coffee-dt);math-=dt;cooldown-=dt;timeLeft-=dt;
-            grace-=dt;hitTimer-=dt;flash-=dt;attackAnim-=dt;forecast-=dt;
+            coffee=Mathf.Max(0,coffee-dt);math=Mathf.Max(0,math-dt);cooldown=Mathf.Max(0,cooldown-dt);timeLeft=Mathf.Max(0,timeLeft-dt);
+            grace=Mathf.Max(0,grace-dt);hitTimer=Mathf.Max(0,hitTimer-dt);flash=Mathf.Max(0,flash-dt);attackAnim=Mathf.Max(0,attackAnim-dt);forecast=Mathf.Max(0,forecast-dt);
+            bioCd=Mathf.Max(0,bioCd-dt);bioBoost=Mathf.Max(0,bioBoost-dt);eduCd=Mathf.Max(0,eduCd-dt);
+            engCd=Mathf.Max(0,engCd-dt);aiCd=Mathf.Max(0,aiCd-dt);aiScan=Mathf.Max(0,aiScan-dt);astroCd=Mathf.Max(0,astroCd-dt);
+            fireRecoil=Mathf.Max(0,fireRecoil-dt*7.5f);
+            if(critterReload>0f){
+                critterReload-=dt;
+                if(critterReload<=0f){
+                    critterReload=0f;
+                    if(critterKind>=0)critterMag=CritterMagSize;
+                }
+            }
         }
     }
 }

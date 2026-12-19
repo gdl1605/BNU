@@ -51,6 +51,28 @@ namespace Bnu
             Patrol(P(57,228),P(104,228),true);
             Patrol(P(65,292),P(65,348),true);
         }
+        void SpawnWildCritters()
+        {
+            // Playful pre-21:30 critters (奶蛙·黄/粉, 奶狗, 奶鼠) roaming open plazas & road clearings.
+            var spots=new[]{
+                P(-545,76),P(-416,74),P(-495,74),P(-615,74),
+                P(-350,74),P(-278,135),P(-355,204),P(-485,204),
+                P(-428,280),P(-555,280),P(-18,32),P(22,38),
+                P(-95,42),P(95,46),P(-95,128),P(95,128),
+                P(0,224),P(-195,212)
+            };
+            for(int i=0;i<spots.Length;i++){
+                Vector3 pos=spots[i];
+                if(!Map.Free(pos))continue;
+                if(crowd.Exists(x=>x.wild&&Vector3.Distance(x.home,pos)<12f))continue;
+                int kind=i%4;
+                var a=SpawnWalker(pos,Fur[kind],true,ActorRole.Beast,kind);
+                a.monster=false;a.wild=true;a.health=50;
+                a.size=kind==2?0.78f:0.72f;
+                a.body.transform.localScale=Vector3.one*a.size;
+                a.body.name="校园小怪 · "+Students.CritterNames[kind];
+            }
+        }
 
         const float StudyDuration=12;
 
@@ -66,6 +88,7 @@ namespace Bnu
             player.prompt="自学  /  "+Round.Names[book]+"   剩余 "+Mathf.Max(0,StudyDuration-player.study).ToString("0.0")+" 秒";
             if(player.study<StudyDuration)return;
             player.study=0; round.Level[book]=1;
+            if(book==(int)Course.AI)round.Tokens+=5;
             player.Tell("自学完成  /  "+Round.Skills[book]+" · 弱化版");
         }
 

@@ -48,6 +48,26 @@ namespace Bnu {
    me.weapon=Item.Book;me.bookOwned=true;me.cooldown=0;me.input.buttons=Command.Throw;EquipAndAttack(me);
    Ensure(me.ranged&&me.cooldown>1,"book throw");
    me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);Ensure(!me.ranged,"book melee");
+   // Verify all 6 course skills trigger cleanly
+   for(int si=0;si<6;si++)me.round.Level[si]=2;
+   me.round.Tokens=3;me.health=50;me.cash=100;me.energy=10;me.grace=0;me.bioCd=me.eduCd=me.engCd=me.aiCd=me.astroCd=0;
+   me.input=new Command{buttons=Command.SkillBio|Command.Look};Interact(me,.05f);Ensure(me.health==95&&me.cash==200&&me.bioBoost>0,"bio skill");
+   me.input=new Command{buttons=Command.SkillEdu|Command.Look};Interact(me,.05f);Ensure(me.eduCd>0,"edu skill");
+   me.input=new Command{buttons=Command.SkillEng|Command.Look};Interact(me,.05f);Ensure(me.grace>=7.5f&&me.energy==100,"eng skill");
+   me.input=new Command{buttons=Command.SkillAI|Command.Look};Interact(me,.05f);Ensure(me.aiScan>0&&me.round.Tokens==2,"ai skill");
+   me.input=new Command{buttons=Command.SkillAstro|Command.Look};Interact(me,.05f);Ensure(me.astroCd>0&&me.round.Papers.Count==4,"astro skill");
+   // Verify pre-21:30 wild critters, mini model drop, critter-gun 1s TTK / 1.5-kill mag, ADS & R squish reload
+   Ensure(crowd.Any(x=>x.wild),"wild daytime critters spawned");
+   var wc=crowd.First(x=>x.wild);wc.health=0;TickCrowd(.02f);
+   var cDrop=loot.FirstOrDefault(l=>l.kind==Item.Critter);Ensure(cDrop!=null,"critter drop");
+   me.pos=cDrop.pos;Ensure(Pickup(me,true)&&me.weapon==Item.Critter&&me.critterMag==15,"pickup critter");
+   me.pos=P(10,41);me.yaw=me.pitch=0;
+   var targetBeast=SpawnWalker(P(10,46),Color.yellow,true,ActorRole.BeastDog,2);targetBeast.health=100;
+   for(int s=0;s<10;s++){me.cooldown=0;me.input=new Command{buttons=Command.Hit|Command.Throw|Command.Look};EquipAndAttack(me);}
+   Ensure(me.aiming&&targetBeast.health==0&&me.critterMag==5,"critter 1s TTK + 1.5-kill mag");
+   me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
+   Ensure(me.critterReload>1.0f,"critter squish reload start");
+   me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter squish reload finish");
    Debug.Log("BNU GAMEPLAY PASS");
    Restart();
   }

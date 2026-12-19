@@ -10,9 +10,9 @@ namespace Bnu
             public GameObject body;
             public Transform left,right,kneeL,kneeR,armL,armR,elbowL,elbowR,torso,head,tail;
             public Vector3 pos,home;
-            public bool student,monster,warden;
+            public bool student,monster,warden,wild;
             public Rank rank;
-            public int room,point,id,health=100,style;
+            public int room,point,id,health=100,style,critterKind=-1;
             public bool rooted;
             public bool patrol,back,library;
             public Vector3 other;
@@ -21,7 +21,7 @@ namespace Bnu
             public float phase,speed,frozenUntil,birth;
             public List<Vector3> road;
             public bool HasRoute=>road!=null;
-            public string Title=>monster?"灯鼓蛙":student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
+            public string Title=>(monster||wild)?Students.CritterNames[Mathf.Clamp(critterKind,0,3)]:student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
         }
         Material eyes;
         readonly List<Walker> crowd=new List<Walker>();
@@ -37,12 +37,13 @@ namespace Bnu
             return eyes;
         }
         static readonly ActorRole[] NightCast={ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
-        Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor){
+        Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor,int kindOverride=-1){
             var g=new GameObject(beast?"夜怪":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
             int id=++entityId;
-            var a=new Walker {id=id,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
-            var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[id%NightCast.Length]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
+            int cKind=beast?(kindOverride>=0?kindOverride%NightCast.Length:id%NightCast.Length):-1;
+            var a=new Walker {id=id,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast,critterKind=cKind};
+            var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[cKind]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
             a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
             a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
             a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;
@@ -52,10 +53,11 @@ namespace Bnu
             int s=Match.Slot;
             if(previousSlot==s && NightStarted==Match.IsNight)return;
             for(int i=crowd.Count-1;i>=0;i--){
-                if(crowd[i].monster||crowd[i].student||(crowd[i].patrol&&!Match.IsNight))continue;
+                if(crowd[i].monster||crowd[i].wild||crowd[i].student||(crowd[i].patrol&&!Match.IsNight))continue;
                 Destroy(crowd[i].body);crowd.RemoveAt(i);
             }
-            if(previousSlot==-2 && !Match.IsNight)StreetPatrols();
+            if(previousSlot==-2 && !Match.IsNight){StreetPatrols();SpawnWildCritters();}
+            else if(!Match.IsNight && crowd.FindAll(x=>x.wild).Count<6)SpawnWildCritters();
             bool dismiss=previousSlot>=0 || Match.IsNight;
             previousSlot=s;NightStarted=Match.IsNight;
             for(int room=0;room<4;room++){
@@ -88,7 +90,12 @@ namespace Bnu
             if(Match.IsNight){StreamPack();BinCrowd();}
             for(int i=crowd.Count-1;i>=0;i--){
                 var a=crowd[i];
-                if(a.monster&&a.health<=0){a.body.SetActive(false);a.road=null;a.next=null;reserve.Push(a);crowd.RemoveAt(i);continue;}
+                if((a.monster||a.wild)&&a.health<=0){
+                    Drop(a.pos,Item.Critter,Mathf.Clamp(a.critterKind,0,3));
+                    if(a.wild){Destroy(a.body);}
+                    else{a.body.SetActive(false);a.road=null;a.next=null;reserve.Push(a);}
+                    crowd.RemoveAt(i);continue;
+                }
                 if(a.frozenUntil>time){
                     continue;
                 }
@@ -99,6 +106,17 @@ namespace Bnu
                 }
                 bool active=focus!=null;
                 Vector3 target;float speed;
+                if(a.wild){
+                    float angle=time*.55f+a.phase;
+                    target=a.home+P(Mathf.Sin(angle)*6.5f,Mathf.Cos(angle*.8f)*5.5f);
+                    speed=2.4f;
+                    var wv=Vector3.ClampMagnitude(target-a.pos,speed*dt);
+                    a.pos=Map.Slide(a.pos,wv);
+                    float hop=Mathf.Max(0,Mathf.Sin(time*6.5f+a.phase));
+                    a.body.transform.position=a.pos+Vector3.up*(hop*hop*.24f*a.size);
+                    if(wv.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(wv),dt*7f);
+                    continue;
+                }
                 if(a.HasRoute){
                     if(a.point>=a.road.Count){
                         if(a.monster){

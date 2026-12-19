@@ -247,7 +247,7 @@ namespace Bnu
         static void ReceiveKeys(Runner p,BinaryReader r){
             if(r.ReadInt32()!=Version)throw new InvalidDataException();
             var cmd=new Command{buttons=r.ReadInt32(),x=Bounded(r,1),z=Bounded(r,1),yaw=Bounded(r,360),pitch=Bounded(r,85)};
-            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Cast|Command.Drink|Command.Ride|Command.Jump);
+            cmd.buttons|=p.input.buttons&(Command.Use|Command.Next|Command.One|Command.Two|Command.Three|Command.Four|Command.Cast|Command.Drink|Command.Ride|Command.Jump|Command.SkillBio|Command.SkillEdu|Command.SkillEng|Command.SkillAI|Command.SkillAstro);
             p.input=cmd;
         }
         void WriteSnapshot(BinaryWriter w,Runner self){
@@ -266,11 +266,13 @@ namespace Bnu
             w.Write(a.toast);w.Write(a.timeLeft);w.Write(a.prompt);w.Write(a.hitTimer);w.Write(a.attackAnim);
             w.Write((int)a.weapon);w.Write(a.ammo);w.Write(a.pen);w.Write(a.bookOwned);w.Write(a.cup);
             w.Write(a.coffee);w.Write(a.stained);w.Write(a.rescuable);w.Write(a.cash);w.Write(a.cards.Count);
+            w.Write(a.bioCd);w.Write(a.eduCd);w.Write(a.engCd);w.Write(a.aiCd);w.Write(a.aiScan);w.Write(a.astroCd);
+            w.Write(a.critterKind);w.Write(a.critterMag);w.Write(a.critterReload);w.Write(a.aiming);
             w.Write(crowd.Count);
             foreach(var npc in crowd){
                 w.Write(npc.id);V(w,npc.pos);w.Write(npc.body.transform.eulerAngles.y);
                 w.Write(npc.size);w.Write(npc.frozenUntil);w.Write(npc.rooted);
-                w.Write((byte)(npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
+                w.Write((byte)(npc.wild?(6+Mathf.Clamp(npc.critterKind,0,3)):npc.monster?5:npc.student?4:npc.warden?3:(int)npc.rank));
             }
             w.Write(loot.Count);foreach(var l in loot){w.Write(l.id);w.Write((byte)l.kind);w.Write(l.value);V(w,l.pos);}
             w.Write(birds.Count);foreach(var b in birds){w.Write(b.id);V(w,b.target);w.Write(b.age);}
@@ -395,15 +397,23 @@ namespace Bnu
             m.Papers.Clear();for(int i=0;i<4;i++)if(r.ReadBoolean())m.Papers.Add(i);
             me.energy=r.ReadSingle();me.math=r.ReadSingle();me.forecast=r.ReadSingle();me.observe=r.ReadSingle();me.study=r.ReadSingle();me.flash=r.ReadSingle();
             me.toast=r.ReadString();me.timeLeft=r.ReadSingle();me.prompt=r.ReadString();me.hitTimer=r.ReadSingle();me.attackAnim=r.ReadSingle();
-            me.weapon=(Item)Count(r,5);me.ammo=r.ReadInt32();me.pen=r.ReadBoolean();me.bookOwned=r.ReadBoolean();me.cup=r.ReadBoolean();
+            me.weapon=(Item)Count(r,6);me.ammo=r.ReadInt32();me.pen=r.ReadBoolean();me.bookOwned=r.ReadBoolean();me.cup=r.ReadBoolean();
             me.coffee=r.ReadSingle();me.stained=r.ReadBoolean();me.rescuable=r.ReadBoolean();me.cash=r.ReadInt32();me.cardCount=r.ReadInt32();
+            me.bioCd=r.ReadSingle();me.eduCd=r.ReadSingle();me.engCd=r.ReadSingle();me.aiCd=r.ReadSingle();me.aiScan=r.ReadSingle();me.astroCd=r.ReadSingle();
+            me.critterKind=r.ReadInt32();me.critterMag=r.ReadInt32();me.critterReload=r.ReadSingle();me.aiming=r.ReadBoolean();
             for(int i=Count(r,600);i>0;i--){
                 int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
                 bool rooted=r.ReadBoolean();int kind=r.ReadByte();
                 if(!replicas.TryGetValue(id,out var a)){
-                    var role=kind==5?ActorRole.Beast:kind==4?ActorRole.Student:kind==3?ActorRole.Warden:kind==2?ActorRole.Teacher:kind==1?ActorRole.Assistant:ActorRole.Monitor;
-                    a=kind==5?TakeBeast(pos):SpawnWalker(pos,kind==4?Color.cyan:kind==3?Color.magenta:kind==0?Color.red:Gold,false,role);
-                    a.id=id;replicas.Add(id,a);a.student=kind==4;a.warden=kind==3;a.rank=(Rank)kind;
+                    if(kind>=6&&kind<=9){
+                        a=SpawnWalker(pos,Gold,true,ActorRole.Beast,kind-6);
+                        a.monster=false;a.wild=true;
+                    }else{
+                        var role=kind==5?ActorRole.Beast:kind==4?ActorRole.Student:kind==3?ActorRole.Warden:kind==2?ActorRole.Teacher:kind==1?ActorRole.Assistant:ActorRole.Monitor;
+                        a=kind==5?TakeBeast(pos):SpawnWalker(pos,kind==4?Color.cyan:kind==3?Color.magenta:kind==0?Color.red:Gold,false,role);
+                        a.student=kind==4;a.warden=kind==3;a.rank=(Rank)kind;
+                    }
+                    a.id=id;replicas.Add(id,a);
                     a.body.transform.localScale=Vector3.one*size;
                 }
                 a.style=stamp;a.pos=pos;a.frozenUntil=frozen;a.rooted=rooted;
@@ -417,7 +427,7 @@ namespace Bnu
             int n=Count(r,700);
             for(int i=0;i<n;i++){
                 int id=r.ReadInt32();Item item=(Item)r.ReadByte();int value=r.ReadInt32();var pos=V(r);
-                if((int)item>5)throw new InvalidDataException();
+                if((int)item>6)throw new InvalidDataException();
                 while(i<loot.Count&&loot[i].id!=id)RemoveLoot(i);
                 if(i>=loot.Count)Drop(pos,item,value,id);
             }

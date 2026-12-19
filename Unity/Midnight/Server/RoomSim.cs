@@ -23,6 +23,7 @@ namespace MidnightServer
                 case Item.Chalk: return new AttackSpec(48f, .5f, 9.5f, 25);
                 case Item.Pen: return new AttackSpec(2.6f, .8f, 22f, 50);
                 case Item.Book: return thrown ? new AttackSpec(36f, 1.5f, 25f, 40) : new AttackSpec(3f, 1.2f, 25f, 45);
+                case Item.Critter: return new AttackSpec(55f, .10f, 10f, 10);
                 default: return default;
             }
         }
@@ -34,20 +35,21 @@ namespace MidnightServer
         const double Dusk = Round.NightAt, WaveInterval = 40;
         const float StudyDuration = 12f;
         const int SwarmSize = 72;
-        static readonly string[] Gear = { "空手", "粉笔", "签字笔", "书", "个人课表", "学生卡" };
+        static readonly string[] Gear = { "空手", "粉笔", "签字笔", "书", "个人课表", "学生卡", "小怪模型" };
+        static readonly string[] CritterNames = { "奶蛙·黄", "奶蛙·粉", "奶狗", "奶鼠" };
 
         sealed class Walker
         {
             public Vector3 pos, home, other;
             public float yaw;
-            public bool student, monster, warden, rooted, patrol, back, library;
+            public bool student, monster, warden, wild, rooted, patrol, back, library;
             public Rank rank;
-            public int room, point, id, health = 100;
+            public int room, point, id, health = 100, critterKind = -1;
             public float size = 1f, stride, phase, speed, frozenUntil, birth;
             public Walker next;
             public List<Vector3> road;
             public bool HasRoute => road != null;
-            public string Title => monster ? "灯鼓蛙" : student ? "学生" : warden ? "楼管" : rank == Rank.Monitor ? "班委" : rank == Rank.Assistant ? "助教" : "班主任";
+            public string Title => (monster || wild) ? CritterNames[Math.Clamp(critterKind, 0, 3)] : student ? "学生" : warden ? "楼管" : rank == Rank.Monitor ? "班委" : rank == Rank.Assistant ? "助教" : "班主任";
         }
 
         sealed class Loot
@@ -148,7 +150,7 @@ namespace MidnightServer
                 yaw = Bounded(r, 360f),
                 pitch = Bounded(r, 85f)
             };
-            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Cast | Drink | Ride | Jump);
+            cmd.buttons |= p.input.buttons & (Use | Next | One | Two | Three | Four | Cast | Drink | Ride | Jump | SkillBio | SkillEdu | SkillEng | SkillAI | SkillAstro);
             p.input = cmd;
         }
 
@@ -217,7 +219,8 @@ namespace MidnightServer
             }
             if (idx < 0) return false;
             var l = loot[idx];
-            p.prompt = "[E]  拾取" + Gear[(int)l.kind];
+            string itemLabel = l.kind == Item.Critter ? (CritterNames[Math.Clamp(l.value, 0, 3)] + " 模型") : Gear[(int)l.kind];
+            p.prompt = "[E]  拾取" + itemLabel;
             if (use)
             {
                 switch (l.kind)
@@ -227,8 +230,14 @@ namespace MidnightServer
                     case Item.Book: p.bookOwned = true; p.weapon = Item.Book; break;
                     case Item.Chalk: p.ammo += l.value; p.weapon = Item.Chalk; break;
                     case Item.Card: p.cards.Add(l.value); break;
+                    case Item.Critter:
+                        p.critterKind = Math.Clamp(l.value, 0, 3);
+                        p.critterMag = Runner.CritterMagSize;
+                        p.critterReload = 0f;
+                        p.weapon = Item.Critter;
+                        break;
                 }
-                p.Tell("已拾取 " + Gear[(int)l.kind]);
+                p.Tell("已拾取 " + itemLabel);
                 loot.RemoveAt(idx);
                 p.prompt = "";
             }
@@ -248,6 +257,7 @@ namespace MidnightServer
             player.prompt = "自学  /  " + Round.Names[book] + "   剩余 " + Mathf.Max(0, StudyDuration - player.study).ToString("0.0") + " 秒";
             if (player.study < StudyDuration) return;
             player.study = 0; round.Level[book] = 1;
+            if (book == (int)Course.AI) round.Tokens += 5;
             player.Tell("自学完成  /  " + Round.Skills[book] + " · 弱化版");
         }
 
@@ -265,50 +275,112 @@ namespace MidnightServer
             int nearest = -1; p.prompt = "";
             for (int i = 0; i < Doors.Length; i++) if (Vector3.Distance(p.pos, Doors[i]) < 5) nearest = i;
             if (nearest != 6) p.study = 0;
-            if (Pickup(p, use)) return;
-            if (nearest >= 0 && nearest < 4)
+            if (!Pickup(p, use))
             {
-                int s = r.Slot;
-                p.prompt = s < 0 ? "课间休息" : "[E] 听课  /  " + Round.Names[(int)r.Schedule[s, nearest]] + "   ·   10 秒";
-                if (use)
+                if (nearest >= 0 && nearest < 4)
                 {
-                    string msg = r.Enroll(nearest);
-                    if (msg != null) p.Tell(msg); else return;
+                    int s = r.Slot;
+                    p.prompt = s < 0 ? "课间休息" : "[E] 听课  /  " + Round.Names[(int)r.Schedule[s, nearest]] + "   ·   10 秒";
+                    if (use)
+                    {
+                        string msg = r.Enroll(nearest);
+                        if (msg != null) p.Tell(msg); else return;
+                    }
                 }
-            }
-            else if (nearest == 4)
-            {
-                p.prompt = r.Admin ? "教务处  /  已开通查询" : "[E] 解锁全校课表";
-                if (use) { r.Admin = true; p.Tell("查询权限已开通  ·  按住 Tab 查看全校课表"); }
-            }
-            else if (nearest == 5)
-            {
-                p.prompt = r.IsNight ? "[E] 从东门撤离" : "东门  /  21:30 开放";
-                if (use && r.Escape()) return;
-            }
-            else if (nearest == 6)
-            {
-                if (cmd.Has(Next)) { p.book = (p.book + 1) % 6; p.study = 0; }
-                ReadBook(p, cmd.Has(Study), dt);
-            }
-            else if (nearest == 7)
-            {
-                p.prompt = p.stained ? "[E] 领取咖啡与书" : p.redeemed ? "已领取" : "杏坛路乌鸦事件  /  领取处";
-                if (use) Claim(p);
-            }
-            else if (nearest == 9 || nearest == 10)
-            {
-                p.prompt = nearest == 9 ? "[E] 学八楼 · 刷卡救人" : "[E] 总务处 · 补卡救人 50 元";
-                if (use) Rescue(p, nearest == 10);
+                else if (nearest == 4)
+                {
+                    p.prompt = r.Admin ? "教务处  /  已开通查询" : "[E] 解锁全校课表";
+                    if (use) { r.Admin = true; p.Tell("查询权限已开通  ·  按住 Tab 查看全校课表"); }
+                }
+                else if (nearest == 5)
+                {
+                    p.prompt = r.IsNight ? "[E] 从东门撤离" : "东门  /  21:30 开放";
+                    if (use && r.Escape()) return;
+                }
+                else if (nearest == 6)
+                {
+                    if (cmd.Has(Next) && (p.weapon != Item.Critter || p.critterMag >= Runner.CritterMagSize)) { p.book = (p.book + 1) % 6; p.study = 0; }
+                    ReadBook(p, cmd.Has(Study), dt);
+                }
+                else if (nearest == 7)
+                {
+                    p.prompt = p.stained ? "[E] 领取咖啡与书" : p.redeemed ? "已领取" : "杏坛路乌鸦事件  /  领取处";
+                    if (use) Claim(p);
+                }
+                else if (nearest == 9 || nearest == 10)
+                {
+                    p.prompt = nearest == 9 ? "[E] 学八楼 · 刷卡救人" : "[E] 总务处 · 补卡救人 50 元";
+                    if (use) Rescue(p, nearest == 10);
+                }
             }
             if (cmd.Has(Cast) && r.Level[0] > 0 && p.math <= 0)
             {
                 p.math = 45;
-                foreach (var a in crowd) if (!a.student && Vector3.Distance(p.pos, a.pos) < 16)
+                foreach (var a in crowd) if (!a.student && !a.wild && Vector3.Distance(p.pos, a.pos) < 16)
                 {
                     a.frozenUntil = TimeSeconds + (r.Level[0] == 2 ? 15 : 5); a.rooted = false;
                 }
                 p.Tell("眩晕瘫坐  /  附近追捕者与怪物被定住");
+            }
+            if (cmd.Has(SkillBio) && r.Level[1] > 0 && p.bioCd <= 0)
+            {
+                p.bioCd = 40; p.bioBoost = 4f;
+                float heal = r.Level[1] == 2 ? 45f : 25f;
+                p.health = Mathf.Min(100f, p.health + heal);
+                p.energy = Mathf.Min(100f, p.energy + 60f); p.exhausted = false;
+                p.cash += r.Level[1] == 2 ? 100 : 50;
+                p.Tell("十万美金  /  生命 +" + (int)heal + "  余额 +" + (r.Level[1] == 2 ? 100 : 50) + "  移速提升");
+            }
+            if (cmd.Has(SkillEdu) && r.Level[2] > 0 && p.eduCd <= 0)
+            {
+                p.eduCd = 35;
+                float dur = r.Level[2] == 2 ? 12f : 6f;
+                foreach (var a in crowd) if (!a.student && !a.monster && !a.wild && Vector3.Distance(p.pos, a.pos) < 18)
+                {
+                    a.frozenUntil = TimeSeconds + dur; a.rooted = false;
+                }
+                foreach (var q in Players) if (q.team == p.team && q.Walking && Vector3.Distance(p.pos, q.pos) < 20)
+                {
+                    q.health = Mathf.Min(100f, q.health + 25f); q.energy = Mathf.Min(100f, q.energy + 30f);
+                }
+                p.Tell("言传身教  /  感化附近巡逻 " + (int)dur + " 秒并鼓舞队友");
+            }
+            if (cmd.Has(SkillEng) && r.Level[3] > 0 && p.engCd <= 0)
+            {
+                p.engCd = 35;
+                float dur = r.Level[3] == 2 ? 8f : 4f;
+                p.grace = Mathf.Max(p.grace, dur);
+                p.energy = 100f; p.exhausted = false;
+                p.Tell("英语资格  /  免抓通行 " + (int)dur + " 秒并回满体力");
+            }
+            if (cmd.Has(SkillAI) && r.Level[4] > 0 && p.aiCd <= 0)
+            {
+                if (r.Tokens <= 0) p.Tell("AI Token 不足", 1.5f);
+                else
+                {
+                    r.Tokens--; p.aiCd = 20;
+                    float dur = r.Level[4] == 2 ? 15f : 8f;
+                    p.aiScan = Mathf.Max(p.aiScan, dur);
+                    if (p.critterKind >= 0) { p.critterMag = Runner.CritterMagSize; p.critterReload = 0f; }
+                    else p.ammo += 8;
+                    p.Tell("AI 系统  /  透视扫描 " + (int)dur + " 秒 · 弹药补给 (余 " + r.Tokens + " Token)");
+                }
+            }
+            if (cmd.Has(SkillAstro) && r.Level[5] > 0 && p.astroCd <= 0)
+            {
+                p.astroCd = 25;
+                if (r.IsNight)
+                {
+                    p.forecast = 12;
+                    if (r.Level[5] == 2) foreach (var q in Players) if (q.team == p.team && q != p) q.Tell("队友夜观天象：下一波来自" + WaveFrom(Wave), 3f);
+                    p.Tell("夜观天象  /  下一波来自" + WaveFrom(Wave), 4f);
+                }
+                else
+                {
+                    int sl = r.Slot >= 0 ? r.Slot : 0;
+                    for (int rm = 0; rm < 4; rm++) r.Papers.Add(rm);
+                    p.Tell("夜观天象  /  已揭示本时段课表", 4f);
+                }
             }
             if (r.IsNight && r.Level[5] > 0 && p.pitch < -55)
             {
@@ -369,16 +441,17 @@ namespace MidnightServer
                     foreach (var a in crowd)
                     {
                         if (a.student || a.warden || a.health <= 0) continue;
-                        float rad = a.monster ? 0.68f * a.size : 0.48f;
-                        float maxH = a.monster ? 1.85f * a.size : 1.85f;
+                        bool isC = a.monster || a.wild;
+                        float rad = isC ? 0.68f * a.size : 0.48f;
+                        float maxH = isC ? 1.85f * a.size : 1.85f;
                         if (next.y < -0.05f || next.y > maxH) continue;
                         float dx = next.x - a.pos.x, dz = next.z - a.pos.z;
                         if (dx * dx + dz * dz <= rad * rad)
                         {
-                            if (a.monster)
+                            if (isC)
                             {
                                 a.health -= attack.monster;
-                                s.owner.Tell(a.health <= 0 ? "夜怪已击倒" : "夜怪  −" + attack.monster, .85f);
+                                s.owner.Tell(a.health <= 0 ? (a.Title + " 已击倒") : (a.Title + "  −" + attack.monster), .85f);
                             }
                             else
                             {
@@ -398,10 +471,66 @@ namespace MidnightServer
         void EquipAndAttack(Runner p)
         {
             var input = p.input;
+            var prevWep = p.weapon;
             if (input.Has(One) && p.ammo > 0) p.weapon = Item.Chalk;
             if (input.Has(Two) && p.pen) p.weapon = Item.Pen;
             if (input.Has(Three) && p.bookOwned) p.weapon = Item.Book;
+            if (input.Has(Four) && p.critterKind >= 0) p.weapon = Item.Critter;
+            if (p.weapon != prevWep && prevWep == Item.Critter) { p.critterReload = 0f; p.aiming = false; }
             if (input.Has(Drink) && p.cup) { p.cup = false; p.coffee = 600; p.Tell("咖啡生效，冲刺消耗减半"); }
+
+            if (p.weapon == Item.Critter)
+            {
+                if (p.critterKind < 0) { p.weapon = Item.Empty; p.aiming = false; return; }
+                bool wantsReload = input.Has(Next) && p.critterMag < Runner.CritterMagSize && p.critterReload <= 0f;
+                if (wantsReload || (input.Has(Hit) && p.critterMag <= 0 && p.critterReload <= 0f))
+                {
+                    p.critterReload = Runner.CritterReloadTime; p.aiming = false; p.Tell("挤压换弹中…", 1.1f);
+                    return;
+                }
+                p.aiming = p.critterReload <= 0f && input.Has(Throw);
+                if (p.critterReload > 0f || p.cooldown > 0f || !input.Has(Hit) || p.critterMag <= 0) return;
+                var catk = AttackSpec.For(Item.Critter, false);
+                p.critterMag--;
+                p.cooldown = catk.interval; p.attackAnim = .10f; p.ranged = true; p.serial++;
+                var cOrigin = p.pos + Vector3.up * (1.62f + p.jumpY);
+                var cFwd = Quaternion.Euler(p.pitch, p.yaw, 0) * Vector3.forward;
+                float cBest = catk.reach;
+                float tol = p.aiming ? .06f : .12f;
+                bool CLock(Vector3 pos, float radius, float height)
+                {
+                    Vector3 diff = pos + Vector3.up * height - cOrigin;
+                    float d = Vector3.Dot(diff, cFwd);
+                    if (d < 0 || d > cBest) return false;
+                    var offset = diff - cFwd * d;
+                    offset.y = Mathf.Sign(offset.y) * Mathf.Max(0, Mathf.Abs(offset.y) - height * .72f);
+                    if (offset.magnitude > radius + tol || !Map.Clear(p.pos, pos)) return false;
+                    cBest = d; return true;
+                }
+                Runner cPlayer = null; Walker cNpc = null;
+                foreach (var target in Players)
+                    if (target.team != p.team && target.Walking && target.grace <= 0 && CLock(target.pos, .37f, .98f)) cPlayer = target;
+                foreach (var a in crowd)
+                {
+                    if (a.student || a.warden || a.health <= 0) continue;
+                    bool isC = a.monster || a.wild;
+                    if (CLock(a.pos, isC ? .58f * a.size : .39f, isC ? .85f * a.size : .98f)) cNpc = a;
+                }
+                if (cNpc != null)
+                {
+                    if (cNpc.monster || cNpc.wild) { cNpc.health -= catk.monster; p.Tell(cNpc.health <= 0 ? (cNpc.Title + " 已击倒") : (cNpc.Title + "  −" + catk.monster), .65f); }
+                    else { cNpc.frozenUntil = TimeSeconds + 2.5f; cNpc.rooted = false; p.Tell(cNpc.Title + "  眩晕", .8f); }
+                    p.hitTimer = .16f;
+                }
+                else if (cPlayer != null)
+                {
+                    Damage(cPlayer, catk.damage); p.Tell("命中 P" + (cPlayer.id + 1) + "   −" + catk.damage, .65f);
+                    p.hitTimer = .16f;
+                }
+                return;
+            }
+            p.aiming = false;
+
             bool thrown = p.weapon == Item.Book && input.Has(Throw);
             if (p.cooldown > 0 || (!thrown && !input.Has(Hit)) || p.weapon == Item.Empty) return;
             if (p.weapon == Item.Chalk && p.ammo <= 0) return;
@@ -434,14 +563,15 @@ namespace MidnightServer
             foreach (var a in crowd)
             {
                 if (a.student || a.warden || a.health <= 0) continue;
-                if (LockOn(a.pos, a.monster ? .55f * a.size : .39f, a.monster ? a.size : .98f)) npc = a;
+                bool isC = a.monster || a.wild;
+                if (LockOn(a.pos, isC ? .58f * a.size : .39f, isC ? a.size : .98f)) npc = a;
             }
             if (npc != null)
             {
-                if (npc.monster)
+                if (npc.monster || npc.wild)
                 {
                     npc.health -= attack.monster;
-                    p.Tell(npc.health <= 0 ? "灯鼓蛙已击倒" : "灯鼓蛙  −" + attack.monster, .85f);
+                    p.Tell(npc.health <= 0 ? (npc.Title + " 已击倒") : (npc.Title + "  −" + attack.monster), .85f);
                 }
                 else
                 {
@@ -470,8 +600,9 @@ namespace MidnightServer
             if (p.ammo > 0) Drop(p.pos, Item.Chalk, p.ammo);
             if (p.pen) Drop(p.pos, Item.Pen, 0);
             if (p.bookOwned) Drop(p.pos, Item.Book, 0);
+            if (p.critterKind >= 0) Drop(p.pos, Item.Critter, p.critterKind);
             p.cards.Clear(); p.round.Papers.Clear(); p.ammo = 0; p.weapon = Item.Empty;
-            p.pen = p.bookOwned = p.cup = false;
+            p.pen = p.bookOwned = p.cup = false; p.critterKind = -1; p.critterMag = 0; p.critterReload = 0f; p.aiming = false;
         }
 
         void Rescue(Runner p, bool office)
@@ -489,11 +620,33 @@ namespace MidnightServer
             p.Tell("没有符合条件的队友或余额不足");
         }
 
-        Walker SpawnWalker(Vector3 pos, bool beast = false)
+        Walker SpawnWalker(Vector3 pos, bool beast = false, int kindOverride = -1)
         {
-            var a = new Walker { id = ++entityId, pos = pos, home = pos, phase = RandRange(0, 6.28f), birth = TimeSeconds, monster = beast };
+            int id = ++entityId;
+            int cKind = beast ? (kindOverride >= 0 ? kindOverride % 4 : id % 4) : -1;
+            var a = new Walker { id = id, pos = pos, home = pos, phase = RandRange(0, 6.28f), birth = TimeSeconds, monster = beast, critterKind = cKind };
             crowd.Add(a);
             return a;
+        }
+        void SpawnWildCritters()
+        {
+            var spots = new[] {
+                P(-545,76),P(-416,74),P(-495,74),P(-615,74),
+                P(-350,74),P(-278,135),P(-355,204),P(-485,204),
+                P(-428,280),P(-555,280),P(-18,32),P(22,38),
+                P(-95,42),P(95,46),P(-95,128),P(95,128),
+                P(0,224),P(-195,212)
+            };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var pos = spots[i];
+                if (!Map.Free(pos)) continue;
+                if (crowd.Exists(x => x.wild && Vector3.Distance(x.home, pos) < 12f)) continue;
+                int kind = i % 4;
+                var a = SpawnWalker(pos, true, kind);
+                a.monster = false; a.wild = true; a.health = 50;
+                a.size = kind == 2 ? 0.78f : 0.72f;
+            }
         }
 
         void Patrol(Vector3 start, Vector3 end, bool library = false)
@@ -545,10 +698,11 @@ namespace MidnightServer
             if (previousSlot == s && nightStarted == SharedClock.IsNight) return;
             for (int i = crowd.Count - 1; i >= 0; i--)
             {
-                if (crowd[i].monster || crowd[i].student || (crowd[i].patrol && !SharedClock.IsNight)) continue;
+                if (crowd[i].monster || crowd[i].wild || crowd[i].student || (crowd[i].patrol && !SharedClock.IsNight)) continue;
                 crowd.RemoveAt(i);
             }
-            if (previousSlot == -2 && !SharedClock.IsNight) StreetPatrols();
+            if (previousSlot == -2 && !SharedClock.IsNight) { StreetPatrols(); SpawnWildCritters(); }
+            else if (!SharedClock.IsNight && crowd.FindAll(x => x.wild).Count < 6) SpawnWildCritters();
             bool dismiss = previousSlot >= 0 || SharedClock.IsNight;
             previousSlot = s; nightStarted = SharedClock.IsNight;
             for (int room = 0; room < 4; room++)
@@ -728,7 +882,12 @@ namespace MidnightServer
             for (int i = crowd.Count - 1; i >= 0; i--)
             {
                 var a = crowd[i];
-                if (a.monster && a.health <= 0) { a.road = null; a.next = null; reserve.Push(a); crowd.RemoveAt(i); continue; }
+                if ((a.monster || a.wild) && a.health <= 0)
+                {
+                    Drop(a.pos, Item.Critter, Math.Clamp(a.critterKind, 0, 3));
+                    if (!a.wild) { a.road = null; a.next = null; reserve.Push(a); }
+                    crowd.RemoveAt(i); continue;
+                }
                 if (a.frozenUntil > TimeSeconds)
                 {
                     continue;
@@ -741,6 +900,15 @@ namespace MidnightServer
                 }
                 bool active = focus != null;
                 Vector3 target; float speed;
+                if (a.wild)
+                {
+                    float angle = TimeSeconds * .55f + a.phase;
+                    target = a.home + P(Mathf.Sin(angle) * 6.5f, Mathf.Cos(angle * .8f) * 5.5f);
+                    var wv = Vector3.ClampMagnitude(target - a.pos, 2.4f * dt);
+                    a.pos = Map.Slide(a.pos, wv);
+                    if (wv.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(wv.x, wv.z) * Mathf.Rad2Deg;
+                    continue;
+                }
                 if (a.HasRoute)
                 {
                     if (a.point >= a.road.Count)
@@ -802,6 +970,8 @@ namespace MidnightServer
             w.Write(a.toast ?? ""); w.Write(a.timeLeft); w.Write(a.prompt ?? ""); w.Write(a.hitTimer); w.Write(a.attackAnim);
             w.Write((int)a.weapon); w.Write(a.ammo); w.Write(a.pen); w.Write(a.bookOwned); w.Write(a.cup);
             w.Write(a.coffee); w.Write(a.stained); w.Write(a.rescuable); w.Write(a.cash); w.Write(a.cards.Count);
+            w.Write(a.bioCd); w.Write(a.eduCd); w.Write(a.engCd); w.Write(a.aiCd); w.Write(a.aiScan); w.Write(a.astroCd);
+            w.Write(a.critterKind); w.Write(a.critterMag); w.Write(a.critterReload); w.Write(a.aiming);
             int crowdCount = Math.Min(crowd.Count, 600);
             w.Write(crowdCount);
             for (int i = 0; i < crowdCount; i++)
@@ -809,7 +979,7 @@ namespace MidnightServer
                 var npc = crowd[i];
                 w.Write(npc.id); V(w, npc.pos); w.Write(npc.yaw);
                 w.Write(npc.size); w.Write(npc.frozenUntil); w.Write(npc.rooted);
-                w.Write((byte)(npc.monster ? 5 : npc.student ? 4 : npc.warden ? 3 : (int)npc.rank));
+                w.Write((byte)(npc.wild ? (6 + Math.Clamp(npc.critterKind, 0, 3)) : npc.monster ? 5 : npc.student ? 4 : npc.warden ? 3 : (int)npc.rank));
             }
             int lootCount = Math.Min(loot.Count, 700);
             w.Write(lootCount);
