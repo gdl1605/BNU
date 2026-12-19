@@ -5,6 +5,7 @@
 | 项目 | 项目编号 | 归属分支（PR 目标） | 项目入口 |
 |---|---|---|---|
 | 海淀校园 | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) | [漫游校园](https://snapulse.cn/bnu/) |
+| 京师回收线 | `extraction` | `project/extraction` | [进入京师回收线](https://snapulse.cn/bnu/p/extraction/) |
 
 用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
 
