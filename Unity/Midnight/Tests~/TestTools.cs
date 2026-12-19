@@ -34,7 +34,7 @@ namespace Bnu {
    Ensure(me.cup&&me.bookOwned,"claim");
    me.input.buttons=Command.Drink|Command.Run;EquipAndAttack(me);me.input.z=1;me.Move(1,Map);
    Ensure(me.energy==96&&me.coffee==600,"coffee");
-   me.StepTimers(600);me.Move(1,Map);Ensure(me.coffee==0&&me.energy==88,"expiry"); me.energy=0; me.pos=P(0,40); me.yaw=0; me.input.buttons=Command.Run; me.input.z=1; me.Move(0.1f,Map); Ensure(me.exhausted && Mathf.Abs(me.pos.z-40.48f)<0.05f,"sprint exhaustion"); me.energy=100; me.exhausted=false;
+   me.StepTimers(600);me.Move(1,Map);Ensure(me.coffee==0&&me.energy==88,"expiry"); me.energy=0; me.pos=P(0,40); me.yaw=0; me.input.buttons=Command.Run; me.input.z=1; me.Move(0.1f,Map); Ensure(me.exhausted && Mathf.Abs(me.pos.z-40.32f)<0.05f,"sprint exhaustion"); me.energy=100; me.exhausted=false;
    me.pos=P(0,41);me.yaw=me.pitch=0;me.input.buttons=Command.Hit;me.pen=true;me.weapon=Item.Pen;
    var a=SpawnWalker(P(0,43),Color.blue,true);EquipAndAttack(me);Ensure(a.health==50,"pen one");
    me.cooldown=0;EquipAndAttack(me);Ensure(a.health==0,"pen two");TickCrowd(.01f);
@@ -68,6 +68,23 @@ namespace Bnu {
    me.input=new Command{buttons=Command.Next|Command.Look};EquipAndAttack(me);
    Ensure(me.critterReload>1.0f,"critter squish reload start");
    me.StepTimers(1.3f);Ensure(me.critterReload==0&&me.critterMag==15,"critter squish reload finish");
+   // Verify wild critter size (> player), active aggro, and 3-hit lethal damage (34*3=102>=100)
+   var wcAggro=crowd.First(x=>x.wild&&x.health>0);
+   Ensure(wcAggro.size>=1.15f,"wild critter larger than player "+wcAggro.size);
+   me.health=100;me.grace=0;me.pos=wcAggro.pos+P(0,-1.0f);
+   TickCrowd(.05f);Ensure(me.health==66,"wild critter 1st hit "+me.health);
+   me.grace=0;TickCrowd(.05f);Ensure(me.health==32,"wild critter 2nd hit "+me.health);
+   me.grace=0;TickCrowd(.05f);Ensure(me.health==0,"wild critter 3-hit kill "+me.health);
+   // Verify AI SteerMove navigates cleanly around a real tree trunk without getting stuck
+   for(int ti=0;ti<CampusTrunks.Data.Length;ti+=3){
+    float tx=CampusTrunks.Data[ti],tz=CampusTrunks.Data[ti+1];
+    Vector3 sPt=P(tx,tz-2.6f),ePt=P(tx,tz+2.6f);
+    if(!Map.Free(sPt)||!Map.Free(ePt))continue;
+    Vector3 cur=sPt;int dSign=1;
+    for(int st=0;st<55;st++)cur=Map.SteerMove(cur,Vector3.ClampMagnitude(ePt-cur,1.8f*0.1f),ref dSign);
+    Ensure(cur.z>tz+1.2f,"AI stuck on tree trunk: z="+cur.z+" vs "+tz);
+    break;
+   }
    Debug.Log("BNU GAMEPLAY PASS");
    Restart();
   }

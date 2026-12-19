@@ -12,7 +12,7 @@ namespace Bnu
             var a=SpawnWalker(Vector3.Lerp(start,end,Random.value),new Color(.9f,.22f,.14f));
             a.patrol=true; a.library=library;
             a.home=start; a.other=end;
-            a.speed=Random.Range(2.35f,3.45f);
+            a.speed=Random.Range(1.57f,2.30f);
             a.back=Random.value<.5f;
             a.body.name=library?"班委 · 图书馆":"班委 · 路巡";
         }
@@ -53,12 +53,12 @@ namespace Bnu
         }
         void SpawnWildCritters()
         {
-            // Playful pre-21:30 critters (奶蛙·黄/粉, 奶狗, 奶鼠) roaming open plazas & road clearings.
+            // Pre-21:30 roaming critters (奶蛙·黄/粉, 奶狗, 奶鼠) slightly larger than players (~2.0m), aggro on approach.
             var spots=new[]{
-                P(-545,76),P(-416,74),P(-495,74),P(-615,74),
+                P(-532,74),P(-416,74),P(-495,74),P(-615,74),
                 P(-350,74),P(-278,135),P(-355,204),P(-485,204),
-                P(-428,280),P(-555,280),P(-18,32),P(22,38),
-                P(-95,42),P(95,46),P(-95,128),P(95,128),
+                P(-428,280),P(-555,280),P(-28,12),P(28,16),
+                P(-95,42),P(92,56),P(-95,128),P(95,128),
                 P(0,224),P(-195,212)
             };
             for(int i=0;i<spots.Length;i++){
@@ -67,8 +67,8 @@ namespace Bnu
                 if(crowd.Exists(x=>x.wild&&Vector3.Distance(x.home,pos)<12f))continue;
                 int kind=i%4;
                 var a=SpawnWalker(pos,Fur[kind],true,ActorRole.Beast,kind);
-                a.monster=false;a.wild=true;a.health=50;
-                a.size=kind==2?0.78f:0.72f;
+                a.monster=false;a.wild=true;a.health=60;
+                a.size=kind==2?1.38f:kind==3?1.22f:1.18f;
                 a.body.transform.localScale=Vector3.one*a.size;
                 a.body.name="校园小怪 · "+Students.CritterNames[kind];
             }
@@ -149,10 +149,11 @@ namespace Bnu
                 var road=Corridor(flank);
                 var a=TakeBeast(road[0]);
                 a.road=road;a.point=1;
-                a.size=Random.value<.16f?R(1.6f,2.25f):R(.76f,1.33f);
+                bool isDog=a.critterKind==2;
+                a.size=Random.value<.16f?R(1.55f,1.95f):(isDog?R(1.34f,1.52f):R(1.16f,1.34f));
                 a.body.transform.localScale=Vector3.one*a.size;
-                a.speed=R(6.2f,8.2f)-.45f*(a.size-1);
-                a.stride=R(1.2f,2.6f);
+                a.speed=(R(4.1f,5.4f)-.30f*(a.size-1.2f))*(isDog?1.18f:1.0f);
+                a.stride=R(1.0f,2.0f);
             }
         }
         static string WaveFrom(int index)=>index%2==0?"南、西、北三侧":"南、西两侧";
@@ -201,12 +202,12 @@ namespace Bnu
             }
             float t=time-a.birth;
             float rush=1+.17f*Mathf.Sin(t*1.9f+a.phase);
-            float sway=2.45f*Mathf.Sin(t*a.stride+a.phase);
-            var velocity=forward*(a.speed*rush)+side*sway+Vector3.ClampMagnitude(repel,4.7f);
+            float sway=1.65f*Mathf.Sin(t*a.stride+a.phase);
+            var velocity=forward*(a.speed*rush)+side*sway+Vector3.ClampMagnitude(repel,3.2f);
             // Near a turn, converge on this individual's waypoint before steering again.
             float remaining=delta.magnitude;
             if(remaining<4)velocity=Vector3.Lerp(forward*a.speed,velocity,remaining/4);
-            return Vector3.ClampMagnitude(velocity+avoid,11.4f);
+            return Vector3.ClampMagnitude(velocity+avoid,a.critterKind==2?8.6f:7.6f);
         }
     }
 }
