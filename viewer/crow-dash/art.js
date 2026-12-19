@@ -1,3 +1,4 @@
+import { paintSky, paintAir, buildSnowLine, weatherState } from './weather.js';
 // Small integer drawing primitives. All scene layers share a single pixel grid.
 const $ = (id) => document.getElementById(id);
 const ink = '#101010',
@@ -693,7 +694,7 @@ function type(text, x, y, size, color = ink, face = 'sans-serif', weight = 700) 
 }
 // The campus is a silhouette strip, one screen per 100 m. Keep the
 // foreground black for the things the runner can hit or collect.
-let W, H, G, px, blockWidth, street, road, cloud;
+let W, H, G, px, blockWidth, street, cover, road, cloud;
 const stops = ['东门', '京师广场', '图书馆', '京师学堂'];
 const shadow = '#818181',
   slate = '#a9a9a9',
@@ -832,39 +833,106 @@ function bellCourt(x, y) {
   box(-40, -3, 80, 3, shadow);
   pen.restore();
 }
-function college(x, y, school) {
+// Beijing campus library, reduced to a few tones. Relative masses observed
+// on the front elevation: twin slit-window ends, sky opening, inset central
+// bay and broad entrance lintel. Reference photograph and entrance detail:
+// https://commons.wikimedia.org/wiki/File:Beijing_Normal_University_Library.jpg
+// campus/v2/thumbs/04.jpg
+function library(x, y) {
   pen.save();
   pen.translate(round(x), round(y));
-  const h = school ? 76 : 66;
-  if (school) {
-    box(-46, -h - 6, 92, 12, stone);
-    box(-34, -h - 14, 68, 10, stone);
-    box(-21, -h - 19, 42, 8, slate);
-    roof(0, -h - 21, 51);
-  }
-  box(-71, -h, 142, h, mist);
-  roof(0, -h, 154);
-  if (!school) {
-    for (let i = 0; i < 4; i++) {
-      box(-67, -h + 10 + i * 13, 134, 7, slate);
-      for (let r = 0; r < 4; r++) box(-57 + r * 33, -h + 10 + i * 13, 2, 7, paper);
+  const wall = '#cecece',
+    darkStone = '#939393',
+    edge = '#777777',
+    light = '#e8e8e8',
+    glass = '#b2b2b2';
+  box(-96, -88, 192, 88, wall);
+  box(-100, -90, 200, 3, darkStone);
+  box(-97, -86, 194, 2, light);
+  box(-94, -83, 188, 2, darkStone);
+  // Open round window between the two upper wings
+  box(-69, -79, 138, 40, light);
+  box(-24, -80, 48, 39, glass);
+  box(-22, -78, 44, 37, wall);
+  oval(0, -62, 17, 17, darkStone);
+  oval(0, -62, 15, 15, edge);
+  oval(1, -61, 14, 14, paper);
+  box(-23, -45, 46, 4, light);
+  box(-22, -43, 44, 2, edge);
+  for (const sign of [-1, 1]) {
+    let tower = sign * 82;
+    box(tower - 15, -91, 30, 90, wall);
+    box(tower - 16, -92, 32, 2, edge);
+    box(tower - 15, -89, 30, 2, light);
+    box(tower + sign * 14, -86, 2, 84, darkStone);
+    for (let i = 0; i < 2; i++) {
+      let a = tower + sign * (3 + i * 6);
+      box(a - 2, -76, 4, 71, edge);
+      box(a - 1, -76, 2, 71, glass);
+      for (let j = 0; j < 8; j++) box(a - 2, -74 + j * 9, 4, 1, wall);
     }
-    box(-24, -h + 6, 48, h - 6, stone);
-  } else {
-    for (let i = 0; i < 11; i++) {
-      let a = -60 + i * 12;
-      box(a - 3, -h + 11, 6, 52, slate);
-      box(a - 3, -h + 11, 6, 3, shadow);
+    // Three paired recesses with dark top reveals
+    for (let i = 0; i < 3; i++) {
+      let a = sign * (31 + i * 13);
+      box(a - 6, -80, 12, 39, darkStone);
+      box(a - 5, -79, 10, 38, light);
+      for (let j = 0; j < 4; j++) {
+        box(a - 4, -77 + j * 9, 8, 6, glass);
+        box(a - 4, -77 + j * 9, 8, 2, edge);
+        box(a, -77 + j * 9, 1, 5, light);
+      }
     }
-    box(-27, -38, 54, 38, stone);
+    box(sign * 65 - 3, -81, 7, 80, darkStone);
+    box(sign * 65 - 2, -79, 4, 76, wall);
   }
+  // Lower horizontal stone courses and glass portal
+  box(-65, -42, 130, 40, light);
+  for (let y of [-39, -31])
+    for (let x = -58; x <= 58; x += 10) {
+      box(x - 2, y, 5, 5, darkStone);
+      box(x - 2, y, 5, 1, edge);
+    }
+  box(-62, -25, 124, 15, glass);
+  box(-63, -26, 126, 2, edge);
+  box(-61, -11, 122, 3, edge);
+  box(-58, -8, 116, 8, darkStone);
+  for (let x = -56; x < 58; x += 8) box(x, -8, 2, 8, light);
+  oval(-25, -18, 5, 5, paper);
+  oval(-25, -18, 4, 4, edge);
+  cross(-25, -18, 2, paper);
+  for (let i = 0; i < 3; i++)
+    type('图书馆'[i], -10 + 16 * i, -17, 13, white, '"KaiTi","Kaiti SC","Noto Serif CJK SC",serif');
+  box(-48, -2, 96, 3, light);
+  box(-54, 0, 108, 2, shadow);
+  for (let a of [-76, 76]) {
+    box(a - 7, -6, 14, 6, slate);
+    box(a - 5, -9, 10, 5, shadow);
+  }
+  pen.restore();
+}
+function academy(x, y) {
+  pen.save();
+  pen.translate(round(x), round(y));
+  box(-46, -82, 92, 12, stone);
+  box(-34, -90, 68, 10, stone);
+  box(-21, -95, 42, 8, slate);
+  roof(0, -97, 51);
+  box(-71, -76, 142, 76, mist);
+  roof(0, -76, 154);
+  for (let i = 0; i < 11; i++) {
+    let a = -60 + i * 12;
+    box(a - 3, -65, 6, 52, slate);
+    box(a - 3, -65, 6, 3, shadow);
+  }
+  box(-27, -38, 54, 38, stone);
   box(-15, -25, 30, 25, shadow);
   box(-13, -23, 12, 23, paper);
   box(2, -23, 11, 23, paper);
-  box(-31, -44, 62, 17, shadow);
-  type(school ? '京师学堂' : '图书馆', 0, -35, 12, paper);
+  box(-32, -45, 64, 18, shadow);
+  type('京師學堂', 0, -35, 12, paper, 'serif');
   pen.restore();
 }
+
 function campus() {
   blockWidth = W;
   const base = 120;
@@ -893,13 +961,33 @@ function campus() {
         mainBuilding(cx, g - 2);
         if (zone === 0) emblem(cx, g);
         else bellCourt(cx, g);
-      } else college(cx, g, zone === 3);
+      } else if (zone === 2) library(cx, g);
+      else academy(cx, g);
       if (W >= 540) lamp(0.547 * W, g);
       crown(W * 0.013, g, 1.22);
       crown(0.927 * W, g, 0.73);
       if (zone === 3) crown(W * 1.013, g, 1.22);
       pen.restore();
     }
+  });
+  buildSnowLine(street);
+  cover = layer(W, 124, () => {
+    const x = round(W * 0.741);
+    box(0, 119, W, 2, slate);
+    gate(0.107 * W, 120);
+    crown(0.012 * W, 120, 1.11);
+    crown(0.335 * W, 120, 0.64);
+    crown(0.37 * W, 120, 0.39);
+    bushes(round(0.225 * W), 120, round(0.095 * W));
+    bushes(x - 113, 120, 42);
+    library(x, 120);
+    crown(0.987 * W, 120, 0.98);
+    if (W > 615) lamp(W * 0.54, 120);
+    // Six-character school name on the entrance pillar.
+    const a = round(0.107 * W) + 29;
+    box(a - 7, 34, 15, 86, shadow);
+    box(a + 8, 39, 5, 80, stone);
+    for (let i = 0; i < 6; i++) type('北京师范大学'[i], a, 44 + i * 13, 11, white);
   });
   road = layer(512, 48, () => {
     let r = seed(12);
@@ -939,8 +1027,10 @@ function skyBird(x, y, frame) {
     box(x + (sign < 0 ? -6 : 3), y + frame, 3, 2, grey);
   }
 }
-function scenery(travel, time, idle, distance) {
+function scenery(travel, time, idle, distance, w = weatherState(distance)) {
   box(-3, -3, W + 6, H + 6, paper);
+  paintSky(w, time, travel);
+  pen.globalAlpha = w.cloudAlpha;
   for (let [a, b] of [
     [0.125, 0.26],
     [0.885, 0.22],
@@ -952,10 +1042,12 @@ function scenery(travel, time, idle, distance) {
   const x = mod(0.794 * W + 35 - time * 3.4 - travel * 0.063, W + 98) - 35;
   for (let j = 0; j < 3; j++)
     skyBird(x + j * 17, H * 0.344 - (j === 1 ? 7 : 0), sin(time * 5 + j) > 0.1 ? -2 : 2);
-  if (!idle) pen.globalAlpha = 0.71;
-  strip(street, (distance * blockWidth) / 100, G - 148);
+  pen.globalAlpha = idle ? 1 : w.streetAlpha;
+  if (idle) place(cover, 0, G - 148);
+  else strip(street, (distance * blockWidth) / 100, G - 148);
   pen.globalAlpha = 1;
   strip(road, travel, G - 16);
+  paintAir(w, time, travel);
 }
 
 function resizeWorld() {

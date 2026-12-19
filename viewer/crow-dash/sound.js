@@ -9,6 +9,7 @@ const sfx = (() => {
   const todo = [
     'start',
     'jump',
+    'flap',
     'click',
     'caw',
     'splat',
@@ -125,6 +126,10 @@ const sfx = (() => {
       case 'jump':
         tone(0, 0.115, 330, 880);
         tone(0.112, 0.052, 880, 988, 0.046);
+        break;
+      case 'flap':
+        tone(0, 0.075, 690, 1240, 0.075);
+        tone(0.067, 0.069, 1040, 1570, 0.065);
         break;
       case 'caw':
         caw(0, 0.23, 378);
