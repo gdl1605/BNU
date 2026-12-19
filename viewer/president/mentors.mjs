@@ -44,12 +44,13 @@ export function mentors(world,holder){
    camera.updateMatrixWorld()
    let count=0,closest=8
    near=-1
+   const showing=tags.find(el=>!el.hidden)
    for(let k=0;k<visitors.length;k++){
      const prof=visitors[k],el=tags[k]
      if(!prof||prof.full)continue
      const [ox,z,range]=paths[k],angle=t*.51+k,x=ox+range*Math.sin(angle)
      const dist=Math.hypot(p.x-x,p.z-z)
-     if(dist>52){el.hidden=true;continue}
+     if(dist>52)continue
      const y=ground(x,z)
      const walking=!still&&dist>6
      const facing=walking?Math.sin(Math.PI*.5*Math.cos(angle))*1.44:Math.atan2(p.x-x,p.z-z)
@@ -78,9 +79,9 @@ export function mentors(world,holder){
      box(-.373,1.17,.16,.11,.035,.32,'#fff5d4')
      point.set(x,y+2.44,z).project(camera)
      if(dist<closest&&point.z<1&&point.z>0&&Math.abs(point.x)<.97&&Math.abs(point.y)<.87){near=k;closest=dist}
-     el.hidden=true
    }
-   nearby.hidden=true
+   if(showing&&showing!==tags[near])showing.hidden=true
+   let student=false
    if(near===-1){
      let distance=11.2,choice=-1
      for(let j=0;j<groups.length;j++){
@@ -93,17 +94,22 @@ export function mentors(world,holder){
      if(choice>=0){
        const g=groups[choice]
        point.set(g.x,ground(g.x,g.z)+2.75,g.z).project(camera)
-       nearby.dataset.id=String(choice)
-       nearby.textContent=g.kind==='graduate'?'毕业合影 · 交谈':'路过同学 · 交谈'
+       student=true
+       if(nearby.dataset.id!==String(choice)||nearby.hidden){
+         nearby.dataset.id=String(choice)
+         nearby.textContent=g.kind==='graduate'?'毕业合影 · 交谈':'路过同学 · 交谈'
+       }
        nearby.style.left=Math.max(70,Math.min(w-70,(point.x+1)*w/2))+'px'
        nearby.style.top=Math.max(111,h*(1-point.y)/2)+'px'
-       nearby.hidden=false
+       if(nearby.hidden)nearby.hidden=false
      }
    }
+   if(!student&&!nearby.hidden)nearby.hidden=true
    if(near!==-1){
      const el=tags[near],[ox,z,range]=paths[near],x=ox+range*Math.sin(t*.51+near)
      point.set(x,ground(x,z)+2.44,z).project(camera)
-     el.hidden=false;el.style.left=Math.min(w-70,Math.max(70,w*(point.x+1)/2))+'px';el.style.top=Math.max(111,h*(1-point.y)/2)+'px'
+     if(el.hidden)el.hidden=false
+     el.style.left=Math.min(w-70,Math.max(70,w*(point.x+1)/2))+'px';el.style.top=Math.max(111,h*(1-point.y)/2)+'px'
    }
    mesh.count=count;mesh.instanceMatrix.needsUpdate=true
    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true

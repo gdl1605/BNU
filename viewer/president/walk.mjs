@@ -1,3 +1,4 @@
+import {mouseLook} from './look.mjs'
 import * as T from 'three'
 import {mentors} from './mentors.mjs'
 import {createAvatar} from './avatar.mjs'
@@ -52,13 +53,13 @@ export function campusWalk(world,canvas,refresh,select){
  <div class="walk-cross"></div>
  <div id="stick" aria-label="拖动摇杆行走"><i></i></div>
  <button id="visit" class="shell"><span></span>${icon('chev',15)}</button>
- <div class="walk-tip"><span>W A S D 移动　·　拖动转头　·　Shift 快跑　·　V 切换视角　·　Esc 俯瞰</span><b>左侧摇杆移动　·　拖动画面转头</b></div>`
+ <div class="walk-tip" role="status" hidden><span></span><b>左侧摇杆移动　·　滑动画面转头</b></div>`
  $('game').append(holder)
  const staff=mentors(world,holder),reduced=matchMedia('(prefers-reduced-motion: reduce)')
  let campus=null
  function update(s){campus=s;staff.sync(s,mode);visit=-1}
  let mode=0,yaw=.19,pitch=.205,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
- let look=null,stick=null,ax=0,ay=0,coast=0
+ let look=null,stick=null,ax=0,ay=0,coast=0,shown=false,hintTimer=0
  const joy=$('stick'),knob=joy.firstElementChild
  const arrow=holder.querySelector('.walk-compass span'),compass=holder.querySelector('.walk-compass b')
  const directions=['北','东北','东','东南','南','西南','西','西北']
@@ -70,8 +71,18 @@ export function campusWalk(world,canvas,refresh,select){
    Object.assign(p,start);yaw=.19;avatarYaw=-yaw;pitch=.205;follow=.01;arm=7.2
    release();refresh()
  }
+ const hint=holder.querySelector('.walk-tip')
+ const mouse=mouseLook(canvas,()=>!!mode,rotate,()=>set(0),release)
  function set(n){
-   release();mode=n;then=0;holder.querySelector('.walk-tip span').textContent=tips()
+   release();mode=n;then=0
+   mouse.change()
+   if(!n){hint.hidden=true;clearTimeout(hintTimer)}
+   else if(!shown&&!document.body.classList.contains('guided')){
+     shown=true;hint.hidden=false
+     hint.querySelector('span').textContent=tips()
+     hint.classList.toggle('touch-tip',mouse.touch)
+     hintTimer=setTimeout(()=>{hint.hidden=true},5200)
+   }
    document.body.dataset.view=String(mode)
    document.body.classList.toggle('walking',!!mode)
    $('hud').inert=!!mode
@@ -82,7 +93,7 @@ export function campusWalk(world,canvas,refresh,select){
    sky.visible=!!mode
    if(mode)holder.querySelector('[data-view="'+mode+'"]').focus({preventScroll:true})
    else $('hud').querySelector('[data-action=walk]')?.focus({preventScroll:true})
-   refresh()
+   refresh(true)
  }
  function enter(){
    if(visit<0)return
@@ -90,14 +101,22 @@ export function campusWalk(world,canvas,refresh,select){
  }
  $('visit').onclick=enter
  holder.querySelector('[data-home]').onclick=home
- holder.querySelectorAll('[data-view]').forEach(el=>el.onclick=()=>set(Number(el.dataset.view)))
- window.addEventListener('blur',release)
- document.addEventListener('visibilitychange',release)
+ holder.querySelectorAll('[data-view]').forEach(el=>{
+   el.onclick=()=>set(Number(el.dataset.view))
+   // A fast swipe over the canvas can suppress the next synthetic click.
+   // Handle an actual tap on a camera button once, retaining keyboard clicks.
+   el.addEventListener('touchend',e=>{
+     if(!e.cancelable||e.touches.length||e.changedTouches.length!==1)return
+     const p=e.changedTouches[0]
+     if(!el.contains(document.elementFromPoint(p.clientX,p.clientY)))return
+     e.preventDefault();el.click()
+   },{passive:false})
+ })
  const motions=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
  document.addEventListener('keydown',e=>{
-   if(!mode||e.altKey||e.ctrlKey||e.metaKey||$('modal').open)return
+   if(!mode||mouse.holding||e.altKey||e.ctrlKey||e.metaKey||$('modal').open)return
    const code=Object.keys(prefs.keys).find(k=>prefs.keys[k]===e.code)||e.code
-   if(['forward','back','left','right','sprint'].includes(code)||motions.includes(code)){keys.add(e.code);e.preventDefault();refresh()}
+   if(['forward','back','left','right','sprint'].includes(code)||motions.includes(code)){if(!keys.size)refresh();keys.add(e.code);e.preventDefault()}
    else if(!e.repeat){
      if(code==='switch')set(mode===1?3:1)
      if(e.code==='Escape'||code==='map')set(0)
@@ -106,23 +125,26 @@ export function campusWalk(world,canvas,refresh,select){
    }
  },true)
  document.addEventListener('keyup',e=>keys.delete(e.code))
- function aim(e){
-   if(!look||e.pointerId!==look.id)return
-   const dx=e.clientX-look.x,dy=e.clientY-look.y
-   const f=(e.pointerType==='touch'?3.8*prefs.touch:3.2*prefs.mouse)/100/Math.max(470,Math.min(1100,canvas.clientWidth))
+ function rotate(dx,dy,touch){
+   const f=(touch?3.8*prefs.touch:3.2*prefs.mouse)/100/Math.max(470,Math.min(1100,canvas.clientWidth))
    yaw+=dx*f
    if(mode===1)pitch=clamp(pitch-dy*f,-1.12,1.15)
    else follow=clamp(follow-dy*f,-.85,.26)
-   look.x=e.clientX;look.y=e.clientY;refresh()
+   coast=performance.now()+100;refresh()
+ }
+ function aim(e){
+   if(!look||e.pointerId!==look.id)return
+   rotate(e.clientX-look.x,e.clientY-look.y,true)
+   look.x=e.clientX;look.y=e.clientY
  }
  canvas.addEventListener('pointerdown',e=>{
-   if(!mode||look)return
+   if(!mode||look||e.pointerType==='mouse')return
    canvas.setPointerCapture(e.pointerId);look={id:e.pointerId,x:e.clientX,y:e.clientY}
  })
  canvas.addEventListener('pointermove',aim)
  canvas.addEventListener('lostpointercapture',e=>{if(look?.id===e.pointerId)look=null})
  canvas.addEventListener('wheel',e=>{
-   if(mode===3){arm=clamp(arm+e.deltaY*.009,4.8,13);refresh()}
+   if(mode===3&&!mouse.holding&&!$('modal').open){arm=clamp(arm+e.deltaY*.009,4.8,13);refresh()}
  },{passive:true})
  function joystick(e){
    if(e.pointerId!==stick)return

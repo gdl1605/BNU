@@ -25,10 +25,10 @@ export function controls(sound){
  ${slider('mouse','鼠标转向',25,250)}${slider('touch','触屏转向',25,250)}
  <div class="opt-title"><b>漫游键位</b><button data-default>恢复默认键位</button></div>
  <div class="keygrid">${Object.keys(defaults).map(k=>`<button data-key="${k}">${names[k]}<kbd>${pretty(prefs.keys[k])}</kbd></button>`).join('')}</div>
- <p id="keyTip">点选后按新键。可用字母、数字、Shift 或空格，Esc 取消。</p>
+ <p id="keyTip">漫步时移动鼠标环视，按住 Alt 显示鼠标，Esc 返回俯瞰。点选后按新键。可用字母、数字、Shift 或空格，Esc 取消。</p>
  </section>`
 }
-export const tips=()=>['forward','left','back','right'].map(k=>pretty(prefs.keys[k])).join(' ')+' 移动　·　拖动转头　·　'+pretty(prefs.keys.sprint)+' 快跑　·　'+pretty(prefs.keys.switch)+' 切换视角　·　Esc 俯瞰'
+export const tips=()=>['forward','left','back','right'].map(k=>pretty(prefs.keys[k])).join('')+' 移动　'+pretty(prefs.keys.sprint)+' 快跑　'+pretty(prefs.keys.switch)+' 换视角　按住 Alt 显示鼠标'
 export function bindControls(modal,changed){
  const tip=modal.querySelector('#keyTip')
  function save(){
