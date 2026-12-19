@@ -1,7 +1,6 @@
 """BNU GitHub delivery: local work, pull request, merge and independent publication receipt."""
 import argparse
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
 import json
 import os
 from pathlib import Path
@@ -69,17 +68,14 @@ def plan():
 
 
 def online_release(url, project):
-    req = Request(url.rstrip('/') + '/scene.json', headers={'Cache-Control': 'no-cache'})
+    req = Request(url.rstrip('/') + '/release.json', headers={'Cache-Control': 'no-cache'})
     with urlopen(req) as response:
-        scene = json.load(response)
-        modified = response.headers.get('Last-Modified')
-    if scene.get('project', 'main') != project:
+        release = json.load(response)
+    if release['project'] != project:
         raise ValueError(f'站点返回的项目与 {project} 有差异')
-    date = '—'
-    if modified:
-        china = timezone(timedelta(hours=8))
-        date = parsedate_to_datetime(modified).astimezone(china).strftime('%Y-%m-%d %H:%M')
-    return f"#{scene['run']}.{scene['attempt']}", date
+    china = timezone(timedelta(hours=8))
+    date = datetime.fromisoformat(release['publishedAt']).astimezone(china).strftime('%Y-%m-%d %H:%M')
+    return f"v{release['version']}", date
 
 
 def with_project_link(readme, project, url, repo, release):
@@ -196,12 +192,15 @@ class GitHub:
         if not paths:
             raise SystemExit('当前提交与归属分支的共同起点相同，先提交这次改动。')
         require_authority(paths, project.ref)
-        # Older project branches invoke the current main launcher with a four-column row.
+        # Older project branches can still send a four-column row or an Actions number.
         link_task = re.fullmatch(r'task/main/link-(.+)-[a-f0-9]{8}', branch)
         if link_task and paths == ['README.md'] and link_task[1] in projects:
             linked = projects[link_task[1]]
             original = (ROOT / 'README.md').read_text(encoding='utf-8')
-            if f' | `{linked.key}` | [`{linked.branch}`]' in original:
+            branch_link = f'[`{linked.branch}`](https://github.com/{self.repo}/tree/{linked.branch})'
+            legacy = rf' \| `(?:{re.escape(linked.key)}|#\d+\.\d+)` \| '
+            if any(line.endswith(f' | {branch_link} |') and re.search(legacy, line)
+                   for line in original.splitlines()):
                 url = self.site_url(linked, canonical=True)
                 updated = with_project_link(original, linked, url, self.repo, online_release(url, linked.key))
                 if updated.rstrip('\n') == git('show', f'{base}:README.md'):
