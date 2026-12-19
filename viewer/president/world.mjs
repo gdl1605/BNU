@@ -15,10 +15,20 @@ export async function landscape(world){
  const batch={}, dummy=new T.Object3D()
  const geometries={box:new T.BoxGeometry(), crown:new T.DodecahedronGeometry(.5,0),round:new T.CylinderGeometry(.5,.5,1,32),pine:new T.CylinderGeometry(.09,.5,1,9),stem:new T.CylinderGeometry(.32,.5,1,6),rock:new T.IcosahedronGeometry(.5)}
  const white='#fff6df',slate='#495e6a',glass='#417087',brick='#bf6142',pave='#e5d3ad',lawn='#91bb62',jade='#226b56'
+ // Keep seasonal and illuminated details in their original batches.
+ const trees=[],lamps=[],panes=[],roofs=[],lawns=[]
  function form(kind,c,x,y,z,w,h,d,r=0,tilt=0){
    const arr=batch[kind]??=[]
    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(tilt,r,0,'YXZ')
-   dummy.updateMatrix();arr.push([dummy.matrix.clone(),new T.Color(c)])
+   dummy.updateMatrix()
+   const m=dummy.matrix.clone()
+   if(kind==='box'){
+     if(['#92bd70','#a8be80','#c7cb72',lawn,'#558840','#6b9d54'].includes(c))lawns.push(arr.length)
+     if(c==='#b0bab2'||(h===.58&&c===white))roofs.push(arr.length)
+     if((c===glass||c==='#386079'||c==='#488397'||c==='#548595')&&h>=2)panes.push(m)
+     if(c==='#fff2b5'||c==='#fff3b7')lamps.push(m)
+   }
+   arr.push([m,new T.Color(c)])
  }
  const box=(...p)=>form('box',...p)
  const cyl=(c,x,y,z,r,h,d=r)=>form('round',c,x,y,z,2*r,h,2*d)
@@ -36,6 +46,7 @@ export async function landscape(world){
    if(fir){
      for(let i=0;i<3;i++)form('pine',i===0?jade:i===1?'#358259':'#529358',x,h*(.72+.33*i),z,(1.6-i*.26)*r,r*1.65,(1.6-i*.26)*r)
    }else{
+     trees.push([batch.crown?.length||0,autumn])
      orb(hue,x,h,z,r*1.82,r*2.1,r*1.75)
      for(let a=0;a<3;a++){
        const phi=a*2.09+random()
@@ -287,15 +298,6 @@ export async function landscape(world){
  for(const z of [49,99])row(62,z,7,0,7,3.45)
  for(let i=0;i<3;i++)house(147,50+i*21,47,11,3,'#cb845f',tiles[3])
  row(173,44,0,7,9,3.44,.88)
- // Little clusters of students on the plaza and walkways.
- for(let i=0;i<162;i++){
-   const dir=i%2, x=i<40?(random()-.5)*29:dir?pick([-54,-42,42,54]):random()*320-160
-   const z=i<40?pick([24,50,91])+random()*9:dir?random()*230-112:pick([-48,32,44,104])
-   box('#32494c',x,.66,z,.57,.93,.44)
-   box(pick(['#238496','#d35538','#fbba2f','#f6e7cb','#477cbd']),x,1.44,z,.78,.81,.62)
-   orb('#ffca84',x,2.13,z,.69)
-   orb('#453831',x,2.29,z,.72,.58,.72)
- }
  // A readable, stylised entry at the miniature scale
  box('#2c606e',0,10,10.4,49,20,4)
  for(let t=-7;t<=7;t++){
@@ -354,26 +356,35 @@ export async function landscape(world){
    const z=-173
    house(x,z,40,18,4,'#e5bc8f',tiles[3])
  }
+ // A distant neighbourhood continues beyond the more detailed playable campus.
+ // Broad roof planes and tree clumps are enough at this viewing distance.
+ for(let i=-12;i<=12;i++)for(let j=-14;j<=14;j++){
+   const x=i*76,z=j*63
+   if(Math.abs(x)<412&&Math.abs(z)<346)continue
+   const height=8+random()*16
+   const hue=pick(['#d8b894','#cebda7','#d8a583','#bebfae'])
+   for(const s of [-1,1]){
+     const h=height+(s+1)*2
+     box(hue,x+s*16,h/2,z,24,h,36)
+     box('#b0bab2',x+s*16,h+.42,z,25,.85,37)
+   }
+   for(let n=0;n<4;n++)orb(pick(['#609950','#78aa54','#7e984c']),x-26+n*17,3,z+24,18,15,12)
+ }
+ for(let i=-13;i<=13;i++){
+   const p=i*63-31.5
+   if(Math.abs(p)>344)pad(0,p,1980,8,'#8b999a',.01)
+ }
+ for(let i=-11;i<=11;i++){
+   const p=i*76-38
+   if(Math.abs(p)>405)pad(p,0,8,1930,'#8b999a',.01)
+ }
  // Mesh batches share geometry and shadows. Trees cast soft contact shading under their canopies.
  const mat=new T.MeshLambertMaterial({flatShading:true})
+ const scenery=world.userData.scenery={trees,lamps,panes,roofs,lawns,landmarks:[]}
  for(const [k,items] of Object.entries(batch)){
    const obj=new T.InstancedMesh(geometries[k],mat,items.length)
    items.forEach(([m,c],i)=>{obj.setMatrixAt(i,m);obj.setColorAt(i,c)})
-   if(k==='crown'){
-     const gold=obj.instanceColor.array.slice(), spring=gold.slice()
-     for(let j=0;j<items.length;j++){
-       const v=j*3
-       if(gold[v]>gold[v+1]&&gold[v+1]>.13){
-         const hue=new T.Color(['#f7abb8','#fcd2d0','#a8d958','#9ecd4b','#eb94ad'][j%5])
-         hue.toArray(spring,v)
-       }
-     }
-     let season=false
-     world.userData.season=on=>{
-       if(on===season)return
-       obj.instanceColor.array.set(on?spring:gold);obj.instanceColor.needsUpdate=true;season=on
-     }
-   }
+   scenery[k]=obj
    obj.castShadow=obj.receiveShadow=true;world.add(obj)
  }
  const cvs=document.createElement('canvas');cvs.width=cvs.height=64
@@ -397,6 +408,7 @@ export async function landscape(world){
    if(key==='academy'){mesh.rotation.y=-rad;mesh.scale.set(d,h,w)}
    else mesh.scale.set(w,h,d)
    mesh.castShadow=mesh.receiveShadow=true
+   scenery.landmarks.push(mesh)
    world.add(mesh)
  }))
 }
