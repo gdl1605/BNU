@@ -1,4 +1,4 @@
-const {release, movie} = {"release": {"name": "NightBell-Coop-Windows-x64.zip", "bytes": 45567255, "sha256": "41e2b993156914a7db56168d66ba31df075a7abe7f712b9106d98187a8506fa1", "chunks": ["assets/night-bell-zip-b0e207541e43826ffa39264b.js", "assets/night-bell-zip-e4d035ca1513a7d3727ac934.js", "assets/night-bell-zip-5a2d15baaa8bd11597e72e1d.js", "assets/night-bell-zip-11eff5916de58b7c35a5d796.js", "assets/night-bell-zip-a2885897ca421fbc429910bf.js", "assets/night-bell-zip-dee1cfe9f63fee58051268a1.js", "assets/night-bell-zip-ac9d0cf221a570b0a0411e81.js", "assets/night-bell-zip-433bb43beac3267bad4f5429.js", "assets/night-bell-zip-276ba9ea637ab24e8ed65413.js", "assets/night-bell-zip-9898f79cfc6eaa3ecd4edbd8.js", "assets/night-bell-zip-f44f5aac34cb0d760b7c2087.js", "assets/night-bell-zip-902f81daee2c2b03fc4330a9.js", "assets/night-bell-zip-db9c838b45bd39b2f161b1d3.js", "assets/night-bell-zip-5e1ce2b5fe0afa469eaa9c01.js", "assets/night-bell-zip-07abbdb0c7d1c3539f90ce2a.js"]}, "movie": {"name": "gameplay.mp4", "bytes": 12178392, "sha256": "48edc143e2113ae1767c265cf25fe4a92df86d737ba3774dd882ff536518a56f", "chunks": ["assets/night-bell-video-a8ffc4228ac743198458ed20.js", "assets/night-bell-video-47447bc210385de580aec213.js", "assets/night-bell-video-4f0e6c49ced888d91fff49c1.js", "assets/night-bell-video-3a1ae05e02a1911c1455e1b3.js"]}};
+const {release, movie} = {"release": {"name": "NightBell-Setup-x64.exe", "bytes": 36369578, "sha256": "30899946e71c21132bf6342e46fd10522824f0f6e7a7f2b8f45acc242b2034c0", "chunks": ["assets/night-bell-installer-1fb945b061ef8b543e1a10af.js", "assets/night-bell-installer-9ba1607c41802eed7f20c0bc.js", "assets/night-bell-installer-4e12238b8ff1d77790207c03.js", "assets/night-bell-installer-02d344ec1f7d41310e72afd7.js", "assets/night-bell-installer-6fbc0c79b053f510c3210812.js", "assets/night-bell-installer-997e4ed088dd420965b25c99.js", "assets/night-bell-installer-932ea65007a4745971de34fd.js", "assets/night-bell-installer-026df808bbf9142dcbdceed7.js", "assets/night-bell-installer-e151b88d8b4d6337499538c9.js", "assets/night-bell-installer-31c00ca4da2823ad40337f46.js", "assets/night-bell-installer-ac53b80e6c3a0322b1b8d4ee.js", "assets/night-bell-installer-ea085d43142481d3debd8346.js"]}, "movie": {"name": "gameplay.mp4", "bytes": 12178392, "sha256": "48edc143e2113ae1767c265cf25fe4a92df86d737ba3774dd882ff536518a56f", "chunks": ["assets/night-bell-video-a8ffc4228ac743198458ed20.js", "assets/night-bell-video-47447bc210385de580aec213.js", "assets/night-bell-video-4f0e6c49ced888d91fff49c1.js", "assets/night-bell-video-3a1ae05e02a1911c1455e1b3.js"]}};
 const get = document.querySelector('#get')
 const label = get.querySelector('strong')
 const statusLine = document.querySelector('#status')
@@ -128,21 +128,21 @@ get.disabled = false
 get.onclick = async () => {
   get.disabled = true
   label.textContent = '正在下载 0%'
-  statusLine.textContent = '正在获取游戏文件，请保持页面打开。'
+  statusLine.textContent = '正在获取安装程序，请保持页面打开。'
   try {
-    const zip = await readResource(release, progress => {
+    const installer = await readResource(release, progress => {
       label.textContent = progress === '100%' ? '正在校验文件' : '正在下载 ' + progress
       get.style.setProperty('--progress', progress)
     })
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([zip], {type:'application/zip'}))
+    link.href = URL.createObjectURL(new Blob([installer], {type:'application/octet-stream'}))
     link.download = release.name
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => URL.revokeObjectURL(link.href), 60000)
     label.textContent = '重新下载'
-    statusLine.textContent = '校验通过。解压 ZIP 后，双击「第十三声.exe」。'
+    statusLine.textContent = '校验通过。双击下载的 .exe，按向导安装。'
   } catch (error) {
     label.textContent = '重试下载'
     statusLine.textContent = error.message === '校验失败' ? '校验失败，未保存。请刷新后重试。' : '下载中断，请检查网络后重试。'

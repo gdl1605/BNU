@@ -1,29 +1,26 @@
 {
   "project": "night-bell",
   "title": "第十三声",
-  "viewer": "assets/night-bell-8885bf64dfed99b1becda1b2.js",
+  "viewer": "assets/night-bell-885efb9aaa549e4e3710034a.js",
   "modules": [],
-  "commit": "22328e3199c6d463878f87f343cf962d9d9a7a0b",
+  "commit": "2aecac870fb58b743a0e615b869a8de438e335c5",
   "download": {
-    "name": "NightBell-Coop-Windows-x64.zip",
-    "bytes": 45567255,
-    "sha256": "41e2b993156914a7db56168d66ba31df075a7abe7f712b9106d98187a8506fa1",
+    "name": "NightBell-Setup-x64.exe",
+    "bytes": 36369578,
+    "sha256": "30899946e71c21132bf6342e46fd10522824f0f6e7a7f2b8f45acc242b2034c0",
     "chunks": [
-      "assets/night-bell-zip-b0e207541e43826ffa39264b.js",
-      "assets/night-bell-zip-e4d035ca1513a7d3727ac934.js",
-      "assets/night-bell-zip-5a2d15baaa8bd11597e72e1d.js",
-      "assets/night-bell-zip-11eff5916de58b7c35a5d796.js",
-      "assets/night-bell-zip-a2885897ca421fbc429910bf.js",
-      "assets/night-bell-zip-dee1cfe9f63fee58051268a1.js",
-      "assets/night-bell-zip-ac9d0cf221a570b0a0411e81.js",
-      "assets/night-bell-zip-433bb43beac3267bad4f5429.js",
-      "assets/night-bell-zip-276ba9ea637ab24e8ed65413.js",
-      "assets/night-bell-zip-9898f79cfc6eaa3ecd4edbd8.js",
-      "assets/night-bell-zip-f44f5aac34cb0d760b7c2087.js",
-      "assets/night-bell-zip-902f81daee2c2b03fc4330a9.js",
-      "assets/night-bell-zip-db9c838b45bd39b2f161b1d3.js",
-      "assets/night-bell-zip-5e1ce2b5fe0afa469eaa9c01.js",
-      "assets/night-bell-zip-07abbdb0c7d1c3539f90ce2a.js"
+      "assets/night-bell-installer-1fb945b061ef8b543e1a10af.js",
+      "assets/night-bell-installer-9ba1607c41802eed7f20c0bc.js",
+      "assets/night-bell-installer-4e12238b8ff1d77790207c03.js",
+      "assets/night-bell-installer-02d344ec1f7d41310e72afd7.js",
+      "assets/night-bell-installer-6fbc0c79b053f510c3210812.js",
+      "assets/night-bell-installer-997e4ed088dd420965b25c99.js",
+      "assets/night-bell-installer-932ea65007a4745971de34fd.js",
+      "assets/night-bell-installer-026df808bbf9142dcbdceed7.js",
+      "assets/night-bell-installer-e151b88d8b4d6337499538c9.js",
+      "assets/night-bell-installer-31c00ca4da2823ad40337f46.js",
+      "assets/night-bell-installer-ac53b80e6c3a0322b1b8d4ee.js",
+      "assets/night-bell-installer-ea085d43142481d3debd8346.js"
     ]
   },
   "movie": {
@@ -37,6 +34,6 @@
       "assets/night-bell-video-3a1ae05e02a1911c1455e1b3.js"
     ]
   },
-  "run": 226,
+  "run": 244,
   "attempt": 1
 }
