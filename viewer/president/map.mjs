@@ -46,8 +46,9 @@ export function setupMap(select,ready){
  function animate(now){
    frameId=0
    if(paused||document.hidden)return
-   const roaming=walk?.mode&&!$('modal').open
-   const active=!reduced.matches&&!$('modal').open
+   const modal=$('modal').open
+   const roaming=walk?.mode&&!modal
+   const active=!reduced.matches&&!modal
    const step=sceneOn?(economy||touch.matches?32:16):economy?90:touch.matches?60:42
    const walking=active&&now-tick>=step
    // Keep movement responsive. Idle cameras need only the ambient animation cadence.
@@ -81,11 +82,9 @@ export function setupMap(select,ready){
      const lens=graduating?portrait:sceneOn?cinema.camera:walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
      const frame=cull(lens,w,season,renderer.shadowMap.needsUpdate)
-     if(walking||dirty||moving){
-       life.update(elapsed,season,phase,plan,campus,lens,frame,moving)
-     }
+     life.update(elapsed,season,phase,plan,campus,lens,frame,moving,w)
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
-     flag(elapsed,phase,season,reduced.matches)
+     flag(elapsed,phase,season,reduced.matches,lens,w)
      renderer.render(world,lens)
      dirty=false
    }
@@ -94,30 +93,44 @@ export function setupMap(select,ready){
  const view=new V(),ray=new T.Raycaster()
  const bounds=lots.map(([x,z,w,d,y])=>new T.Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,y,z+d/2)))
  const cursor=new T.Vector2()
- const zones=[],flags=[]
+ // A single draw for all active lot outlines. The site itself shows the
+ // finished work, so level changes do not plant extra flags around the plaza.
+ let outlines
  function decorate(){
-
-   for(const [x,z,w,d,y] of lots){
-     const group=new T.Group();group.position.set(x,1.2,z);world.add(group)
-     const m=new T.MeshBasicMaterial({color:0xffde59})
+   const edges=lots.map(([x,z,w,d])=>{
+     const m=[]
      for(const side of [-1,1]){
-       let line=new T.Mesh(new T.BoxGeometry(w+4,.5,.95),m)
-       line.position.z=(d/2+2)*side;group.add(line)
-       line=new T.Mesh(new T.BoxGeometry(.95,.5,d+5),m)
-       line.position.x=(w/2+2)*side;group.add(line)
+       m.push(new T.Matrix4().makeScale(w+4,.5,.95).setPosition(x,1.2,z+(d/2+2)*side))
+       m.push(new T.Matrix4().makeScale(.95,.5,d+5).setPosition(x+(w/2+2)*side,1.2,z))
      }
-     zones.push(group)
-     const trim=new T.Group()
-     trim.position.set(x+w/2-3,0,z+d/2+1);world.add(trim)
-     for(let i=0;i<3;i++){
-       const banner=new T.Group()
-       const pole=new T.Mesh(new T.CylinderGeometry(.11,.12,7,6),new T.MeshLambertMaterial({color:0xffe4b6}))
-       pole.position.y=3.5;banner.add(pole)
-       const cloth=new T.Mesh(new T.BoxGeometry(2.05,4,.25),new T.MeshLambertMaterial({color:[0x087d7c,0xffad22,0xde4b29][i]}))
-       cloth.position.set(-1,4.9,0);banner.add(cloth)
-       banner.position.x=-i*3;trim.add(banner)
+     return m
+   })
+   const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),lots.length*4)
+   mesh.frustumCulled=false;mesh.visible=false
+   world.add(mesh)
+   const tint=new T.Color()
+   let last=-1
+   outlines=()=>{
+     let mask=0
+     if(!walk?.mode)for(let i=0;i<lots.length;i++){
+       const mode=plan.includes(i)?3:i===selected?2:i===hov?1:0
+       mask|=mode<<(i*2)
      }
-     flags.push(trim)
+     if(last===mask)return
+     last=mask
+     mesh.visible=!!mask
+     if(!mask)return
+     let count=0
+     for(let i=0;i<lots.length;i++){
+       const mode=(mask>>(i*2))&3
+       if(!mode)continue
+       tint.setHex(mode===3?0xffbb1e:mode===2?0xffffb2:0xfff8db)
+       for(const edge of edges[i]){
+         mesh.setMatrixAt(count,edge);mesh.setColorAt(count++,tint)
+       }
+     }
+     mesh.count=count
+     mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true
    }
  }
  function paint(){
@@ -128,17 +141,14 @@ export function setupMap(select,ready){
      camera.left=-ox/unit;camera.right=(w-ox)/unit;camera.top=oy/unit;camera.bottom=-(h-oy)/unit
      camera.position.set(x+650*sin*Math.cos(p),650*Math.sin(p),z+650*cos*Math.cos(p))
      camera.lookAt(x,0,z);camera.updateProjectionMatrix();camera.updateMatrixWorld()
-     zones.forEach((g,i)=>{
-       g.visible=!walk?.mode&&(i===hov||i===selected||plan.includes(i))
-       if(g.visible)g.children[0].material.color.setHex(plan.includes(i)?0xffbb1e:i===selected?0xffffb2:0xfff8db)
-       flags[i].children.forEach((f,j)=>f.visible=levels[i]>j+1)
-     })
+     outlines()
      if(lastClimate!==season*3+phase){
        lastClimate=season*3+phase;climate(season,phase)
      }
-     if(upgrade&&levels.join('')!==previousLevels){
+     const version=levels.join('')
+     if(upgrade&&version!==previousLevels){
         upgrade(levels)
-        previousLevels=levels.join('')
+        previousLevels=version
         renderer.shadowMap.needsUpdate=true
      }
      dirty=true;schedule()

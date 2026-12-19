@@ -1,3 +1,4 @@
+import libraryView from './library-view.mjs'
 // Use the repository's content-addressed assets instead of a second set of binary models.
 async function request(url,ms){
  for(let i=0;i<2;i++){
@@ -23,6 +24,11 @@ let loaded=0
 async function readScene(){
  const scene=await request(document.querySelector('meta[name=campus]').content,7000)
  for(const [n,shot] of (scene.campus?.shots || []).entries()){
+   // The source library thumbnail carries the real institution's seal.
+   if(n===3){
+     document.documentElement.style.setProperty('--shot-4','url('+libraryView+')')
+     continue
+   }
    const url=shot.thumbnail||shot.image
    if(!/^assets[/][A-Za-z0-9_-]+[.]jpg$/.test(url))continue
    document.documentElement.style.setProperty('--shot-'+(n+1),'url('+url+')')
