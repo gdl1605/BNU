@@ -1,3 +1,4 @@
+import {missions} from './missions.mjs'
 import {sites,policies,term,money,signed,fmt} from './sim.mjs'
 
 // The original term remains a complete chapter even after choosing free play.
@@ -60,7 +61,8 @@ function detail(h){
  const diff=n>0?'升 '+n+' 位':n<0?'降 '+(-n)+' 位':'持平'
  const jobs=h.plan.map(p=>sites[p.id].name+' · '+p.work)
  if(h.plot&&!h.landNote)jobs.push('新校区建设')
- const items=[['建设',jobs.join('，')],['新校区',h.landNote],['学术',h.academic],['校务',h.decisionNote],['校际',h.bidNote],['师生',h.peopleNote]]
+ const direction=h.mission&&missions[h.mission.id][0]+' · '+(h.mission.qualifies?'获专项 '+money(h.mission.fund):'未领专项')+(h.mission.event?' · '+h.mission.event:'')
+ const items=[['方向',direction],['建设',jobs.join('，')],['新校区',h.landNote],['学术',h.academic],['校务',h.decisionNote],['校际',h.bidNote],['师生',h.peopleNote]]
  const entries=items.filter(([,text])=>text).map(([key,text])=>`<div><b>${key}</b><span>${text}</span></div>`).join('')
  return `<div class="jr-event"><div class="jr-title"><strong>${term(h.t)}</strong><b>全国第 ${h.rank} 名 · ${diff}</b></div>
  <div class="jr-caption">${policies[h.policy].name}　综合分 ${h.points.toFixed(2)}　学生 ${fmt(h.count)} 人</div>

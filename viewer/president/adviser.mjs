@@ -1,3 +1,4 @@
+import {missions} from './missions.mjs'
 import {guidance} from './correspondence.mjs'
 import {sites,rankings,score,dimensions,weights,forecast,money,lock,project} from './sim.mjs'
 import {academicChoose,candidates} from './academics.mjs'
@@ -23,6 +24,12 @@ export function advice(s,f){
  if(!s.decision&&isMajor(s))return action('先读重大来信','「'+eventFor(s).title+'」会影响之后的校务。可先比较三种批复的后续影响。','inbox',0,3)
  if(f.cash<2500)return action('核对本期预算','预计期末结余只有 '+money(f.cash)+'。先核对每学期要付的薪酬和维护费，考虑暂缓新工程。','finance')
  if(!s.care&&f.stats[5]<72)return action('倾听师生意见','预计满意度为 '+f.stats[5]+'%。可以安排一次师生活动，下一期再看是否好转。','peopletab',1,2)
+ if(!f.mission?.qualifies){
+   if(s.route===1&&f.cash>5100)return action('推进本期研究','科研专项有助于积累科研实力，也符合本校的年度方向。若在准备课题，可以先比较两种计划。','finance')
+   if(s.route===2&&f.cash>4600)return action('建设师范课程','教育强校可用教学专项支持课堂建设。也可以引进教育学教师，达成同一期目标。','finance')
+   if(s.route===3&&!lock(s,3))return action('打开国际交流窗口','京师学堂可以举办国际交流活动。另一个选择是到高校排名里参与校际引才。','select',3,4)
+   if(s.route===4&&!s.care)return action('听取学生提案','社团开放日和宿舍微改造都符合幸福校园的年度方向。','peopletab',1,2)
+ }
  if(!s.job){
    for(const id of [13,14,15]){
      const next=academicChoose(s,'acadjob',id,forecast)
@@ -62,7 +69,8 @@ export function briefing(s,f){
  const t=target(s)
  return '<section class="advice-note"><small>本期建议</small><h2>'+pick.label+'</h2><p>'+pick.reason+'</p>'+
  '<button class="btn" data-action="'+pick.btn+'" data-id="'+pick.id+'">前往查看 →</button></section>'+
- '<div class="row"><span>本期综合分</span><strong>'+score(s.stats).toFixed(2)+' → '+f.points.toFixed(2)+'</strong></div>'+
+  '<button class="direction-link" data-action="routes">办学方向 · '+missions[s.route][0]+'　→</button>'+
+  '<div class="row"><span>本期综合分</span><strong>'+score(s.stats).toFixed(2)+' → '+f.points.toFixed(2)+'</strong></div>'+
  '<div class="row"><span>预计期末结余</span><strong>'+money(f.cash)+'</strong></div>'+
  '<p>'+t.detail+(s.t%2?'按当前计划，预计春季末排第 '+f.newRank+' 名。':'本期为秋季，排名要到春季末才更新。')+'</p><p class="hint">人才引进、学科与课题共用一个名额。以上为本校计划的试算，可自行调整。</p>'
 }
