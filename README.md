@@ -19,7 +19,7 @@
 | 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `v3` | 2026-12-19 18:32 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
 | 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `v5` | 2026-12-19 19:50 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 | 午夜之前 | [snapulse.cn/bnu/p/midnight/](https://snapulse.cn/bnu/p/midnight/) | `v1` | 2026-12-19 17:01 | [`project/midnight`](https://github.com/gdl1605/BNU/tree/project/midnight) |
-| 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v1` | 2026-12-19 17:33 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
+| 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v2` | 2026-12-19 19:50 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
 | 模拟山羊 · 四姑娘山 | [snapulse.cn/bnu/p/siguniang-goat/](https://snapulse.cn/bnu/p/siguniang-goat/) | `v1` | 2026-12-19 17:34 | [`project/siguniang-goat`](https://github.com/gdl1605/BNU/tree/project/siguniang-goat) |
 | 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v3` | 2026-12-19 18:50 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
 | 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v2` | 2026-12-19 19:44 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
