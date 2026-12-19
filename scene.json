@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "1b99905c8e5da507e0171306a414151388153faf",
+  "commit": "5b8c1e03f4f3e2048c37159a7bca67fb0fa8ef33",
   "project": "main",
   "projects": {
     "horror": {
@@ -6236,8 +6236,12 @@
     "muduo-echo": {
       "title": "木铎疑声",
       "path": "p/muduo-echo/"
+    },
+    "campus-dice": {
+      "title": "京师大富翁",
+      "path": "p/campus-dice/"
     }
   },
-  "run": 74,
+  "run": 85,
   "attempt": 1
 }
