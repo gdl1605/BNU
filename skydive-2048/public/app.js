@@ -142,6 +142,35 @@ $('copy').onclick = async () => {
   catch { prompt('复制下方邀请链接', url) }
 }
 
+const courses = [
+  '力学', '热学', '电磁学', '光学', '原子\n物理', '理论\n力学',
+  '电动\n力学', '热力学与\n统计物理', '量子\n力学', '高等\n量子力学', '量子\n场论'
+]
+function course(value) {
+  return courses[Math.log2(value)-1] ?? '量子场论\n×' + value / 2048
+}
+let physics = localStorage.skyPhysics === 'on'
+const numberRules = $('controls').textContent
+$('syllabus').textContent = courses.join(' → ').replaceAll('\n','')
+function showTheme() {
+  document.body.classList.toggle('physics',physics)
+  $('physics').setAttribute('aria-pressed',physics)
+  $('physics').title = physics ? '切回数字' : '切换到物理课程'
+  $('subtitle').textContent = physics ? '物 理 系 练 级 赛' : '限 时 空 降 赛'
+  $('bestLabel').textContent = physics ? '最高课程' : '最大数字'
+  $('controls').textContent = physics
+    ? '用方向键、WASD、屏幕箭头或滑动移动方块。两门相同的课合成下一门。力学从 2 分起，每升一级分值翻倍，合成量子场论得 2048 分。'
+    : numberRules
+  $('syllabus').hidden = !physics
+  if (model?.cells) drawBoard(model)
+}
+$('physics').onclick = () => {
+  physics = !physics
+  localStorage.skyPhysics = physics ? 'on' : 'off'
+  showTheme()
+}
+showTheme()
+
 const palette = ['#fff7df','#ffe394','#ffb366','#ff8462','#fc6351','#d44557','#ffc92d','#ffc022','#fa931f','#82efcd','#66e2f6','#b9a2ff']
 const cells = Array.from({length:16}, () => {
   const cell = document.createElement('div')
@@ -153,16 +182,18 @@ function drawBoard(previous) {
   model.cells.forEach((value,i) => {
     const cell = cells[i]
     cell.className = value ? 'cell tile' : 'cell'
-    cell.textContent = value || ''
+    const label = physics && value ? course(value) : ''
+    cell.textContent = label || value || ''
     cell.style.setProperty('--color',palette[Math.min(Math.log2(value)-1,palette.length-1)])
-    cell.style.fontSize = value >= 10000 ? '6cqw' : value >= 1000 ? '7.5cqw' : ''
+    cell.style.fontSize = label ? (label.length > 6 ? '5cqw' : label.length > 2 ? '6.3cqw' : '7.5cqw')
+      : value >= 10000 ? '6cqw' : value >= 1000 ? '7.5cqw' : ''
     cell.style.color = value === 64 ? 'white' : ''
     if (i === model.last && previous?.moves !== model.moves) cell.classList.add('pop')
   })
   const self = model.players.find(p => p.id === model.me)
   if (previous && model.moves > previous.moves) beep(self.score > Number($('points').textContent) ? 710 : 300)
   $('points').textContent = self.score
-  $('best').textContent = self.max
+  $('best').textContent = physics ? course(self.max) : self.max
   $('keys').hidden = model.phase === 'results'
 }
 

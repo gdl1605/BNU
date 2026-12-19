@@ -16,7 +16,9 @@ button svg,.field svg,[data-icon]{width:21px;height:21px;flex-shrink:0}
 button:disabled{opacity:.6;cursor:default}
 .small,.panel,dialog,#toast,#keys button{border:3px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);border-radius:20px}
 .small,#keys button{border-radius:11px;height:44px;box-shadow:0 3px var(--ink);padding:0 14px;font-size:14px}
-#sound{width:45px;padding:0}
+#physics,#sound{width:45px;padding:0}
+#physics svg{width:24px;height:24px}
+#physics[aria-pressed=true]{background:var(--gold);box-shadow:0 3px var(--ink),inset 0 -4px #ffb334}
 .small:hover,#keys button:hover{background:#fff0ac}
 button:active:enabled,#keys .held{transform:translateY(3px);box-shadow:none}
 main{flex:1;display:grid;align-items:center;justify-items:center;padding:32px 20px 60px;width:100%}
@@ -77,6 +79,9 @@ li small{font-size:12px;color:#46546a}
 #board{position:relative;width:100%;aspect-ratio:1;background:#34567b;padding:2.2%;display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:2.1%;touch-action:none;user-select:none;container-type:inline-size;box-shadow:var(--shadow)}
 .cell{background:#244567;border-radius:10px;display:grid;place-items:center;font:1000 10cqw/1 system-ui;letter-spacing:-.05em;color:var(--ink)}
 .cell.tile{background:var(--color);box-shadow:inset 0 3px #fff6,inset 0 -5px #182e4d30,0 2px #172e50}
+.physics .cell{white-space:pre;text-align:center;font-family:inherit;line-height:1.15;letter-spacing:0}
+.physics #best{display:grid;place-items:center;white-space:pre;height:30px;font-family:inherit;font-size:14px;line-height:1.05}
+#syllabus{font-weight:800;color:#34567b}
 .cell.pop{animation:pop .14s ease-out}
 @keyframes pop{from{transform:scale(.78)}}
 #mask{position:absolute;inset:0;display:grid;place-items:center;background:#162c49a6;color:white;font-size:36px;font-weight:950;border-radius:14px;z-index:1;text-shadow:0 4px var(--ink)}
@@ -97,12 +102,18 @@ li small{font-size:12px;color:#46546a}
   #home,#arena{gap:30px}.panel{padding:22px}.stats{padding:10px 0}.hero{width:36vw}#entry,aside{width:365px}
 }
 @media(max-width:760px){
-  header{padding:14px 14px 0}.brand{font-size:16px;gap:4px}.brand img{width:30px}.tools{gap:6px}.small,#sound{padding:0 9px;height:36px;font-size:13px;border-width:2px}#sound{width:36px}#help span{display:none}
+  header{padding:14px 14px 0}.brand{font-size:16px;gap:4px}.brand img{width:30px}.tools{gap:6px}.small{padding:0 9px;height:36px;font-size:13px;border-width:2px}#physics,#sound{width:36px}#help [data-icon]{display:none}
   main{padding:22px 14px 40px}#home,#arena{flex-direction:column;gap:24px}
   .hero{width:min(72vw,290px);transform:none;padding:0}.mascot{width:44%}.subtitle{font-size:16px;margin-top:8px}
   #entry,aside{width:min(400px,100%)}h1,h2{font-size:22px}
   nav{margin:16px 0}label{margin-top:14px}.primary{margin-top:20px}#solo{margin-bottom:0}
   #play{width:min(100%,450px)}#keys button{width:54px}#arena{gap:26px}.stats strong{font-size:22px}
   body.inside .brand b{display:none}body.inside .hero{display:none}
+}
+@media(max-width:420px){
+  #help .help-text{display:none}#help [data-icon]{display:block}#help{width:36px;padding:0}
+}
+@media(max-width:350px){
+  .brand img{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
