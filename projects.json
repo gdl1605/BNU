@@ -53,5 +53,10 @@
     "title": "木铎疑声",
     "branch": "project/muduo-echo",
     "owner": "coderLuckyM"
+  },
+  "campus-dice": {
+    "title": "京师大富翁",
+    "branch": "project/campus-dice",
+    "owner": "gdl1605"
   }
 }
