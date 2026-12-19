@@ -66,7 +66,13 @@ def stage_asset(file, assets):
 
 
 def write_site(scene, dist, offline, local_modules):
-    entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
+    # Standalone snowman viewer. Retain the campus entry for model and offline reviews.
+    view = ROOT / 'viewer'
+    if 'campus' in scene and not offline:
+        view = view / 'snowman'
+        scene.update(title='雪人不在家', note='北师大冬日校园 · 二维绘本游戏')
+    entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets', view/'main.js'],
+                                    text=True).strip()
     scene['viewer'] = 'assets/' + entry
     scene['commit'] = os.getenv('GITHUB_SHA', 'local')
     from projects import local_project, registry
@@ -76,9 +82,9 @@ def write_site(scene, dist, offline, local_modules):
                              for p in registry(None).values() if p.key != 'main'}
     scene['run'] = int(os.getenv('GITHUB_RUN_NUMBER', '0'))
     scene['attempt'] = int(os.getenv('GITHUB_RUN_ATTEMPT', '1'))
-    template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')
+    template = (view/'index.html').read_text(encoding='utf-8')
     page = template.replace('__ENTRY__', scene['viewer']).replace(
-        '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
+        '__CSS__', (view/'style.css').read_text(encoding='utf-8'))
     (dist/'index.html').write_text(page, encoding='utf-8')
     (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     if offline:

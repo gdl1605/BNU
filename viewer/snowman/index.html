@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#fcf6ed"><meta name="campus" content="scene.json">
+<title>雪人不在家 · 北师大银杏路</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='82' font-size='80'%3E⛄%3C/text%3E%3C/svg%3E">
+<style>__CSS__</style></head>
+<body>
+<main id="game">
+ <canvas id="world" aria-label="北师大雪地校园。用方向键或按住画面移动雪人，松开就能装静止。"></canvas>
+ <div id="home">
+  <h1 class="sr">雪人不在家</h1>
+  <div id="homeActions">
+   <button id="start" class="primary"><span id="go">开始游戏</span><i data-i="arrow"></i></button>
+   <button id="book" class="plain"><i data-i="book"></i>雪地手记</button>
+  </div>
+ </div>
+ <div id="hud" hidden>
+   <div id="objective"><span id="place"></span><span id="goal"></span></div>
+   <div id="tip" role="status"></div>
+   <button id="bell" class="round" title="摇车铃引开同学（空格）" aria-label="摇车铃"><i data-i="bell"></i><span></span></button>
+ </div>
+ <div id="controls">
+  <button class="round" id="sound" title="声音" aria-label="关闭声音"></button>
+  <button class="round" id="help" title="玩法" aria-label="玩法说明"><i data-i="help"></i></button>
+  <button class="round" id="pause" hidden aria-label="暂停" title="暂停（Esc）"><i data-i="pause"></i></button>
+ </div>
+ <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+</main>
+<script type="module" src="__ENTRY__"></script>
+</body></html>
