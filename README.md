@@ -12,7 +12,7 @@
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `v1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
 | 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `v27` | 2026-12-19 20:20 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
 | 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `v3` | 2026-12-19 17:31 | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
-| 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `v2` | 2026-12-19 16:45 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
+| 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `v3` | 2026-12-19 20:23 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `v3` | 2026-12-19 20:21 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
 | 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `v1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 | 北师异闻录 · 第十三声铃 | [snapulse.cn/bnu/p/mist-tape/](https://snapulse.cn/bnu/p/mist-tape/) | `v2` | 2026-12-19 17:11 | [`project/mist-tape`](https://github.com/gdl1605/BNU/tree/project/mist-tape) |
