@@ -47,7 +47,8 @@ for(const s of [-1,1]){
  for(const z of [51,89,100])block(s*13,z,3.5,1.45,false)
 }
 for(let i=-3;i<=3;i++)block(i*6.4,15.32,1.33,1.36)
-post(0,28,.2)
+block(0,28,5.72,4.52,false)
+post(0,28,.16)
 post(0,70,9)
 block(-82,-79,53,22.8)
 block(-107,-79,7.4,13.6)
