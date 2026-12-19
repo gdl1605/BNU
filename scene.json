@@ -6194,7 +6194,7 @@
     }
   ],
   "midnight": {
-    "player": "assets/c6b9558917bf5a3332cf62db.js",
+    "player": "assets/b3aaf405d23a402d4427fdbd.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 861,
@@ -6423,8 +6423,8 @@
     }
   },
   "viewer": "assets/viewer-GQEZINUN.js",
-  "commit": "0d07b32dd6bfc0caa1e178a28027d467ceea3d1b",
+  "commit": "5673c987efc15b60a50f9c157a5ca7e60753eb05",
   "project": "midnight",
-  "run": 272,
+  "run": 273,
   "attempt": 1
 }
