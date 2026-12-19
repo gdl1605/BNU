@@ -36,7 +36,7 @@ function review(s,k){
 }
 function blocked(s,job,intake){
  if(!Number.isInteger(job)||job<0||job>15||!Number.isInteger(intake)||intake<0||intake>2)return '计划无效'
- if(s.t>=20)return '任期已结束'
+ if(!s.free&&s.t>=20)return '任期已结束'
  if(intake&&s.t%2)return '秋季开放招生'
  if(intake===2&&s.acad.cohorts.filter(t=>t>s.t).length>=s.levels[6])return '请先升级学生宿舍'
  if(!job)return ''
@@ -51,7 +51,7 @@ function blocked(s,job,intake){
    if(a.levels[k]===1&&!group(a,k).length)return '需引进本学科教师'
    if(a.levels[k]===2&&!a.won[k])return '需完成本学科课题'
  }else{
-   if(s.t===19)return '任期内无法结题'
+   if(!s.free&&s.t===19)return '任期内无法结题'
    if(a.project)return '请先完成在研课题'
    const k=job-13,{line,power}=review(s,k)
    if(!group(a,k).length)return '需引进本学科教师'
@@ -199,7 +199,7 @@ function head(f,title,subtitle,avatar){
 }
 export function academicView(s,tab,forecast){
  if(!tabs[tab])tab=0
- const a=s.acad,done=s.t>=20,f=done?null:forecast(s)
+ const a=s.acad,done=!s.free&&s.t>=20,f=done?null:forecast(s)
  const headline=metric('在聘教授',a.staff.length+' 人')+metric('结项课题',a.grants+' 项')+metric('论文成果',a.papers+' 篇')+metric(done?'任期结余':'预计期末结余',fmt(done?s.cash:f.cash))
  const nav=tabs.map((name,k)=>`<button data-action="acadtab" data-id="${k}" aria-pressed="${tab===k}">${name}</button>`).join('')
  function card(field,id,label,body,info){

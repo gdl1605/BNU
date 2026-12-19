@@ -151,7 +151,7 @@ function bulletin(h){
 }
 export function annualView(s){
  const years=s.history.filter(h=>h.t%2),end=years.at(-1),issue=years.length
- const win=end?.rank===1,done=issue===TERMS/2
+ const win=end?.rank===1,done=!s.free&&issue===TERMS/2
  const mast=`${print}<section class="ks-paper">
  <div class="ks-mast"><strong>木铎校报</strong><div class="ks-number"><b>${done?'十年特刊':'学年特刊'}</b><span class="ks-issue">第 ${String(issue).padStart(2,'0')} 期</span></div>
  <span>${end?(2025+issue)+' — '+(2026+issue):'海淀校园'}</span></div>`
@@ -190,7 +190,7 @@ export function achievementsView(s){
   ['cap','一流学科','一门学科升至三级',Math.max(0,...(a?.levels??[])),3],
   ['school','校园焕新','完成十五项校园建设',count,15],
   ['star','跻身十强','进入全国前十',Math.max(0,18-best),8,'最高第 '+best+' 名'],
-  ['trophy','木铎之巅','任期结束时排名第一',s.t===TERMS&&s.rank===1?1:0,1,s.t===TERMS?'任期结束':'第 '+(s.t+1)+' 学期']
+  ['trophy','木铎之巅',s.free?'第 20 学期起曾获第一':'任期结束时排名第一',(s.free?s.history.slice(TERMS-1).some(h=>h.rank===1):s.t===TERMS&&s.rank===1)?1:0,1,!s.free&&s.t===TERMS?'任期结束':'第 '+(s.t+1)+' 学期']
  ]
  const earned=badges.filter(([, , ,n,goal])=>n>=goal).length
  return print+`<section class="ks-album"><div class="ks-score"><div><strong>京师荣誉册</strong><small>${earned===badges.length?'本届校长已集齐全部勋章':'记录本届任期，结算时授勋'}</small></div><b>${earned}<em> / ${badges.length}</em></b></div>
