@@ -1,0 +1,70 @@
+{
+  "title": "北师微恐怪谈",
+  "project": "chime-night",
+  "viewer": "assets/chime_start_e69ab19b79199a466840.js",
+  "modules": [],
+  "commit": "1020548df904f7e9bdf9d01202076e06bbd01436",
+  "run": 215,
+  "attempt": 1,
+  "version": "0.8",
+  "acts": [
+    1,
+    2,
+    3
+  ],
+  "unity": {
+    "loader": "assets/chime_loader_ce80bb2e5ef7f71c9524.js",
+    "cover": "assets/chime_cover_3886fc7c4b1c8cab50a4.jpg",
+    "packs": {
+      "data": {
+        "urls": [
+          "assets/chime_data_a1717ca5d413b0099528.js",
+          "assets/chime_data_8dba63dcbf3b2c6be7d5.js",
+          "assets/chime_data_51f4e5f4b012af859caa.js",
+          "assets/chime_data_0627a5905b94e0a4502f.js",
+          "assets/chime_data_73864e8763b91d7cf1cd.js",
+          "assets/chime_data_6f80e40950a4e0979561.js",
+          "assets/chime_data_6af20b1fb66c129a3077.js",
+          "assets/chime_data_1ec20968ecc0c840a374.js",
+          "assets/chime_data_3781edf8e32adf32be17.js",
+          "assets/chime_data_8932e314a45600b4e00a.js",
+          "assets/chime_data_07d627d419bf4e79883b.js",
+          "assets/chime_data_361d0ad104cfb8f8148a.js",
+          "assets/chime_data_6d46258d48a1da3f3b3a.js",
+          "assets/chime_data_1fcc2d6718b0e1735e5b.js",
+          "assets/chime_data_c3034590d6211fe838d3.js",
+          "assets/chime_data_0658f798a949d3c35e62.js",
+          "assets/chime_data_9924a15c43e7eb9ee40f.js",
+          "assets/chime_data_08e06c88e6d15e3f2326.js",
+          "assets/chime_data_e9114227ced73b07706b.js",
+          "assets/chime_data_c6116028f9caaeadd9a5.js",
+          "assets/chime_data_028234f85a83fd1490b1.js",
+          "assets/chime_data_6b1d5a305a7619fac76a.js",
+          "assets/chime_data_4b54a3dbe3f9b589f2e1.js",
+          "assets/chime_data_9006c449b3fb494aabdb.js",
+          "assets/chime_data_29214b2f0fd948dc7516.js",
+          "assets/chime_data_25841fff748362112d69.js"
+        ],
+        "size": 39614830,
+        "sha": "c34162932e81dfcf9af9e45f6322357b989a1f9dd202b5c01a0e3312b7fa1842"
+      },
+      "wasm": {
+        "urls": [
+          "assets/chime_wasm_6ab1c7e3e871b1594578.js",
+          "assets/chime_wasm_5f90a2a969ece33f941a.js",
+          "assets/chime_wasm_4de58d1adf47256b2adc.js",
+          "assets/chime_wasm_ae3fb8625f4327caaf71.js"
+        ],
+        "size": 5052977,
+        "sha": "6b331bc8b0a0ce055a5ba80b44837b5beb6d466007a584c50fdecf66ac3b9cc0"
+      },
+      "framework": {
+        "urls": [
+          "assets/chime_framework_4d6d67e3b7e5f769ec78.js"
+        ],
+        "size": 85685,
+        "sha": "f2ca32134f074da9f752b87a718db0823046d88e0de509d9687e62c6b444fb5d"
+      }
+    }
+  }
+}

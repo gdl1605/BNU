@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<link rel=icon href=data:,>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071618">
+<title>北师微恐怪谈 · 木铎回声</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffd699;--white:#fff6e0;--aqua:#a2d5c9}
+html,body{margin:0;background:#061112;color:var(--white);font:16px/1.7 "Microsoft YaHei",sans-serif}
+body{min-height:100svh}
+#game{background:#061112;position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#gate{isolation:isolate;position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:100svh;padding:4vh 6vw 3vh}
+#gate[hidden]{display:none}
+#poster,#gate:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:20% 50%}
+#gate:before{content:"";z-index:-1;background:linear-gradient(90deg,rgba(3,13,15,.97),rgba(3,13,15,.75) 32%,rgba(3,13,15,.07) 86%),linear-gradient(0deg,#041011,transparent 32%,transparent 72%,#031012e8)}
+header,footer,.brand,button{display:flex;justify-content:space-between;align-items:center;gap:1em}
+.brand{letter-spacing:.17em;font-size:19px}
+svg,.time{color:var(--gold)}
+.time{font-size:15px;letter-spacing:.17em}
+header a,footer,footer button,a{color:var(--aqua);text-decoration:none;font-size:14px}
+a:hover,footer button:hover{color:var(--white)}
+section{padding:48px 1vw}
+h1,h2{font:500 clamp(70px,7.8vw,138px)/1.12 SimSun,STSong,"Songti SC",serif;letter-spacing:.105em;margin:.26em 0 .29em -.045em}
+.story{font-size:clamp(19px,1.42vw,26px);line-height:1.9;letter-spacing:.03em;margin:0 0 1.8em}
+button{font:inherit;cursor:pointer;background:var(--gold);color:#132123;border:0;border-radius:2px;min-height:46px;padding:0 24px;letter-spacing:.09em}
+button[hidden]{display:none}
+#start{width:260px;height:60px;font-size:20px}
+#start span{font-size:26px}
+#start:hover,form button:hover{background:var(--white)}
+.tip,.credits{color:#b9caca;font-size:14px;max-width:460px;margin-top:18px}
+#loading{color:var(--gold);max-width:365px;height:60px}
+progress{width:100%;height:8px;accent-color:var(--gold)}
+footer{border-top:1px solid #b2cebd48;padding-top:14px;flex-wrap:wrap}
+footer button{background:none;color:var(--aqua);padding:0}
+dialog{background:#0c2021;color:var(--white);border:1px solid #739890;width:min(92%,540px);padding:32px}
+dialog::backdrop{background:#000b}
+h2{font-size:32px;color:var(--gold)}
+dialog a{text-decoration:underline}
+:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+@media(max-width:830px){#keys{display:none}#poster{object-position:49% 50%}#gate:before{background:linear-gradient(90deg,#061113e6,#06111366),linear-gradient(0deg,#031011,transparent 65%,#03101188)}}
+@media(max-width:570px){#gate{padding:24px 6vw 14px}.brand{font-size:15px;gap:.4em}h1{font-size:16vw}.time{font-size:12px}.story{font-size:17px}#start{max-width:100%}.tip{max-width:300px}}
+@media(max-height:580px){section{padding:20px 0}h1{font-size:52px}.story{font-size:16px;margin-bottom:16px}#start{height:48px}}
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="0" aria-label="木铎回声，第一人称校园规则怪谈" width="1280" height="800"></canvas>
+<main id="gate">
+<img src="assets/chime_cover_3886fc7c4b1c8cab50a4.jpg" alt="" id="poster">
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 25h22l-3-5V13a8 8 0 0 0-16 0v7zM16 5V1m-3 27q3 5 6 0M5 20h22M3 9v7M29 9v7"/></svg>北师微恐怪谈</div><a href="../../">返回校园　↗</a></header>
+<section>
+<div class="time">北 京 师 范 大 学　 /　 23:59</div>
+<h1>木铎回声</h1>
+<p class="story">闭馆曲已经结束。<br>你的借阅证还在替你进出图书馆。</p>
+<button id="start" type="button">进入夜巡 <span>→</span></button>
+<div id="loading" hidden><div id="status" role="status">正在准备书库</div><progress max="100" value="0"></progress></div>
+<p class="tip" id="tip">含突发尖叫与贴脸画面，建议调低音量。可在游戏内开启低惊吓。</p>
+</section>
+<footer><div>失页版　 /　 01 — 03</div><div id="keys">WASD　移动　　 E　交互　　 F　手电　　 Tab　查册　　 P　暂停</div><button id="help" type="button">试玩须知</button></footer>
+</main>
+<dialog aria-labelledby="instructions">
+<h2 id="instructions">试玩须知</h2>
+<p>请使用带键盘和鼠标的电脑。点进游戏画面锁定鼠标，按 P 暂停，Esc 可释放鼠标。首次加载需要下载约 45 MB。</p>
+<p>从标题页任选一幕。第一次值夜建议先选「跟练查证」。在场景里按 H 查看当前任务，打开暂停菜单可手动存档。存档保存在当前浏览器中。</p>
+<p>三幕依次为《第零节课》《请交回另一把伞》《书先回来了》。校园怪谈和人物均属虚构。</p>
+<p class="credits">基础模型来自 <a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0" target="_blank" rel="noopener">Xiang-Sanshan《风过木铎》《木铎金声 · 京师广场》</a>，经 BNU 导出并改编。可授权模型部分沿用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>，其余以原项目许可为准。字形使用 Noto Sans SC 子集，授权见页面源码。</p>
+<form method="dialog"><button>知道了</button></form>
+</dialog>
+<script defer src="assets/chime_loader_ce80bb2e5ef7f71c9524.js"></script>
+<script defer src="assets/chime_start_e69ab19b79199a466840.js"></script>
+</body></html>
+
+<!-- Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+https://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ -->
