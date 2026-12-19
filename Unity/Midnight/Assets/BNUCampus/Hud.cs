@@ -264,7 +264,7 @@ namespace Bnu
                     :"搜集课表、习得技能、躲避追捕。21:30 后自东门撤离。";
                 Label(84,214,448,subLine,16,Gold);
                 Box(84,248,440,1,BorderCol);
-                string[] lines={"WASD  移动     Shift  冲刺     鼠标  环顾","E  交互、听课、撤离       Tab  按住看课表与技能","1 / 2 / 3  切换装备     Q  数学分析     R  换书","C  喝咖啡       左键攻击       右键投书"};
+                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互、听课、撤离       Tab  按住看课表与技能","1 / 2 / 3  切换装备     Q  数学分析     R  换书","C  喝咖啡       左键攻击/抛粉笔       右键投书"};
                 for(int i=0;i<lines.Length;i++)Label(84,268+34*i,448,lines[i],15,Fog);
 
                 // Live mouse sensitivity slider

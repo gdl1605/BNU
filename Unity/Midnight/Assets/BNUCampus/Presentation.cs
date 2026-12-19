@@ -13,11 +13,62 @@ namespace Bnu
         }
         readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
         GameObject held,rideRig;Item displayed;int rideRigKind=-1;
+        GameObject[] arcDots;
+        Material arcMat;
         void ClearAvatars(){
             foreach(var a in models.Values)if(a.go)Destroy(a.go);
             models.Clear();
             if(held)Destroy(held);displayed=Item.Empty;
             if(rideRig)Destroy(rideRig);rideRigKind=-1;
+            if(arcDots!=null){foreach(var d in arcDots)if(d)Destroy(d);arcDots=null;}
+            if(arcMat){Destroy(arcMat);arcMat=null;}
+        }
+        void UpdateChalkArc(){
+            bool show=me!=null&&me.Walking&&!menu&&!paused&&!showMap&&me.ride<0&&me.weapon==Item.Chalk&&me.ammo>0;
+            if(!show){
+                if(arcDots!=null)foreach(var d in arcDots)if(d)d.SetActive(false);
+                return;
+            }
+            const int N=14;
+            if(arcDots==null){
+                arcDots=new GameObject[N];
+                arcMat=new Material(Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard"));
+                arcMat.color=new Color(1f,.94f,.72f);
+                arcMat.EnableKeyword("_EMISSION");
+                arcMat.SetColor("_EmissionColor",new Color(1.6f,1.25f,.45f));
+                for(int i=0;i<N;i++){
+                    var d=Map.Part(PrimitiveType.Sphere,Vector3.zero,Vector3.one*.03f,Color.white,transform);
+                    d.name="ArcDot"+i;
+                    var r=d.GetComponent<Renderer>();
+                    r.sharedMaterial=arcMat;
+                    r.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                    arcDots[i]=d;
+                }
+            }
+            ChalkLaunch(me,out var p,out var v);
+            float dist=0f,stepT=0.012f;
+            float spacing=ChalkPreviewMaxLen/(N+1);
+            float nextDist=spacing*1.2f;
+            int placed=0;
+            for(int s=0;s<90&&placed<N&&dist<ChalkPreviewMaxLen;s++){
+                v.y-=ChalkGravity*stepT;
+                Vector3 next=p+v*stepT;
+                float seg=Vector3.Distance(p,next);
+                if(next.y<=0.05f||!Map.Free(next))break;
+                while(placed<N&&dist+seg>=nextDist&&nextDist<=ChalkPreviewMaxLen){
+                    float f=seg>1e-5f?(nextDist-dist)/seg:0f;
+                    var dot=arcDots[placed];
+                    dot.SetActive(true);
+                    dot.transform.position=Vector3.Lerp(p,next,f);
+                    float tNorm=(float)placed/(N-1);
+                    float sz=Mathf.Lerp(0.044f,0.015f,tNorm);
+                    dot.transform.localScale=new Vector3(sz,sz,sz);
+                    placed++;
+                    nextDist+=spacing;
+                }
+                dist+=seg;p=next;
+            }
+            for(int i=placed;i<N;i++)arcDots[i].SetActive(false);
         }
         PlayerAvatar Actor(Runner p){
             var g=new GameObject("P"+(p.id+1));g.transform.SetParent(transform);
@@ -32,7 +83,8 @@ namespace Bnu
                 av.go.SetActive(true);
                 var t=av.go.transform;
                 Vector3 prev=t.position;
-                t.position=Vector3.Distance(t.position,p.pos)>6?p.pos:Vector3.Lerp(t.position,p.pos,dt*24);
+                Vector3 goal=p.pos+Vector3.up*p.jumpY;
+                t.position=Vector3.Distance(t.position,goal)>6?goal:Vector3.Lerp(t.position,goal,dt*24);
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
                 if(p.ride>=0){
                     var bike=Map.bikes[p.ride];t.rotation=Quaternion.Euler(0,bike.yaw,0);
@@ -73,10 +125,33 @@ namespace Bnu
                 if(displayed!=Item.Empty)held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
             }
             if(held){
-                held.SetActive(me.Walking&&!menu&&!paused&&me.ride<0);
-                float k=Mathf.Sin(Mathf.Clamp01(me.attackAnim/.23f)*Mathf.PI);
-                held.transform.localPosition=new Vector3(.29f-.19f*k,-.21f+.16f*k,.49f+k*(me.ranged?2.3f:.26f));
-                held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);
+                bool activeHeld=me.Walking&&!menu&&!paused&&me.ride<0&&(displayed!=Item.Chalk||me.ammo>0||me.attackAnim>0);
+                held.SetActive(activeHeld);
+                if(displayed==Item.Chalk&&me.attackAnim>0){
+                    // 2-phase overhand chalk throw: wind-up back/up -> forward flick release -> recover
+                    float u=1f-Mathf.Clamp01(me.attackAnim/.36f);
+                    float px,py,pz,rx,ry,rz;
+                    if(u<0.28f){
+                        float a=u/0.28f;
+                        px=.29f+.06f*a; py=-.21f+.11f*a; pz=.49f-.14f*a;
+                        rx=30f-48f*a; ry=-34f+12f*a; rz=-14f-16f*a;
+                    }else if(u<0.66f){
+                        float a=(u-0.28f)/0.38f;
+                        float snap=Mathf.Sin(a*Mathf.PI*0.5f);
+                        px=Mathf.Lerp(.35f,.11f,snap); py=Mathf.Lerp(-.10f,-.16f,snap); pz=Mathf.Lerp(.35f,.76f,snap);
+                        rx=Mathf.Lerp(-18f,92f,snap); ry=Mathf.Lerp(-22f,-44f,snap); rz=Mathf.Lerp(-30f,32f,snap);
+                    }else{
+                        float a=(u-0.66f)/0.34f;
+                        px=Mathf.Lerp(.11f,.29f,a); py=Mathf.Lerp(-.16f,-.21f,a); pz=Mathf.Lerp(.76f,.49f,a);
+                        rx=Mathf.Lerp(92f,30f,a); ry=Mathf.Lerp(-44f,-34f,a); rz=Mathf.Lerp(32f,-14f,a);
+                    }
+                    held.transform.localPosition=new Vector3(px,py,pz);
+                    held.transform.localRotation=Quaternion.Euler(rx,ry,rz);
+                }else{
+                    float k=Mathf.Sin(Mathf.Clamp01(me.attackAnim/.23f)*Mathf.PI);
+                    held.transform.localPosition=new Vector3(.29f-.19f*k,-.21f+.16f*k,.49f+k*(me.ranged?2.3f:.26f));
+                    held.transform.localRotation=Quaternion.Euler(30+55*k,-34,-14+60*k);
+                }
             }
             bool riding=me.Walking&&!menu&&!paused&&me.ride>=0;
             int wantKind=riding?(Map.bikes[me.ride].electric?1:0):-1;

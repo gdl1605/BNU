@@ -107,7 +107,7 @@ namespace Bnu
         void Restart(){
             foreach(var a in crowd)Destroy(a.body);
             crowd.Clear();while(loot.Count>0)RemoveLoot(0);while(birds.Count>0)RemoveBird(0);
-            ClearAvatars();players.Clear();Map.bikes=Bike.Park();birdWait=0;
+            ClearAvatars();ClearChalks();players.Clear();Map.bikes=Bike.Park();birdWait=0;
             me=new Runner(0,Guid.NewGuid().GetHashCode(),teamCount);players.Add(me);
             time=bob=0;Wave=Departed=pendingBeasts=0;nextWave=Dusk;
             NightStarted=paused=showMap=menu=false;previousSlot=-2;
@@ -171,7 +171,7 @@ namespace Bnu
             }else{
                 Simulate(dt);Broadcast(dt);
             }
-            ShowPlayers(dt);ShowBikes(dt);UpdateMinimapCam();
+            ShowPlayers(dt);ShowBikes(dt);UpdateChalkArc();UpdateMinimapCam();
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
                 l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
                 l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);
@@ -201,6 +201,7 @@ namespace Bnu
                     else p.Tell("已离开教室或前主楼，本次未获得技能");
                 }
             }
+            StepChalks(dt);
             if(Match.Minute<Round.Close){
                 RefreshCrowd();TickBirds(dt);
                 if(Match.IsNight&&Match.Seconds>=nextWave){SpawnWave();nextWave+=WaveInterval;}
@@ -212,7 +213,7 @@ namespace Bnu
             float pitch=me.pitch,yaw=me.yaw;
             var tr=Map.View.transform;
             if(Match.State==Mode.Walk || Match.Finished){
-                tr.SetPositionAndRotation(Position+Vector3.up*(me.ride>=0?1.52f:1.68f+.024f*Mathf.Sin(bob)),Quaternion.Euler(pitch,yaw,0));
+                tr.SetPositionAndRotation(Position+Vector3.up*(me.ride>=0?1.52f:1.68f+me.jumpY+.024f*Mathf.Sin(bob)),Quaternion.Euler(pitch,yaw,0));
             }else {
                 float t=1-Match.Remaining/Match.Length;
                 tr.SetPositionAndRotation(Studio+new Vector3(.3f*Mathf.Sin(4*t),1.37f,-3.5f+t*.55f),Quaternion.Euler(-6+1.6f*Mathf.Sin(5*t),0,0));

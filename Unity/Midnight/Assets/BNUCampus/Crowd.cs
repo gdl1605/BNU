@@ -90,11 +90,6 @@ namespace Bnu
                 var a=crowd[i];
                 if(a.monster&&a.health<=0){a.body.SetActive(false);a.road=null;a.next=null;reserve.Push(a);crowd.RemoveAt(i);continue;}
                 if(a.frozenUntil>time){
-                    // A rooted monitor can't move but can still grab at arm's length.
-                    if(a.rooted)foreach(var p in players)
-                        if(p.Walking&&p.grace<=0&&Vector3.Distance(a.pos,p.pos)<1.3f&&Map.Clear(a.pos,p.pos)){
-                            p.study=0;p.Park(Map);p.round.Catch(a.rank);
-                        }
                     continue;
                 }
                 Runner focus=null;float dist=13;
