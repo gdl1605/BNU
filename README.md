@@ -2,11 +2,15 @@
 
 ## 在线入口与项目分支
 
+<!-- bnu:online-projects -->
+
 | 项目 | 正式网址 | 项目编号 | 归属分支（PR 目标） |
 |---|---|---|---|
 | 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) |
 | 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `extraction` | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `skydive` | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
+
+<!-- /bnu:online-projects -->
 
 用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
 
