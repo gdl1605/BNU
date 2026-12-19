@@ -64,6 +64,11 @@
     "branch": "project/midnight",
     "owner": "liuheming1107-eng"
   },
+  "naiwa-bath": {
+    "title": "奶蛙洗澡 · 泡泡浴场",
+    "branch": "project/naiwa-bath",
+    "owner": "chenruixuecrx"
+  },
   "siguniang-goat": {
     "title": "模拟山羊 · 四姑娘山",
     "branch": "project/siguniang-goat",
