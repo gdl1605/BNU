@@ -142,19 +142,74 @@ namespace Bnu
 
             if(p.weapon==Item.Critter){
                 if(p.critterKind<0){p.weapon=Item.Empty;p.aiming=false;return;}
-                bool wantsReload=input.Has(Next)&&p.critterMag<Runner.CritterMagSize&&p.critterReload<=0f;
+                int magCap=Runner.CritterMagCap(p.critterKind);
+                bool wantsReload=input.Has(Next)&&p.critterMag<magCap&&p.critterReload<=0f;
                 if(wantsReload||(input.Has(Hit)&&p.critterMag<=0&&p.critterReload<=0f)){
                     p.critterReload=Runner.CritterReloadTime;
                     p.aiming=false;
-                    p.Tell(p.critterKind==2?"挤压换弹中…":"弹脑袋瓜换弹中…",1.1f);
+                    p.Tell(p.critterKind==2?"挤压换弹中…":p.critterKind==3?"拽尾弹双耳换弹中…":"弹脑袋瓜换弹中…",1.1f);
                     return;
                 }
                 p.aiming=p.critterReload<=0f&&input.Has(Throw);
                 if(p.critterReload>0f||p.cooldown>0f||!input.Has(Hit)||p.critterMag<=0)return;
+                var cOrigin=p.pos+Vector3.up*(1.62f+p.jumpY);
+                if(p.critterKind==3){
+                    // 奶鼠喷子：一次发射 3 发散射弹丸，近距离（<=7.5m）每发 35 伤害（3×35=105 一枪秒杀），距离越远散射越开、单弹伤害线性衰减至 10
+                    p.critterMag--;
+                    p.cooldown=.62f;p.attackAnim=.16f;p.fireRecoil=1.45f;p.ranged=true;p.serial++;
+                    float spread=p.aiming?2.1f:3.9f;
+                    float sTol=p.aiming?.05f:.10f;
+                    float[] yawOff={0f,-0.88f,0.88f};
+                    float[] pitchOff={-0.55f,0.50f,0.50f};
+                    int pelletsHit=0,totalDmg=0;
+                    string lastHitTitle="";bool lastKilled=false;
+                    for(int k=0;k<3;k++){
+                        var rFwd=Quaternion.Euler(p.pitch+pitchOff[k]*spread,p.yaw+yawOff[k]*spread,0)*Vector3.forward;
+                        float rBest=42f;
+                        bool PelletLock(Vector3 pos,float radius,float height){
+                            Vector3 diff=pos+Vector3.up*height-cOrigin;
+                            float d=Vector3.Dot(diff,rFwd);
+                            if(d<0||d>rBest)return false;
+                            var offset=diff-rFwd*d;
+                            offset.y=Mathf.Sign(offset.y)*Mathf.Max(0,Mathf.Abs(offset.y)-height*.72f);
+                            if(offset.magnitude>radius+sTol||!Map.Clear(p.pos,pos))return false;
+                            rBest=d;return true;
+                        }
+                        Runner rPlayer=null;Walker rNpc=null;
+                        foreach(var target in players){
+                            if(target.team!=p.team&&target.Walking&&target.grace<=0&&PelletLock(target.pos,.37f,.98f))rPlayer=target;
+                        }
+                        foreach(var a in crowd){
+                            if(a.student||a.warden||a.health<=0)continue;
+                            bool isC=a.monster||a.wild;
+                            if(PelletLock(a.pos,isC?.58f*a.size:.39f,isC?.85f*a.size:.98f))rNpc=a;
+                        }
+                        Vector3 pHitPt=cOrigin+rFwd*Mathf.Min(rBest,42f);
+                        SpawnCritterBolt(p,pHitPt);
+                        int dmg=rBest<=7.5f?35:Mathf.RoundToInt(Mathf.Lerp(35f,10f,Mathf.Clamp01((rBest-7.5f)/24.5f)));
+                        if(rNpc!=null){
+                            pelletsHit++;
+                            if(rNpc.monster||rNpc.wild){
+                                rNpc.health-=dmg;totalDmg+=dmg;lastHitTitle=rNpc.Title;
+                                if(rNpc.health<=0)lastKilled=true;
+                            }else{
+                                rNpc.frozenUntil=time+2.5f;rNpc.rooted=false;lastHitTitle=rNpc.Title+" 眩晕";
+                            }
+                        }else if(rPlayer!=null){
+                            pelletsHit++;totalDmg+=dmg;lastHitTitle="P"+(rPlayer.id+1);
+                            Damage(rPlayer,dmg);
+                            if(!rPlayer.Walking)lastKilled=true;
+                        }
+                    }
+                    if(pelletsHit>0){
+                        p.hitTimer=.20f;
+                        p.Tell(lastKilled?(lastHitTitle+" 一枪击倒 ("+pelletsHit+"弹 −"+totalDmg+")"):totalDmg>0?(lastHitTitle+"  −"+totalDmg+" ("+pelletsHit+"弹)"):lastHitTitle,.85f);
+                    }
+                    return;
+                }
                 var catk=Attack.For(Item.Critter,false);
                 p.critterMag--;
                 p.cooldown=catk.interval;p.attackAnim=.10f;p.fireRecoil=1f;p.ranged=true;p.serial++;
-                var cOrigin=p.pos+Vector3.up*(1.62f+p.jumpY);
                 var cFwd=Quaternion.Euler(p.pitch,p.yaw,0)*Vector3.forward;
                 float cBest=catk.reach;
                 float tol=p.aiming?.06f:.12f;

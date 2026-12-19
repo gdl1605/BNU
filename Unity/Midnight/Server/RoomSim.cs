@@ -234,12 +234,13 @@ namespace MidnightServer
                     case Item.Card: p.cards.Add(l.value); break;
                     case Item.Critter:
                         p.critterKind = Math.Clamp(l.value, 0, 3);
-                        p.critterMag = Runner.CritterMagSize;
+                        p.critterMag = Runner.CritterMagCap(p.critterKind);
                         p.critterReload = 0f;
                         p.weapon = Item.Critter;
                         break;
                 }
-                p.Tell("已拾取 " + itemLabel);
+                string cTip = p.critterKind == 2 ? "右键双耳瞄准  左键连射  R 挤压换弹" : p.critterKind == 3 ? "3发散射喷子  右键瞄准  R 拽尾弹耳换弹" : "右键瞄准  左键连射  R 弹脑袋瓜换弹";
+                p.Tell(l.kind == Item.Critter ? ("已拾取 " + itemLabel + "  ·  " + cTip) : ("已拾取 " + itemLabel), l.kind == Item.Critter ? 3.5f : 2.5f);
                 loot.RemoveAt(idx);
                 p.prompt = "";
             }
@@ -301,7 +302,7 @@ namespace MidnightServer
                 }
                 else if (nearest == 6)
                 {
-                    if (cmd.Has(Next) && (p.weapon != Item.Critter || p.critterMag >= Runner.CritterMagSize)) { p.book = (p.book + 1) % 6; p.study = 0; }
+                    if (cmd.Has(Next) && (p.weapon != Item.Critter || p.critterMag >= Runner.CritterMagCap(p.critterKind))) { p.book = (p.book + 1) % 6; p.study = 0; }
                     ReadBook(p, cmd.Has(Study), dt);
                 }
                 else if (nearest == 7)
@@ -363,7 +364,7 @@ namespace MidnightServer
                     r.Tokens--; p.aiCd = 20;
                     float dur = r.Level[4] == 2 ? 15f : 8f;
                     p.aiScan = Mathf.Max(p.aiScan, dur);
-                    if (p.critterKind >= 0) { p.critterMag = Runner.CritterMagSize; p.critterReload = 0f; }
+                    if (p.critterKind >= 0) { p.critterMag = Runner.CritterMagCap(p.critterKind); p.critterReload = 0f; }
                     else p.ammo += 8;
                     p.Tell("AI 系统  /  透视扫描 " + (int)dur + " 秒 · 弹药补给 (余 " + r.Tokens + " Token)");
                 }
@@ -484,18 +485,74 @@ namespace MidnightServer
             if (p.weapon == Item.Critter)
             {
                 if (p.critterKind < 0) { p.weapon = Item.Empty; p.aiming = false; return; }
-                bool wantsReload = input.Has(Next) && p.critterMag < Runner.CritterMagSize && p.critterReload <= 0f;
+                int magCap = Runner.CritterMagCap(p.critterKind);
+                bool wantsReload = input.Has(Next) && p.critterMag < magCap && p.critterReload <= 0f;
                 if (wantsReload || (input.Has(Hit) && p.critterMag <= 0 && p.critterReload <= 0f))
                 {
-                    p.critterReload = Runner.CritterReloadTime; p.aiming = false; p.Tell(p.critterKind == 2 ? "挤压换弹中…" : "弹脑袋瓜换弹中…", 1.1f);
+                    p.critterReload = Runner.CritterReloadTime; p.aiming = false;
+                    p.Tell(p.critterKind == 2 ? "挤压换弹中…" : p.critterKind == 3 ? "拽尾弹双耳换弹中…" : "弹脑袋瓜换弹中…", 1.1f);
                     return;
                 }
                 p.aiming = p.critterReload <= 0f && input.Has(Throw);
                 if (p.critterReload > 0f || p.cooldown > 0f || !input.Has(Hit) || p.critterMag <= 0) return;
+                var cOrigin = p.pos + Vector3.up * (1.62f + p.jumpY);
+                if (p.critterKind == 3)
+                {
+                    p.critterMag--;
+                    p.cooldown = .62f; p.attackAnim = .16f; p.ranged = true; p.serial++;
+                    float spread = p.aiming ? 2.1f : 3.9f;
+                    float sTol = p.aiming ? .05f : .10f;
+                    float[] yawOff = { 0f, -0.88f, 0.88f };
+                    float[] pitchOff = { -0.55f, 0.50f, 0.50f };
+                    int pelletsHit = 0, totalDmg = 0;
+                    string lastTitle = ""; bool lastKilled = false;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var rFwd = Quaternion.Euler(p.pitch + pitchOff[k] * spread, p.yaw + yawOff[k] * spread, 0) * Vector3.forward;
+                        float rBest = 42f;
+                        bool PLock(Vector3 pos, float radius, float height)
+                        {
+                            Vector3 diff = pos + Vector3.up * height - cOrigin;
+                            float d = Vector3.Dot(diff, rFwd);
+                            if (d < 0 || d > rBest) return false;
+                            var offset = diff - rFwd * d;
+                            offset.y = Mathf.Sign(offset.y) * Mathf.Max(0, Mathf.Abs(offset.y) - height * .72f);
+                            if (offset.magnitude > radius + sTol || !Map.Clear(p.pos, pos)) return false;
+                            rBest = d; return true;
+                        }
+                        Runner rPlayer = null; Walker rNpc = null;
+                        foreach (var target in Players)
+                            if (target.team != p.team && target.Walking && target.grace <= 0 && PLock(target.pos, .37f, .98f)) rPlayer = target;
+                        foreach (var a in crowd)
+                        {
+                            if (a.student || a.warden || a.health <= 0) continue;
+                            bool isC = a.monster || a.wild;
+                            if (PLock(a.pos, isC ? .58f * a.size : .39f, isC ? .85f * a.size : .98f)) rNpc = a;
+                        }
+                        int dmg = rBest <= 7.5f ? 35 : (int)Math.Round(35f - 25f * Mathf.Clamp01((rBest - 7.5f) / 24.5f));
+                        if (rNpc != null)
+                        {
+                            pelletsHit++;
+                            if (rNpc.monster || rNpc.wild) { rNpc.health -= dmg; totalDmg += dmg; lastTitle = rNpc.Title; if (rNpc.health <= 0) lastKilled = true; }
+                            else { rNpc.frozenUntil = TimeSeconds + 2.5f; rNpc.rooted = false; lastTitle = rNpc.Title + " 眩晕"; }
+                        }
+                        else if (rPlayer != null)
+                        {
+                            pelletsHit++; totalDmg += dmg; lastTitle = "P" + (rPlayer.id + 1);
+                            Damage(rPlayer, dmg);
+                            if (!rPlayer.Walking) lastKilled = true;
+                        }
+                    }
+                    if (pelletsHit > 0)
+                    {
+                        p.hitTimer = .20f;
+                        p.Tell(lastKilled ? (lastTitle + " 一枪击倒 (" + pelletsHit + "弹 −" + totalDmg + ")") : totalDmg > 0 ? (lastTitle + "  −" + totalDmg + " (" + pelletsHit + "弹)") : lastTitle, .85f);
+                    }
+                    return;
+                }
                 var catk = AttackSpec.For(Item.Critter, false);
                 p.critterMag--;
                 p.cooldown = catk.interval; p.attackAnim = .10f; p.ranged = true; p.serial++;
-                var cOrigin = p.pos + Vector3.up * (1.62f + p.jumpY);
                 var cFwd = Quaternion.Euler(p.pitch, p.yaw, 0) * Vector3.forward;
                 float cBest = catk.reach;
                 float tol = p.aiming ? .06f : .12f;

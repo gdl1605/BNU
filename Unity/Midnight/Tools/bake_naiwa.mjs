@@ -39,9 +39,14 @@ for (const rel of files) {
     // 1 Catmull-Clark pass preserves smooth sculpted curves & crisp dog vertex eyes while cutting tri count 4x for WebGL swarms
     src = src.replace('steps = 2', 'steps = 1').replace('i < steps', 'i < Math.min(steps, 1)');
   }
+  if (rel === 'viewer/bath/frog.js') {
+    // Keep Pink Frog's left arm naturally down at its side in idle/rest pose (no waving raised arm!)
+    src = src.replace(/const wave=pink&&s<0&&!happy\?[^;]+;/, 'const wave=0;');
+  }
   if (rel === 'viewer/bath/mouse.js') {
-    // Expose exact Catmull-Clark subdivided arm weight `w` in `rest.w` so belly-hug morph has zero torso flank pinch!
+    // Expose exact Catmull-Clark subdivided arm weight `w` in `rest.w` AND keep Mouse's left arm naturally lowered in idle/rest pose!
     src = src.replace('rest.push(x,y,z,0);', 'rest.push(x,y,z,w);');
+    src = src.replace(/const raise=happy\?[^;]+;/, 'const raise=0;');
   }
   const localRel = rel.replace('viewer/bath/', '');
   fs.writeFileSync(path.join(tmpDir, localRel), src, 'utf8');

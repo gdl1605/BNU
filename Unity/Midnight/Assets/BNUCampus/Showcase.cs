@@ -40,7 +40,7 @@ namespace Bnu
             "玩家·同队", "玩家·对手", "班委", "学生", "助教", "班主任"
         };
         static readonly string[] ScModelAnims = { "待机", "行走", "追击/奔跑", "跳跃/蹦跳", "眩晕/定身", "攻击动画" };
-        static readonly string[] ScCritLabels = { "奶蛙·黄 枪", "奶蛙·粉 枪", "奶狗 枪", "奶鼠 枪" };
+        static readonly string[] ScCritLabels = { "奶蛙·黄 枪", "奶蛙·粉 枪", "奶狗 枪", "奶鼠 喷子" };
         static readonly string[] ScCritModes = { "腰射持握", "右键双耳开镜", "持续连射", "R 挤压换弹" };
         static readonly string[] ScGearLabels = { "粉笔 (抛掷)", "签字笔 (近战)", "课本 (拍/投)", "自行车车把", "电动车车把" };
 
@@ -256,21 +256,29 @@ namespace Bnu
                     showcaseCam.transform.LookAt(focus);
                 }
 
-                // Firing tracer bolts in AutoFire mode (10 rps)
+                // Firing tracer bolts (奶鼠喷子 3 发散射弹丸，其余 10 rps 连射)
                 if (scCritMode == 2)
                 {
                     scFireCd -= dt;
                     if (scFireCd <= 0f)
                     {
-                        scFireCd = 0.10f;
-                        scRecoil = 1f;
+                        bool isShotgun = scCritIdx == 3;
+                        scFireCd = isShotgun ? 0.62f : 0.10f;
+                        scRecoil = isShotgun ? 1.45f : 1f;
                         Vector3 start = showcaseGun.transform.TransformPoint(new Vector3(0f, 0.16f, 0.22f));
-                        Vector3 end = start + showcaseGun.transform.forward * 10f;
                         Color col = scCritIdx == 1 ? new Color(1f, .58f, .78f) : scCritIdx == 2 ? new Color(.98f, .92f, .68f) : scCritIdx == 3 ? new Color(.74f, .92f, 1f) : new Color(1f, .86f, .28f);
-                        var bolt = Map.Part(PrimitiveType.Sphere, start, new Vector3(.048f, .048f, .22f), col);
-                        bolt.transform.rotation = Quaternion.LookRotation(end - start);
-                        SetLayerRecursive(bolt, ShowcaseLayer);
-                        scBolts.Add((bolt, 0f, start, end));
+                        int pellets = isShotgun ? 3 : 1;
+                        float[] yOff = { 0f, -3.5f, 3.5f };
+                        float[] pOff = { -2.1f, 2.0f, 2.0f };
+                        for (int pk = 0; pk < pellets; pk++)
+                        {
+                            Vector3 dir = isShotgun ? (showcaseGun.transform.rotation * Quaternion.Euler(pOff[pk], yOff[pk], 0f) * Vector3.forward) : showcaseGun.transform.forward;
+                            Vector3 end = start + dir * 10f;
+                            var bolt = Map.Part(PrimitiveType.Sphere, start, new Vector3(.052f, .052f, .24f), col);
+                            bolt.transform.rotation = Quaternion.LookRotation(end - start);
+                            SetLayerRecursive(bolt, ShowcaseLayer);
+                            scBolts.Add((bolt, 0f, start, end));
+                        }
                     }
                 }
                 for (int i = scBolts.Count - 1; i >= 0; i--)
@@ -296,7 +304,7 @@ namespace Bnu
                             showcaseGun.transform.localPosition = new Vector3(.20f, -.26f, .44f);
                             showcaseGun.transform.localRotation = Quaternion.Euler(0f, -7f, 0f);
                         }
-                        if (scCritBody) { scCritBody.localScale = Vector3.one; scCritBody.localRotation = Quaternion.identity; }
+                        if (scCritBody) { scCritBody.localPosition = Vector3.zero; scCritBody.localScale = Vector3.one; scCritBody.localRotation = Quaternion.identity; }
                         if (scCritHandL) { scCritHandL.localPosition = new Vector3(-.085f, .02f, hzF); scCritHandL.localRotation = Quaternion.Euler(28f, 34f, -38f); }
                         if (scCritHandR) { scCritHandR.localPosition = new Vector3(.085f, .02f, hzB); scCritHandR.localRotation = Quaternion.Euler(26f, -32f, 36f); }
                         Students.SetNaiwaPose(scCritRenderer, 0f, 0f, 0f);
@@ -314,7 +322,7 @@ namespace Bnu
                         showcaseGun.transform.localPosition = Vector3.Lerp(hipPos, adsPos, scAdsBlend);
                         showcaseGun.transform.localRotation = Quaternion.Slerp(Quaternion.Euler(-2.8f * rec, -7f, 0f), Quaternion.Euler(-2.0f * rec, 0f, 0f), scAdsBlend);
                     }
-                    if (scCritBody) { scCritBody.localScale = new Vector3(1f + .05f * rec, 1f + .04f * rec, 1f - .08f * rec); scCritBody.localRotation = Quaternion.identity; }
+                    if (scCritBody) { scCritBody.localPosition = Vector3.zero; scCritBody.localScale = new Vector3(1f + .05f * rec, 1f + .04f * rec, 1f - .08f * rec); scCritBody.localRotation = Quaternion.identity; }
                     if (scCritHandL) { scCritHandL.localPosition = new Vector3(-.085f, .02f, hzF); scCritHandL.localRotation = Quaternion.Euler(28f, 34f, -38f); }
                     if (scCritHandR) { scCritHandR.localPosition = new Vector3(.085f, .02f, hzB); scCritHandR.localRotation = Quaternion.Euler(26f, -32f, 36f); }
                     Students.SetNaiwaPose(scCritRenderer, 0f, 0f, 0f);
@@ -456,7 +464,10 @@ namespace Bnu
                 for (int i = 0; i < ScCritModes.Length; i++)
                 {
                     bool sel = scCritMode == i;
-                    string modeLabel = (i == 3 && scCritIdx != 2) ? "R 弹脑袋瓜换弹" : ScCritModes[i];
+                    string modeLabel = (i == 2 && scCritIdx == 3) ? "3 发散射喷子开火"
+                        : (i == 3 && scCritIdx == 3) ? "R 拽尾弹双耳换弹"
+                        : (i == 3 && scCritIdx != 2) ? "R 弹脑袋瓜换弹"
+                        : ScCritModes[i];
                     if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, modeLabel, sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
                     {
                         scCritMode = i; scAnimClock = 0f;
@@ -469,6 +480,8 @@ namespace Bnu
                 if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
                 string reloadTip = scCritIdx == 2
                     ? "左手握前两条腿 · 右手握后两条腿\n双耳居中对准单点 · R 挤压换弹"
+                    : scCritIdx == 3
+                    ? "3发散射喷子(近一枪死/远衰减散射)\nR 拽尾巴并弹左右双耳换弹"
                     : "左手握前两条腿 · 右手握后两条腿\n双眼/双耳对准单点 · R 弹脑袋瓜换弹";
                 Label(lx + 16, 576, 310, reloadTip, 12, Fog);
             }

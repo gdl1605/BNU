@@ -81,12 +81,13 @@ namespace Bnu
                     case Item.Card:p.cards.Add(l.value);break;
                     case Item.Critter:
                         p.critterKind=Mathf.Clamp(l.value,0,3);
-                        p.critterMag=Runner.CritterMagSize;
+                        p.critterMag=Runner.CritterMagCap(p.critterKind);
                         p.critterReload=0f;
                         p.weapon=Item.Critter;
                         break;
                 }
-                p.Tell(l.kind==Item.Critter?("已拾取 "+itemLabel+"  ·  右键双耳瞄准  左键连射  R 挤压换弹"):("已拾取 "+itemLabel),l.kind==Item.Critter?3.5f:2.5f);
+                string cTip=p.critterKind==2?"右键双耳瞄准  左键连射  R 挤压换弹":p.critterKind==3?"3发散射喷子  右键瞄准  R 拽尾弹耳换弹":"右键瞄准  左键连射  R 弹脑袋瓜换弹";
+                p.Tell(l.kind==Item.Critter?("已拾取 "+itemLabel+"  ·  "+cTip):("已拾取 "+itemLabel),l.kind==Item.Critter?3.5f:2.5f);
                 RemoveLoot(idx);p.prompt="";
             }
             return true;
