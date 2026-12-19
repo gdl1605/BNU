@@ -79,6 +79,12 @@ def write_site(scene, dist, offline, local_modules):
     template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')
     page = template.replace('__ENTRY__', scene['viewer']).replace(
         '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
+    if 'raid' in scene:
+        game = ROOT/'viewer/raid'
+        menu = (game/'menu.html').read_text(encoding='utf-8')
+        style = (game/'style.css').read_text(encoding='utf-8')
+        page = page.replace('</style>', style + '</style>', 1).replace(
+            '<!-- game -->', menu.replace('__COVER__', scene['raid']['cover']))
     (dist/'index.html').write_text(page, encoding='utf-8')
     (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     if offline:
@@ -133,6 +139,10 @@ def main():
         scene.pop('campus', None)
     elif 'campus' in scene:
         scene['modules'] = []
+        plaza = output/'plaza.glb'
+        subprocess.run(['node', 'viewer/raid/pack.mjs', plaza], check=True)
+        scene['raid'] = dict(map=stage_asset(plaza, assets), cover=stage_asset(ROOT/'viewer/raid/cover.jpg', assets))
+        media.update(scene['raid'].values())
         scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'
         shots = json.loads((views/'shots.json').read_bytes())

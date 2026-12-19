@@ -1,4 +1,6 @@
-# BNU 校园共建
+# 京师回收线 · BNU
+
+[进入游戏](https://snapulse.cn/bnu/p/extraction/) · [核心玩法、装备与操作](docs/project/README.md) · [校园原景](https://snapulse.cn/bnu/p/extraction/?mode=places)
 
 ## 项目分支
 
@@ -6,7 +8,7 @@
 |---|---|---|---|
 | 海淀校园 | `main` | [`main`](https://github.com/gdl1605/BNU/tree/main) | [漫游校园](https://snapulse.cn/bnu/) |
 | 星夜京师 | `starry` | [`project/starry`](https://github.com/gdl1605/BNU/tree/project/starry) | [进入星夜京师](https://snapulse.cn/bnu/p/starry/) |
-| 京师回收线 | `extraction` | `project/extraction` | [项目登记 #16](https://github.com/gdl1605/BNU/pull/16) |
+| 京师回收线 | `extraction` | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) | [进入京师回收线](https://snapulse.cn/bnu/p/extraction/) |
 
 用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。交付时运行 `bash tools/ship.sh`，脚本会创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
 
@@ -14,7 +16,7 @@
 
 ## 海淀校园概览
 
-**首页为海淀校园**，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，首页先按建筑、广场与地标、园林与运动选景。点选地点后加载轻量漫游，右上角可以切换完整环境或[渲染单张](docs/单张渲染.md)。拖动转向，WASD 移动，Q/E 降低或升高，Shift 加速。底栏切换 12 个机位，成片对照展示所选机位的 Cycles 渲染。原教学模型保留为本地预览。
+[海淀校园主站](https://snapulse.cn/bnu/)，采用 Xiang-Sanshan 的[《风过木铎》v2 三维外景](campus/v2/README.md)，首页先按建筑、广场与地标、园林与运动选景。点选地点后加载轻量漫游，右上角可以切换完整环境或[渲染单张](docs/单张渲染.md)。拖动转向，WASD 移动，Q/E 降低或升高，Shift 加速。底栏切换 12 个机位，成片对照展示所选机位的 Cycles 渲染。原教学模型保留为本地预览。
 
 [首次协作试跑](docs/试跑.md) · [打开三维校园](https://snapulse.cn/bnu/) · [团队任务](https://github.com/gdl1605/BNU/issues) · [认领流程](docs/看板.md) · [Agent 地图](AGENTS.md) · [文档索引](docs/README.md) · [站点发布](docs/上线.md)
 
