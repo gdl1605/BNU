@@ -16,6 +16,7 @@
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `#68.1` | 2026-12-19 16:22 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
 | 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `#67.1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 | 北师异闻录 · 第十三声铃 | [snapulse.cn/bnu/p/mist-tape/](https://snapulse.cn/bnu/p/mist-tape/) | `#80.1` | 2026-12-19 16:33 | [`project/mist-tape`](https://github.com/gdl1605/BNU/tree/project/mist-tape) |
+| 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `#92.1` | 2026-12-19 16:46 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 
 <!-- /bnu:online-projects -->
 
