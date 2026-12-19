@@ -8,5 +8,10 @@
     "title": "星夜京师",
     "branch": "project/starry",
     "owner": "gdl1605"
+  },
+  "extraction": {
+    "title": "京师回收线",
+    "branch": "project/extraction",
+    "owner": "gdl1605"
   }
 }
