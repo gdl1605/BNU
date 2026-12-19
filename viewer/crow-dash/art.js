@@ -567,9 +567,27 @@ function bird(f) {
   );
 }
 const crows = [bird(0), bird(1), bird(2)];
+let graduated = false;
+export function graduateCrows(value) {
+  graduated = value;
+}
 function crowAt(x, y, t) {
   const f = [0, 1, 2, 1][floor(t * 8) % 4];
-  place(crows[f], x - 19, y - 16 + round(1.75 * sin(t * 12)));
+  const lift = round(1.75 * sin(t * 12));
+  place(crows[f], x - 19, y - 16 + lift);
+  if (graduated) {
+    const a = round(x) - 9,
+      top = round(y) + lift - 12;
+    box(a - 11, top - 2, 23, 4, paper);
+    box(a - 6, top, 12, 6, paper);
+    box(a - 5, top, 10, 5);
+    box(a - 10, top - 1, 21, 2);
+    box(a - 7, top - 2, 15, 4);
+    box(a - 3, top - 3, 7, 6);
+    box(a - 9, top, 1, 7);
+    box(a - 10, top + 6, 3, 3);
+    box(a - 3, top, 7, 1, grey);
+  }
 }
 const cone = outline(
   layer(23, 25, () => {
@@ -673,606 +691,271 @@ function type(text, x, y, size, color = ink, face = 'sans-serif', weight = 700) 
   pen.textBaseline = 'middle';
   pen.fillText(text, round(x), round(y));
 }
-function hatch(x, y, w, h, c, parity = 0) {
-  for (let j = 0; j < h; j++) for (let i = (j + parity) % 2; i < w; i += 2) dot(x + i, y + j, c);
+// The campus is a silhouette strip, one screen per 100 m. Keep the
+// foreground black for the things the runner can hit or collect.
+let W, H, G, px, blockWidth, street, road, cloud;
+const stops = ['东门', '京师广场', '图书馆', '京师学堂'];
+const shadow = '#818181',
+  slate = '#a9a9a9',
+  stone = '#d0d0d0',
+  mist = '#e8e8e8';
+function crown(x, y, s = 1) {
+  pen.save();
+  pen.translate(round(x), round(y));
+  pen.scale(s, s);
+  // Rounded blocks with large stepped corners and two flat ink values.
+  box(-2, -36, 5, 36, shadow);
+  box(-5, -2, 11, 2, shadow);
+  line(0, -17, -12, -29, shadow, 3);
+  line(0, -22, 10, -32, shadow, 3);
+  for (const [a, b, w, h] of [
+    [-17, -72, 33, 45],
+    [-24, -64, 47, 33],
+    [-30, -55, 59, 19],
+    [-12, -78, 20, 7],
+    [15, -68, 5, 10],
+  ])
+    box(a, b, w, h, slate);
+  for (const [a, b, w, h] of [
+    [-21, -63, 34, 19],
+    [-28, -55, 49, 16],
+    [-13, -70, 22, 16],
+    [-7, -75, 14, 6],
+    [14, -60, 4, 7],
+    [-22, -45, 13, 11],
+    [0, -46, 11, 7],
+  ])
+    box(a, b, w, h, stone);
+  box(-18, -58, 4, 4, paper);
+  box(-14, -62, 7, 4, paper);
+  box(-6, -67, 8, 4, paper);
+  box(-3, -39, 4, 4, slate);
+  box(8, -44, 4, 4, slate);
+  box(17, -52, 4, 4, slate);
+  box(-1, -35, 3, 14, shadow);
+  line(1, -25, -8, -34, shadow, 3);
+  pen.restore();
 }
-function leaves(x, y, r, rnd, colors) {
-  const [aa, bb, cc, dd] = colors;
-  let blobs = [];
-  for (let i = 0; i < 17; i++) {
-    const a = rnd() * PI * 2,
-      d = r * (0.35 + 0.48 * rnd());
-    blobs.push([round(x + d * cos(a)), round(y + d * 0.84 * sin(a)), round(r * (0.24 + 0.28 * rnd()))]);
-  }
-  blobs.push([x, y, round(0.84 * r)]);
-  for (let [u, v, h] of blobs) oval(u, v, h, round(h * 0.85), dd);
-  for (let [u, v, h] of blobs) oval(u - 1, v - 2, max(1, h - 1), max(1, round(h * 0.85) - 1), cc);
-  for (let i = 0; i < 2 * r; i++) {
-    const a = rnd() * PI * 2,
-      d = r * sqrt(rnd()) * 1.04;
-    let u = round(x + d * cos(a)),
-      v = round(y + d * 0.8 * sin(a) - r * 0.18),
-      h = round(r * (0.055 + rnd() * 0.18)),
-      col = (v - y) * 1.6 + (u - x) * 0.6 + r * rnd() * 0.9 < r * 0.34 ? bb : cc;
-    oval(u, v, h, max(1, h - 1), col);
-    box(u - h - 1, v + 1, 3, 2, col);
-    box(u + 1, v - h - 1, 2, 2, col);
-  }
-  for (let i = 0; i < r * r * 0.3; i++) {
-    const a = rnd() * PI * 2,
-      d = r * sqrt(rnd()) * 1.33;
-    let u = round(x + d * cos(a)),
-      v = round(y + d * 0.84 * sin(a));
-    const val = (v - y) * 1.85 + (u - x) * 0.7 + r * (rnd() - 0.5) * 1.35;
-    const c = val < -0.84 * r ? aa : val < 0.23 * r ? bb : val < r * 1.1 ? cc : dd;
-    box(u, v, rnd() < 0.65 ? 2 : 1, 1, c);
-    if (i % 4 === 0) {
-      box(u + 1, v - 1, 2, 1, c);
-      box(u - 2, v + 1, 1, 1, c);
-    }
-  }
-}
-const treetones = [paper, '#d8d9d2', '#b9bbb4', '#989a93'],
-  treeNear = ['#eeeee8', '#d1d2ca', '#a8a9a2', '#7e807a'];
-function tree(x, y, h, k, tones = treetones) {
-  const rnd = seed(k),
-    s = h / 100,
-    w = max(2, round(6 * s));
-  const fork = (u, v, a, b, th) => {
-    line(x + u * s, y - v * s, x + a * s, y - b * s, tones[3], max(1, round(th * s)));
-    if (th > 3) line(x + u * s, y - v * s, x + a * s, y - b * s, tones[1], max(1, round((th - 3) * s)));
-  };
-  fork(-3, 5, -2, 47, 7);
-  fork(-1, 36, 6, 65, 4);
-  fork(-2, 38, -20, 57, 4);
-  fork(-1, 26, 13, 42, 5);
-  fork(13, 42, 18, 58, 3);
-  fork(13, 43, 27, 49, 2);
-  fork(-7, 44, -12, 62, 2);
-  fork(-1, 30, -17, 42, 2);
-  fork(-16, 42, -21, 53, 2);
-  box(x - w, y - 1, 2 * w, 2, tones[3]);
-  box(x - w + 1, y - 4, 2 * w - 3, 3, tones[3]);
-  box(x - w + 3, y - 8, w - 1, 7, tones[2]);
-  for (let [a, b, r] of [
-    [0, 59, 18],
-    [-20, 55, 14],
-    [24, 54, 12],
-    [16, 69, 18],
-    [-12, 69, 21],
-    [1, 81, 17],
-    [-24, 63, 10],
-    [3, 62, 11],
-  ]) {
-    leaves(round(x + a * s), round(y - b * s), max(3, round(r * s)), rnd, tones);
+function bushes(x, y, w) {
+  for (let i = 0; i < w - 15; i += 21) {
+    const h = (i % 4) * 2 + 10;
+    box(x + i, y - h, 21, h, stone);
+    box(x + i + 4, y - h - 4, 13, 5, stone);
+    box(x + i + 12, y - 7, 9, 7, slate);
   }
 }
-function shrub(x, y, w, h, k) {
-  const r = seed(k);
-  let off = 0;
-  const c = ['#efefe9', '#d2d3cb', '#bfc0b9', '#a7a9a1'];
-  while (off < w) {
-    let rad = round(3 + r() * h * 0.58);
-    leaves(x + off, y - rad * 0.45, rad, r, c);
-    off += rad * 1.36;
-  }
-  box(x - 2, y - 1, w + 7, 3, c[3]);
-  box(x - 4, y - 2, w + 5, 2, c[2]);
+function gate(x, y) {
+  pen.save();
+  pen.translate(round(x), round(y));
+  box(-47, -63, 93, 8, shadow);
+  box(-47, -64, 93, 5, slate);
+  box(-42, -68, 9, 68, slate);
+  box(-42, -55, 4, 55, shadow);
+  box(22, -74, 15, 74, shadow);
+  box(37, -70, 5, 70, stone);
+  box(-32, -21, 28, 21, stone);
+  box(-34, -23, 32, 4, slate);
+  box(-28, -17, 20, 7, paper);
+  box(-19, -17, 2, 7, slate);
+  for (let i = 0; i < 3; i++) type('北师大'[i], 29, -60 + i * 15, 12, white);
+  pen.restore();
 }
-function windows(x, y, n, m, pitch, vpitch, w, h, c = '#b0b1ab', lit = '#ebebe4') {
-  for (let i = 0; i < n; i++) {
-    for (let j = 0; j < m; j++) {
-      let a = x + i * pitch,
-        b = y + j * vpitch;
-      box(a, b, w, h, c);
-      box(a, b, w, 1, '#a1a29d');
-      box(a, b + h, w, 1, paper);
-      if (w >= 4) box(a + floor(w / 2), b, 1, h, lit);
-      if (h >= 6) box(a, b + 2, w, 1, lit);
-      if ((i * 5 + j * 3) % 7 == 0) box(a, b + 1, 1, h - 1, lit);
-    }
-  }
+function lamp(x, y) {
+  box(x - 1, y - 52, 3, 52, slate);
+  box(x - 3, y - 8, 7, 8, slate);
+  box(x - 5, y - 60, 11, 11, shadow);
+  box(x - 3, y - 58, 7, 7, paper);
+  box(x - 7, y - 62, 15, 3, shadow);
+  box(x - 3, y - 65, 7, 3, shadow);
+}
+function roof(x, y, w) {
+  box(x - w / 2, y, w, 3, shadow);
+  box(x - w / 2 + 4, y + 3, w - 8, 3, stone);
 }
 function mainBuilding(x, y) {
   pen.save();
   pen.translate(round(x), round(y));
-  const wall = '#e5e6e0',
-    side = '#c6c7c0',
-    rim = '#969892',
-    win = '#a3a59f';
-  box(-104, -59, 208, 58, wall);
-  box(-105, -61, 210, 3, side);
-  box(-106, -63, 212, 1, rim);
-  box(-105, -62, 210, 1, paper);
-  box(-103, -58, 207, 1, rim);
-  box(-101, -66, 202, 3, side);
-  box(-109, -66, 218, 1, rim);
-  box(-102, -67, 204, 1, paper);
-  box(-97, -68, 194, 1, side);
-  for (let j = 0; j < 5; j++) {
-    box(-104, -55 + j * 10, 208, 2, side);
-    box(-104, -55 + j * 10, 208, 1, paper);
-  }
-  for (let a of [-99, 35]) {
-    windows(a, -53, 8, 5, 8, 10, 5, 7, win);
-    for (let i = 0; i < 8; i++) box(a + i * 8 - 1, -55, 1, 45, '#f7f7f2');
-  }
-  for (let a of [-107, 94]) {
-    box(a, -61, 13, 61, side);
-    box(a + 2, -60, 9, 61, wall);
-    windows(a + 4, -55, 1, 5, 6, 10, 5, 7);
-  }
-  box(-36, -65, 72, 64, side);
-  box(-32, -74, 64, 68, wall);
-  box(-30, -81, 60, 7, side);
-  box(-29, -80, 58, 6, paper);
-  for (let i = -27; i < 30; i += 4) box(i, -79, 2, 5, win);
-  box(-35, -82, 70, 2, rim);
-  box(-34, -83, 68, 1, paper);
-  box(-29, -84, 58, 1, side);
-  box(-40, -75, 80, 2, rim);
-  box(-39, -76, 78, 1, paper);
-  box(-36, -73, 72, 3, side);
-  box(-34, -70, 68, 2, rim);
-  box(-33, -68, 66, 1, paper);
-  box(-32, -66, 64, 57, side);
-  box(-27, -65, 54, 47, win);
-  for (let a = -27; a <= 27; a += 6) {
-    box(a, -65, 2, 49, paper);
-    box(a + 2, -65, 1, 49, side);
-  }
-  for (let i = -62; i < -18; i += 9) {
-    box(-26, i, 52, 1, wall);
-    box(-26, i + 5, 52, 2, side);
-  }
-  for (let a of [-32, -23, -13, -3, 7, 17, 27]) {
-    box(a, -67, 5, 52, wall);
-    box(a, -65, 2, 50, paper);
-    box(a + 4, -65, 1, 50, side);
-  }
-  box(-33, -18, 66, 3, paper);
-  box(-35, -15, 70, 2, rim);
-  box(-33, -13, 66, 12, win);
-  for (let a = -32; a <= 32; a += 8) box(a, -14, 3, 13, wall);
-  for (let a of [-27, 22]) {
-    box(a, -87, 2, 3, side);
-    box(a, -91, 1, 4, side);
-  }
-  box(0, -108, 1, 25, grey);
-  box(-1, -109, 3, 2, grey);
-  poly([1, -106, 7, -107, 15, -105, 21, -106, 18, -100, 20, -97, 12, -96, 6, -98, 1, -97], grey);
-  box(3, -104, 2, 2, paper);
-  pen.restore();
-}
-function signWall(x, y) {
-  pen.save();
-  pen.translate(round(x), round(y));
-  box(-66, -1, 134, 3, '#bfc1ba');
-  box(-64, -22, 128, 22, '#8a8b85');
-  box(-62, -21, 124, 19, '#737570');
-  box(-64, -23, 128, 1, '#a4a59f');
-  box(-64, -24, 128, 1, paper);
-  box(-64, -2, 128, 1, '#a4a59e');
-  for (let i = -60; i < 62; i += 20) box(i, -21, 1, 19, '#7d7f79');
-  const s = '北京师范大学';
-  for (let j = 0; j < 6; j++)
-    type(s[j], -46 + j * 18.5, -11, 15, white, '"STKaiti","KaiTi","Kaiti SC","Noto Serif CJK SC",serif');
-  pen.restore();
-}
-function eastGate(x, y) {
-  pen.save();
-  pen.translate(round(x), round(y));
-  const a = '#a3a49e',
-    b = '#b5b6b0',
-    c = '#d1d2cc';
-  box(-68, -73, 132, 10, a);
-  box(-68, -73, 132, 5, b);
-  box(-65, -74, 132, 1, soft);
-  box(-63, -85, 8, 85, a);
-  box(-59, -85, 4, 85, soft);
-  box(-49, -81, 4, 81, b);
-  box(-46, -81, 2, 81, a);
-  box(27, -92, 17, 92, grey);
-  box(44, -88, 6, 88, b);
-  box(53, -81, 5, 81, b);
-  box(-66, -61, 93, 2, c);
-  box(20, -84, 3, 84, a);
-  box(-57, -24, 34, 23, c);
-  box(-59, -26, 37, 3, b);
-  windows(-54, -21, 5, 1, 6, 12, 4, 11);
-  for (let i = 0; i < 6; i++) type('北京师范大学'[i], 35, -83 + 12 * i, 10, paper, 'serif');
-  pen.restore();
-}
-function stacks(x, y, variant) {
-  pen.save();
-  pen.translate(round(x), round(y));
-  let a = variant ? 71 : 61;
-  box(-80, -a, 160, a, '#ddded8');
-  box(-83, -a, 166, 2, mid);
-  box(-80, -a + 3, 160, 3, soft);
-  windows(-75, -a + 8, 19, 5, 8, 10, 5, 7);
-  if (!variant) {
-    box(-24, -71, 48, 71, soft);
-    box(-22, -71, 44, 70, faint);
-    box(-27, -73, 54, 4, mid);
-    box(-23, -79, 46, 4, soft);
-    box(-22, -78, 44, 5, faint);
-    box(-28, -80, 56, 2, grey);
-    for (let j = 0; j < 6; j++) {
-      box(-18 + 7 * j, -51, 3, 48, mid);
-      box(-18 + 7 * j, -51, 1, 48, '#a8a9a4');
-    }
-    type('图书馆', 0, -60, 11, grey, 'serif');
-  } else {
-    box(-28, -86, 56, 83, faint);
-    box(-30, -87, 60, 2, mid);
-    box(-25, -100, 50, 11, soft);
-    box(-27, -90, 54, 3, mid);
-    box(-20, -104, 40, 4, soft);
-    windows(-20, -83, 5, 7, 9, 11, 5, 8);
-    box(-27, -22, 54, 17, grey);
-    type('京师学堂', 0, -13, 11, paper, 'serif');
-  }
-  pen.restore();
-}
-function bellTower(x, y) {
-  pen.save();
-  pen.translate(round(x), round(y));
-  const a = '#868882',
-    b = '#a8a9a2',
-    c = '#c4c6bf';
-  box(-30, -4, 61, 4, b);
-  box(-26, -7, 52, 4, c);
-  for (let i of [-23, 19]) {
-    box(i, -57, 5, 50, a);
-    box(i + 1, -55, 2, 48, c);
-    box(i - 2, -11, 9, 5, b);
-    box(i - 2, -54, 8, 3, b);
-  }
-  box(-26, -58, 52, 5, a);
-  box(-27, -60, 54, 3, b);
-  box(-24, -63, 48, 4, c);
-  box(-6, -55, 12, 5, a);
-  box(-3, -51, 6, 8, grey);
-  box(-9, -46, 18, 4, a);
-  box(-11, -43, 22, 17, b);
-  box(-13, -30, 26, 8, a);
-  box(-16, -24, 32, 3, b);
-  box(-8, -41, 3, 12, soft);
-  box(7, -41, 2, 15, a);
-  box(-2, -22, 4, 6, a);
-  box(-3, -17, 6, 3, a);
-  pen.restore();
-}
-function lamp(x, y, h = 71) {
-  x = round(x);
-  y = round(y);
-  const c = '#747670';
-  box(x - 1, y - h, 2, h, c);
-  box(x - 3, y - 11, 6, 10, c);
-  box(x - 4, y - 3, 8, 3, c);
-  box(x - 1, y - 10, 1, 7, mid);
-  box(x - 4, y - h, 8, 2, c);
-  box(x - 3, y - h + 2, 6, 2, grey);
-  box(x - 5, y - h - 8, 10, 8, c);
-  box(x - 4, y - h - 9, 8, 8, paper);
-  box(x, y - h - 8, 1, 7, soft);
-  box(x - 6, y - h - 10, 12, 2, c);
-  box(x - 4, y - h - 12, 8, 2, c);
-  box(x - 1, y - h - 15, 2, 4, c);
-}
-function fence(a, b, y) {
-  box(a, y - 15, b - a, 1, mid);
-  box(a, y - 12, b - a, 1, '#c7c8c1');
-  box(a, y - 2, b - a, 2, mid);
-  for (let i = a; i < b; i += 4) box(i, y - 14, 1, 13, mid);
-  for (let i = a; i < b; i += 36) {
-    box(i, y - 17, 4, 17, mid);
-    box(i - 1, y - 19, 6, 2, mid);
-  }
-}
-function bike(x, y) {
-  const c = '#8f918a';
-  for (let i of [-9, 9]) {
-    for (let a = 0; a < 6.29; a += 0.09) dot(x + i + 7 * cos(a), y - 7 + 7 * sin(a), c);
-    line(x + i, y - 7, x, y - 7, c);
-  }
-  line(x - 9, y - 7, x - 3, y - 16, c);
-  line(x - 3, y - 16, x + 6, y - 16, c);
-  line(x + 6, y - 16, x + 9, y - 7, c);
-  line(x, y - 7, x - 5, y - 18, c);
-  line(x, y - 7, x + 6, y - 16, c);
-  box(x - 7, y - 19, 6, 2, c);
-  line(x + 6, y - 16, x + 6, y - 21, c);
-  box(x + 3, y - 22, 6, 1, c);
-  box(x + 8, y - 20, 6, 4, mid);
-}
-function roadSign(x, y, txt, side = 1) {
-  x = round(x);
-  y = round(y);
-  box(x - 1, y - 51, 3, 51, grey);
-  box(x, y - 52, 1, 52, mid);
-  box(x - 2, y - 53, 5, 2, grey);
-  const w = max(38, txt.length * 11 + 14);
-  box(x - floor(w / 2), y - 50, w, 15, grey);
-  box(x + floor(w / 2) * side, y - 49, side * 2, 13, grey);
-  type(txt, x - side * 3, y - 42, 10, white);
-  line(x + side * (w / 2 - 7), y - 46, x + side * (w / 2 - 4), y - 43, white);
-  line(x + side * (w / 2 - 7), y - 40, x + side * (w / 2 - 4), y - 43, white);
-}
-
-let W, H, G, px, street, road, clouds, skyline, blockWidth;
-const stops = ['东门', '京师广场', '图书馆', '京师学堂'];
-// Screen the still layers only once, using the original pixel grid as a
-// two-times printed texture. Outlines use darker ink than interior hatching.
-function printLayer(source, kind) {
-  const width = source.width,
-    height = source.height;
-  const a = source.getContext('2d').getImageData(0, 0, width, height).data;
-  const pattern = [0, 10, 3, 13, 8, 4, 15, 6, 2, 12, 1, 11, 14, 7, 9, 5];
-  const target = layer(width * 2, height * 2, () => {
-    const img = pen.createImageData(width * 2, height * 2);
-    const out = img.data;
-    for (let y = 0; y < height; y++)
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4,
-          alpha = a[i + 3];
-        if (!alpha) continue;
-        let v = a[i + 1];
-        let edge = 0;
-        if (kind === 'street' && v < 239) {
-          const above = i - width * 4,
-            left = i - 4;
-          if (!a[above + 3] || !a[left + 3]) edge = 38;
-          else edge = min(48, max(0, (a[above + 1] - v) * 0.54, (a[left + 1] - v) * 0.44));
-        }
-        let density = clamp((250 - v) * (v < 160 ? 1.09 : 1.02) + edge, 0, 240);
-        if (kind === 'sky') density *= 0.78;
-        for (let a1 = 0; a1 < 2; a1++)
-          for (let a2 = 0; a2 < 2; a2++) {
-            let xx = x * 2 + a2,
-              yy = y * 2 + a1,
-              p = (yy * width * 2 + xx) * 4;
-            let shade = pattern[(yy % 4) * 4 + (xx % 4)];
-            const inked = density > shade * 13 + 10;
-            const tone = inked ? max(22, v - 87 - edge) : min(250, v + 48);
-            out[p] = out[p + 1] = out[p + 2] = tone;
-            out[p + 3] = alpha;
-          }
+  box(-87, -54, 174, 54, mist);
+  roof(0, -55, 184);
+  for (let side of [-1, 1]) {
+    for (let i = 0; i < 5; i++)
+      for (let j = 0; j < 3; j++) {
+        let a = side * (39 + 10 * i);
+        box(a - 3, -44 + 12 * j, 6, 8, slate);
+        box(a - 3, -44 + 12 * j, 6, 2, shadow);
       }
-    pen.putImageData(img, 0, 0);
-  });
-  return target;
+    box(side * 30 - 3, -51, 6, 51, stone);
+  }
+  box(-26, -69, 52, 69, stone);
+  box(-23, -61, 46, 61, paper);
+  roof(0, -68, 69);
+  roof(0, -77, 60);
+  box(-22, -71, 44, 3, slate);
+  for (let a = -20; a <= 20; a += 8) box(a - 2, -59, 4, 45, slate);
+  box(0, -98, 2, 21, shadow);
+  box(2, -97, 13, 8, shadow);
+  box(15, -95, 6, 8, shadow);
+  pen.restore();
+}
+function emblem(x, y) {
+  box(x - 61, y - 18, 122, 18, shadow);
+  box(x - 65, y - 2, 130, 2, slate);
+  for (let i = 0; i < 6; i++)
+    type(
+      '北京师范大学'[i],
+      x - 44 + 17.5 * i,
+      y - 9,
+      14,
+      white,
+      '"Kaiti SC","KaiTi","Noto Serif CJK SC",serif',
+    );
+}
+function bellCourt(x, y) {
+  pen.save();
+  pen.translate(round(x), round(y));
+  for (let side of [-1, 1]) {
+    box(side * 27 - 3, -66, 6, 66, shadow);
+    box(side * 27 - 6, -7, 12, 7, slate);
+    box(side * 27 - 8, -64, 16, 6, shadow);
+  }
+  box(-34, -69, 68, 6, shadow);
+  roof(0, -75, 78);
+  box(-2, -68, 5, 17, shadow);
+  box(-9, -54, 18, 6, slate);
+  box(-13, -49, 26, 23, slate);
+  box(-16, -32, 32, 9, shadow);
+  box(-18, -26, 36, 5, shadow);
+  box(-3, -21, 6, 7, shadow);
+  box(-5, -15, 10, 3, shadow);
+  box(-9, -46, 4, 11, paper);
+  box(-14, -29, 28, 2, stone);
+  box(-40, -3, 80, 3, shadow);
+  pen.restore();
+}
+function college(x, y, school) {
+  pen.save();
+  pen.translate(round(x), round(y));
+  const h = school ? 76 : 66;
+  if (school) {
+    box(-46, -h - 6, 92, 12, stone);
+    box(-34, -h - 14, 68, 10, stone);
+    box(-21, -h - 19, 42, 8, slate);
+    roof(0, -h - 21, 51);
+  }
+  box(-71, -h, 142, h, mist);
+  roof(0, -h, 154);
+  if (!school) {
+    for (let i = 0; i < 4; i++) {
+      box(-67, -h + 10 + i * 13, 134, 7, slate);
+      for (let r = 0; r < 4; r++) box(-57 + r * 33, -h + 10 + i * 13, 2, 7, paper);
+    }
+    box(-24, -h + 6, 48, h - 6, stone);
+  } else {
+    for (let i = 0; i < 11; i++) {
+      let a = -60 + i * 12;
+      box(a - 3, -h + 11, 6, 52, slate);
+      box(a - 3, -h + 11, 6, 3, shadow);
+    }
+    box(-27, -38, 54, 38, stone);
+  }
+  box(-15, -25, 30, 25, shadow);
+  box(-13, -23, 12, 23, paper);
+  box(2, -23, 11, 23, paper);
+  box(-31, -44, 62, 17, shadow);
+  type(school ? '京师学堂' : '图书馆', 0, -35, 12, paper);
+  pen.restore();
 }
 function campus() {
-  const w = (blockWidth = max(500, W)),
-    base = 174;
-  street = layer(4 * w, base + 5, () => {
-    const span = w * 4,
-      y = base;
-    const rnd = seed(126);
-    // Distant poplars and shrubs
-    for (let x = 0; x < span; x += 16 + floor(rnd() * 9)) {
-      let d = round(12 + rnd() * 19);
-      oval(x, y - 20, 12, d, '#e3e4dd');
-      oval(x + 4, y - 13, 10, d, '#dcded7');
-    }
-    const center = round(W * (W > 470 ? 0.745 : 0.735)),
-      east = W < 490 ? -114 : round(W * 0.08);
-    mainBuilding(center, y - 6);
-    if (east > 0) eastGate(east, y - 1);
-    for (let i = 1; i < 4; i++) {
-      const b = i * w + round(w * 0.55);
-      if (i === 1) mainBuilding(b, y - 6);
-      else stacks(b, y - 3, i === 3);
-      if (i === 2) eastGate(i * w + 60, y);
-    }
-    for (let i = 0; i < span; i += w) {
-      if (i === 0) {
-        tree(round(W * 0.3), y - 2, 68, 34);
-        tree(round(W * 0.37), y - 5, 43, 55);
-        tree(center - 113, y - 6, 73, 43);
-        tree(center + 113, y - 6, 89, 39);
+  blockWidth = W;
+  const base = 120;
+  street = layer(4 * W, 124, () => {
+    for (let zone = 0; zone < 4; zone++) {
+      pen.save();
+      pen.translate(zone * W, 0);
+      const cx = round(W * 0.734),
+        g = base;
+      // Isolated marks and open paper around each landmark.
+      box(0, g - 1, W, 2, slate);
+      bushes(round(0.21 * W), g, round(0.14 * W));
+      bushes(cx - 110, g, 38);
+      bushes(cx + 74, g, 45);
+      crown(0.303 * W, g, 0.74);
+      crown(0.359 * W, g, 0.44);
+      if (zone === 0) gate(W * 0.104, g);
+      else if (zone === 1) {
+        lamp(0.12 * W, g);
+        crown(0.18 * W, g, 0.56);
       } else {
-        tree(i + round(w * 0.3), y - 5, 84, 37 + i);
-        tree(i + round(w * 0.79), y - 6, 101, 14 + i);
-        tree(i + round(w * 0.12), y - 1, 80, 26 + i);
-        tree(i + round(w * 0.85), y - 6, 81, 121 + i);
+        crown(0.14 * W, g, 0.82);
+        lamp(0.22 * W, g);
       }
-      for (let x = 0; x < w; x += 47) {
-        if (i === 0 && x < 0.2 * W) continue;
-        shrub(x + i, y - 6, 51, 11 + floor(rnd() * 11), x + i);
-      }
-    }
-    fence(0, span, y - 2);
-    if (east > 0) {
-      box(east - 44, y - 15, 63, 15, '#e8e9e3');
-      box(east - 44, y - 16, 63, 2, '#e0e1db');
-    }
-    for (let i = 1; i < 4; i++) {
-      let x = round(i * w + 0.55 * w);
-      if (i === 1) bellTower(x, y);
-      else roadSign(x + 90, y, stops[i]);
-      bike(x - 122, y);
-      bike(x - 96, y);
-      lamp(x - 144, y);
-      lamp(x + 137, y);
-    }
-    for (let x = 0; x < span; x += 52) {
-      if (Math.abs(x - center) > 72) shrub(x, y - 2, 54, 10, 10 + x);
-    }
-    if (W >= 440) {
-      lamp(round(W * 0.24), y, 66);
-      bike(round(W * 0.315), y - 1);
-      bike(round(W * 0.36), y - 1);
-    }
-    tree(W < 440 ? -10 : 7, y, W < 400 ? 121 : 150, 987, treeNear);
-    tree(round(W * 0.972) + 15, y, W < 440 ? 96 : 142, 625, treeNear);
-    if (W > 570) {
-      tree(W - 32, y, 82, 112);
-      tree(W * 0.056, y - 2, 80, 73);
-    }
-    if (W > 435) roadSign(round(W * 0.092), y - 2, '东门', -1);
-    signWall(center, y);
-    if (W >= 490) lamp(center + 80, y, 79);
-    if (W > 330) lamp(center - 86, y, 65);
-    for (let x = 0; x < span; x += w) {
-      if (x > 0) {
-        tree(x + 6, y, 115, 84 + x, treeNear);
-        bike(x + 18, y);
-        bike(x + 38, y);
-      }
-      if (x >= W || W < w) shrub(x + w - 91, y, 95, 17, x + 671);
-    }
-    if (W < w) tree(w - 12, y, 105, 31);
-    box(0, y + 2, span, 3, paper);
-    box(0, y + 1, span, 1, '#9c9e97');
-    box(0, y + 3, span, 1, soft);
-  });
-  skyline = layer(825, 115, () => {
-    const rand = seed(1392);
-    let x = 0;
-    while (x < 825) {
-      const w = 14 + floor(rand() * 40),
-        h = 35 + floor(rand() * 51),
-        y = 115 - h;
-      box(x, y, w, h, '#eeeee8');
-      box(x, y, w, 2, '#e1e2db');
-      box(x + floor(w * 0.54), y - 4, 9, 4, '#e1e2db');
-      if (rand() > 0.65) {
-        box(x + 6, y - 12, 1, 12, soft);
-        box(x + 5, y - 13, 3, 2, soft);
-      }
-      box(x, y, 4, h, '#e4e5de');
-      for (let i = x + 7; i < x + w - 4; i += 5)
-        for (let b = y + 5; b < 108; b += 7) box(i, b, 3, 4, '#e1e2dc');
-      x += w + floor(rand() * 8);
+      if (zone === 0 || zone === 1) {
+        mainBuilding(cx, g - 2);
+        if (zone === 0) emblem(cx, g);
+        else bellCourt(cx, g);
+      } else college(cx, g, zone === 3);
+      if (W >= 540) lamp(0.547 * W, g);
+      crown(W * 0.013, g, 1.22);
+      crown(0.927 * W, g, 0.73);
+      if (zone === 3) crown(W * 1.013, g, 1.22);
+      pen.restore();
     }
   });
-  road = layer(530, 58, () => {
-    const rnd = seed(1223);
-    box(0, 20, 530, 2, ink);
-    box(0, 22, 530, 1, mid);
-    for (let i = 0; i < 53; i++) {
-      const x = floor(rnd() * 528),
-        w = 2 + floor(rnd() * 12);
-      box(x, 22, w, 1, dark);
-      if (i % 4 === 0) {
-        box(x + 1, 23, 2, 2, ink);
-        box(x + 2, 25, 1, 1, ink);
-        dot(x + 5, 24);
-      }
+  road = layer(512, 48, () => {
+    let r = seed(12);
+    box(0, 16, 512, 2, ink);
+    for (let i = 0; i < 22; i++) {
+      const a = round(r() * 512);
+      box(a, 20 + floor(r() * 9), 2 + floor(r() * 5), 1, r() > 0.55 ? mid : grey);
+      if (i % 4 === 0) box(a, 17, 8, 2, ink);
     }
-    for (let j = 0; j < 66; j++) {
-      let x = rnd() * 530,
-        y = 25 + rnd() * 16;
-      box(x, y, 1 + floor(rnd() * 5), 1, rnd() < 0.52 ? mid : grey);
-      if (j % 4 == 0) box(x + 3, y + 1, 2, 1, soft);
-      if (j % 8 === 0) box(x, 22, 3 + floor(rnd() * 10), 1, ink);
-    }
-    for (let i = 0; i < 34; i++) {
-      let x = rnd() * 530;
-      box(x, 6 + rnd() * 10, 2 + floor(rnd() * 8), 1, soft);
-    }
-    for (let x of [14, 60, 174, 243, 252, 331, 476]) {
-      let n = 2 + floor(5 * rnd());
-      for (let i = 0; i < n; i++) {
-        let a = x + i * 2;
-        line(a, 19, a + floor(5 * rnd()) - 2, 18 - floor(rnd() * 4), dark);
-      }
-      box(x - 1, 19, n * 2, 1, ink);
-    }
-    for (let x of [99, 281, 456]) {
-      box(x, 18, 6, 2, dark);
-      box(x + 1, 17, 3, 2, grey);
-      box(x + 8, 19, 2, 1, dark);
+    for (let x of [15, 111, 262, 389, 444]) {
+      box(x, 12, 2, 4, dark);
+      box(x + 2, 14, 5, 2, dark);
+      box(x + 5, 11, 2, 3, dark);
+      dot(x + 7, 10);
     }
   });
-  street = printLayer(street, 'street');
-  skyline = printLayer(skyline, 'sky');
-  clouds = [0.86, 1.2, 0.64, 1, 0.95].map((s, i) =>
-    layer(102, 44, () => {
-      const r = seed(80 + i);
-      let base = 38;
-      const bubbles = [
-        [18, 6],
-        [28, 10],
-        [40, 16],
-        [53, 12],
-        [61, 8],
-        [75, 5],
-      ];
-      for (let [x, k] of bubbles) {
-        let rad = min(18, round(s * (k + r() * 4)));
-        oval(x, base - rad + 1, rad, rad, '#b3b3b3');
-      }
-      box(12, base - 6, 70, 6, '#b3b3b3');
-      const q = seed(80 + i);
-      for (let [x, k] of bubbles) {
-        let rad = min(18, round(s * (k + q() * 4)));
-        oval(x, base - rad + 1, rad - 1, rad - 1, paper);
-      }
-      box(13, base - 4, 67, 4, paper);
-      box(22, base - 9, 41, 7, paper);
-      box(5, base, 84, 1, '#b3b3b3');
-      box(89, base - 2, 6, 1, soft);
-      box(2, base - 3, 9, 1, soft);
-      for (let [x, y, w] of [
-        [15, 2, 20],
-        [13, -3, 9],
-        [25, -4, 8],
-        [48, -4, 23],
-        [65, -2, 12],
-        [45, 2, 25],
-        [86, 2, 6],
-      ])
-        box(x, base + y, w, 1, faint);
-    }),
-  );
+  cloud = layer(72, 22, () => {
+    const parts = [
+      [1, 15, 68, 5],
+      [8, 10, 50, 8],
+      [19, 5, 25, 6],
+      [25, 1, 14, 6],
+    ];
+    for (let [x, y, w, h] of parts) box(x, y, w, h, stone);
+    for (let [x, y, w, h] of parts) box(x + 2, y + 2, w - 4, h - 2, paper);
+    box(2, 18, 66, 2, stone);
+    box(9, 18, 15, 2, paper);
+    box(40, 18, 6, 2, paper);
+  });
 }
 function strip(src, left, top) {
   for (let x = -mod(round(left), src.width); x < W; x += src.width) place(src, x, top);
 }
-function printedStrip(src, left, top) {
-  const w = src.width >> 1;
-  for (let x = -mod(round(left), w); x < W; x += w) pen.drawImage(src, x, top, w, src.height >> 1);
-}
-function flight(x, y, f) {
-  line(x - 5, y + f, x - 2, y - 2, grey);
-  line(x - 2, y - 2, x, y, grey);
-  line(x, y, x + 3, y - 2, grey);
-  line(x + 3, y - 2, x + 5, y - 2 + f, grey);
-}
-function scenery(travel, time, idle) {
-  box(-3, -3, W + 6, H + 6, paper);
-  const g = G - 28;
-  for (let [i, a, y] of [
-    [0, 0.13, 0.255],
-    [1, 0.85, 0.23],
-    [2, 0.333, 0.486],
-    [3, 0.644, 0.37],
-    [4, 0.04, 0.48],
-    [2, 1.12, 0.41],
-  ]) {
-    if (i === 1) a = 0.878;
-    if (idle && i === 3) continue;
-    const cx = idle
-      ? a * W + sin(time * 0.27 + i) * 6
-      : mod(a * W + 65 - time * (i % 2 ? 3.2 : 2) - travel * 0.047, W + 143) - 65;
-    place(clouds[i], cx - 50, H * y - 27);
+function skyBird(x, y, frame) {
+  for (let sign of [-1, 1]) {
+    box(x + (sign < 0 ? -3 : 0), y, 3, 2, grey);
+    box(x + (sign < 0 ? -6 : 3), y + frame, 3, 2, grey);
   }
-  const x = idle
-    ? W * 0.78 + Math.sin(time * 0.3) * 7
-    : mod(W * 0.77 - time * 3 - travel * 0.055 + 40, W + 110) - 40;
-  const y = round(H * 0.32);
-  flight(x, y, sin(time * 6) > 0.2 ? 0 : -3);
-  flight(x + 16, y + 6, sin(time * 6 + 2) > 0.2 ? 0 : -3);
-  flight(x + 26, y - 4, sin(time * 6 + 5) > 0.3 ? 0 : -4);
-  printedStrip(skyline, travel * 0.085, g - 115);
-  if (!idle) pen.globalAlpha = 0.83;
-  printedStrip(street, travel * 0.228, g - 174);
+}
+function scenery(travel, time, idle, distance) {
+  box(-3, -3, W + 6, H + 6, paper);
+  for (let [a, b] of [
+    [0.125, 0.26],
+    [0.885, 0.22],
+    [0.285, 0.45],
+  ]) {
+    const x = mod(a * W + 45 - time * 1.5 - travel * 0.042, W + 98) - 45;
+    place(cloud, x - 36, H * b - 11);
+  }
+  const x = mod(0.794 * W + 35 - time * 3.4 - travel * 0.063, W + 98) - 35;
+  for (let j = 0; j < 3; j++)
+    skyBird(x + j * 17, H * 0.344 - (j === 1 ? 7 : 0), sin(time * 5 + j) > 0.1 ? -2 : 2);
+  if (!idle) pen.globalAlpha = 0.71;
+  strip(street, (distance * blockWidth) / 100, G - 148);
   pen.globalAlpha = 1;
-  strip(road, travel, G - 20);
+  strip(road, travel, G - 16);
 }
 
 function resizeWorld() {
@@ -1291,6 +974,7 @@ function resizeWorld() {
 }
 
 export {
+  use,
   $,
   screen,
   pen,

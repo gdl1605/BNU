@@ -1,3 +1,13 @@
+import {
+  ZONE_METRES,
+  distanceAt,
+  paceAt,
+  stageFor,
+  speedFactor,
+  makeCourse,
+  pixelsPerMetre,
+} from './crow-dash/course.js';
+import { drawStamp, drawSecret } from './crow-dash/eggArt.js';
 import { sfx } from './crow-dash/sound.js';
 import {
   $,
@@ -31,7 +41,8 @@ import {
   H,
   G,
   px,
-  blockWidth,
+  use,
+  graduateCrows,
   scenery,
   stops,
   type,
@@ -65,10 +76,22 @@ let health = 3,
   isRecord = false;
 let obstacles = [],
   effects = [],
-  horizon = 0,
-  pattern = 0,
-  prevKind = '',
-  nextBell = 5;
+  course = null,
+  scale = 18.5,
+  distance = 0,
+  stage = 0,
+  stampRun = 0;
+let sceneTime = 0,
+  sceneId = 0,
+  albumReturn = null,
+  previewStamp = 0,
+  previewClock = 0;
+const locations = [
+  ['东门', '跳起接住校园卡', '乌鸦竟然来还卡了。'],
+  ['京师广场', '跳起敲响木铎', '一声木铎，满天鸦。'],
+  ['图书馆', '蹲下，小声翻书', '嘘，书要飞走了。'],
+  ['京师学堂', '跳起接住学士帽', '今天，乌鸦也毕业了！'],
+];
 const readVal = (k, v) => {
   try {
     return localStorage.getItem('bnu-crow-dash-' + k) ?? v;
@@ -80,6 +103,84 @@ function saveVal(k, v) {
   try {
     localStorage.setItem('bnu-crow-dash-' + k, String(v));
   } catch {}
+}
+let stamps = Number(readVal('stamps-v2', '0')) & 15;
+let visited = (Number(readVal('visited-v2', '1')) & 15) | 1 | stamps;
+function countStamps() {
+  return [0, 1, 2, 3].reduce((sum, n) => sum + ((stamps >> n) & 1), 0);
+}
+function refreshBook() {
+  const count = countStamps();
+  graduateCrows(stamps === 15);
+  $('bookCount').textContent = count + '/4';
+  $('viewBook').textContent = '校园集章册　' + count + '/4';
+  $('openBook').ariaLabel = '校园集章册，已收集 ' + count + ' 枚';
+  use($('bookIcon'), () => {
+    box(0, 2, 18, 12);
+    box(6, 14, 6, 2);
+    box(2, 0, 5, 2);
+    box(11, 0, 5, 2);
+    box(2, 2, 5, 10, paper);
+    box(11, 2, 5, 10, paper);
+    box(3, 5, 3, 1);
+    box(3, 8, 3, 1);
+    box(12, 5, 3, 1);
+    box(12, 8, 3, 1);
+  });
+}
+function playStamp(n) {
+  if (!((1 << n) & stamps)) return;
+  previewStamp = n;
+  previewClock = 0;
+  for (let i = 0; i < 4; i++) $('stamp' + i).setAttribute('aria-pressed', i === n ? 'true' : 'false');
+  $('souvenir').hidden = false;
+  $('bookHint').textContent = locations[n][2] + (stamps === 15 ? ' 已解锁「学士鸦」。' : '');
+}
+function openAlbum() {
+  albumReturn = overlay;
+  dialog('album');
+  previewStamp = -1;
+  for (let i = 0; i < 4; i++) {
+    const found = !!(stamps & (1 << i)),
+      known = !!(visited & (1 << i));
+    const row = $('stamp' + i);
+    row.disabled = !found;
+    row.setAttribute('aria-pressed', 'false');
+    $('place' + i).textContent = known ? locations[i][0] : '？ ？ ？';
+    $('clue' + i).textContent = found
+      ? '已收集 · 点击回放'
+      : known
+        ? locations[i][1]
+        : i * ZONE_METRES + ' 米解锁';
+    use($('seal' + i), () => drawStamp(i, 17, 14, found));
+  }
+  $('bookHint').textContent =
+    stamps === 15 ? '四枚集齐！乌鸦戴上了学士帽。' : '每站藏着一枚印章，集齐四枚有惊喜。';
+  $('souvenir').hidden = true;
+}
+function returnFromAlbum() {
+  if (albumReturn) dialog(albumReturn);
+  else if (mode === 'run') resumeAlbumRun();
+  else closeModal();
+}
+function resumeAlbumRun() {
+  closeModal();
+  paint();
+  sfx.play('click');
+}
+function collect(e) {
+  e.used = true;
+  const bit = 1 << e.site;
+  stampRun |= bit;
+  const graduation = stamps !== 15 && (stamps | bit) === 15;
+  stamps |= bit;
+  saveVal('stamps-v2', stamps);
+  refreshBook();
+  sceneTime = 2;
+  sceneId = e.site;
+  dust(px, G - alt - 15, 8, true);
+  banner(graduation ? '集齐四枚 · 学士鸦毕业了！' : locations[e.site][2]);
+  sfx.play('shield');
 }
 let enabled = readVal('sound', '1') === '1';
 best = max(0, Number(readVal('best', '0')) || 0);
@@ -99,16 +200,12 @@ function toggleSound() {
   }
 }
 function layout() {
-  const oldW = blockWidth;
   resizeWorld();
-  if (oldW) travel *= blockWidth / oldW;
-  speed = currentSpeed();
+  scale = pixelsPerMetre(W - px);
+  travel = distance * scale;
+  speed = paceAt(runTime) * scale;
   effects = [];
   paint();
-}
-function currentSpeed() {
-  let p = min(1, runTime / 105);
-  return min(185 + 158 * p, (W - px) * (0.639 + 0.288 * p));
 }
 function inform(text) {
   $('say').textContent = text;
@@ -146,13 +243,26 @@ function dialog(kind) {
   clearInput();
   overlay = kind;
   const over = kind === 'lost',
-    help = kind === 'help';
-  $('manual').hidden = over;
+    help = kind === 'help',
+    book = kind === 'album';
+  $('album').hidden = !book;
+  $('viewBook').hidden = book;
+  $('manual').hidden = over || book;
   $('result').hidden = !over;
   $('close').hidden = over;
-  $('home').hidden = help;
-  $('modalTitle').textContent = over ? reason : help ? '玩法说明' : '游戏暂停';
-  $('actionWord').textContent = over ? '再跑一次' : help ? '开始游戏' : '继续游戏';
+  $('home').hidden = help || book;
+  $('modalTitle').textContent = book ? '校园集章册' : over ? reason : help ? '玩法说明' : '游戏暂停';
+  $('actionWord').textContent = book
+    ? albumReturn
+      ? '返回'
+      : mode === 'run'
+        ? '继续游戏'
+        : '回到首页'
+    : over
+      ? '再跑一次'
+      : help
+        ? '开始游戏'
+        : '继续游戏';
   $('hint1').textContent = '按 ↑、空格或 W，越过落点。';
   $('hint2').textContent = '按住 ↓ 或 S，空中按可快速落地。';
   if (over) {
@@ -180,6 +290,7 @@ function resume() {
   }
 }
 function togglePause() {
+  if (overlay === 'album') return returnFromAlbum();
   if (overlay === 'pause') resume();
   else if (overlay === 'help') closeModal();
   else if (mode === 'run') pause();
@@ -202,10 +313,12 @@ function reset() {
   obstacles = [];
   shaking = 0;
   noticeTime = 0;
-  pattern = 0;
-  prevKind = '';
-  nextBell = 5;
-  speed = currentSpeed();
+  stage = 0;
+  distance = 0;
+  sceneTime = 0;
+  stampRun = 0;
+  course = null;
+  speed = paceAt(0) * scale;
   lives(3, false);
   paintScore(0);
   paintHi(best);
@@ -229,6 +342,7 @@ function end(why) {
   dialog('lost');
 }
 function mainAction() {
+  if (overlay === 'album') return returnFromAlbum();
   if (overlay === 'pause') resume();
   else start();
 }
@@ -237,7 +351,7 @@ function mainAction() {
 function start(leap = false) {
   reset();
   switchMode('run');
-  horizon = max(1.48, min(2.35, (W * 0.735 - px) / speed));
+  course = makeCourse(floor(Math.random() * 4294967296), (id) => Boolean(stampRun & (1 << id)));
   schedule();
   inform('开始跑步，按上方向键跳跃');
   if (leap === true) jump(false);
@@ -263,6 +377,7 @@ function jump(withSound = true) {
   }
 }
 function leapPress() {
+  if (overlay === 'album') return returnFromAlbum();
   if (overlay === 'pause') {
     resume();
     return;
@@ -300,33 +415,10 @@ function dust(x, y, n, flash = false) {
   }
 }
 function schedule() {
-  const list = ['cone', 'poop', 'rail', 'low', 'cone', 'bell', 'poop', 'low', 'rail'];
-  while (horizon < 5.6) {
-    let kind;
-    if (pattern < list.length) kind = list[pattern];
-    else if (pattern >= nextBell) {
-      kind = 'bell';
-    } else {
-      let available = ['cone', 'rail', 'low', 'poop', 'poop'];
-      if (prevKind === 'low') available = ['cone', 'poop', 'rail'];
-      if (prevKind === 'poop') available = ['cone', 'rail', 'low', 'poop'];
-      kind = available[floor(Math.random() * available.length)];
-    }
-    if (kind === 'bell') nextBell = pattern + 6 + floor(Math.random() * 4);
-    let gap = pattern < 5 ? 2.15 : 1.63 + 0.65 * Math.random() - 0.52 * min(1, runTime / 100);
-    if (kind === 'poop') gap = max(1.54, gap);
-    if (kind === 'bell' || kind === 'low') gap = max(gap, 1.38);
-    obstacles.push({
-      kind,
-      t: horizon,
-      step: pattern++,
-      warned: false,
-      landed: false,
-      used: false,
-      called: false,
-    });
-    prevKind = kind;
-    horizon += gap;
+  // Keep a time horizon beyond even the widest supported viewport.
+  while (!obstacles.length || obstacles.at(-1).at < runTime + Math.max(5, (W - px + 90) / speed)) {
+    const e = course.next().value;
+    obstacles.push({ ...e, t: e.at - runTime, used: false, landed: false, warned: false, called: false });
   }
 }
 function hurt(e) {
@@ -344,6 +436,8 @@ function hurt(e) {
     sfx.play('break');
     let ends = {
       cone: '撞上路锥啦！',
+      pair: '双锥拦路！',
+      flock: '被鸦群包围了！',
       rail: '被路障绊倒了！',
       low: '乌鸦撞了个满怀！',
       poop: '被乌鸦盖章了！',
@@ -351,28 +445,40 @@ function hurt(e) {
     if (health === 0) end(ends[e.kind]);
     else
       banner(
-        e.kind === 'poop' ? '被乌鸦盖章了！' : e.kind === 'low' ? '按住下蹲，躲乌鸦！' : '小心路障！',
+        e.kind === 'poop'
+          ? '被乌鸦盖章了！'
+          : ['low', 'flock'].includes(e.kind)
+            ? '按住下蹲，躲乌鸦！'
+            : '小心路障！',
       );
   }
   lives(health, guard);
 }
 function update(dt) {
   runTime += dt;
-  speed = currentSpeed();
-  travel += speed * dt;
-  horizon -= dt;
-  score = floor(10 * runTime + min(110, runTime) ** 2 * 0.024 + max(0, runTime - 110) * 5.28);
-  const nowZone = floor((travel * 0.228) / blockWidth) % 4;
-  if (zone !== nowZone) {
-    zone = nowZone;
-    banner('抵达' + stops[zone]);
-  }
+  distance = distanceAt(runTime);
+  travel = distance * scale;
+  speed = paceAt(runTime) * scale;
+  score = floor(distance);
+  sceneTime = max(0, sceneTime - dt);
   if (score !== lastScore) {
     paintScore(score);
     lastScore = score;
-    if (score % 100 === 0) {
+    const stop = floor(score / ZONE_METRES) % stops.length;
+    if (zone !== stop) {
+      zone = stop;
+      const first = !(visited & (1 << zone));
+      visited |= 1 << zone;
+      if (first) saveVal('visited-v2', visited);
+      const nextStage = stageFor(score),
+        faster = stage !== nextStage;
+      stage = nextStage;
+      banner(
+        (first ? '解锁' : '抵达') +
+          stops[zone] +
+          (faster ? ' · 加速至 ' + speedFactor(stage).toFixed(1) + '×' : ''),
+      );
       sfx.play('milestone');
-      if (noticeTime <= 0) banner(score + ' 米！');
     }
   }
   buffer = max(0, buffer - dt);
@@ -401,8 +507,8 @@ function update(dt) {
   }
   effects = effects.filter((b) => b.life > 0);
   for (let e of obstacles) {
-    e.t -= dt;
-    let dx = e.t * speed;
+    e.t = e.at - runTime;
+    let dx = (e.m - distance) * scale;
     if (e.used) continue;
     if (e.kind === 'poop' && e.t <= 1.52 && !e.warned) {
       sfx.play('caw');
@@ -413,12 +519,20 @@ function update(dt) {
       sfx.play('splat');
       dust(px + dx, G - 4, 10);
     }
-    if (e.kind === 'low' && e.t <= 1.23 && !e.called) {
+    if (['low', 'flock'].includes(e.kind) && e.t <= 1.23 && !e.called) {
       e.called = true;
       sfx.play('caw');
     }
-    if (abs(dx) > 30) continue;
-    if (e.kind === 'bell') {
+    if (abs(dx) > 38) continue;
+    if (e.kind === 'stamp') {
+      if (abs(dx) < 20 && (e.site === 2 ? duck && alt === 0 : alt > 34)) collect(e);
+      continue;
+    }
+    if (e.kind === 'pair') {
+      if (abs(dx) < 32 && alt < 21) hurt(e);
+    } else if (e.kind === 'flock') {
+      if (abs(dx) < 29 && (!duck || alt > 0)) hurt(e);
+    } else if (e.kind === 'bell') {
       if (abs(dx) < 19 && alt > 28) {
         e.used = true;
         dust(px, G - alt - 15, 14, true);
@@ -482,8 +596,24 @@ function projectile(x, t, tm) {
 }
 function obstacle(e, tm) {
   const { kind, t } = e,
-    x = round(px + t * speed);
+    x = round(px + (e.m - distance) * scale);
   if (x < -73 || x > W + 90 || (e.used && kind === 'bell')) return;
+  if (kind === 'stamp' && !e.used) {
+    const low = e.site === 2;
+    const y = low ? G - 14 : G - 78 + round(sin(tm * 4) * 2);
+    drawStamp(e.site, x, y);
+    const a = low ? 1 : -1;
+    const tip = low ? y - 21 : y - 26;
+    line(x, tip, x, tip - 9 * a, ink, 2);
+    line(x - 4, tip - a * 4, x, tip, ink, 2);
+    line(x + 4, tip - a * 4, x, tip, ink, 2);
+  }
+  if (kind === 'pair') {
+    for (let p of [-16, 16]) {
+      oval(x + p, G, 14, 1, mid);
+      place(cone, x + p - 12, G - 26);
+    }
+  }
   if (kind === 'cone') {
     oval(x, G, 14, 1, mid);
     place(cone, x - 12, G - 26);
@@ -493,11 +623,15 @@ function obstacle(e, tm) {
     place(rail, x - 19, G - 27);
   }
   if (kind === 'poop') projectile(x, t, tm);
-  if (kind === 'low') {
+  if (kind === 'low' || kind === 'flock') {
     oval(x, G - 1, 12, 1, mid);
     crowAt(x, G - 41, tm);
+    if (kind === 'flock') {
+      crowAt(x + 20, G - 83, tm + 0.18);
+      crowAt(x - 18, G - 88, tm + 0.09);
+    }
     if (t > 0.2 && t < 1.7) {
-      let y = G - 74 + round(sin(10 * tm) * 1.5);
+      let y = G - (kind === 'flock' ? 121 : 74) + round(sin(10 * tm) * 1.5);
       box(x - 7, y - 3, 15, 16, paper);
       box(x - 1, y - 1, 3, 9);
       line(x - 5, y + 4, x - 1, y + 8, ink, 2);
@@ -590,7 +724,8 @@ function route() {
   const span = 62,
     midX = round(W / 2),
     y = round(H * 0.15);
-  let progress = mod((travel * 0.228) / blockWidth, 1);
+  let progress = mod(distance / ZONE_METRES, 1);
+  type((paceAt(runTime) / 10).toFixed(1) + '×', midX, y + 13, 9, grey, 'monospace');
   const from = stops[zone],
     to = stops[(zone + 1) % 4];
   type(from, midX - span - (from.length * s) / 2 - 9, y, s, dark);
@@ -620,6 +755,7 @@ function playScene(t) {
     }
   }
   player(false, t);
+  if (sceneTime > 0) drawSecret(sceneId, W / 2, H * 0.347, reducedMotion.matches ? 1 : 2 - sceneTime);
   if (noticeTime > 0) {
     pen.globalAlpha = clamp(noticeTime * 4, 0, 1);
     const s = 13;
@@ -634,7 +770,7 @@ function paint() {
     tm = idle ? clock : runTime;
   if (shaking > 0 && mode === 'run' && !reducedMotion.matches)
     pen.translate(round(1.5 * sin(tm * 163)), round(sin(tm * 141)));
-  scenery(travel, tm, idle);
+  scenery(travel, tm, idle, distance);
   if (idle) titleScene(tm);
   else playScene(tm);
   pen.restore();
@@ -646,6 +782,15 @@ let lastTime = 0,
 function loop(now) {
   let dt = min(0.075, max(0, (now - lastTime) / 1000));
   lastTime = now;
+  if (overlay === 'album' && previewStamp >= 0) {
+    previewClock += dt;
+    if (now - drawnAt >= 32) {
+      use($('souvenir'), () =>
+        drawSecret(previewStamp, 57, 28, reducedMotion.matches ? 1 : mod(previewClock, 2.3)),
+      );
+      drawnAt = now;
+    }
+  }
   if (!overlay) {
     if (mode === 'run') {
       while (dt > 0 && mode === 'run') {
@@ -672,6 +817,9 @@ function tap(id, func) {
 }
 tap('play', () => start());
 tap('mute', toggleSound);
+tap('openBook', openAlbum);
+tap('viewBook', openAlbum);
+for (let i = 0; i < 4; i++) tap('stamp' + i, () => playStamp(i));
 tap('more', togglePause);
 tap('pauseKey', () => {
   if (mode === 'ready') start();
@@ -740,9 +888,15 @@ window.addEventListener(
       document.activeElement.matches(':focus-visible')
     )
       return;
-    if (![...leapKeys, ...lowKeys, 'KeyP', 'Escape', 'KeyM', 'Enter', 'Slash'].includes(key)) return;
+    if (![...leapKeys, ...lowKeys, 'KeyP', 'Escape', 'KeyM', 'KeyB', 'Enter', 'Slash'].includes(key))
+      return;
     e.preventDefault();
     if (e.repeat) return;
+    if (key === 'KeyB') {
+      if (overlay === 'album') returnFromAlbum();
+      else openAlbum();
+      return;
+    }
     if (key === 'KeyM') {
       toggleSound();
       return;
@@ -798,6 +952,7 @@ audioIcon();
 icon('close', 'x');
 logo();
 samples();
+refreshBook();
 home();
 layout();
 requestAnimationFrame(loop);
