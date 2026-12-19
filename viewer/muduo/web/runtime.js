@@ -181,6 +181,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     if(drag&&e.pointerId===drag.id){
       if(!drag.moved&&e.type==='pointerup'){
         if(e.pointerType==='mouse'&&!x.seatCase())lockMouse();
+        else if(x.seatCase()&&e.pointerType==='mouse')tap(1);
         else tap(69);
       }
       drag=null;

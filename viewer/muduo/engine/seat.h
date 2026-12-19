@@ -12,10 +12,46 @@ constexpr int signature=0x53454132;
 static Progress p{},slot{};
 static Page page=Cover,prior=Cover;
 static bool active,hasSlot,stored=true,revealed,hint,overlayOff;
-static int sel,turn,film[3],nFilm,jpage,variant;
+static int sel,turn,film[3],nFilm,jpage,variant,pinnedItem=-1;
+static void openFolder();
+static bool available(int);
+static void inspectCard(int);
+static void showArtifact();
+static U roomTime;
+static float slideFrom,fromTurn;
+static int seatPos;
+static int packedStep(){
+ if(p.station==1)return nFilm?film[0]+1+(nFilm==2?4*(film[1]+1):0):0;
+ if(p.station==2)return sel?3:variant;
+ if(p.station==4){
+  if(!sel)return (turn+2)&3;
+  return sel==3?7:3+sel+seatPos;
+ }
+ return 0;
+}
+// V2 saved zero in the otherwise unused dialogue beat on a workbench.
+// A bench now records the arrangement of its props in that same field.
+static bool validStep(const Progress& a){
+ int q=a.beat;
+ if(!q)return true;
+ if(a.station==1)return q<=15&&(q%4)!=0&&q%4!=q/4;
+ if(a.station==2)return q<=3;
+ return a.station==4&&q<=7;
+}
+static void restoreStep(int q){
+ if(p.station==1&&q){
+  film[0]=q%4-1;nFilm=1;
+  if(q/4){film[1]=q/4-1;nFilm=2;}
+ }
+ if(p.station==2){sel=q==3;variant=sel?1:q;}
+ if(p.station==4){
+  if(q<4)turn=(q+2)&3;
+  else {turn=0;sel=q==4?1:q==7?3:2;seatPos=q==6;slideFrom=seatPos;roomTime=now-2000;}
+  R::turnSeat(float(turn));fromTurn=float(turn);
+ }
+}
 static Camera approach;
 static bool dolly=false;
-static float fromTurn;
 static U started,fadeTime,turnTime,cutTime,updated;
 static S why="";
 static S const places[]={"京师广场 · 木铎","海棠园旁 · 老校钟","教七东侧 · 一二·九纪念碑","图书馆 · 研习班资料","敬文讲堂旁 · 课堂复原展","京师广场 · 木铎"};
@@ -57,9 +93,9 @@ static void startAt(){
 static int beats(int m){return m==Prologue||m==Examine?3:m==Arrive||m==Deduction?2:m==Epilogue?4:1;}
 static bool valid(const Progress& a){
  if(a.magic!=signature||a.role<0||a.role>3||a.station<0||a.station>5||
-    a.page<Prologue||a.page>Credit||a.beat<0||a.beat>=beats(a.page)||
+    a.page<Prologue||a.page>Credit||a.beat<0||(a.page==Bench?!validStep(a):a.beat>=beats(a.page))||
     a.ending<0||a.ending>1||a.muted<0||a.muted>1||a.quick<0||a.quick>1||
-    a.used<0||a.used>63||a.choice<0||a.choice>63)return false;
+    a.used<0||a.used>63||a.choice<0||(a.choice>>6)>24)return false;
  int priorMask=(1<<a.station)-1;
  return (a.page<Decision||a.station==5)&&(a.page!=Prologue||a.station==0)&&
    a.seen==priorMask+(a.page>=Examine?(1<<a.station):0)&&
@@ -68,17 +104,20 @@ static bool valid(const Progress& a){
 static void persist(){
  if(page<Prologue||page>Credit)return;
  p.magic=signature;p.page=page;p.muted=!enabled;
- slot=p;hasSlot=true;stored=host_save(&p,sizeof p)!=0;
+ slot=p;
+ if(page==Bench)slot.beat=packedStep();
+ slot.choice=(p.choice&63)|((pinnedItem+1)<<6);
+ hasSlot=true;stored=host_save(&slot,sizeof slot)!=0;
 }
 static void resetWork(){
  why="";hint=false;sel=0;variant=0;turn=2;fromTurn=2;turnTime=now-500;
- nFilm=0;
+ nFilm=0;seatPos=0;slideFrom=0;
 }
 static void go(Page next,int beat=0){
  Page old=page;page=next;p.beat=beat;started=updated=now;
  revealed=p.quick;click=false;noticeEnd=0;hint=false;why="";
  if(next==Walk)startAt();
- if(next==Bench)resetWork();
+ if(next==Bench){resetWork();restoreStep(beat);p.beat=0;}
  if(p.station==4&&next!=Bench)
   R::turnSeat(next==Arrive||next==Walk||next==Examine?2.f:0.f);
  if(next==Examine)p.seen|=1<<p.station;
@@ -89,11 +128,12 @@ static void go(Page next,int beat=0){
   if(dolly)approach=Field::cam;
  }
  if(next==Transfer)cutTime=now;
- if(next==Cover||next==Pick){R::turnSeat(0);p={};p.quick=hasSlot?slot.quick:0;sel=0;}
+ if(next==Cover||next==Pick){pinnedItem=-1;R::turnSeat(0);p={};p.quick=hasSlot?slot.quick:0;sel=0;}
  persist();
 }
 static void pauseFor(Page menu){
  persist();prior=page;page=menu;jpage=p.station;
+ if(menu==Journal)openFolder();
  click=false;noticeEnd=0;updated=now;
 }
 static void unpause(){
@@ -155,7 +195,9 @@ static bool label(int x,int y,int w,S name,int key,bool on=false){
 static bool advance(){return keyhit(13)||keyhit(32)||keyhit('E')||keyhit(1);}
 static void load(){
  p=slot;enabled=!p.muted;resetWork();startAt();
+ int lastPin=(p.choice>>6)-1;p.choice&=63;
  go(Page(p.page),p.beat);
+ pinnedItem=available(lastPin)?lastPin:-1;persist();
 }
 static void introScene(){
  scene({-42,2.5f,14},{-54,5.1f,-23},.42f,.76f);
@@ -211,12 +253,14 @@ static void header(){
  rect(100,29,1,19,amber,174);
  text(117,45,places[s],1,light);
  for(int i=0;i<6;i++){rect(44+21*i,61,17,2,i<=s?amber:dim,i<=s?256:95);}
- text(1146,48,"Tab  案卷",6,cream,2);
+ text(1146,48,"Tab  证据夹",6,cream,2);
  text(1235,48,"Esc  暂停",6,cream,2);
 }
 static void observe(){
  using namespace Field;
  int s=p.station;auto a=site[s];
+ if(!overlayOff&&hit(1042,21,110,46)){pauseFor(Journal);return;}
+ if(!overlayOff&&hit(1161,21,96,46)){pauseFor(Menu);return;}
  if(keyhit('R'))startAt();
  if(keyhit('C'))overlayOff=!overlayOff;
  if(keyhit('Q'))focusOn(a.focus);
@@ -279,12 +323,15 @@ static void contextShot(int s){
  if(s==1)aim.y=2.25f;
  if(s==3)aim={-1,5.1f,-300};
  if(s==4)aim.y=1.3f;
+ if(s==5){scene({-58.3f,1.67f,-11.6f},{-44.4f,5.44f,-11.6f},.52f,.27f);return;}
  scene(s==3?V3{-5,1.7f,-320}:a.start,aim,s==2?.395f:.48f,a.light);
 }
 static void talk(){
  int s=p.station;
  const auto &a=site[s];
- if(page==Prologue){
+ if(page==Deduction&&s==4){
+  scene({499.75f,1.59f,-199.42f},{500,1.15f,-194.8f},.46f,1.f);header();
+ }else if(page==Prologue){
   introScene();rect(0,0,W,H,deep,119);
   printPhoto(60,46,648,432);
   text(781,190,"档 案    /    19",0,amber,0,3);
@@ -309,16 +356,18 @@ static void talk(){
   header();
  }else if(page==Epilogue){
   scene({-49.f,1.96f,13},{-34,6,-38},.40f,.16f);
+  if(p.beat==3&&!p.ending)scene({499.62f,1.18f,-197.35f},{500.55f,1.72f,-200},.41f,1.f);
   if(p.beat==1){
    rect(526,187,228,157,paper);badge(619,221);
    text(640,308,"拾 铎 社",2,ink,1,6);
   }
  }else{contextShot(s);header();}
  if(page==Prologue||page==Epilogue){
-  text(1146,48,"Tab  案卷",6,cream,2);text(1235,48,"Esc  暂停",6,cream,2);
+  text(1146,48,"Tab  证据夹",6,cream,2);text(1235,48,"Esc  暂停",6,cream,2);
  }
- if(hit(1065,26,95,42)){pauseFor(Journal);return;}
+ if(hit(1042,21,113,46)){pauseFor(Journal);return;}
  if(hit(1161,26,93,42)){pauseFor(Menu);return;}
+ showArtifact();if(page==Journal)return;
  Line line=speech();
  // Speech lives over the world. A tap during type-in completes exactly this line.
  int budget=1+int((now-started)/23);
@@ -369,6 +418,7 @@ static void transfer(){
 static void stamp(){
  contextShot(5);rect(0,0,W,H,deep,171);
  printPhoto(65,126,601,401);
+ if(label(1060,32,158,"证据夹    Tab",9)){pauseFor(Journal);return;}
  text(739,173,"展览即将开幕",3);
  text(741,219,"两份材料都将保留。你想怎么介绍她？",1,cream);
  if(label(739,285,463,"1     为《谁坐前排》一节恢复署名",'1')){
@@ -382,6 +432,7 @@ static void stamp(){
 static void credits(){
  scene({-42,2.5f,14},{-53,4.8f,-24},.42f,.14f);
  gradient(0,0,1120,H,deep,252,0,false);
+ if(label(1060,32,158,"证据夹    Tab",9)){pauseFor(Journal);return;}
  text(81,102,"拾 铎 社      /      已 归 档",0,amber,0,2);
  text(75,203,"第十三个座位",4);
  text(81,255,roles[p.role],1,amber);
@@ -397,42 +448,12 @@ static void credits(){
  text(82,631,"独立虚构作品    /    角色、研习班、合影与课堂均为剧情创作。",0,fog);
  text(82,667,"校园取景    Xiang-Sanshan   《风过木铎》v2     ·     CC BY 4.0",0,fog);
 }
-static void notebook(){
- contextShot(p.station);rect(0,0,W,H,deep,202);
- text(71,81,"随身案卷",3,light);
- text(255,79,roles[p.role],0,amber);
- int count=0;for(int k=0;k<6;k++)count+=(p.used>>k)&1;
- text(461,79,"身份线索",0,dim);text(543,79,number(count),0,amber);text(563,79,"/ 6",0,dim);
- if(label(1062,43,145,"返回  Tab",9)){unpause();return;}
- for(int i=0;i<6;i++){
-  int y=142+i*77;
-  if(i>p.station){text(78,y+29,number(i+1,2),0,rule);text(145,y+29,"尚未抵达",0,rule);continue;}
-  if(label(70,y,343,places[i],'1'+i,i==jpage))jpage=i;
- }
- int i=jpage;
- rect(466,133,731,479,paper);
- text(502,187,entries[i],3,ink);text(1157,186,hours[i],0,wax,2);
- rect(505,216,651,1,0xbcad92);
- bool known=p.seen&(1<<i),solvedHere=p.done&(1<<i);
- if(!i){
-  printPhoto(508,246,317,211,false);
-  para(859,273,276,motive[p.role],1,ink,33);
-  para(859,377,274,known?lens[i][p.role].say:arrival[i][1].say,0,ink,27);
- }else{
-  para(506,266,632,known?found[i][0].say:arrival[i][0].say,2,ink,35);
-  text(506,364,specialty[p.role],0,wax);
-  para(506,407,626,known?lens[i][p.role].say:jobs[i],1,ink,32);
- }
- rect(505,484,651,1,0xbcad92);
- para(506,528,625,solvedHere?notes[i]:known?found[i][1].say:jobs[i],1,wax,32);
- text(71,667,"选择已到过的地点，重读当时的口述和推理。",0,dim);
-}
 static void menu(){
  introScene();rect(0,0,W,H,deep,161);
  if(page==Guide){
   text(172,120,"现场手册",3);
   S key[]={"WASD   /   Shift","鼠标   /   方向键","Q   /   E   /   R","空格   /   回车","退格   /   Tab","Z   /   C   /   M","H   /   Esc"};
-  S val[]={"移动，按住 Shift 快走","拖动或转向。按下 Q 可以缓缓转向线索。","对准标记，靠近后核对证物，回到推荐机位","推进对白。文字尚未播完时，先补全本句。","回看上一句，打开随身案卷","按住放大，隐藏现场提示，切换声音","查看本题提示，暂停或返回"};
+  S val[]={"移动，按住 Shift 快走","拖动或转向。按下 Q 可以缓缓转向线索。","对准标记，靠近后核对证物，回到推荐机位","推进对白。文字尚未播完时，先补全本句。","回看上一句，打开证据夹。F 固定对照，B 带回现场","按住放大，隐藏现场提示，切换声音","查看本题提示，暂停或返回"};
   for(int i=0;i<7;i++){text(173,198+52*i,key[i],1,amber);text(472,198+52*i,val[i],1,light);}
   if(label(175,578,196,"返回",13,true)||take(keyhit(27)))unpause();
  }else if(page==Restart){
@@ -453,10 +474,12 @@ static void menu(){
  }
 }
 #include "desk.h"
+#include "folder.h"
 static bool animating(){
  if(!active)return true;
  if(page==Transfer||now-updated<480||int(noticeEnd-now)>0)return true;
  if(page==Walk)return Field::settling();
+ if(page==Bench&&p.station==4&&sel&&(now-roomTime<1400||now-turnTime<650))return true;
  return (page==Prologue||page==Arrive||page==Examine||page==Deduction||page==Epilogue)&&!revealed;
 }
 static void frame(){
@@ -468,6 +491,13 @@ static void frame(){
  else if(page>=Prologue&&page<=Credit&&keyhit(9))pauseFor(Journal);
  else if(back&&page>=Prologue&&page<Credit)pauseFor(Menu);
  else if(back&&page==Pick)go(Cover);
+ if(page>=Prologue&&page<=Credit){
+  if(pinnedItem>=0&&keyhit('B')){pinnedItem=-1;persist();}
+  if(pinnedItem>=0&&page==Prologue&&hit(801,26,222,42))inspectCard(pinnedItem);
+  if(pinnedItem>=0&&page!=Prologue&&page!=Decision&&page!=Credit&&
+   !(page==Bench&&(p.station==0||p.station==3||p.station==5))&&
+   !(page==Walk&&overlayOff)&&hit(38,98,309,228)){inspectCard(pinnedItem);}
+ }
  Page before=page;
  switch(page){
   case Cover:cover();break;case Pick:pick();break;
@@ -476,6 +506,8 @@ static void frame(){
   case Decision:stamp();break;case Credit:credits();break;
   case Journal:notebook();break;case Menu:case Restart:case Guide:menu();break;
  }
+ if(before==page&&page>=Prologue&&page<=Credit)pocketView();
+ if(before==page&&page==Bench&&slot.beat!=packedStep())persist();
  if(!active){host_capture(mode==Explore);return;}
  if(before==page&&page!=Transfer&&page!=Menu&&page!=Journal&&page!=Restart&&page!=Guide){
   int amount=int((1-smooth(fadeTime,315))*(dolly?0:page==Arrive||page==Examine?175:92));

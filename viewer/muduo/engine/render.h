@@ -223,7 +223,7 @@ static void render(const Camera& cam,unsigned *dest,float noon=1.f){
  if(!ready)return;
  if(seatShadowDirty)seatShadow();
  if(localShade.z==0||fabsf(localShade.x-cam.eye.x)>19.f||fabsf(localShade.y-cam.eye.z)>19.f){
-  localShade={cam.eye.x,cam.eye.z,1.f/39};
+  localShade=cam.eye.x>450.f?V3{496.f,-197.5f,1.f/9.f}:V3{cam.eye.x,cam.eye.z,1.f/39};
   shadowpass(1,2048,localShade,cam);
  }
  triangleCount=0;

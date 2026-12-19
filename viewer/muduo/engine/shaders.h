@@ -18,7 +18,7 @@ void main(){
  N=normalize(vec3(dot(m0.xyz,nt.xyz),dot(m1.xyz,nt.xyz),dot(m2.xyz,nt.xyz)));
  C=col.rgb;UV=uv;kind=int(nt.w+0.5);
  if(shade.z>0.0){
-  gl_Position=vec4((P.xz-P.y*vec2(.76,.62)-shade.xy)*shade.z,.76-P.y*.014,1.);
+  gl_Position=vec4((P.xz-P.y*(P.x>450.?vec2(1.93,.99):vec2(.76,.62))-shade.xy)*shade.z,.76-P.y*.014,1.);
  }else{
   vec3 q=P-eye;float z=dot(q,front);
   gl_Position=vec4(dot(q,rightV)*.5625/slope,dot(q,upV)/slope,z*1.000457-.1600366,z);
@@ -29,7 +29,7 @@ const char *const depthGL=R"GLSL(#version 330 core
 in vec2 UV;
 flat in int kind;
 uniform sampler2D maskTex;
-void main(){if(kind==6 && texture(maskTex,UV).r<.42)discard;}
+void main(){if(kind==12)discard;if(kind==6 && texture(maskTex,UV).r<.42)discard;}
 )GLSL";
 const char *const sceneGL=R"GLSL(#version 330 core
 in vec3 P,N,C;
@@ -46,7 +46,7 @@ float h12(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
 }
 float visibility(sampler2DShadow m,vec3 p,vec3 params,float bias){
- vec2 st=(p.xz-p.y*vec2(.76,.62)-params.xy)*params.z*.5+.5;
+ vec2 st=(p.xz-p.y*(p.x>450.?vec2(1.93,.99):vec2(.76,.62))-params.xy)*params.z*.5+.5;
  if(any(greaterThan(abs(st-.5),vec2(.499))))return 1.;
  float z=.88-p.y*.007-bias;
  vec2 t=vec2(.7)/vec2(textureSize(m,0));
@@ -54,7 +54,163 @@ float visibility(sampler2DShadow m,vec3 p,vec3 params,float bias){
  s+=texture(m,vec3(st+t*vec2(-.9,-.4),z))+texture(m,vec3(st+t*vec2(.9,.4),z));
  return s*.25;
 }
+// Zhao's classroom. Coordinates match classroom.py. Project the windows in
+// the specular direction, so the glare moves with the observer, even at rest.
+vec3 windowLight(vec2 yz) {
+ float y=yz.x, z=yz.y;
+ float u=min(abs(z-2.),min(abs(z-4.45),abs(z-6.95)));
+ float d=min(.85-u,min(y-.96,3.65-y));
+ float v=min(abs(y-2.977), min(abs(y-1.658),abs(y-2.316)));
+ float frames=min(min(u-.036,abs(u-.41)-.017),v-.023);
+ float edge=min(min(z-1.15,7.8-z),min(y-.96,3.65-y));
+ float spill=smoothstep(-.63,.14,d);
+ float shape=smoothstep(-.54,.115,edge)*(.683+.317*spill);
+ float blur=smoothstep(-.08,.125,frames);
+ return vec3(shape*(.81+.19*blur),blur,spill);
+}
+vec3 roomLight(vec3 n, vec3 v, vec2 st){
+ vec3 p=P-vec3(500.,0.,-200.);
+ vec3 albedo=C;
+ float grain=texture(stone,st*.43).g;
+ float grain2=texture(asphalt,st*.19).g;
+ float w=4.25-p.x;
+ float wall=min(min(4.25-abs(p.x),min(p.z+.09,8.79-p.z)),4.1-p.y);
+ float bright=1.-smoothstep(0.,8.8,w);
+ float local=abs(p.z-4.45);
+ local=min(local,min(abs(p.z-2.),abs(p.z-6.95)));
+ if(kind==12){
+  float limit=clamp(.41*(p.y-.96),0.,1.);
+  float foliage=texture(turf,p.zy*vec2(.17,.13)).g;
+  return mix(vec3(.81,.838,.717)+.32*foliage,vec3(1.,1.,.982),.24+.76*limit);
+ }
+ if(kind==11||kind==15){
+  vec2 ts=abs(n.x)>.85?p.zy:(abs(n.y)>.85?p.xz:p.xy);
+  float g=texture(stone,ts*vec2(.28,5.7)+.005*grain).g;
+  float pattern=texture(asphalt,ts*vec2(.47,2.07)).r;
+  float lines=sin(473.*ts.y+13.*g+2.*sin(6.*ts.x));
+  albedo=mix(albedo,vec3(dot(albedo,vec3(.30,.54,.16))),.195);
+  albedo*=.61+.63*g+.35*pattern+.039*lines*(1.-smoothstep(.004,.012,fwidth(ts.y)));
+ }else if(kind==13){
+  albedo*=.88+.18*grain+.13*grain2;
+  float corner=abs(n.x)>.85?min(p.z+.09,8.79-p.z):4.25-abs(p.x);
+  if(abs(n.y)<.85)corner=min(corner,4.1-p.y);
+  albedo*=.74+.26*smoothstep(-.04,.39,corner);
+ }else if(kind==10){
+  float slate=texture(stone,st*vec2(.44,.83)).g;
+  albedo*=.68+.48*grain+.39*slate;
+  albedo+=vec3(.104,.101,.092)*smoothstep(.27,.69,grain2);
+  float bevel=min(2.5-abs(p.x),min(p.y-.95,2.70-p.y));
+  albedo*=.65+.35*smoothstep(0.,.067,bevel);
+ }
+ vec3 dir=normalize(vec3(max(w,.4),2.91-p.y,clamp(4.36-p.z,-1.9,1.9)));
+ float incident=max(0.,dot(n,dir));
+ float sky=.255+.23*bright+(.41+.9*bright)*incident+.13*n.y;
+ float floorOcclusion=.66+.34*smoothstep(0.,.46,p.y);
+ if(kind==15){
+  floorOcclusion=1.;
+  vec2 nearDesk=abs(vec2(min(abs(p.x+.915),abs(p.x-1.715)),min(abs(p.z-2.114),min(abs(p.z-3.769),abs(p.z-5.424)))));
+  float under=length(max(vec2(0.),nearDesk-vec2(.94,.436)));
+  floorOcclusion*=.5+.5*smoothstep(0.,.61,under);
+  floorOcclusion*=.55+.45*smoothstep(.21,.7,length(p.xz-vec2(0.,.98)));
+  floorOcclusion*=.67+.33*smoothstep(.15,.69,w);
+ }
+ float border=kind==13?1.:.65+.35*smoothstep(.0,.35,wall);
+ if(kind==10)border=1.;
+ vec3 warm=vec3(1.036,.984,.964);
+ vec3 light=vec3(.823,.947,1.08)*sky + vec3(.088,.077,.064)*(1.-n.y);
+ light+=vec3(.37,.339,.275)*exp(-max(0.,w)*1.56)*exp(-local*local*1.56);
+ float lit=visibility(detailMap,P+n*.007,nearShadow,.000046);
+ light+=vec3(2.54,2.12,1.39)*lit*max(dot(vec3(.808,.419,.414),n),0.);
+ vec3 c=albedo*sqrt(max(light,.001))*warm*border*floorOcclusion;
+ if(kind==11||kind==15){
+  float gloss=pow(max(0.,dot(normalize(dir+v),n)),21.);
+  c+=vec3(.154,.142,.117)*gloss*(.28+.86*bright);
+ }
+ if(kind==10){
+  // Reflect to the right-hand wall along the normal of the underlying slate.
+  // The powder lies on the same plane, even along the irregular chalk edge.
+  vec3 plane=p-v*(p.z/max(v.z,.001));
+  float s=(4.25-plane.x)/max(.001,-v.x);
+  vec2 yz=plane.yz+vec2(-v.y,v.z)*s;
+  grain=texture(stone,plane.xy*.43).g;
+  grain2=texture(asphalt,plane.xy*.19).g;
+  vec2 perturbed=yz+vec2(.1*(grain-.45),.12*(grain2-.29));
+  vec3 reflected=windowLight(perturbed);
+  float bloom=windowLight(vec2(yz.x-.29,yz.y)).x;
+  vec3 sheen=vec3(.719,.748,.701)+.182*grain+.119*reflected.y+.05*grain2;
+  sheen*=.595+.405*reflected.z;
+  c=mix(c,sheen,clamp(1.37*reflected.x+.25*bloom,0.,1.));
+ }
+ // Roll off highlights on paper without changing the classroom shadows.
+ return min(c,.84)+.16*(1.-exp(-6.25*max(c-.84,0.)));
+}
 vec2 envUV(vec3 d){return vec2(.633+atan(d.z,d.x)*.159155-.109,.5-asin(clamp(d.y,-1.,1.))*.31831);}
+// The four grazing lights sit in the edges of the plinth. Evaluate in
+// metres relative to the bell so the highlights move with the viewer.
+vec3 castBronze(vec3 p,vec3 n,vec3 v,float sun,float night){
+ vec2 u=p.zy+p.x*vec2(.69,-.47);
+ float oxide=texture(stone,u*vec2(.28,.16)).g-.43;
+ float grain=texture(stone,u.yx*.82).r-.47;
+ float patina=smoothstep(.047,.18,oxide+grain*.5);
+ // The LOD has shared normals across the sharp chamfers of the hoops.
+ // Keep the cast bosses smooth and recover the bevels from the triangle.
+ // In bell.glb the plain casting has R=80, bosses 75, polished edges
+ // 83 and the brighter inscription 105 in the packed sRGB attribute.
+ if(abs(C.r*255.-80.)<.5){
+  vec3 face=cross(dFdx(p),dFdy(p));
+  face*=inversesqrt(max(dot(face,face),1.e-20))*(dot(face,v)<0.?-1.:1.);
+  n=normalize(mix(n,face,.89));
+ }
+ n=normalize(n+vec3(0.,grain,oxide)*.34);
+ float rim=1.-max(dot(n,v),0.);
+ float letter=smoothstep(.36,.40,C.r);
+ vec3 alloy=mix(vec3(.389,.325,.255),vec3(.262,.313,.287),patina);
+ alloy=mix(alloy,vec3(.685,.563,.383),letter)*(.967+1.08*grain+.45*oxide);
+ vec3 refl=reflect(-v,n);
+ vec3 skyLight=vec3(.49,.63,.81)*smoothstep(-.06,.6,refl.y);
+ float polish=clamp(.62+letter*.26-patina*.29-grain*1.5,.2,.95);
+ vec3 diffuse=vec3(.435,.505,.61)*(.85+.35*n.y)+sun*vec3(1.,.89,.76)*max(dot(n,L),0.);
+ float spec=pow(max(0.,dot(n,normalize(v+L))),47.);
+ vec3 env=textureLod(sky,envUV(refl),4.8-2.3*polish).rgb;
+ vec3 day=alloy*alloy*diffuse+alloy*(.42*env*env*polish+.089*skyLight+.22*rim*rim+sun*1.11*spec);
+ if(night==0.)return day;
+ vec3 evening=alloy*(vec3(.021,.04,.072)+skyLight*.16+vec3(.13,.24,.36)*rim*rim*rim);
+ // Spill from the footlights reaches the arch under the bell.
+ float spill=1.-smoothstep(1.5,6.5,p.y);
+ for(int k=0;k<4;k++){
+  vec3 light=vec3(k<2?-4.65:4.65,1.84,k%2==0?-3.33:3.33);
+  vec3 incident=light-p;
+  float d2=dot(incident,incident);
+  vec3 dir=incident*inversesqrt(d2);
+  float nl=max(0.,dot(n,dir));
+  vec3 aim=normalize(vec3(-light.x,6.26,-.36*light.z));
+  float beam=smoothstep(.895,1.,-dot(dir,aim));
+  float shield=smoothstep(-.38,.11,light.x*p.x);
+  float nh=max(0.,dot(n,normalize(v+dir)));
+  float glint=pow(nh,12.+polish*38.)*polish;
+  vec3 metal=alloy*alloy*(nl+.021)+alloy*glint*2.46;
+  vec3 amber=k%2==0?vec3(1.,.659,.282):vec3(1.,.485,.135);
+  evening+=amber*metal*(.053+1.36*beam+.439*spill)*(.19+.81*shield)*(438./(36.+d2));
+ }
+ // Broad reflected strips from the illuminated elevations across the plaza.
+ float stripe=1.-smoothstep(.0,.29,abs(abs(refl.z)-.455));
+ evening+=stripe*polish*alloy*vec3(.88,.47,.169)*smoothstep(.05,.57,refl.y);
+ return mix(day,evening,night);
+}
+
+// Streetlights along both sides of the square. The two extra fixtures
+// flank the bell outside the main rows.
+float lampPools(vec2 p){
+ bool west=p.x<0.;
+ p.x=abs(p.x);
+ float z=18.-19.*clamp(round((18.-p.y)/19.),0.,3.);
+ if(p.y< -52.)z=p.y> -74.5?-65.:-84.1;
+ vec2 a=p-vec2(23.,z);
+ vec2 b=p-(p.y>-7.?vec2(38.,15.):p.y>-43.?vec2(37.,-30.):p.y>-67.?vec2(39.,-56.):vec2(37.5,-79.));
+ vec2 c=west?p-vec2(40.26,p.y>-11.6?-4.05:-19.15):vec2(20.);
+ float r2=min(min(dot(a,a),dot(b,b)),dot(c,c));
+ return exp(-.068*r2)+.2*exp(-.018*r2);
+}
 void main(){
  vec3 v=eye-P;float dist=length(v);v/=max(dist,.0001);
  vec3 n=normalize(N);vec3 base=C;
@@ -64,6 +220,7 @@ void main(){
  }else if(dot(n,v)<-.015)n=-n;
  vec3 a=abs(n);
  vec2 st=a.y>max(a.x,a.z)?P.xz:vec2(a.x>a.z?P.z:P.x,P.y);
+ if(kind>=10 && kind<=15){ color=vec4(roomLight(n,v,st),1.);return; }
  if(kind==1||kind==8){
   vec3 t=texture(stone,st*.35).rgb;
   base*=clamp(.71+.55*t,.78,1.16);
@@ -96,25 +253,77 @@ void main(){
  float hemi=.73+.27*n.y;
  vec3 amb=vec3(.465,.535,.666)*hemi+vec3(.105,.096,.078)*(1.-n.y);
  vec3 solar=vec3(.90,.758,.591)*diffuse;
- vec3 radiance=base*base*(amb*mix(.38,1.,noon)+solar*sun*mix(.47,.95,noon));
+ float night=1.-smoothstep(.27,.56,noon);
+ vec3 ambient=vec3(.035,.077,.145)*hemi+vec3(.017,.02,.025)*(1.-n.y);
+ vec3 light=mix(amb*mix(.38,1.,noon)+solar*sun*mix(.47,.95,noon),ambient,night);
+ vec3 bell=P-vec3(-44.4,0.,-11.6);
+ vec3 off=abs(bell);
+ bool monument=off.x<1.42&&off.z<3.39&&P.y>1.59&&P.y<12.1&&kind==7;
+ bool square=abs(P.x)<58.&&P.z<35.&&P.z> -98.;
+ vec3 amber=vec3(1.,.46,.146);
+ if(night>0.){
+  if(square&&P.y<5.){
+   vec3 distanceToLight=vec3(off.x-4.74,P.y-1.5,off.z-3.2);
+   float r2=dot(distanceToLight,distanceToLight);
+   float pool=lampPools(P.xz)*smoothstep(0.,1.,.62+.38*n.y)*(1.-smoothstep(4.28,5.,P.y));
+   light+=night*(vec3(1.,.72,.42)*pool*1.13+amber*(1.43*exp(-r2*.55)+.49*exp(-r2*.11)));
+   if(off.x<5.53&&off.z<6.97&&P.y>.01&&P.y<1.82){
+    if(kind==7&&P.y<1.03)light+=night*vec3(.4,.48,.63);
+    else light+=night*amber*(.078+.48*exp(-.26*(off.z-2.88)*(off.z-2.88)));
+   }
+  }
+  // Recessed uplights wash the entrance piers, widening with height.
+  bool hall=abs(P.x)<51.5&&P.z< -89.&&P.z> -153.;
+  bool wings=abs(P.x)>68.&&abs(P.x)<164.&&P.z<43.&&P.z> -90.;
+  if((hall||wings)&&P.y<31.5&&(kind==1||kind==8)){
+   float lane=abs(st.x-round(st.x/7.54)*7.54);
+   float width=.89+.12*P.y;
+   float wash=(.19+1.91*exp(-lane*lane/(width*width)))*exp(-.139*P.y);
+   light+=night*amber*(1.-a.y)*wash*(hall?1.36:.79);
+  }
+ }
+ vec3 radiance=base*base*light;
  vec3 ref=reflect(-v,n);
  float facing=1.-max(dot(v,n),0.);
  if(kind==4){
   vec3 s=textureLod(sky,envUV(ref),3.5).rgb;
-  float sw=h12(floor(P.xz*.28+floor(P.y/3.45)));
+  // Adjacent panes already carry different glass tints in the campus mesh.
+  float story=(P.y+.65)/3.56;
+  float sw=h12(floor(C.rg*255.+.5)+floor(story));
   vec3 gloss=s*s*(.24+.45*facing)*vec3(.81,.93,1.);
   vec3 glass=vec3(.08,.125,.165)*(.42+.5*sw)*(.4+.55*max(.0,ref.y));
   radiance=mix(glass,gloss+glass*.45,smoothstep(-.12,.57,ref.y))*.83+(radiance*.18);
-  radiance*=mix(.3,1.,noon);
-  if(sw>.67)radiance+=vec3(.74,.44,.19)*(1.-noon);
+  radiance*=mix(.14,1.,noon*noon);
+  // Car windows and ground fixtures also share the glass shader.
+  bool roomWindow=P.y>2.3||(P.y>.5&&a.y<.09&&(abs(P.x)>68.||P.z< -89.));
+  if(sw>.49&&night>0.&&roomWindow){
+   vec3 room=sw>.73?vec3(1.,.53,.199):vec3(.316,.789,.98);
+   float lamp=.56+.44*smoothstep(.17,.66,fract(story));
+   float shade=.72+.28*cos(2.03*st.x+8.*sw);
+   radiance+=room*night*shade*lamp*(.67+1.15*fract(9.*sw));
+  }
+ }else if(monument){
+  radiance=castBronze(bell,n,v,sun,night);
  }else if(kind==7){
   float spec=pow(max(0.,dot(normalize(v+L),n)),42.);
-  radiance+=base*(.56*spec*sun+.17*pow(facing,3.)+.055*max(ref.y,0.));
+  radiance+=base*(.56*spec*sun+.17*pow(facing,3.)+.055*max(ref.y,0.))*(1.-night*.61);
  }else if(leaf)radiance*=vec3(.94,.94,.96)*(1.+.13*sun);
+ // The translucent lens in the wing-shaped lamps is packed as opaque.
+ if(square&&P.y>4.16&&P.y<4.26&&distance(C,vec3(.871,.867,.812))<.012)
+  radiance+=night*vec3(4.2,2.45,1.38);
  if(kind==9)radiance+=vec3(1.,.72,.31)*(.28+.6*(1.-noon));
  float haze=1.-exp(-.0026*max(dist-7.,0.)*(.8+.001*dist));
  haze=mix(haze,1.,smoothstep(125.,246.,dist));
- vec3 c=sqrt(max(vec3(0),radiance));c=mix(c,vec3(.74,.81,.875)*mix(.63,1.,noon),haze);
+ vec3 eveningFog=mix(vec3(.025,.074,.153),vec3(.212,.439,.554),exp(-3.5*max(0.,-v.y)));
+ eveningFog+=vec3(.25,.098,.044)*exp(-7.*max(0.,-v.y))*max(v.x,0.);
+ vec3 fog=mix(vec3(.74,.81,.875)*mix(.63,1.,noon),eveningFog,night);
+ // Preserve detail above the linear buffer's knee before the RGB8 write.
+ if(night>0.||monument){
+  vec3 excess=max(vec3(0.),radiance-.53);
+  vec3 mapped=min(vec3(.53),radiance)+excess/(1.+2.13*excess);
+  radiance=mix(radiance,mapped,monument?1.:night);
+ }
+ vec3 c=sqrt(max(vec3(0),radiance));c=mix(c,fog,haze);
  color=vec4(c,1);
 }
 )GLSL";
@@ -135,6 +344,7 @@ float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
 void main(){
  vec2 pixel=vec2(1.)/vec2(textureSize(frameC,0));
  float z=texture(frameZ,uv).r;
+ float night=1.-smoothstep(.27,.56,noon);
  vec3 c;
  if(z>.999998){
   vec3 ray=normalize(front+rightV*(uv.x-.5)*3.555555*slope+upV*(uv.y-.5)*2.*slope);
@@ -142,7 +352,11 @@ void main(){
   vec3 photo=texture(sky,st).rgb;
   float h=clamp(ray.y,0.,1.);
   c=mix(vec3(.8,.852,.88),photo*vec3(.955,.981,1.),smoothstep(.01,.56,h));
+  vec3 twilight=mix(vec3(.025,.074,.153),vec3(.212,.439,.554),exp(-3.50*h));
+  twilight+=vec3(.25,.098,.044)*exp(-7.*h)*max(-ray.x,0.);
+  twilight*=.84+.31*photo;
   c=mix(mix(vec3(.59,.59,.66),vec3(.12,.21,.36),pow(h,.45)),c,noon);
+  c=mix(c,twilight,night);
  }else{
   c=texture(frameC,uv).rgb;
   float dep=lin(z);
@@ -165,6 +379,16 @@ void main(){
    }
    c*=1.-occ*.11*(1.-smoothstep(45.,65.,dep));
   }
+ }
+ if(night>0.){
+  // Bright highlights scatter into the surrounding pixels at blue hour.
+  vec3 glow=vec3(0.);
+  for(int j=0;j<8;j++){
+   float a=float(j)*2.399963;
+   vec3 light=texture(frameC,uv+pixel*vec2(sin(a),cos(a))*(1.25+float(j)*.59)).rgb;
+   glow+=light*smoothstep(.79,.975,light.r);
+  }
+  c+=glow*.029*night*(1.-c);
  }
  c=(c-.45)*1.035+.45;
  c*=1.-.058*dot(uv-.5,uv-.5)*2.;

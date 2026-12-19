@@ -117,7 +117,9 @@ def extras():
 
  # The lectern, bell and memorial are separate from the campus layers.
  from seat_props import story_props
- for p,n,f,c,kind,xyz,far in story_props():
+ from classroom import memory_room
+ from itertools import chain
+ for p,n,f,c,kind,xyz,far in chain(story_props(), memory_room()):
   mat=ident.copy();mat[:,3]=xyz
   yield vertices(p,n,c,kind),f,mat[None],far
 

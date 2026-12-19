@@ -66,7 +66,8 @@ static void put(int x,int y,const Glyph& g,U col){
 // y is a baseline. align 0,1,2 -> left, center, right.
 static void text(int x,int y,S s,int f=1,U c=cream,int align=0,int tracking=0){
  if(align)x-=(measure(f,s,tracking)*align)/2;
- while(*s){int ch=rune(s);if(ch==10)break;const auto& g=glyph(f,ch);put(x,y,g,c);x+=g.dx+tracking;}
+ while(*s){int ch=rune(s);if(ch==10)break;const auto& g=glyph(f,ch);int drift=(f==9||f==8)?(ch+x*3)%5-2:0;
+  put(x,y+drift,g,c);x+=g.dx+tracking;}
 }
 static int para(int x,int y,int w,S s,int ft=1,U c=light,int dy=32){
  int tx=x;
@@ -76,7 +77,7 @@ static int para(int x,int y,int w,S s,int ft=1,U c=light,int dy=32){
   bool tail=nc==0x3002||nc==0xff0c||nc==0x201d||nc==0xff1f||nc==0x300d||nc==0xff01;
   if(tx+g.dx+(tail?glyph(ft,nc).dx:0)>x+w&&tx>x){tx=x;y+=dy;}
   if(tx==x&&k==32)continue;
-  put(tx,y,g,c);tx+=g.dx;
+  put(tx,y+(ft==9?(k+tx*3)%5-2:0),g,c);tx+=g.dx;
  }return y+dy;
 }
 #include "field.h"
@@ -242,7 +243,10 @@ static void letter(){
  musicStrip(583,149);
  text(583,213,"P    用音符代替人声，按原时长试听",0,fog);
  rect(583,236,634,1,rule);
- para(583,280,624,letters[state.route],1,light,30);
+ rect(569,231,656,301,0xf2e7cb);
+ for(int i=0;i<10;i++)rect(584,263+i*29,627,1,0x966848,83);
+ rect(602,240,1,284,0x924538,103);
+ para(609,256,599,letters[state.route],10,0x203343,29);
  text(583,559,"你是展签校对员。找到两人等候的地点，核实这十一秒。",1,sea);
  if(button(583,605,164,54,"换一封信",0))change(Choose);
  if(button(919,605,294,54,"核对出发地点    →",13,true))change(Finding);
@@ -508,7 +512,7 @@ static void notebook(){
  if(button(63,588,270,51,"开场来信",'L',false,journal==6))journal=6;
  if(journal==6){
   text(400,165,name[state.route],3);
-  para(400,220,783,letters[state.route],1,light,31);
+  para(400,220,783,letters[state.route],7,light,36);
   para(400,474,779,extra[state.route],1,sea);
   text(400,565,quote[1-state.route],1,gold);
   return;
