@@ -7,6 +7,7 @@ import {controls,bindControls,prefs} from './options.mjs'
 import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
+import {guideTerm} from './induction.mjs'
 import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
@@ -23,7 +24,7 @@ try{slot=[0,1,2][Number(localStorage.getItem(keySlot))]??0}catch{}
 let storeKey=slotNames[slot]
 let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,master,delay,flat=false
 const title=titleScreen()
-let home=true,hasSave=false
+let home=true,hasSave=false,lesson=null,practice=null
 let phase=0,climateKey='',seasonStarted=0,late=false
 const foliage=['金秋','冬雪','春樱','盛夏'],sunlight=['日间','落日','夜景']
 // The season belongs to this game and semester. Changing the light never advances it.
@@ -42,7 +43,7 @@ function loadTerm(){
  checkSeason(false)
 }
 function checkSeason(refresh=true){
- if(home||$('handover')||!climateKey||late)return
+ if(home||practice||$('handover')||!climateKey||late)return
  let already=false
  try{already=localStorage.getItem(climateKey)==='-1'}catch{}
  if(!already&&Date.now()-seasonStarted<seasonDuration)return
@@ -85,6 +86,7 @@ try{
  sound=localStorage.getItem('bnu.audio')==='on'
 }catch{canSave=false}
 function save(){
+ if(practice)return
  try{localStorage.setItem(storeKey,JSON.stringify(s));canSave=true}
  catch{canSave=false;toast('浏览器未允许存档，请勿刷新或关闭页面')}
 }
@@ -114,7 +116,7 @@ const map=setupMap(select,staticMap=>{
  else if(flat)toast('使用备用地图，仍可经营。在设置中可重试三维地图。')
 })
 function hud(){
- if(!home)loadTerm()
+ if(!home&&!practice)loadTerm()
  canRewind(s)
  const f=forecast(s),count=s.plan.length
  const tasks=duties(s)
@@ -342,7 +344,7 @@ function settle(){
      if(sound&&ctx)fanfare(ctx,won,master)
    }
  }
- if(!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
+ if(lesson||!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
  modal.close()
  const film=document.createElement('div')
  film.className='reveal'
@@ -405,6 +407,7 @@ function settings(){
  ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
  ${map.walk?.mode?'':button('slots','存档与模式','save','存档与模式')}
  ${map.walk?.mode||home?'':button('guide','校长手册','book','校长手册')}
+ ${map.walk?.mode?'':button('practice','重温交接与教学','book','重温交接与教学（独立练习）')}
  ${home?'':button('mainMenu','返回主菜单','school','返回主菜单')}
  ${map.walk?.mode||home?'':button('resetGame','重新开始任期','undo','重新开始任期','red')}
  </div>
@@ -454,12 +457,59 @@ function enterGame(fresh){
  home=false;hasSave=true;title.hide();map.menu(false)
  modal.close()
  if(fresh)opening()
- else{hud();map.control('reset');map.flyover()}
+ else{hud();map.control('reset');map.flyover();if(!s.t&&resumeLesson())beginLesson()}
+}
+function resumeLesson(){
+ try{return localStorage.getItem('bnu.induction.'+slot)===String(s.seed)}catch{return false}
+}
+function markLesson(yes){
+ if(practice)return
+ try{
+   const key='bnu.induction.'+slot
+   if(yes)localStorage.setItem(key,String(s.seed))
+   else localStorage.removeItem(key)
+ }catch{}
+}
+function rehearse(){
+ if(practice||lesson||map.walk?.mode)return
+ practice={s,home,hasSave,phase,climateKey,seasonStarted,late,canSave,nextLetter}
+ modal.close();title.hide();map.menu(false)
+ home=false;s=start(1902);late=false;nextLetter=false
+ opening()
+}
+function endLesson(finished){
+ lesson=null;markLesson(false)
+ const letter=nextLetter
+ nextLetter=false
+ if(map.walk?.mode)map.walk.set(0)
+ if(modal.open)modal.close()
+ hideDrawer()
+ function back(){
+   if(practice){
+     const restoreMenu=practice.home
+     ;({s,home,hasSave,phase,climateKey,seasonStarted,late,canSave,nextLetter}=practice)
+     practice=null
+     if(restoreMenu){mainMenu();return}
+     hud();map.control('reset');toast('练习结束，已回到原来的校园。')
+     return
+   }
+   hud();map.control('reset')
+   if(letter&&!final()&&isMajor(s)&&!s.decision)inbox()
+ }
+ if(finished)playIntro(map,back,{first:3,last:3})
+ else back()
+}
+function beginLesson(){
+ lesson=guideTerm({map,state:()=>s,demo:!!practice,onExit:endLesson})
 }
 function opening(){
- phase=0;climateKey=''
+ phase=0;climateKey='';late=false
+ markLesson(true)
  map.update(s,-1,0,0)
- playIntro(map,()=>{hud();map.control('reset');map.flyover()})
+ playIntro(map,()=>{
+   hud();map.control('reset');map.flyover()
+   beginLesson()
+ },{last:2})
 }
 function activate(i,game,saveNew,fresh=false){
  if(!game||i<0||i>2)return
@@ -521,6 +571,7 @@ function handle(action,id){
  case 'rewind':launchRewind();break
  case 'resume':if(hasSave)activate(slot,saved(slot)||s,false);break
  case 'mainMenu':mainMenu();break
+ case 'practice':rehearse();break
  case 'newGame':{
    const open=slotNames.findIndex((_,i)=>saved(i)===null)
    if(open<0){slotMenu();break}
@@ -630,6 +681,8 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
+ if(practice){try{practice.s=restore(JSON.parse(e.newValue));practice.hasSave=true}catch{}return}
+ lesson?.stop()
  try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if($('handover'))return;if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
 })
 hud()

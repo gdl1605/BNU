@@ -1,0 +1,142 @@
+import {prefs} from './options.mjs'
+
+const principal=`<svg aria-hidden="true" class="old-prof" viewBox="0 0 60 60">
+<circle cx="30" cy="30" r="29" fill="#f5d494"/><path fill="#1c5f53" d="M8 56Q11 41 30 41T52 56Q30 65 8 56"/>
+<path fill="#f7f4de" d="M21 43h18l-9 16z"/><path fill="#ac402b" d="M27 46h6l-1 4 2 5-4 5-4-5 2-5z"/>
+<rect x="8" y="21" width="44" height="14" rx="7" fill="#dfa26d"/><rect x="12" y="8" width="36" height="37" rx="15" fill="#ffc890"/>
+<path fill="#fffbe7" d="M11 26C2 6 26 0 37 6Q55 8 48 26L41 14Q38 6 28 14Q20 20 14 17Z"/>
+<g stroke="#795032" stroke-width="1.8" fill="#ffffff55"><circle cx="21" cy="26" r="8"/><circle cx="39" cy="26" r="8"/><path d="M29 25h2"/></g>
+<circle cx="22" cy="27" r="2.5" fill="#37251b"/><circle cx="38" cy="27" r="2.5" fill="#37251b"/>
+<path d="M26 38q4 6 8 0" fill="#9e4b3b"/><path fill="#fffbe7" d="M19 37Q21 31 30 33Q39 31 41 37Q35 39 30 37Q25 39 19 37"/>
+</svg>`
+
+export function guideTerm({state,demo,map,onExit}){
+ const game=document.querySelector('#game'),modal=document.querySelector('#modal')
+ const board=document.createElement('section')
+ board.id='mentor';board.setAttribute('aria-live','polite')
+ const chapter=['办学目标','经费安排','图书馆','引进人才','师生事务','校务来信','校园漫游','学期结算']
+ const lessons=[]
+ const step=(unit,selector,text)=>lessons.push({unit,selector,text})
+ const close=(unit,txt)=>step(unit,'#modal header [data-action=close]',txt)
+ const s=state()
+ const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
+ if(s.t>0){onExit(false);return}
+ step(0,'#hud .metric[data-action=rank]','先看全国排名。现在是第 '+s.rank+' 名。'+(s.free?'自由经营不限年数，我们先追上前一名。':'你有十年时间，目标是在任期结束时拿到第一。'))
+ close(0,'每年春季末公布新榜。科研、教学等七项指标一起决定名次。先关掉榜单，我带你看账。')
+ if(!s.policy){
+   step(1,'#hud .metric[data-action=finance]','学校账上有 '+budget+'。点开可用经费，看看这一学期的收支。')
+   step(1,'#modal [data-action=policy][data-id="3"]','选「教学专项」，用 1,500 万支持小班课和实习指导。这个方针只管本学期。')
+   close(1,'看一眼预计结余。给教学留好预算，接下来就能替学生添座位了。')
+ }
+ if(!s.plan.length){
+   step(2,'#hud .dock [data-action=sites]','还记得那个找不到座位的同学吗？点「校园建设」，我们去图书馆看看。')
+   step(2,'#modal [data-action=select][data-id="1"]','找到图书馆。扩建自习阅览区能提升教学质量和学生满意度。')
+   step(2,'#drawer [data-action=toggle][data-id="1"]','点「安排建设」。这笔 4,800 万先预留，学期末才完工。结算前还可以撤销。')
+ }
+ if(!s.job){
+   step(3,'#hud .dock [data-action=acad]','有了阅览室，还得有好老师。打开学术发展，看看来校的几位教授。')
+   step(3,'#modal [data-action=acadjob][data-id="1"]','林知远教授研究课程设计。点签约请他来，安家费付一次，薪酬每学期都要付。')
+   step(3,'#modal [data-action=acadtab][data-id="1"]','再看看「学科建设」。引才、建设学科、申报课题共用一个名额。今天先看条件。')
+   close(3,'林教授期末到岗。下一学期就能安排教育学建设。关掉面板，别替换刚才的聘任。')
+ }
+ if(!s.care){
+   step(4,'#hud .dock [data-action=people]','接下来看看师生。请进来的老师要留得住，学生的升学和就业也得有人管。')
+   step(4,'#modal [data-action=peopletab][data-id="1"]','点「学生发展」，那里列着同学们毕业后的去向。')
+   step(4,'#modal [data-action=care][data-id="2"]','给准备深造的同学办一次木铎考研营。每学期可以安排一项师生活动。')
+   close(4,'这一项记下了。关掉窗口，左边的校长待办会同步打勾。')
+ }
+ if(!s.decision){
+   step(5,'#hud .dock [data-action=inbox]','信箱里有一封来信。每局遇到的事情都可能不同，点进去读一读。')
+   step(5,'#modal [data-action=decision][data-id="3"]','先读完三种方案。第一次我们选第三项，留点经费应对下一学期。')
+   close(5,'批复已经记下了。重大来信还会有后续，别忘了看下一封。')
+ }
+ const roaming=!!map.walk
+ if(roaming){
+   step(6,'#hud [data-action=walk]','跟我到校园里走走。点「校园漫游」，我们从京师广场出发。')
+   step(6,'#walkUI [data-view="1"]','拖动画面看四周，用方向键或摇杆走几步。再点「第一人称」，从自己的视角看看校园。')
+   step(6,'#walkUI [data-view="0"]','靠近老师可以点名字交谈，走近建筑可以就地升级。点「俯瞰」回到管理地图。')
+ }
+ step(7,'#hud .turn [data-action=next]','计划排好了。点「下一学期」，先核对办学支出和期末结余。')
+ step(7,'#modal [data-action=confirm]','确定后就不能撤销了。现在点「确认结算」，看看图书馆和林教授的消息。')
+ step(7,'#modal .ribbon','第一学期结束了！图书馆增添了座位，林教授也正式到岗。接下来的决定，就由你来做。')
+
+ let idx=0,target=null,timer=0,ended=false,waiting=false,turn=0
+ const cancel=new AbortController()
+ const capture={capture:true,signal:cancel.signal}
+ const viewObserver=new MutationObserver(()=>{
+   if(ended||waiting)return
+   const q=lessons[idx]?.selector
+   if(q?.startsWith('#walkUI')&&(!map.walk?.mode||map.walk.mode===1&&q.includes('"1"'))){
+     if(!map.walk.mode&&q.includes('"1"'))idx++
+     later()
+   }
+ })
+ viewObserver.observe(document.body,{attributes:true,attributeFilter:['data-view']})
+ function clear(){target?.classList.remove('mentor-target');target=null;board.remove()}
+ function quit(graduated){
+   if(ended)return
+   ended=true;clearTimeout(timer);cancel.abort();viewObserver.disconnect()
+   clear();document.body.classList.remove('guided')
+   onExit(graduated)
+ }
+ function later(){
+   if(ended||waiting)return
+   waiting=true
+   timer=setTimeout(()=>{waiting=false;idx++;turn=0;draw()},20)
+ }
+ function draw(){
+   clear()
+   const step=lessons[idx]
+   if(!step)return quit(true)
+   target=document.querySelector(step.selector)
+   if(!target||target.disabled||!target.getClientRects().length){
+     if(++turn<40){timer=setTimeout(draw,65);return}
+     return quit(false)
+   }
+   const finish=idx===lessons.length-1
+   const local=modal.open
+   target.classList.add('mentor-target')
+   board.className=local?'in-panel':step.selector.startsWith('#drawer')?'with-building':step.unit===6&&map.walk?.mode?'with-walk':'on-campus'
+   board.dataset.step=String(idx)
+   board.innerHTML=principal+'<div><b>老校长　·　'+chapter[step.unit]+'<small>'+(demo?'练习 · ':'')+(step.unit+1)+' / 8</small></b><p>'+step.text+'</p></div>'+
+    '<button data-teach="'+(finish?'finish':'skip')+'">'+(finish?'交接完成':demo?'退出练习':'跳过教学')+'</button>'
+   if(local)modal.querySelector('header').after(board);else game.append(board)
+   if(step.selector.startsWith('#hud')&&[2,3,4].includes(step.unit))map.highlight([0,0,1,3,6][step.unit])
+   if(step.selector.startsWith('#hud')&&step.unit===5)map.control('reset')
+   requestAnimationFrame(()=>{
+     if(!target||ended)return
+     if(local||step.selector.startsWith('#drawer'))target.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+     if(target instanceof HTMLButtonElement)target.focus({preventScroll:true})
+   })
+ }
+ function click(e){
+   if(ended)return
+   const btn=e.target.closest('[data-teach]')
+   if(btn){e.stopImmediatePropagation();e.preventDefault();quit(btn.dataset.teach==='finish');return}
+   const closePanel=modal.open&&target?.dataset.action==='close'&&e.target.closest('#modal [data-action=close]')
+   if(!target||waiting||(!target.contains(e.target)&&!closePanel)||idx===lessons.length-1){
+     e.preventDefault();e.stopImmediatePropagation()
+     if(target)target.classList.add('mentor-target')
+     return
+   }
+   later()
+ }
+ function keyboard(e){
+   if(e.key==='Escape'){
+     e.stopImmediatePropagation();e.preventDefault()
+     if(map.walk?.mode)map.walk.set(0);else quit(false)
+   }else if(map.walk?.mode&&[prefs.keys.visit,prefs.keys.home].includes(e.code)){
+     e.preventDefault();e.stopImmediatePropagation()
+   }
+ }
+ document.body.classList.add('guided')
+ document.addEventListener('click',click,capture)
+ window.addEventListener('keydown',keyboard,capture)
+ modal.addEventListener('cancel',e=>{e.preventDefault();quit(false)},capture)
+ window.addEventListener('resize',()=>{
+   if(!target||ended)return
+   requestAnimationFrame(()=>{if(modal.open)target?.scrollIntoView({block:'center'})})
+ },{signal:cancel.signal})
+ draw()
+ return {stop:()=>quit(false)}
+}
