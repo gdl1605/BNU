@@ -1,3 +1,4 @@
+import {launch} from './raid/game.js';
 import {tour} from './tour.js';
 import {showPlaces} from './places.js';
 import {setupExport} from './export.js';
@@ -15,6 +16,14 @@ const V = THREE.Vector3;
 const toWeb = ([x, y, z]) => new V(x, z, -y);
 
 async function show() {
+  const params = new URLSearchParams(location.search);
+  const raid = document.getElementById('raid');
+  const game = raid && !document.querySelector('meta[name="campus"]').content.startsWith('data:') &&
+    !params.has('shot') && !params.has('mode') && !params.has('region');
+  if (game) {
+    document.body.classList.add('in-game');
+    raid.hidden=false;
+  }
   const res = await fetch(document.querySelector('meta[name="campus"]').content, {cache:'no-cache'});
   if (!res.ok) throw Error('场景清单 HTTP ' + res.status);
   const data = await res.json();
@@ -29,8 +38,8 @@ async function show() {
   $('note').textContent = data.note + (data.commit === 'local' ? '' : ' · '+data.commit.slice(0,7));
   $('note').title = data.commit;
   if (campus) {
-    const params = new URLSearchParams(location.search);
-    if (!params.has('shot') && !params.has('mode') && !params.has('region')) return showPlaces(data.shots);
+    if (game) return launch(data.raid);
+    if (params.get('mode')==='places') return showPlaces(data.shots);
     $('home').hidden=false;
     const live=start(data,true);
     if (params.get('mode')==='campus') tour(data,live);
@@ -370,5 +379,6 @@ function start(data,campus) {
 }
 show().catch(e => {
   console.error(e);
-  $('notice').textContent = '场景加载失败 · '+e.message;
+  const message = document.body.classList.contains('in-game') ? $('deploy') : $('notice');
+  message.textContent = '场景加载失败 · '+e.message;
 });
