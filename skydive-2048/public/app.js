@@ -76,7 +76,7 @@ for (const el of $('durations').children) el.onclick = () => {
 }
 async function send(op, payload = {}) {
   try {
-    const response = await fetch('/' + op, {
+    const response = await fetch('api/' + op, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({token:sessionStorage.skyToken,...payload})
     })
@@ -95,12 +95,12 @@ function reset() {
   $('home').hidden = false
   $('arena').hidden = $('leave').hidden = true
   document.body.classList.remove('inside')
-  history.replaceState(null,'','/')
+  history.replaceState(null,'',location.pathname)
   tab(false)
 }
 function connect(token) {
   sessionStorage.skyToken = token
-  stream = new EventSource('/events?token=' + token)
+  stream = new EventSource('api/events?token=' + token)
   stream.onmessage = event => {
     const previous = model
     model = JSON.parse(event.data)
@@ -135,7 +135,7 @@ $('leave').onclick = async () => {
 }
 $('start').onclick = () => send('start')
 $('copy').onclick = async () => {
-  const invite = new URL('/?room=' + model.code, location.origin)
+  const invite = new URL('?room=' + model.code, location.href)
   if (model.lan && ['localhost','127.0.0.1'].includes(invite.hostname)) invite.hostname = model.lan
   const url = invite.href
   try { await navigator.clipboard.writeText(url); toast('邀请链接已复制') }
@@ -193,7 +193,7 @@ function standings(lobby) {
       const lane = line('div','','lane')
       const flyer = line('div','','flyer' + (p.id === model.me ? ' mine' : ''))
       const img = new Image()
-      img.src = 'fox.svg'
+      img.src = document.querySelector('.mascot').src
       img.style.filter = 'hue-rotate(' + (i*55) + 'deg)'
       flyer.append(img,line('b',''))
       lane.append(flyer)

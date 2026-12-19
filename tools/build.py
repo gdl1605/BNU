@@ -95,6 +95,33 @@ def write_site(scene, dist, offline, local_modules):
         offline.write_text(page, encoding='utf-8')
 
 
+def build_skydive(preview):
+    public = ROOT / 'skydive-2048/public'
+    dist = ROOT / 'dist'
+    assets = dist / 'assets'
+    assets.mkdir(parents=True, exist_ok=True)
+    entry = subprocess.check_output(
+        ['node', 'tools/bundle.mjs', assets, public/'app.js'], text=True).strip()
+    scene = dict(project='skydive', viewer='assets/' + entry, modules=[],
+                 commit=os.getenv('GITHUB_SHA', 'local'),
+                 run=int(os.getenv('GITHUB_RUN_NUMBER', '0')),
+                 attempt=int(os.getenv('GITHUB_RUN_ATTEMPT', '1')))
+    page = (public/'index.html').read_text(encoding='utf-8')
+    page = page.replace('src="app.js"', f'src="{scene["viewer"]}"')
+    page = page.replace('<link rel="stylesheet" href="style.css">',
+                        '<style>' + (public/'style.css').read_text(encoding='utf-8') + '</style>')
+    for icon in ('chute.svg', 'fox.svg'):
+        uri = 'data:image/svg+xml;base64,' + b64encode((public/icon).read_bytes()).decode('ascii')
+        page = page.replace('"' + icon + '"', '"' + uri + '"')
+    (dist/'index.html').write_text(page, encoding='utf-8')
+    (dist/'scene.json').write_text(json.dumps(scene), encoding='utf-8')
+    if preview:
+        review = ROOT/'output/review'
+        review.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(dist/'scene.json', review/'scene.json')
+    print('Skydive 2048 ·', scene['viewer'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--only', help='单独预览模块，如 buildings/library')
@@ -104,6 +131,9 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    from projects import local_project
+    if (os.getenv('BNU_PROJECT') or local_project()) == 'skydive' and not args.only:
+        return build_skydive(args.preview)
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))

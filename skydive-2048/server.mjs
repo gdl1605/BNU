@@ -153,7 +153,9 @@ const server = createServer(async (req, res) => {
       res.setHeader('Content-Type', types[path.split('.').pop()] + '; charset=utf-8')
       return res.end(await readFile(new URL('./public/' + path, import.meta.url)))
     }
-    if (req.method === 'GET' && path === 'events') return subscribe(url.searchParams.get('token'), res)
+    if (!path.startsWith('api/')) return answer(res, 404, {})
+    const op = path.slice(4)
+    if (req.method === 'GET' && op === 'events') return subscribe(url.searchParams.get('token'), res)
     if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return answer(res, 404, {})
     let body = ''
     req.setEncoding('utf8')
@@ -161,7 +163,7 @@ const server = createServer(async (req, res) => {
       body += part
       if (body.length > 4096) return answer(res, 413, { error: '请求过长' })
     }
-    command(path, JSON.parse(body), res, req.socket.remoteAddress === '127.0.0.1')
+    command(op, JSON.parse(body), res, req.socket.remoteAddress === '127.0.0.1')
   } catch {
     answer(res, 400, { error: '请求有误' })
   }
