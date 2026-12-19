@@ -19,7 +19,7 @@ static void walkTo(int n,int k){
 }
 int main(){
  using namespace Field;
- game_init();frame();
+ game_init();Seat::active=false;frame();
  for(int side=0;side<2;side++){
   change(Choose);state.route=side;
   for(int step=0;step<6;step++){

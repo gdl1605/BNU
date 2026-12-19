@@ -6,9 +6,11 @@ B* data(){return raw;}
 unsigned size(){return assetsSize;}
 B* keys(){return keyboard;}
 U* pixels(){return screen;}
-int status(){return int(mode);}
-int station(){return place;}
-int collected(){return state.seen[place];}
+int status(){return Seat::active?(Seat::page==Seat::Walk?4:32+int(Seat::page)):int(mode);}
+int awake(){return Seat::animating();}
+int seatCase(){return Seat::active;}
+int station(){return Seat::active?Seat::p.station:place;}
+int collected(){return Seat::active?Seat::p.seen:state.seen[place];}
 int frame(U time,int x,int y){
  game_frame(screen,time,x,y,keyboard,keyboard+256);
  return composite3D;

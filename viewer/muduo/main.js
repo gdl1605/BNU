@@ -1,17 +1,18 @@
 import {prepare,hasSave} from './web/runtime.js';
 const $=id=>document.getElementById(id);
-const msg=$('msg'),progress=document.querySelector('progress'),enter=$('enter'),tour=$('tour'),download=$('download');
-const idle='第一人称推理　·　单人　·　建议使用键盘和鼠标';
-let scene,archiveTask,game,context,waiting=false;
+const msg=$('msg'),progress=document.querySelector('progress'),enter=$('enter'),tour=$('tour'),download=$('download'),legacy=$('legacy');
+const idle=msg.textContent;
+let sceneTask,archiveTask,game,context,waiting=false;
 function signal(value,str){
   msg.textContent=str;
   progress.hidden=value==null;
   if(value!=null)progress.value=value;
 }
-function busy(value){
-  waiting=value;
-  enter.disabled=tour.disabled=download.disabled=value;
-  enter.textContent=hasSave()?'继续调查':'开始调查';
+function busy(which){
+  waiting=!!which;
+  enter.disabled=tour.disabled=download.disabled=legacy.disabled=waiting;
+  enter.textContent=which==='play'?'正在入场':hasSave()?'继续调查':'开始调查';
+  $('inscription').hidden=which!=='play'||!!game||hasSave();
 }
 function fail(error){
   console.error(error);
@@ -25,19 +26,18 @@ async function fetchJSON(url,policy='default'){
       if(res.ok)return await res.json();
       error=Error(String(res.status));
     }catch(e){error=e;}
-    await new Promise(r=>setTimeout(r,(i+1)*500));
+    if(i<2)await new Promise(r=>setTimeout(r,(i+1)*500));
   }
   throw Error('资源读取失败，请稍后重试。'+String(error.message).slice(0,48));
 }
-async function getScene(){
-  if(!scene){
-    const data=await fetchJSON('scene.json','no-cache');
-    if(!data.game)throw Error('新版本正在同步，请稍后刷新页面。');
-    scene=data;
+function getScene(){
+  return sceneTask??=fetchJSON('scene.json','no-cache').then(scene=>{
+    if(!scene.game)throw Error('新版本正在同步，请稍后刷新页面。');
     const hero=scene.campus.shots[0].image;
     document.querySelector('.hero').style.backgroundImage='url("'+hero+'")';
-  }
-  return scene.game;
+    $('size').textContent=(scene.game.size/1048576).toFixed(1)+' MiB';
+    return scene.game;
+  }).catch(e=>{sceneTask=null;throw e;});
 }
 async function data(url){
   const text=await fetchJSON(url,'force-cache');
@@ -53,24 +53,29 @@ async function verify(bytes,want){
   return bytes;
 }
 async function fetchArchive(meta){
-  let i=0,loaded=0;
-  const chunks=new Array(meta.parts.length);
+  let i=0,loaded=0,next=0,offset=0,stopped=false;
+  const archive=new Uint8Array(meta.size), pending=new Map();
   async function worker(){
-    while(i<chunks.length){
+    while(!stopped&&i<meta.parts.length){
       const n=i++;
-      chunks[n]=await data(meta.parts[n]);
-      loaded+=chunks[n].length;
-      signal(86*loaded/meta.size,'读取京师校园　'+(loaded/1048576).toFixed(1)+' / '+(meta.size/1048576).toFixed(1)+' MiB');
+      const piece=await data(meta.parts[n]);
+      if(stopped)return;
+      loaded+=piece.length;
+      pending.set(n,piece);
+      // Release decoded chunks as soon as the contiguous prefix is ready.
+      while(pending.has(next)){
+        const block=pending.get(next);
+        archive.set(block,offset);
+        offset+=block.length;
+        pending.delete(next++);
+      }
+      if(waiting)signal(86*loaded/meta.size,'读取京师校园　'+(loaded/1048576).toFixed(1)+' / '+(meta.size/1048576).toFixed(1)+' MiB');
     }
   }
-  await Promise.all(Array.from({length:4},worker));
-  const b=new Uint8Array(meta.size);
-  let j=0;
-  for(const chunk of chunks){b.set(chunk,j);j+=chunk.length;}
-  chunks.length=0;
-  signal(88,'核对模型与案件版本');
-  if(j!==meta.size)throw Error('资源读取不完整，请重试。');
-  return verify(b,meta.sha256);
+  try{await Promise.all(Array.from({length:4},worker));}finally{stopped=true;}
+  if(waiting)signal(88,'核对模型与案件版本');
+  if(offset!==meta.size)throw Error('资源读取不完整，请重试。');
+  return verify(archive,meta.sha256);
 }
 function archive(meta){
   return archiveTask??=(fetchArchive(meta).catch(e=>{archiveTask=null;throw e;}));
@@ -80,7 +85,8 @@ function closeGame(){
 }
 async function action(which){
   if(waiting)return;
-  busy(true);
+  busy(which);
+  signal(1,which==='download'?'准备桌面版':'正在打开案卷');
   try{
     if(which!=='download'){
       try{context??=new AudioContext();context.resume().catch(()=>{});}catch{}
@@ -89,12 +95,11 @@ async function action(which){
       }
     }
     const meta=await getScene();
-    signal(1,'正在打开案卷');
     if(which==='download'){
       const bytes=await archive(meta);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
       const link=document.createElement('a');
-      link.download='木铎疑声-3D-Demo-v1.zip';link.href=url;
+      link.download='木铎疑声-3D-Demo-v2.zip';link.href=url;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);
       busy(false);signal(null,'请完整解压。Windows 启动 Nightwalk.exe，Linux 启动 Nightwalk。');
       return;
@@ -105,10 +110,16 @@ async function action(which){
       game=await prepare($('world'),zip,meta,wasm,context,signal,closeGame,fail);
       archiveTask=null;
     }
-    busy(false);$('home').hidden=true;game(which==='tour');
+    $('deduce').hidden=which!=='legacy';
+    $('journal').hidden=which==='legacy';
+    $('detail').close?.();
+    busy(false);
+    game(which==='tour',which==='legacy');
+    $('home').hidden=true;
   }catch(e){fail(e);}
 }
 enter.onclick=()=>action('play');tour.onclick=()=>action('tour');download.onclick=()=>action('download');
+legacy.onclick=()=>action('legacy');
 window.addEventListener('keydown',e=>{
   if($('home').hidden||$('detail').open||e.repeat||e.target.tagName==='BUTTON'||e.ctrlKey||e.altKey||e.metaKey)return;
   if(e.key==='Enter'||e.key.toLowerCase()==='g'){e.preventDefault();action(e.key==='Enter'?'play':'tour');}

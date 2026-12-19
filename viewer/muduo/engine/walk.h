@@ -11,17 +11,17 @@ static void walkingStart(bool fresh){
 }
 static void topbar3D(){
  using namespace Field;
- gradient(0,0,W,127,deep,217,0);
+ gradient(0,0,W,91,deep,188,0);
  rect(39,34,3,41,gold);
  if(roam){
   text(56,56,"校园漫游",2,light);
   text(56,80,"海淀校园      /      风过木铎   v2",0,cream);
-  text(1240,53,"数字 1 – 6   六处调查点       7   主楼       8   学堂       9   图书馆       0   广场",0,light,2);
+  text(1240,53,"0 – 9  切换地点",6,light,2);
  }else{
-  text(57,56,st_name[place],2,light);
-  text(57,81,state.route?"B  /  夏满":"A  /  沈乔",0,gold);
-  text(168,81,number(state.step+1,2),0,light);text(193,81,"/  06",0,light);
-  text(1239,53,"Tab   案卷      V   校景      T   光照      Esc   暂停",0,light,2);
+  text(57,49,st_name[place],1,light);
+  text(57,71,state.route?"B  /  夏满":"A  /  沈乔",0,gold);
+  text(168,71,number(state.step+1,2),0,light);text(193,71,"/  06",0,light);
+  text(1239,51,"Tab  案卷    Esc  暂停",6,light,2);
  }
  const S dirs[]={"北","东北","东","东南","南","西南","西","西北"};
  int sector=int(floorf(cam.yaw*1.27323954f+.5f))&7;
@@ -66,8 +66,8 @@ static void camera(){
  if(roam){
   if(clean)return;
   gradient(0,600,W,120,deep,0,231);
-  text(39,683,"WASD   行走      Shift   快走      鼠标   转向      Z   放大      T   光照      C   隐藏界面      R   复位",0,light);
-  text(1240,683,"G   回标题       Esc   暂停",0,cream,2);
+  text(39,683,"WASD  行走    T  光照    C  隐藏",6,light);
+  text(1240,683,"G  标题    Esc  暂停",6,cream,2);
   return;
  }
  if(all&&take(keyhit('F'))){change(Puzzle);return;}
@@ -109,7 +109,7 @@ static void camera(){
   const auto&a=clues3[place][closest];
   float d=distance(cam.eye,a.p);
   S label=accessible?((seen&(1<<closest))?"E   再看一次":"E   核对证物"):"再靠近一些";
-  rect(562,411,156,36,deep,218);text(640,435,label,0,accessible?gold:light,1);
+  rect(583,407,114,27,deep,182);text(640,425,label,6,accessible?gold:light,1);
   if(!accessible&&take(keyhit('E')||keyhit(1)))flash("走近一点，再核对细节。");
  }else if(take(keyhit('E')||keyhit(1)))flash(todo>=0?"按 Q 转向目标，靠近后瞄准标记。":"按 F 开始推理。");
  gradient(0,567,W,153,deep,0,241);
@@ -126,8 +126,8 @@ static void camera(){
   S dir=(fabsf(side)<.28f*fwd)?"前方":fwd<-.8f*fabsf(side)?(side<0?"左后方":"右后方"):side<0?"左侧":"右侧";
   text(1149,641,dir,1,gold,2);text(1211,641,number(int(.5f+distance(nav,cam.eye))),1,light,2);text(1218,641,"m",0,light);
  }
- text(39,689,"WASD   走动      Shift   快走      鼠标   转向      E   查看      Q   对准目标      空格   标记      Z   放大",0,light);
- text(1239,689,"R   返回起点      C   隐藏界面",0,cream,2);
+ text(39,689,"WASD  走动    Q  对准    E  查看",6,light);
+ text(1239,689,"R  复位    C  隐藏",6,cream,2);
 }
 static void closeUp(){
  using namespace Field;

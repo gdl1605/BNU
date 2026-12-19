@@ -40,7 +40,7 @@ using Byte=unsigned char;
 #endif
 #include "glfunc.def"
 #undef GL
-static unsigned mainP,shadowP,postP,fbo[4],textures[11],vao;
+static unsigned mainP,shadowP,postP,fbo[5],textures[12],vao;
 static bool ready=false;
 static const char* err="OpenGL 3.3";
 static char logbuf[2200];
@@ -64,7 +64,35 @@ struct Batch{unsigned start,count,first;float far;};
 static const Inst* inst;
 static const Batch* batch;
 static GLU nb,ni;
-static void bind(int k){ActiveTexture(0x84c0+k);BindTexture(TEX,textures[k]);}
+// Unit 11 is the web compositor's HUD. Unit 12 keeps the small dynamic
+// shadow independent of both large static campus shadow maps.
+constexpr int seatUnit=12,seatSize=128;
+static const Batch* seatBatch;
+static Inst seat;
+static V3 seatShade;
+static bool seatShadowDirty;
+static unsigned sceneRevision;
+static float seatTurns;
+static void turnSeat(float turns){
+ if(!seatBatch)return;
+ turns-=4.f*floorf(turns*.25f);
+ if(turns==seatTurns)return;
+ seatTurns=turns;
+ const Inst& original=inst[seatBatch->first];
+ // The seat mesh faces +Z about its local origin. Keep the original
+ // translation, always recomputing from the rest pose to prevent drift.
+ float a=turns*1.570796327f,c=cosf(a),s=sinf(a);
+ const float* m=original.matrix;
+ for(int i=0;i<3;i++){
+  seat.matrix[i]=c*m[i]+s*m[8+i];
+  seat.matrix[8+i]=c*m[8+i]-s*m[i];
+ }
+ float x=original.center.x-m[3],z=original.center.z-m[11];
+ seat.center.x=m[3]+c*x+s*z;
+ seat.center.z=m[11]+c*z-s*x;
+ seatShadowDirty=true;sceneRevision++;
+}
+static void bind(int k){ActiveTexture(0x84c0+(k==11?seatUnit:k));BindTexture(TEX,textures[k]);}
 static void make(int k,int w,int h,GLU fmt,const Byte* src,bool mip,bool clamp,bool shadow=false){
  bind(k);bool depth=fmt==DEPTH;
  TexImage2D(TEX,0,depth?0x81a6:fmt==RGB?0x8051:0x8229,w,h,0,fmt,depth?0x1405:0x1401,src);
@@ -87,18 +115,26 @@ static int triangleCount;
 static void geometry(GLU prog,const Camera& cam,V3 shadow){
  int loc=GetUniformLocation(prog,"xf[0]");
  uni3(prog,"shade",shadow);
+ float tanX=cam.slope*(16.f/9.f),tanY=cam.slope;
+ float padX=sqrtf(1.f+tanX*tanX),padY=sqrtf(1.f+tanY*tanY);
  for(unsigned i=0;i<nb;i++){
   auto &b=batch[i];unsigned end=i+1==nb?ni:batch[i+1].first;
+  bool rotating=&b==seatBatch;
+  if(rotating&&shadow.z)continue;
+  // Preserve nearby props. Haze rolls off before the distant city blocks
+  // reach their draw limit, reducing the workload on integrated GPUs.
+  float reach=b.far>100.f?b.far*.65f:b.far;
   int visible=0;
   for(unsigned j=b.first;j<end;j++){
-   const Inst &m=inst[j];V3 q=m.center;float r=m.rad;
+   const Inst &m=rotating?seat:inst[j];V3 q=m.center;float r=m.rad;
    if(shadow.z){
     float half=1/shadow.z+r*1.4f;
     if(fabsf(q.x-.76f*q.y-shadow.x)>half||fabsf(q.z-.62f*q.y-shadow.y)>half)continue;
    }else{
     V3 v=q-cam.eye;float z=dot(v,cam.f);
-    if(z< -r||z>b.far+r||dot(v,v)>(b.far+r)*(b.far+r))continue;
-    if(fabsf(dot(v,cam.r))>z*cam.slope*1.779f+1.7f*r||fabsf(dot(v,cam.u))>z*cam.slope+1.23f*r)continue;
+    float farPlane=reach+r;
+    if(z< -r||z>farPlane||dot(v,v)>farPlane*farPlane)continue;
+    if(fabsf(dot(v,cam.r))>z*tanX+padX*r||fabsf(dot(v,cam.u))>z*tanY+padY*r)continue;
    }
    for(int t=0;t<12;t++)transforms[visible*12+t]=m.matrix[t];
    if(++visible==48){
@@ -115,6 +151,13 @@ static void geometry(GLU prog,const Camera& cam,V3 shadow){
 static void shadowpass(int index,int res,V3 zone,const Camera &cam){
  BindFramebuffer(FBO,fbo[index]);Viewport(0,0,res,res);Enable(0xb71);
  Clear(0x100);UseProgram(shadowP);geometry(shadowP,cam,zone);
+}
+static void seatShadow(){
+ BindFramebuffer(FBO,fbo[4]);Viewport(0,0,seatSize,seatSize);Enable(0xb71);
+ Clear(0x100);UseProgram(shadowP);uni3(shadowP,"shade",seatShade);
+ Uniform4fv(GetUniformLocation(shadowP,"xf[0]"),3,seat.matrix);
+ DrawElementsInstanced(4,seatBatch->count,0x1405,(void*)(unsigned long long)(4*seatBatch->start),1);
+ seatShadowDirty=false;
 }
 static bool init(const Byte* world,const Byte* maps){
  if(ready)return true;
@@ -134,6 +177,14 @@ static bool init(const Byte* world,const Byte* maps){
  if(!nv||!nf||!nb||nv>12000000||nf>30000000||ni>100000||nb>50000){err="geometry";return false;}
  const Byte *v=world+16,*f=v+24*nv;
  inst=(const Inst*)(f+4*nf);batch=(const Batch*)(inst+ni);
+ // buildworld.py tags the single rotating chair with an exactly
+ // representable far distance, preserving the existing archive format.
+ for(unsigned i=0;i<nb;i++)if(batch[i].far==139.25f){
+  unsigned end=i+1==nb?ni:batch[i+1].first;
+  if(batch[i].first>=ni||end!=batch[i].first+1){err="seat instance";return false;}
+  seatBatch=&batch[i];seat=inst[seatBatch->first];
+  seatShade={seat.matrix[3],seat.matrix[11],.5f};seatShadowDirty=true;break;
+ }
  BindBuffer(0x8892,vbo);BufferData(0x8892,nv*24,v,0x88e4);
  BindBuffer(0x8893,ibo);BufferData(0x8893,nf*4,f,0x88e4);
  for(unsigned i=0;i<4;i++)EnableVertexAttribArray(i);
@@ -141,7 +192,7 @@ static bool init(const Byte* world,const Byte* maps){
  VertexAttribPointer(1,4,0x1400,0,24,(void*)12);
  VertexAttribPointer(2,4,0x1401,1,24,(void*)16);
  VertexAttribPointer(3,2,0x1403,1,24,(void*)20);
- GenTextures(11,textures);
+ GenTextures(12,textures);
  make(0,256,256,0x1903,maps,true,true);maps+=65536;
  for(int k=1;k<=3;k++){make(k,1024,1024,RGB,maps,true,false);maps+=3145728;}
  make(4,768,512,RGB,maps,true,true);maps+=1179648;
@@ -150,16 +201,18 @@ static bool init(const Byte* world,const Byte* maps){
  make(7,2048,2048,DEPTH,nullptr,false,true,true);
  make(8,TW,TH,RGB,nullptr,false,true);make(9,TW,TH,DEPTH,nullptr,false,true);
  make(10,1280,720,RGB,nullptr,false,true);
- GenFramebuffers(4,fbo);
- for(int i=0;i<4;i++){
+ make(11,seatSize,seatSize,DEPTH,nullptr,false,true,true);
+ GenFramebuffers(5,fbo);
+ for(int i=0;i<5;i++){
   BindFramebuffer(FBO,fbo[i]);
-  if(i<3)FramebufferTexture2D(FBO,0x8d00,TEX,textures[i<2?6+i:9],0);
-  if(i<2){DrawBuffer(0);ReadBuffer(0);}
+  if(i!=3)FramebufferTexture2D(FBO,0x8d00,TEX,textures[i<2?6+i:i==2?9:11],0);
+  if(i<2||i==4){DrawBuffer(0);ReadBuffer(0);}
   else FramebufferTexture2D(FBO,0x8ce0,TEX,textures[i==2?8:10],0);
   if(CheckFramebufferStatus(FBO)!=0x8cd5){err="framebuffer";return false;}
  }
  UseProgram(mainP);const char* names[]={"maskTex","stone","asphalt","turf","flag","sky","shadeMap","detailMap"};
  for(int i=0;i<8;i++)sampler(mainP,names[i],i);
+ sampler(mainP,"seatMap",seatUnit);uni3(mainP,"seatShadow",seatShade);
  UseProgram(shadowP);sampler(shadowP,"maskTex",0);
  UseProgram(postP);sampler(postP,"frameC",8);sampler(postP,"frameZ",9);sampler(postP,"sky",5);
  DepthFunc(0x201);shadowpass(0,4096,{-58.f,-187.f,1/365.f},Camera{});
@@ -168,6 +221,7 @@ static bool init(const Byte* world,const Byte* maps){
 }
 static void render(const Camera& cam,unsigned *dest,float noon=1.f){
  if(!ready)return;
+ if(seatShadowDirty)seatShadow();
  if(localShade.z==0||fabsf(localShade.x-cam.eye.x)>19.f||fabsf(localShade.y-cam.eye.z)>19.f){
   localShade={cam.eye.x,cam.eye.z,1.f/39};
   shadowpass(1,2048,localShade,cam);

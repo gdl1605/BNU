@@ -1,30 +1,46 @@
-# 木铎疑声 · 01 新馆门口见
+# 木铎疑声 · 第十三个座位
 
-本项目在 project/muduo-echo 上独立发布。线上入口为 /bnu/p/muduo-echo/。日常运行 bash tools/ship.sh --demo，在桌面浏览器点击「开始调查」或「自由漫游」。浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 deflate-raw 的 DecompressionStream。建议在 HTTPS 或 localhost 下访问。存档只保存在当前浏览器。
+本项目归属 `project/muduo-echo`，站点路径为 `/bnu/p/muduo-echo/`。在仓库根目录执行 `bash tools/ship.sh --demo`，用桌面浏览器打开终端打印的本机地址。
+
+## 试玩
+
+2026 年，校史展筹备组收到一组标着“1955”的照片。合影背面有十二个名字，前排却多出一把空椅。选择「开始调查」，以校史调查员、摄影社成员、物理系学生或校友后代的身份进入故事。每种身份都有自己的开场和现场发现，可独立走完六站。已有进度时选「继续调查」。
+
+- 以鼠标单击、空格或回车推进对白，按 Backspace 回看。点击屏幕上的选项进行推理。
+- WASD 移动，鼠标或方向键转向，按 Q 对准目标，靠近后按 E 调查。按住 Z 放大，R 返回推荐机位。日光随剧情地点变化。
+- Tab 打开案卷，H 查看提示，C 隐藏或恢复现场界面，M 切换声音，Esc 暂停。可从暂停菜单重新开局。
+- 网页封面另有「自由漫游」和「旧案　新馆门口见」。桌面标题页按 L 打开旧案，在旧案标题页按 X 返回新案封面。旧案保留两封来信、六站调查和音轨对齐玩法。
+
+浏览器需要 WebGL 2、WebAssembly、Web Crypto 和支持 `deflate-raw` 的 DecompressionStream，请使用 HTTPS 或 localhost。两个案件在当前浏览器的同一站点分别使用 `bnu.muduo-echo.seat.save.v2` 与 `bnu.muduo-echo.case1.save.v1` 保存进度。桌面版存档位置见 [游戏说明](desktop/游戏说明.txt)。
 
 ## 运行方式
 
-engine 里的 C++ 实现六站调查、实时光照、相机、步行碰撞、证物和案件状态。web/host.cpp 提供 WebAssembly 内存接口，web/webgl-bridge.js 负责将 OpenGL 的子集映射到 WebGL 2，web/runtime.js 管理输入、合成、音频和存档。行走时直接采样显存内的 3D 颜色纹理，再叠加界面。核对证物时另取单像素深度。
+`engine/` 中的 C++ 驱动剧情、相机、步行碰撞、实时光照和调查界面。新案用 `seat.h`、`desk.h` 和 `seat-story.h` 管理场景、推理与对白。旧案沿用 `desktop/case.json`、`script.h` 和 `evidence.h`。`web/host.cpp` 提供 WebAssembly 内存接口，`web/webgl-bridge.js` 将 OpenGL 的子集映射到 WebGL 2，`web/runtime.js` 管理输入、合成、音频和存档。浏览器将界面叠加到显存中的三维画面上。
 
-桌面客户端与浏览器共用一个归档和同一套几何数据。浏览器仅读取归档中 assets.nw 的 DEFLATE 数据段。桌面下载则保存完整原始 ZIP。客户端是未签名的 Windows x64 及 Linux x86-64 测试版。署名、授权、史料与资料变更在 desktop 及其 credits 内。校史题与虚构剧情分开编写，部分校园地标为补建。
+网页游戏与桌面客户端共用一个归档。网页只解压归档中 `assets.nw` 的 DEFLATE 数据段，下载桌面版则保存完整 ZIP。桌面包包含 Windows x64 和 Linux x86-64 测试版。Windows 程序未经签名。
+
+校园外景来自 Xiang-Sanshan《风过木铎》v2 及 BNU 共建模型。老校钟、一二·九纪念碑等地标按资料补建，位置和细节为估算。敬文讲堂旁的露天课堂是虚构展陈。`desktop/print-19.png` 是 AI 生成的虚构合影。校史出处、许可及改动记录见 [校园资料](desktop/校园资料.txt) 和 [credits](desktop/credits/)。
 
 ## 构建与校验
 
-日常构建采用仓库原有命令。项目分支上的 tools/build.py 调用 package_game.py，将两个预构建产物转换为带内容哈希的静态资源。每个 JS 数据文件只含一个 JSON 字符串，前端按数据读取，经 SHA-256 校验后使用。场景清单中的 game 字段标明各文件与解压偏移量。只在点击游玩或下载后加载归档。
+日常预览可直接使用仓库中的 `desktop.zip` 和 `web/core.wasm`。项目分支的 `tools/build.py` 调用 `package_game.py`，将这两个产物转换为带内容哈希的静态资源。每个 JS 数据文件只含一个 JSON 字符串。前端在游玩或下载时按需加载并校验 SHA-256。场景清单中的 `game` 字段标明文件及解压偏移量。
 
-以下命令在仓库根目录运行。重新生成客户端需要安装 desktop/README.md 列出的依赖，生成 Wasm 需要 Zig 0.14.1。
+修改剧情、几何、字体或运行核心后，按下面的顺序同步两端。先准备 [桌面版构建环境](desktop/README.md) 和 Zig 0.14.1，再从仓库根目录运行命令。可用 `ZIG` 环境变量指定 Zig 可执行文件。
 
 ```bash
 python viewer/muduo/source.py
 cd output/muduo-source
+python -m pip install -r requirements.txt
 python sound/make.py
 bash build.sh
+g++ -O2 -std=c++17 seat_replay.cpp headless.cpp -ldl -o seat_replay
+./seat_replay
 python release.py
 cd ../..
-cp output/木铎疑声-3D-Demo-v1.zip viewer/muduo/desktop.zip
+cp output/木铎疑声-3D-Demo-v2.zip viewer/muduo/desktop.zip
 cp output/muduo-source/{asset_idx.h,script.h,plan.h} viewer/muduo/engine/
 bash viewer/muduo/web/build.sh
 bash tools/ship.sh --demo
 ```
 
-source.py 从仓库既有模型和材质按校验值组装可构建目录，避免复制一套 GLB。源码版本变化后请同步刷新客户端和 Wasm。可执行程序与资源索引绑定。Windows 使用微软 x64 调用约定与 GNU ld 交叉构建，实机兼容性需另测。
+`source.py` 依据场景清单中的校验值，从仓库模型与材质组装构建目录。请在 `viewer/muduo/` 编辑源文件，再运行组装脚本。资源偏移量由 `asset_idx.h` 决定，客户端和 Wasm 均需与同一版归档配套。Windows 可执行文件由 Linux 交叉构建，仍需在目标显卡上实测。

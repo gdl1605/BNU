@@ -1,5 +1,6 @@
 import { glBridge } from './webgl-bridge.js';
-const WIDTH=1280, HEIGHT=720, SAVE='bnu.muduo-echo.case1.save.v1';
+const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v1', SAVE='bnu.muduo-echo.seat.save.v2';
+const storageSlot=n=>n===76?LEGACY:SAVE;
 const $=id=>document.getElementById(id);
 const dec=new TextDecoder();
 
@@ -37,23 +38,38 @@ function compositor(gl,worldTexture) {
   };
 }
 function audioEngine(ctx){
-  let current=0,node=null;
+  let current=0,node=null,gain=null;
+  const tracks=new Map();
   return (source,buffer)=>{
     current++;
-    node?.stop();node=null;
+    if(node){
+      const t=ctx.currentTime;
+      gain.gain.cancelScheduledValues(t);
+      gain.gain.setValueAtTime(gain.gain.value,t);
+      gain.gain.linearRampToValueAtTime(0,t+.25);
+      node.stop(t+.27);node=null;
+    }
     if(!source||!ctx)return;
     const take=current;
     const size=new DataView(buffer,source+4,4).getUint32(0,true)+8;
-    ctx.decodeAudioData(buffer.slice(source,source+size)).then(wav=>{
+    // The short comparison tape changes at each edit. Cache only full-length music.
+    const track=tracks.get(source)??ctx.decodeAudioData(buffer.slice(source,source+size));
+    if(size>1500000)tracks.set(source,track);
+    track.then(wav=>{
       if(take!==current)return;
       node=ctx.createBufferSource();node.buffer=wav;node.loop=wav.duration>12;
-      node.connect(ctx.destination);node.start();
+      gain=ctx.createGain();gain.gain.setValueAtTime(node.loop?0:1,ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(1,ctx.currentTime+.32);
+      node.connect(gain);gain.connect(ctx.destination);node.start();
     }).catch(()=>{});
   };
 }
 
 export function hasSave(){
-  try{return JSON.parse(localStorage.getItem(SAVE))?.length===76;}catch{return false;}
+  try{
+    const b=JSON.parse(localStorage.getItem(SAVE));
+    return Array.isArray(b)&&b.length===48&&new DataView(Uint8Array.from(b).buffer).getUint32(0,true)===0x53454132;
+  }catch{return false;}
 }
 
 export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFail){
@@ -68,13 +84,13 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     host_assets:(ptr,n)=>Number(ptr===x.data()&&n===meta.assets.size),
     host_load(ptr,n){
       try{
-        const b=JSON.parse(localStorage.getItem(SAVE));
+        const b=JSON.parse(localStorage.getItem(storageSlot(n)));
         if(!Array.isArray(b)||b.length!==n)return 0;
         bytes.set(b,ptr);return 1;
       }catch{return 0;}
     },
     host_save(ptr,n){
-      try{localStorage.setItem(SAVE,JSON.stringify(Array.from(bytes.subarray(ptr,ptr+n))));return 1;}catch{return 0;}
+      try{localStorage.setItem(storageSlot(n),JSON.stringify(Array.from(bytes.subarray(ptr,ptr+n))));return 1;}catch{return 0;}
     },
     host_quit:()=>{ending=true;},
     host_gl_error:ptr=>{throw Error('三维渲染初始化失败。'+dec.decode(bytes.subarray(ptr,bytes.indexOf(0,ptr))).slice(0,160));},
@@ -105,11 +121,13 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   const present=compositor(gl,bridge.texture(10));
   const keys=bytes.subarray(x.keys(),x.keys()+512),pixels=bytes.subarray(x.pixels(),x.pixels()+WIDTH*HEIGHT*4);
   let mx=-1,my=-1,gameTime=0,last=0,requestId=0,drag=null;
-  let dirty=true;
+  let dirty=true,seat=true;
   const down=k=>{if(!keys[k])keys[k+256]=1;keys[k]=1;dirty=true;};
   const up=k=>{keys[k]=0;dirty=true;};
   const tap=k=>{down(k);up(k);};
   function eventKey(e){
+    if(/^Key[A-Z]$/.test(e.code))return e.code.charCodeAt(3);
+    if(/^Digit[0-9]$/.test(e.code))return e.code.charCodeAt(5);
     return e.code?.startsWith('Numpad')?(e.code==='NumpadEnter'?13:+e.code.slice(6)+48):e.keyCode;
   }
   function reset(){keys.fill(0);dx=dy=0;drag=null;}
@@ -134,6 +152,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     if(!playing)return;
     canvas.focus({preventScroll:true});locate(e);
     if(e.button===2){tap(2);return;}
+    if(e.button===1&&capture){e.preventDefault();lockMouse();return;}
     if(e.button!==0)return;
     if(capture&&document.pointerLockElement!==canvas){
       drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
@@ -145,11 +164,12 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   });
   canvas.addEventListener('pointermove',e=>{
     if(!playing)return;
-    locate(e);
-    if(!capture)return;
+    if(!capture){locate(e);return;}
     if(document.pointerLockElement===canvas){
+      dirty=true;
       dx+=e.movementX;dy+=e.movementY;
     }else if(drag&&drag.id===e.pointerId){
+      dirty=true;
       const factor=e.pointerType==='touch'?3:1.4;
       dx+=factor*(e.clientX-drag.x);dy+=factor*(e.clientY-drag.y);
       drag.x=e.clientX;drag.y=e.clientY;
@@ -160,7 +180,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     if(!playing)return;
     if(drag&&e.pointerId===drag.id){
       if(!drag.moved&&e.type==='pointerup'){
-        if(e.pointerType==='mouse')lockMouse();
+        if(e.pointerType==='mouse'&&!x.seatCase())lockMouse();
         else tap(69);
       }
       drag=null;
@@ -183,23 +203,32 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   });
   window.addEventListener('keydown',key);window.addEventListener('keyup',key);
   window.addEventListener('blur',()=>{reset();if(playing&&capture)tap(27);});
-  document.addEventListener('visibilitychange',()=>{last=0;if(playing)(document.hidden?ctx?.suspend():ctx?.resume());});
+  document.addEventListener('visibilitychange',()=>{last=0;if(playing){dirty=true;if(document.hidden)ctx?.suspend();else ctx?.resume();}});
   function close(){
     playing=false;ending=false;cancelAnimationFrame(requestId);reset();
     if(capture)inputs.host_capture(0);
     if(document.fullscreenElement===play)document.exitFullscreen()?.catch(()=>{});
-    ctx?.suspend();onClose();
+    sound(0);ctx?.suspend();onClose();
   }
   function draw(ts){
     if(!playing)return;
     try{
       const mode=x.status();
+      // Do not clear and upload a 3.5 MiB HUD when a line is fully revealed
+      // or the investigator has stopped. Wake on input or a running animation.
+      if(!dirty&&last&&x.seatCase()&&!x.awake()&&
+          !(capture&&[87,65,83,68,37,38,39,40].some(k=>keys[k]))){
+        last=ts;requestId=requestAnimationFrame(draw);return;
+      }
       if(mode===0&&!dirty&&last&&ts-last<500){requestId=requestAnimationFrame(draw);return;}
-      if(!dirty&&last&&ts-last<(mode===4?14:32)){requestId=requestAnimationFrame(draw);return;}
+      if(!dirty&&last&&ts-last<(mode===4||x.seatCase()?14:32)){requestId=requestAnimationFrame(draw);return;}
       gameTime+=last?Math.max(0,Math.min(200,ts-last)):16;last=ts;
       const overlay=x.frame(gameTime|0,mx,my);
       present(pixels,overlay);
       keys.fill(0,256);dx=dy=0;dirty=x.status()!==mode;
+      if(seat!==!!x.seatCase()){
+        seat=!!x.seatCase();$('journal').hidden=!seat;$('deduce').hidden=seat;
+      }
       if(ending)return close();
       requestId=requestAnimationFrame(draw);
     }catch(err){close();onFail(err);}
@@ -208,11 +237,12 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else play.requestFullscreen?.()?.catch(()=>{});};
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();close();onFail(Error('显卡连接中断，请刷新页面以恢复调查。'));});
   let first=true;
-  return (tour)=>{
+  return (tour,legacy=false)=>{
     if(!first)x.start();
-    first=false;last=0;playing=true;dirty=true;
+    mx=my=-1;
+    first=false;last=0;playing=true;dirty=true;seat=!legacy;
     play.hidden=false;canvas.focus({preventScroll:true});ctx?.resume();
-    tap(tour?71:13);
+    tap(tour?71:legacy?76:13);
     requestId=requestAnimationFrame(draw);
   };
 }

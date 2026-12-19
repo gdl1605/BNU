@@ -163,7 +163,7 @@ int abs(int i) { return i<0 ? -i : i; }
 
 static constexpr int WIDTH=1280, HEIGHT=720;
 static constexpr U OVERLAPPED=0xcf0000, POPUP=0x80000000u, VISIBLE=0x10000000;
-static constexpr CW TITLE=L"木铎疑声 · 新馆门口见  |  3D Demo v1";
+static constexpr CW TITLE=L"木铎疑声 · 第十三个座位  |  3D Demo v2";
 static constexpr CW CLASS=L"Nightwalk3Dv1";
 static H window;
 static U exitCode;
@@ -175,7 +175,7 @@ struct MinMaxInfo { Point reserved,maxSize,maxPosition,minTrack,maxTrack; };
 static Point click;
 static U pixels[WIDTH*HEIGHT];
 static const Bitmap dib={sizeof(Bitmap),WIDTH,-HEIGHT,1,32,0,sizeof(pixels),0,0,0,0};
-static W modulePath[32768],savePath[300],tempPath[300];
+static W modulePath[32768],savePath[300],tempPath[300],newPath[300],newTemp[300];
 
 static bool append(W* dst,U capacity,U n,CW name) {
     while(*name && n+1<capacity) dst[n++]=*name++;
@@ -193,6 +193,9 @@ static void initPaths() {
     n=0; while(savePath[n] && n<260) ++n;
     if(!n || n>=240) {savePath[0]=0;return;}
     memcpy(tempPath,savePath,2*n);
+    memcpy(newPath,savePath,2*n);memcpy(newTemp,savePath,2*n);
+    append(newPath,300,n,L"\\Nightwalk3Dv2.dat");
+    append(newTemp,300,n,L"\\Nightwalk3Dv2.tmp");
     append(savePath,300,n,L"\\Nightwalk3Dv1.dat");
     append(tempPath,300,n,L"\\Nightwalk3Dv1.tmp");
 }
@@ -212,16 +215,17 @@ extern "C" int host_assets(void* dst,int n) {
     running=false;
     return 0;
 }
-extern "C" int host_load(void* dst,int n) { return readExact(savePath,dst,n); }
+extern "C" int host_load(void* dst,int n) { return readExact(n==76?savePath:newPath,dst,n); }
 extern "C" int host_save(const void* src,int n) {
-    if(!*savePath || !*tempPath || !src || n<=0) return 0;
-    H f=CreateFileW(tempPath,0x40000000u,0,nullptr,2,0x80,nullptr);
+    CW path=n==76?savePath:newPath, tmp=n==76?tempPath:newTemp;
+    if(!*path || !*tmp || !src || n<=0) return 0;
+    H f=CreateFileW(tmp,0x40000000u,0,nullptr,2,0x80,nullptr);
     if(f==(H)-1) return 0;
     U count=0;
     bool ok=WriteFile(f,src,(U)n,&count,nullptr) && count==(U)n;
     if(!CloseHandle(f)) ok=false;
-    if(ok && MoveFileExW(tempPath,savePath,9)) return 1;
-    DeleteFileW(tempPath);
+    if(ok && MoveFileExW(tmp,path,9)) return 1;
+    DeleteFileW(tmp);
     return 0;
 }
 extern "C" void host_quit() { running=false; }

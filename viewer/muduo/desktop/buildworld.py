@@ -115,6 +115,12 @@ def extras():
  for p,n,f,c,kind in props():
   yield vertices(p,n,c,kind),f,ident[None],60
 
+ # The lectern, bell and memorial are separate from the campus layers.
+ from seat_props import story_props
+ for p,n,f,c,kind,xyz,far in story_props():
+  mat=ident.copy();mat[:,3]=xyz
+  yield vertices(p,n,c,kind),f,mat[None],far
+
 def leaves():
  import foliage
  for p,n,f,c,kind,mats,uv in foliage.batches():

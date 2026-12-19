@@ -194,6 +194,7 @@ static void musicStrip(int x,int y){
  if(playing)rect(x+172+q*3/100,y+2,2,37,gold);
 }
 #include "album.h"
+static void showSeat();
 static void intro(){
  back(7);gradient(0,0,850,H,deep,246,0,false);gradient(0,548,W,172,deep,0,200);
  rect(84,80,4,32,gold);text(104,108,"木铎疑声",3,gold,0,4);text(265,105,"案卷  01     ·     3D  DEMO  v1",0,cream,0,1);
@@ -209,7 +210,7 @@ static void intro(){
  }
  if(button(348,canResume?554:496,184,49,"H   玩法与手记",'H'))change(Info);
  soundButton(1107,40);if(button(920,40,165,37,"V   校景底片",0,false,false,0))openAlbum();
- if(button(1110,636,115,39,"退出",27,false,false,0))host_quit();
+ if(button(963,635,259,41,"X   返回《第十三个座位》",88,false,false,0)||take(keyhit(27)))showSeat();
  text(84,671,"单人剧情副本     /     北京师范大学 · 海淀校园     /     原创虚构",0,fog);
 }
 static void choose(){
@@ -560,6 +561,8 @@ static void confirm(){
  if(button(399,402,223,55,"保留进度"))change(Title);
  if(button(659,402,223,55,"重新选信",13,true))change(Choose);
 }
+#include "seat.h"
+static void showSeat(){Seat::boot();}
 extern "C" void game_init(){
  if(!host_assets(raw,assetsSize))return;
  if(!R::init(raw+geoOffset,raw+textureOffset)){host_gl_error(R::err);return;}
@@ -570,9 +573,11 @@ extern "C" void game_init(){
   for(int s:record.seen)if(s<0||s>7)canResume=false;
  }
  mode=Title;music=-1;
+ Seat::boot();
 }
 extern "C" void game_frame(U *bgra,U time,int x,int y,B *down,B *edges){
  composite3D=false;px=bgra;now=time;mx=x;my=y;held=down;pressed=edges;click=true;
+ if(Seat::active){Seat::frame();return;}
  bool backkey=keyhit(27)||keyhit(2);
  if(keyhit('M'))mute();
  if(mode==Album&&(backkey||keyhit(86)))resume();

@@ -4,39 +4,72 @@
 <meta charset="utf-8">
 <meta name="campus" content="scene.json">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>木铎疑声 · 新馆门口见 | BNU</title>
-<meta name="description" content="北京师范大学海淀校园原创 3D 推理游戏。听两段录音，沿两封信的足迹，调查一场迟到十九年的重逢。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23151d21'/%3E%3Cpath d='M6 23v-6m7 12V11m7 24V5m7 24V11m7 12v-6' stroke='%23f6ba71' stroke-width='3'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#101917">
+<title>木铎疑声 · 第十三个座位 | BNU</title>
+<meta name="description" content="一张写着1955年的合影，十二个名字，十三把椅子。以四种身份之一走进北京师范大学海淀校园，追查最后一课的秘密。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23101917'/%3E%3Cpath d='M16 11V8a4 4 0 0 1 8 0v3M6 33l5-22q9-3 18 0l5 22q-14-4-28 0Zm3-7q11-3 22 0M10 17q10-3 20 0' fill='none' stroke='%23f2c98a' stroke-width='2'/%3E%3C/svg%3E">
 <style>__CSS__</style>
 </head>
 <body>
 <main id="home">
-<div class="hero"></div>
-<header><div class="sig"><svg width="34" height="36" viewBox="0 0 34 36" aria-hidden="true"><path d="M2 21v-6m6 12V9m6 24V3m6 27V6m6 18V12m6 9v-6" stroke="currentColor" stroke-width="2.5"/></svg>京师声档<span>BEIJING · 2011</span></div>
-<div class="top"><button id="help">操作说明</button><button id="credits">制作与来源</button></div></header>
-<section class="case">
-<div class="cap"><b>01</b> 新 馆 门 口 见</div>
-<h1>木铎疑声</h1>
-<p>他们的声音相隔八秒。<br>可那天，谁也没见到对方。</p>
-<div class="actions"><button id="enter">开始调查</button><button id="tour">自由漫游</button></div>
-<div class="status" role="status" aria-live="polite"><div id="msg">第一人称推理　·　单人　·　建议使用键盘和鼠标</div><progress max="100" value="0" hidden></progress></div>
+<div class="hero" aria-hidden="true"></div>
+<header>
+  <div class="sig"><svg width="38" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M16 11V8a4 4 0 0 1 8 0v3M6 33l5-22q9-3 18 0l5 22q-14-4-28 0Zm3-7q11-3 22 0M10 17q10-3 20 0M16 16l-1 9m9-9 1 9"/></svg>木铎疑声<span>海淀校园</span></div>
+  <div class="top"><button id="help">操作说明</button><button id="credits">制作与来源</button></div>
+</header>
+<section class="case" aria-labelledby="title">
+  <div class="cap"><b>01</b> 校史展前夜　／　2026</div>
+  <h1 id="title">第十三个座位</h1>
+  <p class="hook">合影背面写着十二个名字。<br>多出来的那把椅子，是留给谁的？</p>
+  <div class="actions">
+    <button id="enter">开始调查</button>
+    <button id="tour">自由漫游</button>
+  </div>
+  <div class="status" role="status" aria-live="polite">
+    <div id="msg">单人推理　·　四种身份　·　自动存档</div>
+    <progress aria-label="资源加载进度" max="100" value="0" hidden></progress>
+  </div>
 </section>
-<footer><button id="download"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M10 1v12m-5-5 5 5 5-5M3 12v5h14v-5"/></svg>下载桌面版 <small>Windows / Linux　69.4 MiB</small></button><div class="rev">海淀校园　 /　3D DEMO V1</div></footer>
+<aside class="inscription" id="inscription" hidden>
+  <div>合影背面　／　铅笔字</div>
+  <blockquote>他们都说我们有十二个人。<br>可我记得，最后一课有十三个人。<br>要找她，从木铎开始。</blockquote>
+</aside>
+<footer>
+  <button id="legacy"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M3 8v9h14V8M2 3h16v5H2zM7 11.5h6"/></svg>旧案<span>新馆门口见</span></button>
+  <button id="download"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5"><path d="M10 1v12m-5-5 5 5 5-5M3 12v5h14v-5"/></svg>下载桌面版<small>Windows / Linux <span id="size"></span></small></button>
+</footer>
 </main>
-<dialog id="detail"><form method="dialog"><button aria-label="关闭" class="cross">×</button></form>
-<article id="how"><h2>调查手册</h2>
-<p>任选一封来信，从京师广场出发。每站核对两件金色证物，再回答路谜，前往下一站。青色旁证可以补全师生的回忆。</p>
-<dl><dt>WASD · Shift</dt><dd>行走，按住 Shift 快走</dd><dt>鼠标 · 方向键</dt><dd>转向。单击现场锁定视角，也可拖动画面</dd><dt>Q · E · F</dt><dd>对准目标，核对证物，开始推理</dd><dt>空格 · Z</dt><dd>标出证物，放大细节</dd><dt>H · R · Tab</dt><dd>提示，返回本站起点，翻案卷</dd><dt>T · C · M</dt><dd>切换光照、界面和声音</dd><dt>Esc · 右键</dt><dd>释放鼠标、暂停或返回</dd></dl>
-<p>自由漫游用数字 1–6 跳到六处调查点，7–9 和 0 切换其他地标，G 回标题。浏览器和桌面客户端分别在本机存档。</p>
+<dialog id="detail" aria-label="游戏资料"><form method="dialog"><button aria-label="关闭" class="cross">×</button></form>
+<article id="how">
+  <h2>调查手册</h2>
+  <p>2026 年，你刚加入校史展筹备组，收到一只没有署名的信封。选定身份，从京师广场出发。每一站都能在校园里找到下一条线索。</p>
+  <dl>
+    <dt>1 – 4</dt><dd>选择调查身份</dd>
+    <dt>单击 · 空格 · 回车</dt><dd>推进对白，退格回看上一句</dd>
+    <dt>WASD · Shift</dt><dd>行走，按住 Shift 快走</dd>
+    <dt>鼠标 · 方向键</dt><dd>拖动转向。单击核对，中键锁定视角</dd>
+    <dt>Q · E</dt><dd>对准线索，靠近后按 E 核对</dd>
+    <dt>Tab · H</dt><dd>翻开案卷，查看提示</dd>
+    <dt>R · M</dt><dd>回到本站起点，切换声音</dd>
+    <dt>Esc · 右键</dt><dd>暂停或返回。可在暂停时重新开局</dd>
+  </dl>
+  <p>漫游时用数字 0 – 9 切换机位。旧案《新馆门口见》中，按住空格标出证物，集齐后按 F 推理。两案各自保留进度。网页与桌面版分别存档。</p>
+  <p>触屏设备建议横屏游玩。拖动视角，点按画面推进对白，调查时使用两侧的触控键。</p>
 </article>
-<article id="about" hidden><h2>木铎疑声</h2><p>首案《新馆门口见》为独立校园创作。两位当事人、来信、声音展与展带均属虚构。声音用合成音符转写，全程可凭文字和波形完成。</p>
-<p>海淀校园取自 Xiang-Sanshan 的<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0" target="_blank" rel="noopener">《风过木铎》与《木铎金声 · 京师广场》</a>，依据 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 改编。BNU 共建组重组校园图层。本作裁剪、减面并重新布置光照和植被，补建五四碑、曦园、校训碑和孔子像，部分位置与比例为估算。模型呈现现代校园。</p>
-<p>三维素材沿用 Poly Haven 纹理，字形采用 Noto CJK，网格处理采用 meshoptimizer。详细署名、原项目修改记录与校史出处随桌面版提供。</p>
-<p>运行需要 WebGL 2 和支持解压的现代浏览器。Windows 及 Linux 桌面测试版需 OpenGL 3.3，完整解压后启动，Windows 版未签名。</p></article></dialog>
+<article id="about" hidden>
+  <h2>木铎疑声</h2>
+  <p>《第十三个座位》与《新馆门口见》为独立创作的校园推理故事。人物、展览、研习班、教案与录音均属虚构。剧情合影由 AI 生成。</p>
+  <p>海淀校园取自 Xiang-Sanshan 的<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0" target="_blank" rel="noopener">《风过木铎》与《木铎金声 · 京师广场》</a>，依据 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 改编。BNU 共建组重组校园图层。本作裁剪、减面并重新布置光照和植被，补建校钟、纪念碑等地标。模型呈现现代校园，部分位置与比例为估算。敬文讲堂前的课堂为剧情展陈。</p>
+  <p>三维素材沿用 Poly Haven 纹理，字形采用 Noto CJK，网格处理采用 meshoptimizer。详细署名、原项目修改记录与校史出处随桌面版提供。</p>
+  <p>网页运行需要 WebGL 2、WebAssembly 和支持解压的现代浏览器。Windows 及 Linux 桌面测试版需 OpenGL 3.3，完整解压后启动，Windows 版未签名。</p>
+</article></dialog>
 <section id="play" hidden>
 <canvas id="world" width="1280" height="720" tabindex="0" aria-label="木铎疑声三维游戏画面"></canvas>
 <div class="hud"><button id="back">返回封面</button><button id="fullscreen">全屏</button></div>
-<div id="touch" hidden><div class="pad"><button data-k="87">↑</button><button data-k="65">←</button><button data-k="83">↓</button><button data-k="68">→</button></div><div class="pad alt"><button data-k="81">对准</button><button data-k="69">核对</button><button data-k="70">推理</button><button data-k="27">暂停</button></div></div>
+<div id="touch" hidden>
+  <div class="pad"><button aria-label="向前" data-k="87">↑</button><button aria-label="向左" data-k="65">←</button><button aria-label="向后" data-k="83">↓</button><button aria-label="向右" data-k="68">→</button></div>
+  <div class="pad alt"><button data-k="81">对准</button><button data-k="69">核对</button><button id="journal" data-k="9">案卷</button><button id="deduce" hidden data-k="70">推理</button><button data-k="27">暂停</button></div>
+</div>
 </section>
 <script type="module" src="__ENTRY__"></script>
 </body>

@@ -36,8 +36,8 @@ in vec3 P,N,C;
 in vec2 UV;
 flat in int kind;
 uniform vec3 eye;
-uniform vec3 nearShadow;
-uniform sampler2DShadow shadeMap,detailMap;
+uniform vec3 nearShadow,seatShadow;
+uniform sampler2DShadow shadeMap,detailMap,seatMap;
 uniform sampler2D sky,maskTex,stone,turf,asphalt,flag;
 uniform float noon;
 out vec4 color;
@@ -89,6 +89,8 @@ void main(){
  float sun=0.;
  if(rate<1.)sun=visibility(detailMap,P+(leaf?vec3(0.):n*.026),nearShadow,.00016)*(1.-rate);
  if(rate>0.)sun+=rate*visibility(shadeMap,P+(leaf?vec3(0.):n*.09),vec3(-58.,-187.,1./365.),.00042);
+ if(seatShadow.z>0. && all(lessThan(abs(P.xz-seatShadow.xy),vec2(2.))))
+  sun=min(sun,visibility(seatMap,P+n*.012,seatShadow,.00010));
  float diffuse=max(dot(n,L),0.);
  if(leaf)diffuse=.35+.65*abs(dot(n,L));
  float hemi=.73+.27*n.y;
@@ -111,6 +113,7 @@ void main(){
  }else if(leaf)radiance*=vec3(.94,.94,.96)*(1.+.13*sun);
  if(kind==9)radiance+=vec3(1.,.72,.31)*(.28+.6*(1.-noon));
  float haze=1.-exp(-.0026*max(dist-7.,0.)*(.8+.001*dist));
+ haze=mix(haze,1.,smoothstep(125.,246.,dist));
  vec3 c=sqrt(max(vec3(0),radiance));c=mix(c,vec3(.74,.81,.875)*mix(.63,1.,noon),haze);
  color=vec4(c,1);
 }
@@ -132,9 +135,9 @@ float lum(vec3 v){return dot(v,vec3(.299,.587,.114));}
 void main(){
  vec2 pixel=vec2(1.)/vec2(textureSize(frameC,0));
  float z=texture(frameZ,uv).r;
- vec3 ray=normalize(front+rightV*(uv.x-.5)*3.555555*slope+upV*(uv.y-.5)*2.*slope);
  vec3 c;
  if(z>.999998){
+  vec3 ray=normalize(front+rightV*(uv.x-.5)*3.555555*slope+upV*(uv.y-.5)*2.*slope);
   vec2 st=vec2(.524+atan(ray.z,ray.x)*.159155,.5-asin(ray.y)*.31831);
   vec3 photo=texture(sky,st).rgb;
   float h=clamp(ray.y,0.,1.);
@@ -150,15 +153,18 @@ void main(){
     if(texture(frameZ,uv+d*pixel).r<.999999){sum+=s;v=max(v,lum(s));a=min(a,lum(s));}else sum+=c;
   }
   c=mix(c,sum*.125,smoothstep(.055,.22,v-a)*.72);
-  float occ=0.;
-  for(int j=0;j<6;j++){
-   float ang=2.39996*float(j);
-   vec2 ofs=vec2(cos(ang),sin(ang))*pixel*clamp((1.+float(j))*.18*135./dep,1.6,23.);
-   float p=dep-lin(texture(frameZ,uv+ofs).r),q=dep-lin(texture(frameZ,uv-ofs).r);
-   float fac=1./(.12+.004*dep);
-   occ+=clamp(max(p+q,0.)*fac,0.,1.)*(1.-smoothstep(.21,1.4,max(abs(p),abs(q))));
+  // Three diameters cover the same contact-shadow footprint. Fade the
+  // effect out before its projected radius falls below two samples.
+  if(dep<65.){
+   float occ=0.,fac=1./(.12+.004*dep);
+   for(int j=0;j<3;j++){
+    vec2 axis=j==0?vec2(1.,0.):vec2(.5,j==1?.8660254:-.8660254);
+    vec2 ofs=axis*pixel*clamp((1.5+2.*float(j))*24.3/dep,1.6,23.);
+    float p=dep-lin(texture(frameZ,uv+ofs).r),q=dep-lin(texture(frameZ,uv-ofs).r);
+    occ+=clamp(max(p+q,0.)*fac,0.,1.)*(1.-smoothstep(.21,1.4,max(abs(p),abs(q))));
+   }
+   c*=1.-occ*.11*(1.-smoothstep(45.,65.,dep));
   }
-  c*=1.-occ*.055;
  }
  c=(c-.45)*1.035+.45;
  c*=1.-.058*dot(uv-.5,uv-.5)*2.;

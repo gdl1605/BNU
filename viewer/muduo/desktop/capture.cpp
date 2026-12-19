@@ -25,7 +25,7 @@ static void shot3D(int frames,V3 a,V3 b,V3 focus,V3 end,bool hud=true,bool ease=
  fprintf(stderr,"frames %d\n",total);
 }
 int main(){
- game_init();stand(24);
+ game_init();Seat::active=false;stand(24);
  frame('G');check(Explore);
  shot3D(47,{-37,0,14},{-36,0,3},{-33,5,-34},{-40,5.2f,-13},false);
  frame('G');frame(13);check(Choose);stand(23);
