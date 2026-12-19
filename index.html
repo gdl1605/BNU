@@ -23,7 +23,9 @@ button svg,.field svg,[data-icon]{width:21px;height:21px;flex-shrink:0}
 button:disabled{opacity:.6;cursor:default}
 .small,.panel,dialog,#toast,#keys button{border:3px solid var(--ink);background:var(--paper);box-shadow:var(--shadow);border-radius:20px}
 .small,#keys button{border-radius:11px;height:44px;box-shadow:0 3px var(--ink);padding:0 14px;font-size:14px}
-#sound{width:45px;padding:0}
+#physics,#sound{width:45px;padding:0}
+#physics svg{width:24px;height:24px}
+#physics[aria-pressed=true]{background:var(--gold);box-shadow:0 3px var(--ink),inset 0 -4px #ffb334}
 .small:hover,#keys button:hover{background:#fff0ac}
 button:active:enabled,#keys .held{transform:translateY(3px);box-shadow:none}
 main{flex:1;display:grid;align-items:center;justify-items:center;padding:32px 20px 60px;width:100%}
@@ -84,6 +86,9 @@ li small{font-size:12px;color:#46546a}
 #board{position:relative;width:100%;aspect-ratio:1;background:#34567b;padding:2.2%;display:grid;grid-template:repeat(4,1fr)/repeat(4,1fr);gap:2.1%;touch-action:none;user-select:none;container-type:inline-size;box-shadow:var(--shadow)}
 .cell{background:#244567;border-radius:10px;display:grid;place-items:center;font:1000 10cqw/1 system-ui;letter-spacing:-.05em;color:var(--ink)}
 .cell.tile{background:var(--color);box-shadow:inset 0 3px #fff6,inset 0 -5px #182e4d30,0 2px #172e50}
+.physics .cell{white-space:pre;text-align:center;font-family:inherit;line-height:1.15;letter-spacing:0}
+.physics #best{display:grid;place-items:center;white-space:pre;height:30px;font-family:inherit;font-size:14px;line-height:1.05}
+#syllabus{font-weight:800;color:#34567b}
 .cell.pop{animation:pop .14s ease-out}
 @keyframes pop{from{transform:scale(.78)}}
 #mask{position:absolute;inset:0;display:grid;place-items:center;background:#162c49a6;color:white;font-size:36px;font-weight:950;border-radius:14px;z-index:1;text-shadow:0 4px var(--ink)}
@@ -104,13 +109,19 @@ li small{font-size:12px;color:#46546a}
   #home,#arena{gap:30px}.panel{padding:22px}.stats{padding:10px 0}.hero{width:36vw}#entry,aside{width:365px}
 }
 @media(max-width:760px){
-  header{padding:14px 14px 0}.brand{font-size:16px;gap:4px}.brand img{width:30px}.tools{gap:6px}.small,#sound{padding:0 9px;height:36px;font-size:13px;border-width:2px}#sound{width:36px}#help span{display:none}
+  header{padding:14px 14px 0}.brand{font-size:16px;gap:4px}.brand img{width:30px}.tools{gap:6px}.small{padding:0 9px;height:36px;font-size:13px;border-width:2px}#physics,#sound{width:36px}#help [data-icon]{display:none}
   main{padding:22px 14px 40px}#home,#arena{flex-direction:column;gap:24px}
   .hero{width:min(72vw,290px);transform:none;padding:0}.mascot{width:44%}.subtitle{font-size:16px;margin-top:8px}
   #entry,aside{width:min(400px,100%)}h1,h2{font-size:22px}
   nav{margin:16px 0}label{margin-top:14px}.primary{margin-top:20px}#solo{margin-bottom:0}
   #play{width:min(100%,450px)}#keys button{width:54px}#arena{gap:26px}.stats strong{font-size:22px}
   body.inside .brand b{display:none}body.inside .hero{display:none}
+}
+@media(max-width:420px){
+  #help .help-text{display:none}#help [data-icon]{display:block}#help{width:36px;padding:0}
+}
+@media(max-width:350px){
+  .brand img{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -120,8 +131,15 @@ li small{font-size:12px;color:#46546a}
 <header>
   <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CjxnIHN0cm9rZT0iIzE3MmU1MCIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMiAxNUwxNCAyN0gxOEwzMCAxNU0xMSAxNUwxNSAyN00yMSAxNUwxNyAyNyIgZmlsbD0ibm9uZSIvPgo8cGF0aCBmaWxsPSIjZmY3MDQ2IiBkPSJNMiAxN1YxMEg1VjZIMTBWM0gyMlY2SDI3VjEwSDMwVjE3TDI1IDE1TDIxIDE3TDE2IDE1TDExIDE3TDcgMTVaIi8+CjxwYXRoIGZpbGw9IiNmZmY4ZGYiIGQ9Ik0xMSAxNlY5TDE0IDNIMThMMjEgOVYxNkwxNiAxNFoiLz4KPHBhdGggZmlsbD0iI2ZmY2Y0MiIgZD0iTTEyIDI0SDIwVjMxSDEyWiIvPjwvZz48L3N2Zz4K" alt="">SKYDIVE <b>2048</b></div>
   <div class="tools">
+    <button id="physics" class="small" aria-label="物理课程模式" aria-pressed="false" title="切换到物理课程">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+        <ellipse cx="12" cy="12" rx="11" ry="4.4" transform="rotate(45 12 12)"/>
+        <ellipse cx="12" cy="12" rx="11" ry="4.4" transform="rotate(-45 12 12)"/>
+        <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+      </svg>
+    </button>
     <button id="sound" class="small" aria-label="音效" title="音效"></button>
-    <button id="help" class="small"><span data-icon="help"></span>玩法说明</button>
+    <button id="help" class="small" aria-label="玩法说明"><span data-icon="help"></span><span class="help-text">玩法说明</span></button>
     <button id="leave" class="small" hidden>离开</button>
   </div>
 </header>
@@ -141,7 +159,7 @@ li small{font-size:12px;color:#46546a}
           <path stroke="#fffbcf" stroke-width="3" d="M10 2H38M65 2H93M112 2H122M145 2H155M174 2H202"/>
         </svg>
       </div>
-      <div class="subtitle"><i></i>限 时 空 降 赛<i></i></div>
+      <div class="subtitle"><i></i><span id="subtitle">限 时 空 降 赛</span><i></i></div>
     </div>
     <form id="entry" class="panel">
       <h1><span data-icon="game"></span>多人对战</h1>
@@ -166,7 +184,7 @@ li small{font-size:12px;color:#46546a}
     <div id="play" hidden>
       <div class="stats panel">
         <div>合并得分<strong id="points">0</strong></div>
-        <div>最大数字<strong id="best">2</strong></div>
+        <div><span id="bestLabel">最大数字</span><strong id="best">2</strong></div>
         <div>剩余时间<strong id="clock">03:00</strong></div>
       </div>
       <div id="board" class="panel" role="grid" aria-label="2048 棋盘">
@@ -192,11 +210,12 @@ li small{font-size:12px;color:#46546a}
 <dialog>
   <h2>玩法说明</h2>
   <p>每位选手用自己的电脑打开同一房间，由各自的 Skydive 看屏幕并操作棋盘。房主开赛后，全员倒数 3 秒，一起出发。</p>
-  <p>用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p id="controls">用方向键、WASD、屏幕箭头或滑动控制全部方块。两个相同数字相撞会合并，合成的数字计入总分。每步每个方块最多合并一次。</p>
+  <p id="syllabus" hidden></p>
   <p>大家从相同的棋盘开始。每得 1 分，降落伞升高 1 米。合出 2048 后继续计分。时间到或所有棋盘锁定时，总分最高者获胜，同分并列。</p>
   <button class="primary" id="ok">知道了</button>
 </dialog>
 <div id="toast" role="status" hidden></div>
-<script type="module" src="assets/viewer-PII5RFGC.js"></script>
+<script type="module" src="assets/viewer-UZ7KAVA7.js"></script>
 </body>
 </html>
