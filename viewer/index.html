@@ -1,99 +1,177 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="campus" content="scene.json">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
-  <link rel="icon" href="data:,">
-  <style>__CSS__</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#37241c">
+<title>郁见京师 · 花圃手记</title>
+<meta name="campus" content="scene.json">
+<link rel="icon" href="data:,">
+<style>__CSS__</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#932E38"/>
-        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
-      </svg>
-      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
+<main id="garden" data-mode="design">
+<img hidden id="deskImage" data-art="desk" alt=""><img hidden id="springImage" data-art="spring" alt=""><img hidden id="winterImage" data-art="winter" alt=""><img hidden id="friends" data-art="friends" alt="">
+<img hidden id="campus" data-art="campus" alt="">
+<img hidden id="items" data-art="items" alt="">
+<canvas id="view" aria-label="敬文讲堂旁的种植地。跟着园艺师傅种下一颗郁金香。可拖动、点按或按空格键操作。" tabindex="0"></canvas>
+<canvas id="field" tabindex="0" aria-label="敬文讲堂旁的花圃，点击花株可以近看"></canvas>
+<div id="shade"></div>
+<section id="desk" aria-label="花圃设计桌">
+ <div id="folio">
+   <div class="page design">
+    <div class="editorHead">
+     <button class="plainTitle" data-click="rename" aria-label="修改花圃名称" title="修改花圃名称"><span id="plotTitle"></span><i data-pic="pencil"></i></button>
+     <div class="toolbox">
+       <button data-click="undo" title="撤销 (Ctrl+Z)" aria-label="撤销" data-pic="undo"></button>
+       <button data-click="redo" title="重做 (Ctrl+Shift+Z)" aria-label="重做" data-pic="redo"></button>
+       <span></span><button data-click="erase" title="橡皮擦" aria-label="橡皮擦" data-pic="eraser"></button>
+       <button data-click="clear" title="清空花圃" aria-label="清空花圃" data-pic="clear"></button>
+     </div>
     </div>
-    <div class="actions">
-      <a id="home" href="./" hidden>← 全部地点</a>
-      <button id="source" aria-label="模型来源与许可">模型来源</button>
-    <nav aria-label="视角">
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
-      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
-      <button id="stills" aria-pressed="false" hidden>成片对照</button>
-    </nav>
-      <button id="quality" aria-pressed="false" title="切换到完整周边环境" hidden>轻量预览</button>
-      <button id="single" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>渲染单张</button>
+    <div class="plate">
+     <canvas id="board" width="1320" height="840" tabindex="0" role="application" aria-label="花圃设计，11 列 7 行。用方向键移动，空格栽种，删除键移除。"></canvas>
+     <i id="point"></i>
     </div>
-  </header>
-  <dialog id="credits">
-    <form method="dialog"><button aria-label="关闭来源">×</button></form>
-    <small>模型来源与许可</small>
-    <h2>风过木铎</h2>
-    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
-  </dialog>
-  <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
-    <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
-  </section>
-  <dialog id="exporter">
-    <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
-    <small>BLENDER　/　CYCLES</small>
-    <h2>渲染单张</h2>
-    <p id="camera-info"></p>
-    <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
-    <p id="job-note" role="status"></p>
-    <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
-    <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
-  </dialog>
-  <main>
-    <section id="gallery" aria-label="原作机位" hidden>
-      <img id="render" alt="" fetchpriority="high">
-      <button id="format" aria-pressed="false">全幅</button>
-      <button id="previous" aria-label="上一镜">‹</button>
-      <button id="next" aria-label="下一镜">›</button>
-      <div id="caption">
-        <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">返回漫游</button>
-      </div>
-    </section>
-    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
-    <div id="pins"></div>
-    <div id="notice" role="status">正在读取校园场景</div>
-    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
-    <div id="flight" hidden>
-      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
-      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
-    </div>
-    <div id="toolbar" aria-label="地图操作">
-      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    </div>
-    <aside id="details" hidden>
-      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <small id="category"></small>
-      <h2 id="label"></h2>
-      <p id="location"></p>
-      <p id="stats"></p>
-      <p id="budget"></p>
-    </aside>
-  </main>
-  <footer>
-    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
-    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
-    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
-  </footer>
-  <script type="module" src="__ENTRY__"></script>
-</body>
-</html>
+    <div class="subline"><span id="paintHelp">点按或拖动摆花，再点同种花移除</span><span id="total"></span></div>
+    <div id="presets" aria-label="花圃造型"></div>
+   </div>
+   <div class="page choices">
+    <div class="choiceTitle"><span>选择花色</span><i class="twigInk"></i><span id="chosen"></span></div>
+    <div id="colors"></div>
+    <div class="choiceTitle"><span>选择花型</span><i class="twigInk"></i></div>
+    <div id="forms"></div>
+    <button data-click="mission" id="request"></button>
+    <button data-click="plant" id="plant" class="action"></button>
+   </div>
+   <div class="stitch" aria-hidden="true"></div>
+ </div>
+ <div id="deskBottom"><button id="autosave" data-click="save"></button><button data-click="preview" id="preview"></button></div>
+</section>
+
+<section id="journey" aria-label="花圃回访"><div id="seasonStrip"></div><div id="record" aria-live="polite"></div><div id="cameras"></div></section>
+<header>
+ <div class="sign"><div class="brand">郁见京师<span id="seal">花事</span></div>
+ <div class="where"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.8" fill="currentColor"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2m11.2-11.2 2.2-2.2"/></svg><span id="month">十一月</span> <i></i> 敬文讲堂旁</div></div>
+ <div class="buttons">
+ <button id="goDesk" class="nav" data-click="desk" title="回到设计桌"></button><button id="shelf" class="nav" data-click="shelf" title="我的花圃 · 存档管理"></button><button id="journal" aria-label="种植手记" title="种植手记"><svg viewBox="0 0 24 24"><path d="M12 6C10 4 5 3.6 2.4 4.8v14C5 17.6 10 18 12 20c2-2 7-2.4 9.6-1.2v-14C19 3.6 14 4 12 6v14M5 8.4q2-.5 4 .4m-4 3q2-.5 4 .4m6-3.4q2-.9 4-.4m-4 3.8q2-.9 4-.4"/></svg></button>
+ <button id="audio" aria-label="关闭声音" title="关闭声音"><svg viewBox="0 0 24 24"><path d="M11 3.7 5.6 8H2.5v8h3.1l5.4 4.3z"/><path id="waves" d="M15 8q3.5 4 0 8m3-11q6.6 7 0 14"/><path id="cross" d="m15.5 9 6 6m0-6-6 6"/></svg></button>
+ <button id="reset" aria-label="重新开始" title="重新开始"><svg viewBox="0 0 24 24"><path d="M4.1 10a8.2 8.2 0 1 1 1.7 7.5M3.5 4.5V10H9"/></svg></button>
+ </div>
+</header>
+<div id="float" role="status"></div>
+<section id="talk">
+ <div class="paper"></div>
+ <div class="master"><img alt="园艺师傅" draggable="false" id="teacher" data-art="teacher"><span>园艺师傅</span></div>
+ <div id="speech" aria-live="polite">
+   <div class="lead"><strong id="title">松土</strong><div id="meter"></div><em id="measure"></em></div>
+   <p id="line">按住土面，左右拖动小铲，把硬土松一松。</p>
+ </div>
+ <button id="next" hidden>写下约定</button>
+ <div class="twig"><svg viewBox="0 0 83 91"><path fill="#e7a32b" stroke="none" d="M45 65C40 50-2 42 7 27c2-4 5-3 7-8q6-17 14-7c7-8 12-2 14 13c3-20 8-23 16-18c4 3 7-2 12 8 9 0 9 12 3 16C58 44 53 52 45 65Z"/><path stroke="#ae710e" d="M36 88 Q47 72 45 59Q43 32 56 11M44 55Q36 41 14 26M45 58Q53 32 70 21M45 54Q45 32 28 17"/></svg></div>
+ <div class="gauge"><div id="level"></div></div>
+</section>
+<input id="importFile" type="file" accept=".json,application/json" hidden>
+<dialog id="panel" aria-labelledby="heading">
+<button id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+<div id="content"></div>
+</dialog>
+<div id="loading"><b>郁见京师</b><span>在敬文讲堂旁，种下你的春天</span></div>
+</main>
+<!-- Ma Shan Zheng, subset
+Copyright 2018 The MaShanZheng Project Authors (https://github.com/googlefonts/mashanzheng)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ -->
+<script type="module" src="__ENTRY__"></script>
+</body></html>
