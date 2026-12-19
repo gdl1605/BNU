@@ -8,7 +8,7 @@ namespace Jingshi
     public sealed partial class RaidGame
     {
         const int AudioRate=24000;
-        AudioSource rainSpeaker, footSpeaker, rotorSpeaker;
+        AudioSource rainSpeaker, footSpeaker, rotorSpeaker, archiveSpeaker;
         Round heardRound;
         Vector3 lastHeardPosition;
         float footDistance, previousReload, nextBreath, nextExtractBeat;
@@ -56,9 +56,9 @@ namespace Jingshi
 
         AudioClip MakeSound(string id,string model)
         {
-            bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR";
+            bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR" || id=="hardL" || id=="hardR";
             float seconds=gun?(model=="sniper"?.48f:model=="scatter"?.37f:model=="rail"?.39f:.23f):
-                enemy?.24f:foot?.19f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
+                enemy?.24f:foot?.19f:id=="unlock"?.76f:id=="archive"?.57f:id=="archiveAlarm"?1.6f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
                 id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:.19f;
@@ -93,14 +93,35 @@ namespace Jingshi
                     v=(Tone(228-510*t,t)*.055f+low*.15f+n*.045f)*Envelope(t,.001f,24);
                 else if(foot)
                 {
-                    float pan=id=="stepL"?.98f:1.04f;
-                    v=(Tone(83*pan,t)*.10f+low*.37f)*Envelope(t,.0015f,36);
+                    float pan=id=="stepL" || id=="hardL"?.98f:1.04f;
+                    bool inside=id=="hardL" || id=="hardR";
+                    v=(Tone((inside?119:83)*pan,t)*.10f+low*(inside?.24f:.37f))*Envelope(t,.0015f,inside?47:36);
                     float age=t-.023f;
-                    if(age>0)v+=(n*.025f+soft*.33f)*Envelope(age,.011f,29);
-                    v+=Click(t,.013f,440*pan,.015f);
+                    if(age>0)v+=(n*(inside?.010f:.025f)+soft*(inside?.08f:.33f))*Envelope(age,.011f,29);
+                    v+=Click(t,.013f,(inside?680:440)*pan,inside?.025f:.015f);
+                    if(inside)
+                        v+=Click(t,.039f,1490*pan,.012f)+Click(t,.072f,930*pan,.007f);
                 }
                 else switch(id)
                 {
+                    case "unlock":
+                        // Finger-sized dial ratchet, a short contact tone, then a released latch.
+                        float dialPhase=t%.10f;
+                        if(t<.51f)
+                            v=Click(dialPhase,0,1280,.034f)+Click(dialPhase,.012f,545,.022f);
+                        v+=Chime(t,.38f,740,.026f)+Click(t,.59f,310,.067f)+Click(t,.623f,1360,.031f);
+                        break;
+                    case "archive":
+                        // A restrained metal seal, with two small resonant overtones.
+                        v=(Tone(162,t)*.078f+low*.22f)*Envelope(t,.001f,31);
+                        v+=Click(t,.029f,1310,.041f)+Chime(t,.055f,1047,.035f)+Chime(t,.14f,1568,.022f);
+                        break;
+                    case "archiveAlarm":
+                        // Four measured pulses leave silence for voices, footsteps and weapon transients.
+                        float alarmPhase=t%.40f;
+                        float alarmWindow=alarmPhase<.092f?Mathf.Sin(Mathf.PI*alarmPhase/.092f):0;
+                        v=(Tone(932,t)*.052f+Tone(1398,t)*.009f)*alarmWindow;
+                        break;
                     case "rivalShot":
                         // A dry rifle bark and short case ping distinguish people from electronic drones.
                         float rifleBass=model=="heavy"?81:128;
@@ -256,12 +277,14 @@ namespace Jingshi
             if(rainSpeaker!=null)
             {
                 float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
-                rainSpeaker.volume=Mathf.MoveTowards(rainSpeaker.volume,audible?.58f:0,dt*(audible?.50f:3.6f));
+                float rainLevel=audible?(round.InArchive?.135f:.58f):0;
+                rainSpeaker.volume=Mathf.MoveTowards(rainSpeaker.volume,rainLevel,dt*(audible?.70f:3.6f));
                 if(audible && !rainSpeaker.isPlaying)rainSpeaker.Play();
                 if(!audible && rainSpeaker.volume<.001f && rainSpeaker.isPlaying)rainSpeaker.Stop();
             }
             UpdateExtractionRotor(audible,quiet);
             UpdateRivalAudio(audible);
+            UpdateArchiveAlarm(audible,quiet);
             if(!audible && footSpeaker!=null && footSpeaker.isPlaying)footSpeaker.Stop();
             if(!active)
             {
@@ -283,7 +306,8 @@ namespace Jingshi
                 if(footDistance>spacing)
                 {
                     footDistance%=spacing;
-                    string key=++footSide%2==0?"stepL":"stepR";
+                    bool left=++footSide%2==0;
+                    string key=round.InArchive?(left?"hardL":"hardR"):(left?"stepL":"stepR");
                     if(!clips.TryGetValue(key,out var step)) {step=MakeSound(key,"");clips.Add(key,step);}
                     footSpeaker.pitch=.98f+.045f*Mathf.Sin(footSide*1.73f);
                     footSpeaker.PlayOneShot(step,round.Aiming?.57f:.84f);
@@ -334,6 +358,36 @@ namespace Jingshi
             rotorSpeaker.pitch=1;
             if(target>.001f && !rotorSpeaker.isPlaying)rotorSpeaker.Play();
             if(target==0 && rotorSpeaker.volume<.001f && rotorSpeaker.isPlaying)rotorSpeaker.Stop();
+        }
+
+        void UpdateArchiveAlarm(bool audible,bool quiet)
+        {
+            float target=0;
+            var delta=Vector3.zero;
+            if(audible && round.ArchiveAlarm>0)
+            {
+                delta=new Vector3(44.8f,1.6f,-4)-round.Eye;
+                float distance=delta.magnitude;
+                target=.62f*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(4,25,distance)));
+                target*=Mathf.SmoothStep(0,1,Mathf.Clamp01(round.ArchiveAlarm/.35f));
+            }
+            if(archiveSpeaker==null && target>.001f)
+            {
+                archiveSpeaker=cam.gameObject.AddComponent<AudioSource>();
+                archiveSpeaker.playOnAwake=false;archiveSpeaker.loop=true;archiveSpeaker.spatialBlend=0;
+                archiveSpeaker.volume=0;archiveSpeaker.dopplerLevel=0;archiveSpeaker.priority=170;
+                if(!clips.TryGetValue("archiveAlarm",out var alarm))
+                {alarm=MakeSound("archiveAlarm","");clips.Add("archiveAlarm",alarm);}
+                archiveSpeaker.clip=alarm;
+            }
+            if(archiveSpeaker==null)return;
+            archiveSpeaker.mute=quiet;
+            float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
+            archiveSpeaker.volume=Mathf.MoveTowards(archiveSpeaker.volume,target,dt*(audible?.9f:2.2f));
+            if(delta.sqrMagnitude>.01f)
+                archiveSpeaker.panStereo=Mathf.Clamp(Vector3.Dot(cam.transform.right,delta.normalized)*.68f,-.68f,.68f);
+            if(target>.001f && !archiveSpeaker.isPlaying)archiveSpeaker.Play();
+            if(target==0 && archiveSpeaker.volume<.001f && archiveSpeaker.isPlaying)archiveSpeaker.Stop();
         }
 
         AudioSource RivalSource()
@@ -435,6 +489,7 @@ namespace Jingshi
         void DisposeAudio()
         {
             ClearRivalAudio();
+            if(archiveSpeaker!=null){archiveSpeaker.Stop();Destroy(archiveSpeaker);}
             if(rotorSpeaker!=null){rotorSpeaker.Stop();Destroy(rotorSpeaker);}
             if(rainSpeaker!=null){rainSpeaker.Stop();Destroy(rainSpeaker);}
             if(footSpeaker!=null){footSpeaker.Stop();Destroy(footSpeaker);}

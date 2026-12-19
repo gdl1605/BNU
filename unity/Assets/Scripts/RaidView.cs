@@ -39,10 +39,12 @@ namespace Jingshi
             StreetFurniture(ground);
             Landscape(ground,map);
             CityEdge(ground);
+            FurnishArchive(ground,map.archive);
             Bake(ground);
             ReleaseGrove();
             BuildCampus(field.transform);
             BuildPavement();
+            InstallVault(map.archive);
             BuildRescue(map,rules,field.transform);
             BuildEvacuation(field.transform);
             CreateWeather(field.transform);
@@ -94,6 +96,7 @@ namespace Jingshi
             int index=0;
             foreach (var o in map.cover)
             {
+                if(o.type=="archive")continue;
                 var t=Group(root,o.id);
                 t.localPosition=o.Center;
                 if (o.type=="tree")
@@ -140,6 +143,7 @@ namespace Jingshi
             string color=c.core?"#e690ff":c.airdrop?"#fa903a":c.loot.pool=="rare"?"#ffdc63":Orange;
             Transform signal=Group(t,"物资信标");
             locators.Add(signal.gameObject);
+            if(c.archive)return t.gameObject;
             if(c.rivalPack)
             {
                 var bag=Prop("rival","pack",t);
@@ -207,7 +211,7 @@ namespace Jingshi
             float step=move.sqrMagnitude>.000001f && r.Grounded?Mathf.Sin(r.Steps):0;
             float landing=Mathf.Sin(Mathf.PI*Mathf.Clamp01(r.Landing/.21f));
             float airborne=Mathf.Clamp(r.Vertical/8,-1,1);
-            lower=Mathf.MoveTowards(lower,r.SearchActive?1:0,dt*5);
+            lower=Mathf.MoveTowards(lower,r.SearchActive || r.TurningDial?1:0,dt*5);
             float holster=Mathf.Max(lower,Mathf.Clamp01(r.DrawTime/.22f));
             gun.gameObject.SetActive(!r.Blade && !(rig.Telescopic && zoom>.81f));
             blade.gameObject.SetActive(r.Blade);
@@ -284,12 +288,14 @@ namespace Jingshi
             RescueFrame(r,dt);
             EvacuationFrame(r,dt,0);
             WeatherFrame(r,dt);
+            ArchiveFrame(r,dt);
             ReflectPavement();
         }
 
         public void Dispose()
         {
             field.SetActive(false);
+            DisposeArchiveLight();DisposeArchiveShell();
             DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
             hands.SetActive(false);
             Object.Destroy(dusk);

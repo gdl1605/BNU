@@ -8,6 +8,10 @@
 
 [Campus.bytes](Assets/Resources/Campus.bytes) 来自 Xiang-Sanshan [京师广场与校园原景 v2.0.0](../campus/v2/README.md)，使用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。生成脚本从仓库的 hall、bell、district 三个 GLB 中选择可见几何，保留主要饰面、法线和建筑细部，将北向转换为 Unity 正 Z。更新原始 GLB 或选取逻辑后，在仓库根目录运行 `node unity/pack_campus.mjs`。运行时首次进场解码，后续行动复用几何与材质。[RainSky.bytes](Assets/Resources/RainSky.bytes) 从仓库已有的 Poly Haven CC0 天空贴图转制。
 
+## 东侧档案馆
+
+[Archive.cs](Assets/Scripts/Archive.cs) 在独立场地中组装校史档案馆。楼体、库架、工作台、入口牌匾和密匣是本游戏的原创建模。楼体局部原点为大厅中心，西门和北门净宽 3.8 米，建筑尺寸为 12×12 米（墙体轴线）。静态部分与场地一起合批，密匣的拨盘、锁闩、门轴及托盘由开锁进度控制。碰撞和地图使用 map.json 中的 archive 记录。
+
 ## 构建
 
 Unity 菜单 BNU 提供 macOS、Windows x64 和 Web 构建，对应文件在本工程的 Build 目录。Web 使用 Unity Hub 的 WebGL 组件。在仓库根目录也可以用命令行构建。

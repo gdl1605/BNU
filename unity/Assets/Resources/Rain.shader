@@ -38,6 +38,7 @@ Shader "Jingshi/Rain"
      // Garden strips use soil rather than water rings.
      o.alpha*=1.-step(20.5,abs(q.x))*step(abs(q.x),31.5);
     }
+    if(q.y<4.5 && abs(q.x-42.)<6.28 && abs(q.z+4.)<6.28)o.alpha=0.;
     float3 toObserver=normalize(_WorldSpaceCameraPos-q);
     float forwardScatter=pow(saturate(dot(-toObserver,normalize(float3(.72,.22,1)))),10.);
     o.alpha*=.78+forwardScatter*.72;

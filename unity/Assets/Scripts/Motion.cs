@@ -27,6 +27,12 @@ namespace Jingshi
                 if(b.max.y<=Height+.001f && b.max.y>floor && Inside(Eye,b)) floor=b.max.y;
             Vertical-=19.6f*dt;
             Height+=Vertical*dt;
+            foreach(var slab in overhead)
+                if(Inside(Eye,slab) && Height+map.spawn.position.y+.065f>slab.min.y)
+                {
+                    Height=slab.min.y-map.spawn.position.y-.065f;
+                    Vertical=Mathf.Min(0,Vertical);
+                }
             Grounded=Height<=floor;
             if (Grounded)
             {
