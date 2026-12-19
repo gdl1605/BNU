@@ -124,7 +124,9 @@ namespace Bnu
             bool wasDead=Match.Finished;
             float dt=Time.deltaTime;
             Pump();
-            StudioFrame(menu);
+            bool inShowcase=menu&&page==5;
+            StudioFrame(menu&&!inShowcase);
+            ShowcaseFrame(inShowcase);
             if(menu){
                 LobbyKeys();
                 return;

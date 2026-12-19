@@ -139,7 +139,8 @@ static class Students {
             meshGo.transform.SetParent(body,false);
             meshGo.transform.localPosition=new Vector3(0,-.82f,0);
             meshGo.AddComponent<MeshFilter>().sharedMesh=naiwaMeshes[ni];
-            meshGo.AddComponent<MeshRenderer>().sharedMaterial=naiwaMats[ni];
+            var nr=meshGo.AddComponent<MeshRenderer>();nr.sharedMaterial=naiwaMats[ni];
+            if(root.gameObject.layer!=30&&root.gameObject.layer!=29)nr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             var head=Joint(body,"Head",0,.55f);
             var legL=Joint(body,"Hip L",-.22f,-.45f);var legR=Joint(body,"Hip R",.22f,-.45f);
             var armL=Joint(body,"Shoulder L",-.42f,.05f);var armR=Joint(body,"Shoulder R",.42f,.05f);

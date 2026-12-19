@@ -56,10 +56,25 @@ namespace Bnu
                 if(crowd[i].monster||crowd[i].wild||crowd[i].student||(crowd[i].patrol&&!Match.IsNight))continue;
                 Destroy(crowd[i].body);crowd.RemoveAt(i);
             }
+            bool enteringNight=!NightStarted && Match.IsNight;
             if(previousSlot==-2 && !Match.IsNight){StreetPatrols();SpawnWildCritters();}
-            else if(!Match.IsNight && crowd.FindAll(x=>x.wild).Count<6)SpawnWildCritters();
+            else if(!Match.IsNight && crowd.FindAll(x=>x.wild).Count<18)SpawnWildCritters();
             bool dismiss=previousSlot>=0 || Match.IsNight;
             previousSlot=s;NightStarted=Match.IsNight;
+            if(enteringNight){
+                // At 21:30, teleport all players back to their team spawns so nobody camps East Gate!
+                foreach(var p in players){
+                    if(p.round.Finished)continue;
+                    p.Park(Map);
+                    p.study=0;p.jumpY=0;p.jumpVy=0;
+                    if(p.round.State==Mode.Lesson||p.round.State==Mode.Forced||p.round.State==Mode.Lecture)
+                        p.round.Restore(p.round.Seconds,Mode.Walk,0,0,0,0);
+                    p.pos=Campus.Starts[p.team]+P((p.id/teamCount)*1.65f,0);
+                    p.yaw=Mathf.Atan2(Doors[5].x-p.pos.x,Doors[5].z-p.pos.z)*Mathf.Rad2Deg;
+                    p.grace=5f;
+                    p.Tell("21:30 午夜降临 · 全员传回出生地，冲破怪海前往东门撤离！",5.5f);
+                }
+            }
             for(int room=0;room<4;room++){
                 var door=Doors[room];
                 int n=Match.IsNight?0:s>=0 && Round.Strong(Match.Schedule[s,room])?4:2;
