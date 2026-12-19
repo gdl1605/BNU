@@ -6194,7 +6194,7 @@
     }
   ],
   "midnight": {
-    "player": "assets/9e5be304e02c6df08fb5d4b5.js",
+    "player": "assets/0e383552e89f005e7297187f.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 710,
@@ -6423,8 +6423,8 @@
     }
   },
   "viewer": "assets/viewer-IKPCTAEX.js",
-  "commit": "fda057fea996f6276afe3c0dd5adf7c3b9b442c6",
+  "commit": "db74dccffef9a873c435e5695beb7a4f3bcac6eb",
   "project": "midnight",
-  "run": 105,
+  "run": 120,
   "attempt": 1
 }
