@@ -122,8 +122,8 @@ namespace Bnu
             }
             if(ride<0)return false;
             var bike=map.bikes[ride];
-            float target=(bike.electric?9.8f:7.6f)*Mathf.Clamp(input.z,-.26f,1);
-            float dv=(target>velocity?(bike.electric?5.6f:4.4f):11.5f)*dt;
+            float target=(bike.electric?6.5f:5.1f)*Mathf.Clamp(input.z,-.26f,1);
+            float dv=(target>velocity?(bike.electric?3.8f:3.0f):7.8f)*dt;
             velocity+=Mathf.Clamp(target-velocity,-dv,dv);
             float steerInput=Mathf.Clamp(input.x,-1f,1f);
             float turnSpeed=Mathf.Abs(velocity)>0.4f?105f:65f;
@@ -159,7 +159,7 @@ namespace Bnu
             }
             float boost=bioBoost>0f?1.25f:1f;
             float aimSlow=aiming?0.72f:1f;
-            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?8.4f:4.8f)*boost*aimSlow));
+            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?5.6f:3.2f)*boost*aimSlow));
         }
         public void StepTimers(float dt){
             coffee=Mathf.Max(0,coffee-dt);math=Mathf.Max(0,math-dt);cooldown=Mathf.Max(0,cooldown-dt);timeLeft=Mathf.Max(0,timeLeft-dt);

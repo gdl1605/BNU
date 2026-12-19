@@ -177,7 +177,7 @@ namespace Bnu
                 me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
                 me.input=Command.FromKeys(me.yaw,me.pitch);
                 bool sprinting=me.input.Has(Command.Run)&&!me.exhausted&&me.energy>0.01f;
-                if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?13:9);
+                if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?9:6);
 #if UNITY_EDITOR
                 if(!Connected){
                     if(Input.GetKeyDown(KeyCode.F6))foreach(var m in Round.Starts)if(m>Match.Minute){SkipTo(m);break;}
@@ -300,7 +300,7 @@ namespace Bnu
             }
             if(cmd.Has(Command.Cast)&&r.Level[0]>0&&p.math<=0){
                 p.math=45;
-                foreach(var a in crowd)if(!a.student&&!a.wild&&Vector3.Distance(p.pos,a.pos)<16){
+                foreach(var a in crowd)if(!a.student&&Vector3.Distance(p.pos,a.pos)<16){
                     a.frozenUntil=time+(r.Level[0]==2?15:5);a.rooted=false;
                 }
                 p.Tell("眩晕瘫坐  /  附近追捕者与怪物被定住");

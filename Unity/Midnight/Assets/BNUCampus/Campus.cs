@@ -334,13 +334,77 @@ namespace Bnu
             }
             return true;
         }
+        // Extra safety clearance around walls & tree trunks for AI pathfinding nodes and shortcuts.
+        public bool FreeAI(Vector3 p){
+            if(!Free(p))return false;
+            const float pad=0.52f;
+            if(CampusWalls.Solid(p.x,p.z,0.35f+pad))return false;
+            var tr=CampusTrunks.Data;
+            for(int i=0;i<tr.Length;i+=3){
+                float dx=p.x-tr[i],dz=p.z-tr[i+1];
+                float r=Mathf.Sqrt(tr[i+2])+pad;
+                if(dx*dx+dz*dz<r*r)return false;
+            }
+            return true;
+        }
         public Vector3 Slide(Vector3 p,Vector3 delta){
             var q=p+P(delta.x,0);if(Free(q))p=q;
             q=p+P(0,delta.z);return Free(q)?q:p;
         }
+        // Universal obstacle-avoiding step for all AI (students, patrols, wild critters, night monsters):
+        // smoothly glides tangentially around circular tree trunks and steers around building corners.
+        public Vector3 SteerMove(Vector3 p,Vector3 delta,ref int detourSign){
+            float len=delta.magnitude;
+            if(len<1e-5f)return p;
+            Vector3 dir=delta*(1f/len);
+            if(detourSign==0)detourSign=1;
+
+            // 1. Proactive tangential steering around nearby tree trunks before touching them
+            var tr=CampusTrunks.Data;
+            Vector3 push=Vector3.zero;
+            for(int i=0;i<tr.Length;i+=3){
+                float tx=tr[i],tz=tr[i+1];
+                float dx=p.x-tx,dz=p.z-tz;
+                float r=Mathf.Sqrt(tr[i+2]);
+                float avoidR=r+0.95f;
+                float sq=dx*dx+dz*dz;
+                if(sq>=avoidR*avoidR)continue;
+                float d=Mathf.Sqrt(Mathf.Max(sq,1e-5f));
+                float nx=dx/d,nz=dz/d;
+                // Only steer if heading toward or skimming this trunk
+                float into=-(dir.x*nx+dir.z*nz);
+                if(into<-0.15f)continue;
+                // Pick tangent side aligned with current heading (or persistent detourSign when head-on)
+                float cross=nx*dir.z-nz*dir.x;
+                float side=Mathf.Abs(cross)>0.12f?(cross>0?1f:-1f):(float)detourSign;
+                float w=Mathf.Clamp01((avoidR-d)/0.95f);
+                push+=P((-nz*side+nx*0.65f)*w*1.35f,(nx*side+nz*0.65f)*w*1.35f);
+            }
+            Vector3 tryDir=push.sqrMagnitude>1e-5f?(dir+push).normalized:dir;
+            Vector3 next=Slide(p,tryDir*len);
+            if((next-p).sqrMagnitude>=len*len*0.30f)return next;
+
+            // 2. Multi-angle feeler fallback if blocked by a building corner or tight tree pair
+            int[] angles={30,-30,60,-60,90,-90,125,-125};
+            for(int i=0;i<angles.Length;i++){
+                float ang=angles[i]*detourSign;
+                float rad=ang*Mathf.Deg2Rad;
+                float c=Mathf.Cos(rad),s=Mathf.Sin(rad);
+                Vector3 rotDir=P(dir.x*c-dir.z*s,dir.x*s+dir.z*c);
+                Vector3 cand=Slide(p,rotDir*len);
+                if((cand-p).sqrMagnitude>=len*len*0.25f)return cand;
+            }
+            detourSign=-detourSign;
+            return next;
+        }
         public bool Clear(Vector3 a,Vector3 b){
-            int n=Mathf.CeilToInt(Vector3.Distance(a,b));
+            int n=Math.Max(1,Mathf.CeilToInt(Vector3.Distance(a,b)/0.45f));
             for(int i=1;i<n;i++)if(!Free(Vector3.Lerp(a,b,i/(float)n)))return false;
+            return true;
+        }
+        public bool ClearAI(Vector3 a,Vector3 b){
+            int n=Math.Max(1,Mathf.CeilToInt(Vector3.Distance(a,b)/0.45f));
+            for(int i=1;i<n;i++)if(!FreeAI(Vector3.Lerp(a,b,i/(float)n)))return false;
             return true;
         }
         // Reuse a 2 m grid across full BNU Haidian campus for short-lived routes.
@@ -350,10 +414,22 @@ namespace Bnu
         static Vector3 Point(int i)=>P(i%W*2-738,i/W*2-54);
         static int Id(Vector3 p)=>Mathf.Clamp(Mathf.RoundToInt((p.z+54)/2),0,H-1)*W+Mathf.Clamp(Mathf.RoundToInt((p.x+738)/2),0,W-1);
         static readonly int[] step={1,W,-1,-W};
+        int SnapOpen(int cell){
+            if(open[cell])return cell;
+            int cx=cell%W,cz=cell/W;
+            for(int r=1;r<=4;r++){
+                for(int dz=-r;dz<=r;dz++)for(int dx=-r;dx<=r;dx++){
+                    if(Math.Abs(dx)!=r&&Math.Abs(dz)!=r)continue;
+                    int nx=cx+dx,nz=cz+dz;
+                    if(nx>=0&&nx<W&&nz>=0&&nz<H&&open[nz*W+nx])return nz*W+nx;
+                }
+            }
+            return cell;
+        }
         public List<Vector3> Route(Vector3 a,Vector3 b){
-            if(open==null){open=new bool[W*H];for(int i=0;i<open.Length;i++)open[i]=Free(Point(i));}
+            if(open==null){open=new bool[W*H];for(int i=0;i<open.Length;i++)open[i]=FreeAI(Point(i));}
             var path=new List<Vector3>();
-            int head=0,end=1,from=Id(a),to=Id(b);
+            int head=0,end=1,from=SnapOpen(Id(a)),to=SnapOpen(Id(b));
             Array.Clear(prev,0,prev.Length);prev[from]=-1;queue[0]=from;
             while(head<end&&prev[to]==0){
                 int i=queue[head++];
@@ -369,7 +445,7 @@ namespace Bnu
             path.Reverse();
             for(int i=0;i<path.Count-1;){
                 int j=i+1;
-                while(j+1<path.Count && Clear(path[i],path[j+1])) j++;
+                while(j+1<path.Count && ClearAI(path[i],path[j+1])) j++;
                 if(j>i+1)path.RemoveRange(i+1,j-i-1);
                 i++;
             }

@@ -208,7 +208,7 @@ namespace Bnu
                     var bike=Map.bikes[me.ride];
                     float steer=Mathf.Clamp(me.input.x,-1f,1f)*22f;
                     float spd=Mathf.Abs(me.velocity);
-                    float ped=bike.electric?Mathf.Sin(time*14f)*Mathf.Clamp01(spd/8f)*.004f:Mathf.Sin(time*(4f+spd*.9f))*Mathf.Clamp01(spd/4f)*.010f;
+                    float ped=bike.electric?Mathf.Sin(time*11f)*Mathf.Clamp01(spd/5.5f)*.004f:Mathf.Sin(time*(3.5f+spd*.9f))*Mathf.Clamp01(spd/2.8f)*.010f;
                     var fwd=Quaternion.Euler(0f,bike.yaw,0f)*Vector3.forward;
                     rideRig.transform.position=me.pos+Vector3.up*(1.22f+ped)+fwd*.44f;
                     rideRig.transform.rotation=Quaternion.Euler(6f,bike.yaw+steer*.72f,-steer*.35f);

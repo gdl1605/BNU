@@ -12,11 +12,11 @@ namespace Bnu
             public Vector3 pos,home;
             public bool student,monster,warden,wild;
             public Rank rank;
-            public int room,point,id,health=100,style,critterKind=-1;
+            public int room,point,id,health=100,style,critterKind=-1,detourSign=1;
             public bool rooted;
             public bool patrol,back,library;
-            public Vector3 other;
-            public float size=1,stride;
+            public Vector3 other,stuckOrigin;
+            public float size=1,stride,stuckTimer;
             public Walker next;
             public float phase,speed,frozenUntil,birth;
             public List<Vector3> road;
@@ -42,7 +42,7 @@ namespace Bnu
             g.transform.SetParent(transform);g.transform.position=pos;
             int id=++entityId;
             int cKind=beast?(kindOverride>=0?kindOverride%NightCast.Length:id%NightCast.Length):-1;
-            var a=new Walker {id=id,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast,critterKind=cKind};
+            var a=new Walker {id=id,body=g,pos=pos,home=pos,stuckOrigin=pos,detourSign=(id%2==0?1:-1),phase=Random.Range(0,6.28f),birth=time,monster=beast,critterKind=cKind};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[cKind]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
             a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
             a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
@@ -82,7 +82,7 @@ namespace Bnu
                     var route=Map.Route(start,target);
                     if(route.Count==0)continue;
                     var a=SpawnWalker(start,new Color(.16f,.61f,.75f),false,ActorRole.Student);a.student=true;a.room=room;
-                    a.speed=2.3f+j*.35f;a.road=route;
+                    a.speed=1.53f+j*.23f;a.road=route;
                 }
             }
         }
@@ -107,14 +107,26 @@ namespace Bnu
                 bool active=focus!=null;
                 Vector3 target;float speed;
                 if(a.wild){
-                    float angle=time*.55f+a.phase;
-                    target=a.home+P(Mathf.Sin(angle)*6.5f,Mathf.Cos(angle*.8f)*5.5f);
-                    speed=2.4f;
+                    bool isDog=a.critterKind==2;
+                    float detectRange=12.5f;
+                    bool aggro=active&&dist<detectRange&&Vector3.Distance(a.home,focus.pos)<38f;
+                    if(aggro){
+                        target=focus.pos;
+                        speed=isDog?4.0f:3.4f;
+                        if(dist<1.75f){Damage(focus,34);focus.grace=1.25f;}
+                    }else{
+                        float angle=time*.42f+a.phase;
+                        target=a.home+P(Mathf.Sin(angle)*6.5f,Mathf.Cos(angle*.8f)*5.5f);
+                        speed=isDog?1.9f:1.6f;
+                    }
                     var wv=Vector3.ClampMagnitude(target-a.pos,speed*dt);
-                    a.pos=Map.Slide(a.pos,wv);
-                    float hop=Mathf.Max(0,Mathf.Sin(time*6.5f+a.phase));
+                    Vector3 prevP=a.pos;
+                    a.pos=Map.SteerMove(a.pos,wv,ref a.detourSign);
+                    Vector3 moved=a.pos-prevP;
+                    float hopRate=aggro?(isDog?9.5f:8.0f):5.6f;
+                    float hop=Mathf.Max(0,Mathf.Sin(time*hopRate+a.phase));
                     a.body.transform.position=a.pos+Vector3.up*(hop*hop*.24f*a.size);
-                    if(wv.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(wv),dt*7f);
+                    if(moved.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(moved),dt*8f);
                     continue;
                 }
                 if(a.HasRoute){
@@ -128,37 +140,55 @@ namespace Bnu
                         crowd.RemoveAt(i);continue;
                     }
                     target=a.road[a.point];speed=a.speed;
-                    if(Vector3.Distance(a.pos,target)<(a.monster?1.1f:.45f)){a.point++;continue;}
+                    if(Vector3.Distance(a.pos,target)<(a.monster?1.2f:.65f)){a.point++;continue;}
                 }else{
                     if(a.patrol){
                         target=a.back?a.home:a.other;
-                        if((a.pos-target).sqrMagnitude<.7f)a.back=!a.back;
+                        if((a.pos-target).sqrMagnitude<1.0f)a.back=!a.back;
                         speed=a.speed;
                     }else{
-                        float angle=time*.41f+a.phase;
+                        float angle=time*.32f+a.phase;
                         target=a.home+P(Mathf.Sin(angle)*6,Mathf.Cos(angle)*3);
-                        speed=2.7f;
+                        speed=1.8f;
                     }
                     float sight=a.library?8:a.patrol?10:12;
                     if(active && dist<sight && Vector3.Distance(target,focus.pos)<(a.patrol?120:24)){
-                        target=focus.pos;speed=4.65f+(int)a.rank*.65f;
+                        target=focus.pos;speed=3.10f+(int)a.rank*.43f;
                         if(dist<1.32f && !a.warden){focus.study=0;focus.Park(Map);focus.round.Catch(a.rank);}
                     }
                 }
-                if(active && (a.monster||a.warden)&&dist<1.6f){
-                    Damage(focus,a.monster?27:18);focus.grace=1.25f;
+                if(active && (a.monster||a.warden)&&dist<1.75f){
+                    Damage(focus,a.monster?34:18);focus.grace=1.25f;
                 }
-                var v=a.monster ? SwarmVelocity(a,target-a.pos)*dt : Vector3.ClampMagnitude(target-a.pos,speed*dt);
-                a.pos=Map.Slide(a.pos,v);
+                var desired=a.monster ? SwarmVelocity(a,target-a.pos)*dt : Vector3.ClampMagnitude(target-a.pos,speed*dt);
+                Vector3 oldPos=a.pos;
+                a.pos=Map.SteerMove(a.pos,desired,ref a.detourSign);
+                var v=a.pos-oldPos;
+                // Stuck recovery for students & patrols: flip detour side and re-route around any obstacle.
+                if(!a.monster){
+                    a.stuckTimer+=dt;
+                    if(a.stuckTimer>=0.9f){
+                        if((a.pos-a.stuckOrigin).sqrMagnitude<0.28f*0.28f){
+                            a.detourSign=-a.detourSign;
+                            if(a.HasRoute&&a.road.Count>0){
+                                var reroute=Map.Route(a.pos,a.road[a.road.Count-1]);
+                                if(reroute.Count>0){a.road=reroute;a.point=0;}
+                            }else if(a.patrol){
+                                a.back=!a.back;
+                            }
+                        }
+                        a.stuckOrigin=a.pos;a.stuckTimer=0f;
+                    }
+                }
                 if(a.monster){
-                    float leap=Mathf.Max(0,Mathf.Sin(time*9+a.phase));
+                    float leap=Mathf.Max(0,Mathf.Sin(time*7.2f+a.phase));
                     var t=a.body.transform;
-                    t.position=a.pos+Vector3.up*(leap*leap*.38f*a.size);
-                    if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(9*leap,0,Mathf.Sin(time*6+a.phase)*8),dt*9);
+                    t.position=a.pos+Vector3.up*(leap*leap*.34f*a.size);
+                    if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(8*leap,0,Mathf.Sin(time*5+a.phase)*7),dt*8);
                 }else a.body.transform.position=a.pos;
-                if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.LookRotation(v);
-                float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*4.5f));
-                float cyc=time*(a.monster?9.5f:8.2f)+a.phase;
+                if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(v),dt*10f);
+                float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*3.0f));
+                float cyc=time*(a.monster?7.5f:6.2f)+a.phase;
                 float sVal=Mathf.Sin(cyc)*moveAmp;
                 float swing=32f*sVal;
                 a.left.localRotation=Quaternion.Euler(swing,0,0);

@@ -40,12 +40,12 @@ namespace MidnightServer
 
         sealed class Walker
         {
-            public Vector3 pos, home, other;
+            public Vector3 pos, home, other, stuckOrigin;
             public float yaw;
             public bool student, monster, warden, wild, rooted, patrol, back, library;
             public Rank rank;
-            public int room, point, id, health = 100, critterKind = -1;
-            public float size = 1f, stride, phase, speed, frozenUntil, birth;
+            public int room, point, id, health = 100, critterKind = -1, detourSign = 1;
+            public float size = 1f, stride, phase, speed, frozenUntil, birth, stuckTimer;
             public Walker next;
             public List<Vector3> road;
             public bool HasRoute => road != null;
@@ -316,7 +316,7 @@ namespace MidnightServer
             if (cmd.Has(Cast) && r.Level[0] > 0 && p.math <= 0)
             {
                 p.math = 45;
-                foreach (var a in crowd) if (!a.student && !a.wild && Vector3.Distance(p.pos, a.pos) < 16)
+                foreach (var a in crowd) if (!a.student && Vector3.Distance(p.pos, a.pos) < 16)
                 {
                     a.frozenUntil = TimeSeconds + (r.Level[0] == 2 ? 15 : 5); a.rooted = false;
                 }
@@ -624,17 +624,17 @@ namespace MidnightServer
         {
             int id = ++entityId;
             int cKind = beast ? (kindOverride >= 0 ? kindOverride % 4 : id % 4) : -1;
-            var a = new Walker { id = id, pos = pos, home = pos, phase = RandRange(0, 6.28f), birth = TimeSeconds, monster = beast, critterKind = cKind };
+            var a = new Walker { id = id, pos = pos, home = pos, stuckOrigin = pos, detourSign = (id % 2 == 0 ? 1 : -1), phase = RandRange(0, 6.28f), birth = TimeSeconds, monster = beast, critterKind = cKind };
             crowd.Add(a);
             return a;
         }
         void SpawnWildCritters()
         {
             var spots = new[] {
-                P(-545,76),P(-416,74),P(-495,74),P(-615,74),
+                P(-532,74),P(-416,74),P(-495,74),P(-615,74),
                 P(-350,74),P(-278,135),P(-355,204),P(-485,204),
-                P(-428,280),P(-555,280),P(-18,32),P(22,38),
-                P(-95,42),P(95,46),P(-95,128),P(95,128),
+                P(-428,280),P(-555,280),P(-28,12),P(28,16),
+                P(-95,42),P(92,56),P(-95,128),P(95,128),
                 P(0,224),P(-195,212)
             };
             for (int i = 0; i < spots.Length; i++)
@@ -644,8 +644,8 @@ namespace MidnightServer
                 if (crowd.Exists(x => x.wild && Vector3.Distance(x.home, pos) < 12f)) continue;
                 int kind = i % 4;
                 var a = SpawnWalker(pos, true, kind);
-                a.monster = false; a.wild = true; a.health = 50;
-                a.size = kind == 2 ? 0.78f : 0.72f;
+                a.monster = false; a.wild = true; a.health = 60;
+                a.size = kind == 2 ? 1.38f : kind == 3 ? 1.22f : 1.18f;
             }
         }
 
@@ -654,7 +654,7 @@ namespace MidnightServer
             var a = SpawnWalker(Vector3.Lerp(start, end, Rand01()));
             a.patrol = true; a.library = library;
             a.home = start; a.other = end;
-            a.speed = RandRange(2.35f, 3.45f);
+            a.speed = RandRange(1.57f, 2.30f);
             a.back = Rand01() < .5f;
         }
 
@@ -728,7 +728,7 @@ namespace MidnightServer
                     var route = Map.Route(start, target);
                     if (route.Count == 0) continue;
                     var a = SpawnWalker(start); a.student = true; a.room = room;
-                    a.speed = 2.3f + j * .35f; a.road = route;
+                    a.speed = 1.53f + j * .23f; a.road = route;
                 }
             }
         }
@@ -812,9 +812,10 @@ namespace MidnightServer
                 var road = Corridor(flank);
                 var a = TakeBeast(road[0]);
                 a.road = road; a.point = 1;
-                a.size = Rand01() < .16f ? RandRange(1.6f, 2.25f) : RandRange(.76f, 1.33f);
-                a.speed = RandRange(6.2f, 8.2f) - .45f * (a.size - 1);
-                a.stride = RandRange(1.2f, 2.6f);
+                bool isDog = a.critterKind == 2;
+                a.size = Rand01() < .16f ? RandRange(1.55f, 1.95f) : (isDog ? RandRange(1.34f, 1.52f) : RandRange(1.16f, 1.34f));
+                a.speed = (RandRange(4.1f, 5.4f) - .30f * (a.size - 1.2f)) * (isDog ? 1.18f : 1.0f);
+                a.stride = RandRange(1.0f, 2.0f);
             }
         }
 
@@ -869,11 +870,11 @@ namespace MidnightServer
                     }
             float t = TimeSeconds - a.birth;
             float rush = 1 + .17f * Mathf.Sin(t * 1.9f + a.phase);
-            float sway = 2.45f * Mathf.Sin(t * a.stride + a.phase);
-            var velocity = forward * (a.speed * rush) + side * sway + Vector3.ClampMagnitude(repel, 4.7f);
+            float sway = 1.65f * Mathf.Sin(t * a.stride + a.phase);
+            var velocity = forward * (a.speed * rush) + side * sway + Vector3.ClampMagnitude(repel, 3.2f);
             float remaining = delta.magnitude;
             if (remaining < 4) velocity = Vector3.Lerp(forward * a.speed, velocity, remaining / 4);
-            return Vector3.ClampMagnitude(velocity + avoid, 11.4f);
+            return Vector3.ClampMagnitude(velocity + avoid, a.critterKind == 2 ? 8.6f : 7.6f);
         }
 
         void TickCrowd(float dt)
@@ -902,11 +903,25 @@ namespace MidnightServer
                 Vector3 target; float speed;
                 if (a.wild)
                 {
-                    float angle = TimeSeconds * .55f + a.phase;
-                    target = a.home + P(Mathf.Sin(angle) * 6.5f, Mathf.Cos(angle * .8f) * 5.5f);
-                    var wv = Vector3.ClampMagnitude(target - a.pos, 2.4f * dt);
-                    a.pos = Map.Slide(a.pos, wv);
-                    if (wv.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(wv.x, wv.z) * Mathf.Rad2Deg;
+                    bool isDog = a.critterKind == 2;
+                    bool aggro = active && dist < 12.5f && Vector3.Distance(a.home, focus.pos) < 38f;
+                    if (aggro)
+                    {
+                        target = focus.pos;
+                        speed = isDog ? 4.0f : 3.4f;
+                        if (dist < 1.75f) { Damage(focus, 34); focus.grace = 1.25f; }
+                    }
+                    else
+                    {
+                        float angle = TimeSeconds * .42f + a.phase;
+                        target = a.home + P(Mathf.Sin(angle) * 6.5f, Mathf.Cos(angle * .8f) * 5.5f);
+                        speed = isDog ? 1.9f : 1.6f;
+                    }
+                    var wv = Vector3.ClampMagnitude(target - a.pos, speed * dt);
+                    Vector3 prevP = a.pos;
+                    a.pos = Map.SteerMove(a.pos, wv, ref a.detourSign);
+                    Vector3 moved = a.pos - prevP;
+                    if (moved.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(moved.x, moved.z) * Mathf.Rad2Deg;
                     continue;
                 }
                 if (a.HasRoute)
@@ -917,35 +932,55 @@ namespace MidnightServer
                         crowd.RemoveAt(i); continue;
                     }
                     target = a.road[a.point]; speed = a.speed;
-                    if (Vector3.Distance(a.pos, target) < (a.monster ? 1.1f : .45f)) { a.point++; continue; }
+                    if (Vector3.Distance(a.pos, target) < (a.monster ? 1.2f : .65f)) { a.point++; continue; }
                 }
                 else
                 {
                     if (a.patrol)
                     {
                         target = a.back ? a.home : a.other;
-                        if ((a.pos - target).sqrMagnitude < .7f) a.back = !a.back;
+                        if ((a.pos - target).sqrMagnitude < 1.0f) a.back = !a.back;
                         speed = a.speed;
                     }
                     else
                     {
-                        float angle = TimeSeconds * .41f + a.phase;
+                        float angle = TimeSeconds * .32f + a.phase;
                         target = a.home + P(Mathf.Sin(angle) * 6, Mathf.Cos(angle) * 3);
-                        speed = 2.7f;
+                        speed = 1.8f;
                     }
                     float sight = a.library ? 8 : a.patrol ? 10 : 12;
                     if (active && dist < sight && Vector3.Distance(target, focus.pos) < (a.patrol ? 120 : 24))
                     {
-                        target = focus.pos; speed = 4.65f + (int)a.rank * .65f;
-                        if (dist < 1.32f && !a.warden) { focus.study = 0; focus.Park(Map);focus.round.Catch(a.rank); }
+                        target = focus.pos; speed = 3.10f + (int)a.rank * .43f;
+                        if (dist < 1.32f && !a.warden) { focus.study = 0; focus.Park(Map); focus.round.Catch(a.rank); }
                     }
                 }
-                if (active && (a.monster || a.warden) && dist < 1.6f)
+                if (active && (a.monster || a.warden) && dist < 1.75f)
                 {
-                    Damage(focus, a.monster ? 27 : 18); focus.grace = 1.25f;
+                    Damage(focus, a.monster ? 34 : 18); focus.grace = 1.25f;
                 }
-                var v = a.monster ? SwarmVelocity(a, target - a.pos) * dt : Vector3.ClampMagnitude(target - a.pos, speed * dt);
-                a.pos = Map.Slide(a.pos, v);
+                var desired = a.monster ? SwarmVelocity(a, target - a.pos) * dt : Vector3.ClampMagnitude(target - a.pos, speed * dt);
+                Vector3 oldPos = a.pos;
+                a.pos = Map.SteerMove(a.pos, desired, ref a.detourSign);
+                var v = a.pos - oldPos;
+                if (!a.monster)
+                {
+                    a.stuckTimer += dt;
+                    if (a.stuckTimer >= 0.9f)
+                    {
+                        if ((a.pos - a.stuckOrigin).sqrMagnitude < 0.28f * 0.28f)
+                        {
+                            a.detourSign = -a.detourSign;
+                            if (a.HasRoute && a.road.Count > 0)
+                            {
+                                var reroute = Map.Route(a.pos, a.road[a.road.Count - 1]);
+                                if (reroute.Count > 0) { a.road = reroute; a.point = 0; }
+                            }
+                            else if (a.patrol) a.back = !a.back;
+                        }
+                        a.stuckOrigin = a.pos; a.stuckTimer = 0f;
+                    }
+                }
                 if (v.sqrMagnitude > .00001f) a.yaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
             }
         }
