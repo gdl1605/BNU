@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   let ctx, master, space, room, snow, score, timer;
-  let active = false, silent = false, stage = 0, next = 0, tick = 0;
+  let active = false, silent = false, paused = false, stage = 0, next = 0, tick = 0;
   let foot = 0;
   const last = new Map();
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -65,7 +65,62 @@
     [45, 55, 61, [73, 0, 69, 0, 0, 0], [69, 0, 0, 73, 76, 0]],
     [38, 54, 57, [62, 0, 0, 0, 0, 0], [74, 0, 0, 0, 0, 0]]
   ];
+  const tempo = [84, 102, 77, 78, 69, 72, 112, 81, 104];
+  // The same three-beat step underpins each chapter. Numbers are MIDI pitches.
+  // The gaps leave space for footsteps, glances, and interactive bells.
+  const courtyard = [
+    [66,69,0, 0,62,0], [0,59,0, 62,64,0],
+    [66,0,69, 0,66,0], [64,0,0, 0,62,0],
+    [59,62,0, 0,66,0], [67,0,0, 71,69,0],
+    [64,0,0, 61,0,0], [62,0,0, 0,0,0]
+  ];
+  const festival = [
+    [74,0,78, 76,74,0], [71,0,69, 0,71,0],
+    [74,76,78, 0,81,0], [76,0,74, 0,0,0],
+    [71,0,74, 78,0,74], [76,74,0, 0,71,0],
+    [69,0,71, 74,76,0], [74,0,0, 0,0,0]
+  ];
+  function chapterBeat(i, at) {
+    const bar = Math.floor(i / 6) % 8, pos = i % 6;
+    const [bass, v1, v2] = music[bar];
+    const root = [3, -2, 0, 2, -3, 0][stage - 3];
+    const ice = stage === 6, warm = stage === 8, busy = ice || warm;
+    const soft = stage === 4 || stage === 5;
+    const phrase = busy ? festival : courtyard;
+    const note = phrase[bar][pos];
+    const reply = (Math.floor(i / 48) % 2) !== 0;
+    if (pos === 0) {
+      const f = hz(bass + root);
+      tone(at, f, busy ? 1.1 : 2.6, soft ? 0.029 : 0.05, 'triangle', score, f, 0.039);
+      if (stage === 7 || stage === 4) {
+        // A soft sustained chord behind the little camera waltz.
+        const n = hz(v1 + root);
+        tone(at, n, 2.45, 0.018, 'sine', score, n * 1.003, 0.44);
+        tone(at, hz(v2 + root), 2.55, 0.015, 'sine', score, hz(v2 + root) * 0.999, 0.55);
+      }
+      if (warm && bar !== 7) {
+        tone(at, 145, 0.25, 0.041, 'sine', score, 64, 0.006);
+        key(at + 0.06, v1 + root, 0.38, 0.021, score);
+      }
+    }
+    if (bar !== 7 && (pos === 2 || pos === 4) && (!soft || pos === 4)) {
+      const n = (pos === 2 ? v1 : v2) + root;
+      key(at + 0.024, n, busy ? 0.58 : 1.32, soft ? 0.013 : 0.022, score);
+      if (ice && pos === 4) key(at + 0.1, n + 12, 0.41, 0.012, score, true);
+    }
+    if (!note || (soft && pos % 2 === 1)) return;
+    if (stage === 5 && pos !== 0) return;
+    const pitch = note + root + (stage === 4 || stage === 7 ? 12 : 0);
+    const length = [1.11, 1.85, 2.6, 0.68, 2.25, 0.94][stage - 3];
+    const offset = stage === 3 && pos % 2 === 1 ? 0.056 : 0;
+    key(at + offset, pitch, length, soft ? 0.019 : busy ? 0.035 : 0.038, score, ice || stage === 7 || reply);
+    if (warm && (pos === 0 || pos === 3)) {
+      key(at + 0.032, pitch - 12, 0.68, 0.029, score);
+      if (reply) key(at + 0.14, pitch, 0.64, 0.014, score, true);
+    }
+  }
   function beat(i, at) {
+    if (stage >= 3) return chapterBeat(i, at);
     const bar = Math.floor(i / 6) % 16;
     const pos = i % 6;
     const [bass, v1, v2, a, b] = music[bar % 8];
@@ -90,12 +145,12 @@
     }
   }
   function schedule() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || silent) return;
+    if (!ctx || ctx.state !== 'running' || document.hidden || silent || paused) return;
     const now = ctx.currentTime;
     if (next < now) next = now + 0.025;
     while (next < now + 0.18) {
       beat(tick, next);
-      next += 30 / [84, 102, 77][stage] * (tick % 2 ? 0.96 : 1.04);
+      next += 30 / tempo[stage] * (tick % 2 ? 0.96 : 1.04);
       tick++;
     }
   }
@@ -143,7 +198,7 @@
   }
   function update() {
     if (!ctx || !active) return;
-    if (document.hidden || silent) {
+    if (document.hidden || silent || paused) {
       clearInterval(timer);
       timer = null;
       master.gain.cancelScheduledValues(ctx.currentTime);
@@ -165,7 +220,7 @@
     update();
   }
   function play(name) {
-    if (!ctx || silent || document.hidden || !active) return;
+    if (!ctx || silent || paused || document.hidden || !active) return;
     const at = ctx.currentTime + 0.009;
     const previous = last.get(name);
     if (previous !== undefined && at - previous < (name === 'step' ? 0.115 : 0.07)) return;
@@ -211,6 +266,61 @@
       case 'start':
         cue(at, [62, 69, 74], 0.11, 0.085, 1.14);
         break;
+      case 'meow': {
+        // A two-syllable upward scoop and a falling, closed mouth.
+        const f = foot ? 467 : 425;
+        const voice = filter('lowpass', 1950, 0.78, room);
+        for (const [partial, vol] of [[1, 0.068], [2, 0.026], [3, 0.009]]) {
+          const src = ctx.createOscillator();
+          src.type = 'sine';
+          src.frequency.setValueAtTime(f * 0.75 * partial, at);
+          src.frequency.exponentialRampToValueAtTime(f * 1.37 * partial, at + 0.10);
+          src.frequency.exponentialRampToValueAtTime(f * 1.23 * partial, at + 0.18);
+          src.frequency.exponentialRampToValueAtTime(f * 0.72 * partial, at + 0.42);
+          const v = gain(0, voice);
+          v.gain.setValueAtTime(0, at);
+          v.gain.linearRampToValueAtTime(vol, at + 0.08);
+          v.gain.linearRampToValueAtTime(vol * 0.69, at + 0.21);
+          v.gain.exponentialRampToValueAtTime(0.00001, at + 0.46);
+          src.connect(v);
+          src.start(at);
+          src.stop(at + 0.47);
+        }
+        break;
+      }
+      case 'book':
+        fluff(at, 980, 0.17, 0.12, 0.043);
+        fluff(at + 0.066, 1830, 0.14, 0.073, 0.022);
+        tone(at + 0.116, 258, 0.18, 0.066, 'triangle', master, 118);
+        key(at + 0.16, 76, 0.67, 0.055, room);
+        break;
+      case 'shutter':
+        for (const dt of [0, 0.114]) {
+          fluff(at + dt, dt ? 1450 : 2460, 0.09, 0.26, 0.002);
+          tone(at + dt, dt ? 320 : 555, 0.078, 0.085, 'triangle', master, 160, 0.002);
+        }
+        key(at + 0.208, 86, 1.4, 0.054, room, true);
+        break;
+      case 'lantern':
+        fluff(at, 520, 0.36, 0.14, 0.075);
+        cue(at + 0.025, [62, 69, 78, 81], 0.064, 0.074, 1.15);
+        break;
+      case 'chime0': case 'chime1': case 'chime2': case 'chime3': case 'chime4': {
+        const pitch = [62, 64, 66, 69, 71][+name.slice(-1)];
+        const f = hz(pitch);
+        key(at, pitch, 2.83, 0.14, room, true);
+        tone(at, f * 1.006, 1.92, 0.067);
+        tone(at, f * 2.02, 1.32, 0.037);
+        tone(at, f * 3.47, 0.49, 0.016);
+        fluff(at, 1430, 0.088, 0.065, 0.003);
+        break;
+      }
+      case 'score1': case 'score2': case 'score3': {
+        const leaves = +name.slice(-1);
+        cue(at, [74, 78, 81].slice(0, leaves), 0.186, 0.095, 1.47);
+        if (leaves === 3) key(at + 0.432, 86, 1.88, 0.056, room, true);
+        break;
+      }
       case 'slide':
         fluff(at, 1250, 0.74, 0.18, 0.15);
         fluff(at + 0.12, 570, 0.59, 0.14, 0.14);
@@ -225,8 +335,12 @@
       if (active && !silent && !ctx) start();
       else update();
     },
+    pause(value) {
+      paused = Boolean(value);
+      update();
+    },
     scene(index) {
-      const nextStage = Math.max(0, Math.min(2, index | 0));
+      const nextStage = Math.max(0, Math.min(tempo.length - 1, index | 0));
       if (nextStage === stage) return;
       stage = nextStage;
       if (ctx) changeScore();

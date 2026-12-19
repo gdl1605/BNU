@@ -79,3 +79,109 @@ button:enabled:active{transform:translateY(2px) scale(.98)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:470px){#panel .actions{gap:6px}#panel .actions button{padding:9px 12px}#panel.win{padding-inline:16px}#objective{max-width:calc(100vw - 122px);white-space:nowrap;letter-spacing:-.3px}#goal{overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:375px){#place{display:none}}
+
+/* 银杏叶评分与章节手记 */
+.marks,.total,#totals,.criteria,#timer,#target{display:inline-flex;align-items:center;justify-content:center}
+.marks{gap:.04em;vertical-align:middle;line-height:1}
+.marks>span{display:inline-block;width:1.35em;height:1.35em;transform:rotate(-15deg)}
+.marks>span:nth-child(2){transform:translateY(-.12em);animation-delay:.14s}
+.marks>span:nth-child(3){transform:rotate(15deg);animation-delay:.28s}
+.gold{color:#eda424;filter:drop-shadow(0 .055em 0 #c4791d)}
+.empty{color:#ded4c6}
+.total,#totals{gap:.32em;letter-spacing:0;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;color:#77563c}
+.total{font-size:17px}
+#totals{position:absolute;top:20px;left:26px;font-size:.9em}
+.total .empty,#totals .empty{display:none}
+#timer{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);top:max(18px,3.8vh,env(safe-area-inset-top));border-radius:99px;background:#fffbf2f7;box-shadow:0 3px #42323920;padding:0 1em;height:clamp(44px,3.7vw,64px);gap:.5em;font-size:var(--ui);font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+#timer i{height:1.12em;width:1.12em;color:#b24c3b}#elapsed{min-width:3.7em}
+#target{padding-left:.65em;gap:.48em;border-left:1.5px solid #ded3c4;color:#786655;font-size:.88em}
+#target .marks{font-size:1.1em}
+#panel.album{width:min(868px,94vw);padding:26px 28px 20px}
+#panel.album h2{margin:0 0 .62em;font-size:1.4em}
+#tabs{display:flex;gap:7px;justify-content:center;align-items:center}
+#tabs button{border-radius:20px;letter-spacing:.04em;font-size:.92em;color:#73655d;padding:.58em 1.2em;white-space:nowrap}
+#tabs [aria-pressed=true]{background:#b7513d;color:var(--paper)}
+#cards{margin:22px auto 15px;gap:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#cards button.card{width:100%;height:100%;display:flex;flex-direction:column;background:#fffefb;box-shadow:0 2px 0 #e0d4c3,0 2px 12px #5a43350d;justify-content:flex-start;align-items:center;border:1px solid #e9ddca;padding:9px 9px 15px;gap:5px;border-radius:12px}
+#cards .card:enabled:hover{box-shadow:0 3px 0 #d59a68,0 3px 20px #5a433518}
+#cards .card:disabled{opacity:1;color:#857b73}
+.thumb{width:100%;position:relative;display:block;margin-bottom:4px;overflow:hidden;border-radius:6px;line-height:0}
+.card:disabled .thumb canvas{filter:grayscale(.74) opacity(.62)}
+.thumb i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:.44em;border-radius:50%;background:#fffaf1ee;color:#6d584c;height:2.1em;width:2.1em}
+#cards .card small{font-size:.73em;font-weight:500;line-height:1.25;color:#876c54}
+#cards .card b{letter-spacing:.05em}
+#cards .card .marks{margin:.35em 0 .1em;font-size:1.08em}
+.caption{font-weight:500;font-size:.76em;color:#76675c}
+#panel #albumTip{font-size:.78em;margin-top:18px;letter-spacing:.045em}
+.criteria{margin:.8em auto;white-space:nowrap;color:#725b46;font-size:.9em}
+.criteria .marks{margin-right:5px}
+#panel.win{width:476px;padding:24px 30px 22px}
+#panel.win h2{margin:0;font-size:1.55em}
+#panel.win .chapterLabel{font-size:.78em;letter-spacing:.09em;color:#866549;margin:.24em auto .9em}
+#panel.win p{font-size:.86em;margin:.5em auto;color:#51463f}
+#panel.win .actions{margin-top:.6em;gap:.4em}
+#panel.win .actions button{font-size:.83em;letter-spacing:.02em;padding:.61em .93em}
+#reward{font-size:1.85em;padding:.28em 0 .1em}
+#reward .marks{gap:.17em}
+@keyframes bloom{0%{opacity:0;scale:.45;translate:0 6px}65%{opacity:1;scale:1.15}100%{opacity:1;scale:1;translate:0}}
+.award .gold{animation:bloom .38s ease backwards}
+.result{display:flex;gap:.68em;align-items:center;justify-content:center;font-variant-numeric:tabular-nums;margin-bottom:.15em}
+#roundtime{font-size:1.28em}
+.result span{color:#a94532;font-size:.88em;font-weight:700}
+@media(max-width:1100px){
+ #timer{left:auto;right:calc(var(--edge) + 115px);transform:none;padding:0 .8em}
+}
+@media(max-width:790px),(max-height:530px){
+ #timer{gap:.35em;height:36px;font-size:13px}
+ #target>span:last-child:not(.marks){display:none}
+ #timer i{display:none}#elapsed{min-width:3.4em}
+ #objective{font-size:13px;gap:.45em}
+ #panel.win{font-size:15px}
+}
+@media(max-width:650px){
+ #timer{right:auto;left:max(var(--edge),env(safe-area-inset-left));top:max(calc(env(safe-area-inset-top) + 49px),64px);height:32px;font-size:13px}
+ #target>span:last-child:not(.marks){display:inline}
+ #panel.album{padding:17px 14px 16px}
+ #panel.album h2{font-size:1.28em;margin:.24em 0 .85em}
+ #totals{left:14px;top:26px;font-size:.76em}
+ #tabs button{font-size:.86em;padding:.56em .88em}
+ #cards{margin:15px auto 8px;gap:10px;grid-template-columns:1fr}
+ #cards button.card{display:grid;grid-template-columns:42% 1fr;grid-template-rows:repeat(4,auto);padding:9px;column-gap:14px;row-gap:3px;justify-items:start}
+ #cards button.card .thumb{grid-row:1/5;margin:0;height:100%}
+ #panel #cards canvas{height:100%;object-fit:cover;min-height:90px}
+ #cards .card .marks{font-size:.94em;margin:.12em 0}
+ #cards .card small,#cards .card b,#cards .card .caption,#cards .card .marks{grid-column:2}
+ #cards .card .caption{font-size:.72em}
+ #panel.win{padding:23px 14px 18px;width:min(95vw,424px)}
+ #panel.win .actions button{font-size:.86em;padding:.65em .8em}
+ #panel.win .primary{font-size:1.04em}
+ #panel .close{top:9px;right:6px}
+ #panel.album .close{top:14px;right:7px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #timer{top:10px;right:calc(var(--edge) + 93px)}
+ #panel.win{width:min(94vw,680px);display:grid;grid-template-columns:41% 1fr;align-items:center;column-gap:1.2em;row-gap:.2em;padding:14px 20px}
+ #panel.win h2,#panel.win .chapterLabel,#panel.win .photo,#panel.win p{grid-column:1}
+ #panel.win .chapterLabel{margin:0 auto .3em}
+ #panel.win p{font-size:.8em}
+ #panel.win .photo{height:auto;object-fit:cover}
+ #panel.win #reward{grid-column:2;grid-row:1;padding:0;font-size:1.55em}
+ #panel.win .result{grid-column:2;grid-row:2}
+ #panel.win small{grid-column:2;grid-row:3;align-self:start;margin-top:.4em}
+ #panel.win .primary{grid-column:2;grid-row:3;align-self:end;margin:0 auto .5em;font-size:.95em}
+ #panel.win .actions{grid-column:2;grid-row:4;margin:0}
+ #panel.win .actions button{font-size:.76em;padding:.56em .74em}
+ #panel.album{width:min(94vw,786px);padding:12px 20px 8px;font-size:14px}
+ #panel.album h2{margin-bottom:4px}#tabs button{padding:.35em 1em}
+ #cards{margin:9px auto 4px;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #cards button.card{padding:5px;gap:2px;display:flex}
+ #panel #cards canvas{min-height:0;max-height:24vh;object-fit:cover}
+ #cards .thumb{margin:0}
+ #panel #albumTip{margin-top:6px}
+}
+@media(max-width:650px) and (orientation:landscape){
+ #timer{top:54px;right:auto}#panel.win .actions button{font-size:.74em;padding:5px .55em}
+}
+@media(prefers-reduced-motion:reduce){.award .gold{animation:none}}
+#downloadBook{color:var(--red);font-size:.92em;margin-top:.5em}
+@media(max-height:440px) and (orientation:landscape){#downloadBook{font-size:.85em;margin-top:0;padding:4px 8px}}
