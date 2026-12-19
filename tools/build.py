@@ -10,7 +10,6 @@ import subprocess
 import sys
 from time import monotonic
 
-import yaml
 from changes import COMMON, ROOT, between, cache_key, review_modules, runtime_file
 from regions import web_layers
 
@@ -104,6 +103,11 @@ def main():
     parser.add_argument('--base', help='用 Git 基线选出需要单独出图的模块')
     args = parser.parse_args()
     os.chdir(ROOT)
+    if not (args.only or args.blend or args.offline):
+        from night_bell import build
+        return build(args.preview)
+
+    import yaml
     start = monotonic()
     scene = yaml.safe_load((ROOT/'campus/manifest.yaml').read_text(encoding='utf-8'))
     limits = json.loads((ROOT/'campus/triangle-limits.json').read_text(encoding='utf-8'))
