@@ -256,6 +256,7 @@ static void cover(){
  if(label(86,473,246,"旧案 · 新馆门口见",'L')){legacy(false);return;}
  if(label(86,530,144,"自由漫游    G",'G')){legacy(true);return;}
  if(label(243,530,143,"操作说明    H",'H')){pauseFor(Guide);return;}
+ if(label(86,586,246,"拾铎社档案室    J",'J')){North::open();return;}
  if(label(1102,640,105,"退出",27))host_quit();
  text(86,668,"2026    /    海淀校园      ·      单人剧情      ·      人物、合影与事件均属虚构",0,dim);
 }

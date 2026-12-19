@@ -21,10 +21,10 @@ namespace PrintMotion {
 struct Grip {
  float x,y,scale,angle;
 };
-static void fingers(Grip grip,bool thumb){
- const B *source=raw+handOffsets[bound(p.role,0,3)];
+static void fingers(Grip grip,bool thumb,int role=p.role){
+ const B *source=raw+handOffsets[bound(role,0,3)];
  const float c=cosf(grip.angle),s=sinf(grip.angle),z=grip.scale;
- int cy=107+(p.role>=2?5:0);
+ int cy=107+(role>=2?5:0);
  // The back fingers are rendered first. Only the pad in front of the paper
  // is composited a second time. This also keeps the cuff outside the frame.
  int x0=high(0,int(grip.x-(thumb?128:625)*z)),x1=low(W,int(grip.x+116*z)+1);

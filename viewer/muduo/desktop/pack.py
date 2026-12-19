@@ -21,7 +21,7 @@ words+=array('tagline',[d['last'],d['tag']])
 Path('script.h').write_text(words)
 import campus_assets
 chars=set(words+Path("field.h").read_text()+Path("walk.h").read_text()+Path("map.h").read_text()+Path("album.h").read_text()+json.dumps(campus_assets.shots,ensure_ascii=False)+Path('game.cpp').read_text()+Path('evidence.h').read_text()+'    !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_\u0060abcdefghijklmnopqrstuvwxyz{|}~')
-for part in ('chapter.h','propMotion.h','seat.h','seat-story.h','desk.h','folder.h','hand.h','archive.h'):
+for part in ('north.h','north_art.h','north_story.h','chapter.h','propMotion.h','seat.h','seat-story.h','desk.h','folder.h','hand.h','archive.h'):
  chars.update(Path(part).read_text())
 chars=sorted(c for c in chars if ord(c)>=32)
 buf=bytearray()
@@ -30,11 +30,16 @@ def payload(bytes_):
  start=len(buf)
  buf.extend(bytes_)
  return str(start)
-tracks=[payload(Path('sound/'+a+'.wav').read_bytes())for a in ['title','walk','end','test']]
+tracks=[payload(Path('sound/'+a+'.wav').read_bytes())for a in ['title','walk','end','test','north']]
 defs='static const int songs[]={'+','.join(tracks)+'};\n'
-effects=[payload(Path('sound/'+a+'.wav').read_bytes()) for a in ['page','file','latch','align','deduce','grove']]
+effects=[payload(Path('sound/'+a+'.wav').read_bytes()) for a in ['page','file','latch','align','deduce','grove','graphite','crease','step']]
 defs+='static const int foley[]={'+','.join(effects)+'};\n'
 defs+=campus_assets.add(payload)
+from route_art import cards
+sketches=list(cards())
+assert len(sketches)==4 and all(pic.size==(600,330) for pic in sketches)
+defs+='static const int northArt[]={'+','.join(payload(pic.convert('RGB').tobytes())for pic in sketches)+'};\n'
+del sketches
 # Store the original in-world print at full size as a single channel.
 negative=subprocess.check_output(['magick','print-19.png','-depth','8','gray:-'])
 assert len(negative)==1536*1024
@@ -57,7 +62,7 @@ for i,(font,px) in enumerate([('SansCJK-Regular',16),('SansCJK-Regular',19),('Se
  ft=ImageFont.truetype(font if custom else str(path),px,index=0 if custom else 2,layout_engine=ImageFont.Layout.BASIC)
  defs+='{'
  for c in chars:
-  if i in (4,5,16) and c not in '第十三个座位木铎疑声拾社最后一课新馆门口见0123456789:第九秒第二次点名我在旧图窗口八案卷。点名练习陌生人的信再听一遍夜归来':defs+='{0,0,0,0,0,0},';continue
+  if i in (4,5,16) and c not in '拾铎社档案室没有北方的地图给你带路纸上两座主楼谁画向左走她铅笔第一次来这里第十三个座位木铎疑声拾社最后一课新馆门口见0123456789:第九秒第二次点名我在旧图窗口八案卷。点名练习陌生人的信再听一遍夜归来':defs+='{0,0,0,0,0,0},';continue
   bitmap,(x,y)=ft.getmask2(c,mode='L',anchor='ls')
   sz=bitmap.size
   entry=[len(buf),x,y,*sz,round(ft.getlength(c))]

@@ -82,6 +82,7 @@ void SDL_LockAudioDevice(U32);
 void SDL_UnlockAudioDevice(U32);
 void SDL_PauseAudioDevice(U32,int);
 void game_init();
+void game_archive();
 void game_frame(unsigned*,unsigned,int,int,Byte*,Byte*);
 }
 
@@ -94,7 +95,7 @@ static void showError(const char *msg){
     if(driver&&std::strcmp(driver,"dummy")&&std::strcmp(driver,"offscreen"))
         SDL_ShowSimpleMessageBox(0x10,"木铎疑声 · 新馆门口见  |  3D",msg,inputWindow);
 }
-static char dataPath[PATH_MAX], savePath[PATH_MAX], newPath[PATH_MAX], oldSeatPath[PATH_MAX], trialSeatPath[PATH_MAX];
+static char dataPath[PATH_MAX], savePath[PATH_MAX], routePath[PATH_MAX], newPath[PATH_MAX], oldSeatPath[PATH_MAX], trialSeatPath[PATH_MAX];
 static bool readExact(const char *name,void *dst,int n) {
     if(!name[0] || !dst || n<=0) return false;
     FILE *fp = std::fopen(name,"rb");
@@ -110,10 +111,11 @@ extern "C" int host_assets(void *dst,int bytes) {
     exitCode=1;
     return 0;
 }
-extern "C" int host_load(void *dst,int bytes) { if(bytes==76)return readExact(savePath,dst,bytes);
+extern "C" int host_load(void *dst,int bytes) { if(bytes==96)return readExact(routePath,dst,bytes);
+    if(bytes==76)return readExact(savePath,dst,bytes);
     return readExact(newPath,dst,bytes)||readExact(trialSeatPath,dst,bytes)||readExact(oldSeatPath,dst,bytes); }
 extern "C" int host_save(const void *src,int n) {
-    const char *path=n==76?savePath:newPath;
+    const char *path=n==96?routePath:n==76?savePath:newPath;
     if(!path[0] || !src || n<=0) return 0;
     char tmp[PATH_MAX];
     if(std::snprintf(tmp,sizeof tmp,"%s.XXXXXX",path)>=int(sizeof tmp)) return 0;
@@ -225,6 +227,7 @@ int main() {
     locate(dataPath,SDL_GetBasePath(),"assets.nw");
     locate(oldSeatPath,SDL_GetPrefPath("Nightwalk","3Dv2"),"seat.dat");
     locate(trialSeatPath,SDL_GetPrefPath("Nightwalk","3Dv4-Trial"),"seat.dat");
+    locate(routePath,SDL_GetPrefPath("Nightwalk","3Dv6"),"north.dat");
     locate(newPath,SDL_GetPrefPath("Nightwalk","3Dv5"),"seat.dat");
     locate(savePath,SDL_GetPrefPath("Nightwalk","3Dv1"),"save.dat");
     Rect desk{};
@@ -234,7 +237,7 @@ int main() {
         w=smaller.w;h=smaller.h;
     }
     const int center=0x2fff0000;
-    Window *win=SDL_CreateWindow("木铎疑声 · 第十三个座位  |  3D Demo v5",center,center,w,h,0x24);
+    Window *win=SDL_CreateWindow("木铎疑声 · 拾铎社  |  3D v6",center,center,w,h,0x24);
     if(win) SDL_SetWindowMinimumSize(win,640,360);
     SDL_SetHint("SDL_RENDER_SCALE_QUALITY","linear");
     // Keep SDL presentation on the CPU, or its renderer could replace the
@@ -254,6 +257,7 @@ int main() {
     Byte down[256]{};
     inputWindow=win;
     game_init();
+    if(running)game_archive();
     U32 prev=SDL_GetTicks(),elapsedGame=0;
     bool suspended=false, reacquire=false;
     while(running) {

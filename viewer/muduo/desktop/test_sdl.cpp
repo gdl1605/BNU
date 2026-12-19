@@ -38,6 +38,7 @@ extern "C" void event_test(unsigned* screen,unsigned,int x,int y,Byte* held,Byte
                 newPath==base/"Nightwalk/3Dv5/seat.dat","isolated save paths");
         require(host_save(legacy,sizeof legacy),"seed legacy progress");
     }
+    if(tick==1){tap(31,'2');return;}
     if(tick%2)return;
     if(tick==2){tap(40,'\r');return;} // title -> role selection
     if(tick==4){tap(30,'1');return;}  // school historian

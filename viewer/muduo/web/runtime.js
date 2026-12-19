@@ -1,6 +1,7 @@
 import { glBridge } from './webgl-bridge.js';
 const WIDTH=1280, HEIGHT=720, LEGACY='bnu.muduo-echo.case1.save.v1', SAVE='bnu.muduo-echo.seat.save.v5';
-const storageSlot=n=>n===76?LEGACY:SAVE;
+const NORTH='bnu.muduo-echo.north.save.v6';
+const storageSlot=n=>n===96?NORTH:n===76?LEGACY:SAVE;
 const $=id=>document.getElementById(id);
 const dec=new TextDecoder();
 
@@ -124,17 +125,18 @@ function audioEngine(ctx){
 
 // Read older installations without replacing those checkpoints on first run.
 function savedBytes(n){
-  const slots=n===76?[LEGACY]:[SAVE,'bnu.muduo-echo.seat.save.v4-trial','bnu.muduo-echo.seat.save.v2'];
+  const slots=n===96?[NORTH]:n===76?[LEGACY]:[SAVE,'bnu.muduo-echo.seat.save.v4-trial','bnu.muduo-echo.seat.save.v2'];
   for(const slot of slots){
     try{
       const b=JSON.parse(localStorage.getItem(slot));
       if(!Array.isArray(b)||b.length!==n||!b.every(v=>Number.isInteger(v)&&v>=0&&v<=255))continue;
       const data=Uint8Array.from(b);
-      if(new DataView(data.buffer).getUint32(0,true)===(n===76?0x4e573301:0x53454132))return data;
+      if(new DataView(data.buffer).getUint32(0,true)===(n===96?0x4e4f5236:n===76?0x4e573301:0x53454132))return data;
     }catch{}
   }
   return null;
 }
+export function hasNorthSave(){return !!savedBytes(96);}
 export function hasSave(){return !!savedBytes(48);}
 
 export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFail){
@@ -307,7 +309,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   $('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else play.requestFullscreen?.()?.catch(()=>{});};
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();close();onFail(Error('显卡连接中断，请刷新页面以恢复调查。'));});
   let first=true;
-  return (tour,legacy=false,chapterOne=false)=>{
+  return (tour,legacy=false,chapterOne=false,north=false)=>{
     // A return to the first chapter starts from the role selection screen
     // and owns a separate slot. Reentering normal play restores the case.
     revisit=chapterOne;replayBytes=null;
@@ -315,7 +317,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
     mx=my=-1;
     first=false;last=0;playing=true;dirty=true;seat=!legacy;
     play.hidden=false;canvas.focus({preventScroll:true});ctx?.resume();
-    tap(tour?71:legacy?76:13);
+    tap(north?74:tour?71:legacy?76:13);
     requestId=requestAnimationFrame(draw);
   };
 }

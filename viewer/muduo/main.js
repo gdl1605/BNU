@@ -1,9 +1,9 @@
-import {prepare,hasSave} from './web/runtime.js';
+import {prepare,hasSave,hasNorthSave} from './web/runtime.js';
 const $=id=>document.getElementById(id);
 const msg=$('msg'),progress=document.querySelector('progress'),enter=$('enter'),tour=$('tour'),download=$('download'),legacy=$('legacy');
 const home=$('home'),play=$('play'),world=$('world'),detail=$('detail'),percent=$('percent');
-const chapterOne=$('chapterOne');
-const buttons={play:enter,tour,legacy,download,revisit:chapterOne};
+const chapterOne=$('chapterOne'),north=$('north');
+const buttons={north,play:enter,tour,legacy,download,revisit:chapterOne};
 let sceneTask,archiveTask,game,context,waiting=false,origin;
 function signal(value,str){
   if(msg.textContent!==str)msg.textContent=str;
@@ -13,25 +13,68 @@ function signal(value,str){
     percent.textContent=Math.floor(value)+'%';
   }
 }
+let seatCover,archiveCover,campusCover,currentArt;
+const hero=document.querySelector('.hero');
+function setBackground(){
+  const url=seatCover?campusCover:archiveCover;
+  if(!url||url===currentArt)return;
+  currentArt=url;
+  const show=path=>{
+    if(currentArt!==url)return;
+    hero.style.backgroundImage='url("'+path+'")';
+    hero.classList.toggle('ready',true);
+  };
+  // Reveal the cover only when decoded, even on slow connections.
+  if(!window.Image)return show(url);
+  const img=new Image();
+  img.onload=()=>show(url);
+  img.onerror=()=>show(campusCover);
+  img.src=url;
+}
+function updateTitle(saved){
+  // The cover remains visible while a different file loads.
+  const seat=waiting==='revisit'||(waiting==='play'&&!saved);
+  const view=waiting&&waiting!=='download'?waiting:seatCover?'revisit':'north';
+  const covers={
+    north:['北京师范大学','海淀校园','没有北方<span>的</span>地图','这张图上，主楼画了两遍。<br>她却说，照着走，从没迷过路。'],
+    play:['海淀校园','校史展前夜','第十三个座位','合影里有十二个人，十三把椅子。<br>空着的那一把，留给了谁？'],
+    legacy:['海淀校园','声音展','新馆门口见','一声点名，一声答到。<br>中间的八秒，是谁留下的？'],
+    tour:['海淀校园','自由漫游','木铎疑声','从京师广场出发。<br>按数字键，切换校园机位。']
+  };
+  covers.revisit=['第一章','第十七格',...covers.play.slice(2)];
+  const [chapter,label,title,hook]=covers[view];
+  $('chapter').textContent=chapter;
+  $('chapterTitle').textContent=label;
+  $('title').innerHTML=title;
+  if(!home.hidden)document.title='木铎疑声 · '+(view==='tour'?'自由漫游':$('title').textContent)+' | BNU';
+  $('hook').innerHTML=hook;
+  $('inscription').hidden=!seat;
+  $('hook').hidden=seat;
+}
+// Keep old bookmarks on the isolated V5 replay, including after a hash change.
 function refreshSave(){
-  const saved=hasSave();
-  const chapterLink=window.location?.hash==='#chapter1';
-  enter.textContent=saved?'继续调查':'开始调查';
-  chapterOne.hidden=!!waiting||(!saved&&!chapterLink);
+  const saved=hasSave(),linked=window.location?.hash==='#chapter1';
+  if(seatCover!==linked){
+    seatCover=linked;
+    const primary=linked?chapterOne:north;
+    const secondary=linked?north:chapterOne;
+    $('actions').append?.(primary);
+    $(linked?'alternate':'seatLink').append?.(secondary);
+    primary.setAttribute?.('aria-keyshortcuts','Enter');
+    secondary.removeAttribute?.('aria-keyshortcuts');
+    setBackground();
+  }
+  $('resume').hidden=!saved;
+  north.textContent=linked?'没有北方的地图':hasNorthSave()?'回到档案室':'走进档案室';
+  chapterOne.hidden=!saved&&!linked;
   chapterOne.textContent=saved?'重玩第一章':'单独体验第一章';
-  const first=saved&&!chapterLink&&waiting!=='revisit';
-  $('chapter').textContent=first?'海淀校园':'第一章';
-  $('chapterTitle').textContent=first?'校史展前夜':'第十七格';
-  return saved;
+  updateTitle(saved);
 }
 function busy(which){
   waiting=which;
   for(const button of Object.values(buttons))button.disabled=!!waiting;
   $('actions').hidden=!!waiting;
-  const saved=refreshSave();
-  const quote=!game&&(which==='revisit'||which==='play'&&!saved);
-  $('inscription').hidden=!quote;
-  $('hook').hidden=quote;
+  refreshSave();
 }
 function ready(message=''){
   busy(false);signal(null,message);
@@ -56,8 +99,9 @@ async function fetchJSON(url,policy='default'){
 function getScene(){
   return sceneTask??=fetchJSON('scene.json','no-cache').then(scene=>{
     if(!scene.game)throw Error('新版本正在同步，请稍后刷新页面。');
-    const hero=scene.campus.shots[0].image;
-    document.querySelector('.hero').style.backgroundImage='url("'+hero+'")';
+    campusCover=scene.campus.shots[0].image;
+    archiveCover=scene.game.cover||campusCover;
+    setBackground();
     $('size').textContent=(scene.game.size/1048576).toFixed(1)+' MiB';
     return scene.game;
   }).catch(e=>{sceneTask=null;throw e;});
@@ -110,7 +154,7 @@ async function action(which){
   if(waiting)return;
   origin=buttons[which];
   busy(which);
-  const loading={download:'准备桌面版',tour:'前往京师广场',legacy:'打开旧案',revisit:'展开第十七格',play:hasSave()?'读取调查进度':'打开信封'};
+  const loading={north:'打开拾铎社档案室',download:'准备桌面版',tour:'前往京师广场',legacy:'打开旧案',revisit:'展开第十七格',play:hasSave()?'读取调查进度':'打开信封'};
   signal(0,loading[which]);
   try{
     if(!window.crypto?.subtle)throw Error('请通过 HTTPS 或 localhost 打开游戏，以便校验文件。');
@@ -125,7 +169,7 @@ async function action(which){
       const bytes=await archive(meta);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
       const link=document.createElement('a');
-      link.download='木铎疑声-3D-Demo-v5.zip';link.href=url;
+      link.download='木铎疑声-3D-Demo-v6.zip';link.href=url;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),90000);
       ready('完整解压后，Windows 启动 Nightwalk.exe，Linux 启动 Nightwalk。');
       return;
@@ -139,7 +183,7 @@ async function action(which){
     $('deduce').hidden=which!=='legacy';
     $('journal').hidden=which==='legacy';
     detail.close?.();
-    game(which==='tour',which==='legacy',which==='revisit');
+    game(which==='tour',which==='legacy',which==='revisit',which==='north');
     home.hidden=true;
     busy(false);signal(null,'');
   }catch(e){fail(e);}
@@ -153,7 +197,7 @@ window.addEventListener('keydown',e=>{
   const key=e.key.toLowerCase();
   if(key==='enter'&&e.target.tagName==='BUTTON')return;
   if(key==='h'){$('help').click();return;}
-  const which={enter:'play',g:'tour',l:'legacy'}[key];
+  const which={enter:seatCover?'revisit':'north',g:'tour',l:'legacy'}[key];
   if(which){e.preventDefault();action(which);}
 });
 // Tab belongs to the game's archive. Shift+Tab reaches the browser controls.

@@ -248,5 +248,39 @@ def foley():
     rng=np.random.default_rng(195505)
     paper(); confirmations(); grove()
 
+def north():
+    global rng
+    rng=np.random.default_rng(260610)
+    # The descending phrase returns in reverse on the far side of the fold.
+    a=track(42)
+    for i,(low,mid,hi) in enumerate([(43,62,71),(42,62,69),(40,59,67),(36,55,64),
+                                     (38,57,64),(40,59,67),(42,62,69),(43,62,71)]):
+        at=i*5.25
+        mix(a,at,bed(low+12,6.9),.026,-.15)
+        mix(a,at,piano(low+12,3.8,.15),1,-.19)
+        mix(a,at+.92,piano(mid,2.65,.101),1,.16)
+        mix(a,at+2.43,piano(hi,2.1,.19),1,.28)
+        if i in (0,2,4,6):
+            mix(a,at+3.17,piano(hi+3 if i==2 else hi+2,.82,.081),1,.23)
+            mix(a,at+3.79,piano(hi-2,2.23,.114),1,.12)
+    air(a,.004,.0008,.001)
+    room(a,2.27,.42)
+    save('north',a,-29)
+    a=np.zeros((round(.53*SR),2))
+    for i,d in enumerate((.10,.15,.09)):
+        brush(a,(.01,.15,.35)[i],d,.49,-.23+i*.13,7400)
+    save('graphite',a,-37)
+    a=np.zeros((round(.61*SR),2))
+    for at,pan in ((.01,-.28),(.18,.01),(.32,.24)):
+        brush(a,at,.218,.47,pan,4680)
+        knock(a,at+.12,.53,.51,pan)
+    save('crease',a,-34)
+    a=np.zeros((round(.24*SR),2))
+    t=secs(.19)
+    heel=(noise(len(t),57,156)+.3*noise(len(t),250,390))*np.exp(-t*25)
+    mix(a,0,fade(heel,.009,.04),1)
+    brush(a,.034,.168,.12,0,2900)
+    save('step',a,-38)
+
 if __name__=='__main__':
-    score(); walk(); score(True); test(); foley()
+    score(); walk(); score(True); test(); foley(); north()

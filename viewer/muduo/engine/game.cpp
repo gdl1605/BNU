@@ -566,7 +566,10 @@ static void confirm(){
  if(button(399,402,223,55,"保留进度"))change(Title);
  if(button(659,402,223,55,"重新选信",13,true))change(Choose);
 }
+namespace North { static void open(); }
 #include "seat.h"
+#include "north.h"
+extern "C" void game_archive(){North::open();}
 static void showSeat(){Seat::boot();}
 extern "C" void game_init(){
  if(!host_assets(raw,assetsSize))return;
@@ -577,11 +580,13 @@ extern "C" void game_init(){
   if((record.mode==Map&&record.step==5)||(record.mode>=Board&&record.step!=5))canResume=false;
   for(int s:record.seen)if(s<0||s>7)canResume=false;
  }
- mode=Title;music=-1;
+ North::active=false;mode=Title;music=-1;
  Seat::boot();
 }
 extern "C" void game_frame(U *bgra,U time,int x,int y,B *down,B *edges){
  composite3D=false;px=bgra;now=time;mx=x;my=y;held=down;pressed=edges;click=true;
+ if(North::active){North::frame();return;}
+ if(Seat::active&&Seat::page==Seat::Cover&&keyhit('J')){North::open();click=false;North::frame();return;}
  if(Seat::active){Seat::frame();return;}
  bool backkey=keyhit(27)||keyhit(2);
  if(keyhit('M'))mute();

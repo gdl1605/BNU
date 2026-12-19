@@ -5,8 +5,8 @@
 <meta name="campus" content="scene.json">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c1719">
-<title>木铎疑声 · 第十三个座位 | BNU</title>
-<meta name="description" content="一只写着“1955”的信封，一张多出一把椅子的合影。选一个身份，走进北京师范大学海淀校园，从木铎前的第十七格底片查起。">
+<title>木铎疑声 · 没有北方的地图 | BNU</title>
+<meta name="description" content="一张没有指北针的地图，上面画了两次主楼。走进拾铎社档案室，在北京师范大学海淀校园重走这条路。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23101917'/%3E%3Cpath d='M16 11V8a4 4 0 0 1 8 0v3M6 33l5-22q9-3 18 0l5 22q-14-4-28 0Zm3-7q11-3 22 0M10 17q10-3 20 0' fill='none' stroke='%23f2c98a' stroke-width='2'/%3E%3C/svg%3E">
 <style>__CSS__</style>
 </head>
@@ -14,33 +14,57 @@
 <main id="home">
 <div class="hero" aria-hidden="true"></div>
 <header>
-  <div class="sig"><svg width="37" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><path d="M16 11V8a4 4 0 0 1 8 0v3M6 33l5-22q9-3 18 0l5 22q-14-4-28 0Zm3-7q11-3 22 0M10 17q10-3 20 0M16 16l-1 9m9-9 1 9"/></svg>木铎疑声</div>
+  <div class="sig">
+    <svg width="38" height="44" viewBox="0 0 38 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M16 10V6a3 3 0 1 1 6 0v4M8 12q11-5 22 0l5 26q-16-7-32 0Z M7 18q12-5 24 0M6 24q13-5 26 0M5 30q14-5 28 0"/>
+      <path d="M16 11v22m6-22v22M12 38q7-2 14 0" />
+      <path stroke-width="2.5" stroke-linecap="round" d="M11 15h.1m15.8 0h.1M10 21h.1m17.8 0h.1M9 27h.1m19.8 0h.1"/>
+    </svg>
+    木铎疑声
+  </div>
   <div class="top">
+    <button id="tour" aria-keyshortcuts="G">
+      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.35" fill="none"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.6 13.6 7.5 16.5 10.4 10.4Z"/><path fill="currentColor" d="M16.5 7.5 13.6 13.6 10.4 10.4Z"/></svg>自由漫游
+    </button>
     <button id="help" aria-haspopup="dialog" aria-controls="detail" aria-keyshortcuts="H">操作说明</button>
     <button id="credits" aria-haspopup="dialog" aria-controls="detail">制作与来源</button>
   </div>
 </header>
 <section class="case" aria-labelledby="title">
-  <div class="cap"><span id="chapter">第一章</span><span id="chapterTitle">第十七格</span></div>
-  <h1 id="title">第十三个座位</h1>
-  <p class="hook" id="hook">合影里有十二个人，十三把椅子。<br>空着的那一把，留给了谁？</p>
+  <div class="cap"><span id="chapter">北京师范大学</span><span id="chapterTitle">海淀校园</span></div>
+  <div class="title-row">
+    <h1 id="title">没有北方<span>的</span>地图</h1>
+    <div aria-hidden="true" class="seal">拾铎社</div>
+  </div>
+  <p class="hook" id="hook">这张图上，主楼画了两遍。<br>她却说，照着走，从没迷过路。</p>
   <blockquote class="hook" id="inscription" hidden>“他们都说我们有十二个人。<br>可最后一课有十三个。”</blockquote>
   <div class="launch">
     <div class="actions" id="actions">
-      <button id="enter" aria-keyshortcuts="Enter">开始调查</button>
-      <button id="tour" aria-keyshortcuts="G"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.35" fill="none"><circle cx="12" cy="12" r="10"/><path d="M16.5 7.5 13.6 13.6 7.5 16.5 10.4 10.4Z"/><path fill="currentColor" d="M16.5 7.5 13.6 13.6 10.4 10.4Z"/></svg>自由漫游</button>
+      <button id="north" aria-keyshortcuts="Enter">走进档案室</button>
     </div>
     <div class="status">
       <div id="msg" role="status" aria-atomic="true"></div>
       <span id="percent" aria-hidden="true" hidden></span>
       <progress aria-label="资源加载进度" max="100" value="0" hidden></progress>
     </div>
-    <button id="chapterOne" hidden title="单独体验《第十七格》，保留主案进度">重玩第一章</button>
   </div>
   <noscript>请启用 JavaScript 以加载游戏。</noscript>
 </section>
 <footer>
-  <button id="legacy" aria-keyshortcuts="L"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.35" fill="none"><path d="M3 8v9h14V8M2 3h16v5H2zM7 11.5h6"/></svg>旧案<span>新馆门口见</span></button>
+  <nav aria-label="其他案卷">
+    <div class="seat-link" id="seatLink">
+      <button id="enter">
+        <svg aria-hidden="true" width="25" height="25" viewBox="0 0 26 26" stroke="currentColor" stroke-width="1.35" fill="none"><path d="M3.5 16.1 2 5.6 19 3l.5 3.3 M6 8h17.8v15H6z M6 19.2h17.8M6 17l5-4.5 5.8 5.1 2.8-2.1 4.2 3.2"/><circle cx="18.6" cy="11.8" r="1.2"/></svg>
+        <span>第十三个座位</span><small id="resume" hidden>继续调查</small>
+      </button>
+      <button id="chapterOne" hidden title="单独体验《第十七格》，保留主案进度">重玩第一章</button>
+    </div>
+    <button id="legacy" aria-keyshortcuts="L">
+      <svg aria-hidden="true" width="25" height="25" viewBox="0 0 26 26" stroke="currentColor" stroke-width="1.35" fill="none"><rect x="2" y="5" width="22" height="16" rx="2"/><path d="M5 21l1.8-4h12.4l1.8 4M10 11h6"/><circle cx="8" cy="11" r="2.1"/><circle cx="18" cy="11" r="2.1"/></svg>
+      <span>新馆门口见</span>
+    </button>
+    <span id="alternate"></span>
+  </nav>
   <button id="download"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.45"><path d="M10 1v12m-5-5 5 5 5-5M3 12v5h14v-5"/></svg>下载桌面版<small>Windows / Linux <span id="size"></span></small></button>
 </footer>
 </main>
@@ -48,25 +72,27 @@
 <form method="dialog"><button aria-label="关闭" class="cross" autofocus>×</button></form>
 <article id="how">
   <h2>操作说明</h2>
-  <p>第一章《第十七格》里，翻过相纸，读读背面的字。到木铎前，把底片和眼前的轮廓对齐，按下快门。再看看碑文，想想它能帮你确定哪一格的拍摄年代。</p>
+  <p>《没有北方的地图》从拾铎社档案室开始。选好身份，接下校图或寻路委托。把地图带到现场，留意画图的人当时面朝哪一边。</p>
+  <p>《第十三个座位》第一章《第十七格》里，翻过相纸，读读背面的字。到木铎前，把底片和眼前的轮廓对齐，按下快门。再看看碑文，想想它能帮你确定哪一格的拍摄年代。</p>
   <dl>
     <dt>1 – 4</dt><dd>选择调查身份</dd>
     <dt>单击、空格或回车</dt><dd>推进对白，退格键回看</dd>
     <dt>WASD / Shift</dt><dd>行走，按住 Shift 快走</dd>
     <dt>拖动或方向键</dt><dd>转动视角，鼠标中键锁定</dd>
-    <dt>Q / E</dt><dd>对准线索，靠近后核对</dd>
-    <dt>Tab / H</dt><dd>打开档案柜，查看提示</dd>
-    <dt>F / B</dt><dd>固定证物对照，带回现场</dd>
+    <dt>Q / E</dt><dd>新案中按 Q 自动走向观察点，再按一次停步。靠近后按 E 核对</dd>
+    <dt>Tab / H</dt><dd>翻阅笔记或案卷，查看提示</dd>
+    <dt>F / T / B</dt><dd>地图案中并排对照、翻看已核对的图卡背面、收放随身图卡</dd>
+    <dt>F / B</dt><dd>《第十三个座位》中固定证物对照、带回现场</dd>
     <dt>R / M</dt><dd>回到本站起点，开关声音</dd>
-    <dt>Esc 或右键</dt><dd>暂停或返回。暂停时可重新开局</dd>
+    <dt>Esc 或右键</dt><dd>暂停或返回</dd>
   </dl>
   <p>触屏建议横屏游玩。拖动画面转向，轻点推进对白，行走时使用两侧的触控键。</p>
-  <p>封面按回车调查，G 漫游，L 打开旧案。漫游时按数字 0 – 9 切换机位。旧案《新馆门口见》按住空格标出证物，集齐后按 F 推理。</p>
-  <p>两案各自自动保存。网页进度保存在本浏览器，桌面版另存。选择“重玩第一章”可单独体验《第十七格》，原有进度会保留。</p>
+  <p>封面按回车进入当前故事，G 漫游，L 打开旧案。漫游时按数字 0 – 9 切换机位。旧案《新馆门口见》按住空格标出证物，集齐后按 F 推理。</p>
+  <p>三案各自自动保存。网页进度保存在本浏览器，桌面版另存。选择“重玩第一章”可单独体验《第十七格》，原有进度会保留。</p>
 </article>
 <article id="about" hidden>
   <h2>木铎疑声</h2>
-  <p>《第十三个座位》和《新馆门口见》是两则校园推理故事。人物、展览、研习班、教案与录音均属虚构。剧情合影与持物手部图像由 AI 生成。</p>
+  <p>《没有北方的地图》《第十三个座位》和《新馆门口见》是三则校园推理故事。拾铎社与档案室、手绘地图、人物、展览、研习班、教案与录音均属虚构。剧情合影与持物手部图像由 AI 生成。</p>
   <p>海淀校园改编自 Xiang-Sanshan 的<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0" target="_blank" rel="noopener">《风过木铎》与《木铎金声 · 京师广场》</a>，采用 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 许可。BNU 共建组重组校园图层。本作裁剪、减面并重新布置光照和植被，补建校钟、纪念碑等地标。模型呈现现代校园，部分位置与比例为估算。露天展台与旧教室均为剧情复原。</p>
   <p>纹理取自 Poly Haven，网格处理采用 meshoptimizer。字体包括 Noto CJK、霞鹜文楷、龙藏体和马善政。完整署名、许可、改动记录及校史出处见桌面版的《校园资料》和 credits 文件夹。</p>
   <p>网页游戏需要 WebGL 2、WebAssembly 和支持解压的现代浏览器。Windows 和 Linux 桌面版需要 OpenGL 3.3，完整解压后启动。Windows 程序未签名。</p>
@@ -79,9 +105,9 @@
 <div id="touch" hidden>
   <div class="pad" role="group" aria-label="行走"><button aria-label="向前" data-k="87">↑</button><button aria-label="向左" data-k="65">←</button><button aria-label="向后" data-k="83">↓</button><button aria-label="向右" data-k="68">→</button></div>
   <div class="pad alt" role="group" aria-label="现场操作">
-    <button class="investigate" data-k="81">对准</button>
+    <button class="investigate" data-k="81">寻迹</button>
     <button class="investigate" data-k="69">核对</button>
-    <button class="investigate" id="journal" data-k="9">档案柜</button>
+    <button class="investigate" id="journal" data-k="9">案卷</button>
     <button class="investigate" id="deduce" hidden data-k="70">推理</button>
     <button class="roaming" data-k="84">光照</button>
     <button class="roaming" data-k="82">复位</button>

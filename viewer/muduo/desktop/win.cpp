@@ -31,6 +31,7 @@ static_assert(sizeof(Msg)==48 && sizeof(WinClass)==80 && sizeof(Paint)==72 && si
 
 extern "C" {
 void game_init();
+void game_archive();
 void game_frame(U*,U,int,int,B*,B*);
 
 // The grouped declarations are also the list used to generate import libraries.
@@ -177,7 +178,7 @@ int abs(int i) { return i<0 ? -i : i; }
 
 static constexpr int WIDTH=1280, HEIGHT=720;
 static constexpr U OVERLAPPED=0xcf0000, POPUP=0x80000000u, VISIBLE=0x10000000;
-static constexpr CW TITLE=L"木铎疑声 · 第十三个座位  |  3D Demo v5";
+static constexpr CW TITLE=L"木铎疑声 · 拾铎社  |  3D v6";
 static constexpr CW CLASS=L"Nightwalk3Dv1";
 static H window;
 static U exitCode;
@@ -189,7 +190,7 @@ struct MinMaxInfo { Point reserved,maxSize,maxPosition,minTrack,maxTrack; };
 static Point click;
 static U pixels[WIDTH*HEIGHT];
 static const Bitmap dib={sizeof(Bitmap),WIDTH,-HEIGHT,1,32,0,sizeof(pixels),0,0,0,0};
-static W modulePath[32768],savePath[300],tempPath[300],newPath[300],newTemp[300],oldSeatPath[300],trialSeatPath[300];
+static W modulePath[32768],savePath[300],tempPath[300],routePath[300],routeTemp[300],newPath[300],newTemp[300],oldSeatPath[300],trialSeatPath[300];
 
 static bool append(W* dst,U capacity,U n,CW name) {
     while(*name && n+1<capacity) dst[n++]=*name++;
@@ -209,6 +210,8 @@ static void initPaths() {
     memcpy(tempPath,savePath,2*n);
     memcpy(oldSeatPath,savePath,2*n);memcpy(trialSeatPath,savePath,2*n);
     append(oldSeatPath,300,n,L"\\Nightwalk3Dv2.dat");append(trialSeatPath,300,n,L"\\Nightwalk3Dv4Trial.dat");
+    memcpy(routePath,savePath,2*n);memcpy(routeTemp,savePath,2*n);
+    append(routePath,300,n,L"\\NightwalkMap6.dat");append(routeTemp,300,n,L"\\NightwalkMap6.tmp");
     memcpy(newPath,savePath,2*n);memcpy(newTemp,savePath,2*n);
     append(newPath,300,n,L"\\Nightwalk3Dv5.dat");
     append(newTemp,300,n,L"\\Nightwalk3Dv5.tmp");
@@ -231,10 +234,11 @@ extern "C" int host_assets(void* dst,int n) {
     running=false;
     return 0;
 }
-extern "C" int host_load(void* dst,int n) { if(n==76)return readExact(savePath,dst,n);
+extern "C" int host_load(void* dst,int n) { if(n==96)return readExact(routePath,dst,n);
+    if(n==76)return readExact(savePath,dst,n);
     return readExact(newPath,dst,n)||readExact(trialSeatPath,dst,n)||readExact(oldSeatPath,dst,n); }
 extern "C" int host_save(const void* src,int n) {
-    CW path=n==76?savePath:newPath, tmp=n==76?tempPath:newTemp;
+    CW path=n==96?routePath:n==76?savePath:newPath, tmp=n==96?routeTemp:n==76?tempPath:newTemp;
     if(!*path || !*tmp || !src || n<=0) return 0;
     H f=CreateFileW(tmp,0x40000000u,0,nullptr,2,0x80,nullptr);
     if(f==(H)-1) return 0;
@@ -590,6 +594,7 @@ extern "C" void WinMainCRTStartup() {
     }
     output::open();
     game_init();
+    if(running)game_archive();
     if(running) ShowWindow(window,5);
     L freq=0;QueryPerformanceFrequency(&freq);
     L elapsed=0, prev=counter();
