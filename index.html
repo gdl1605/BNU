@@ -907,6 +907,50 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 .route-grid b{display:flex;justify-content:space-between;align-items:center;color:#1f4f46;font-size:15px}
 .route-grid strong{color:#82632d;font-size:12px}
 @media(max-width:480px){.initial-route button{font-size:12px;padding:7px}.route-grid button{padding:10px}}
+
+/* The walking entry and the in-walk camera selector share one centre line. */
+#hud .walk-launch{top:calc(var(--pad) + 64px);left:50%;right:auto;bottom:auto;transform:translateX(-50%);height:35px;padding:7px 15px;border-radius:18px;white-space:nowrap}
+#walkUI .walk-switch{left:50%;right:auto;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));padding:3px}
+#walkUI .walk-switch button{padding:8px 14px;min-height:32px}
+#walkUI .walk-switch button[aria-pressed=true]{background:#fff7df;color:#164e45}
+.walking .walk-compass{font-size:12px;gap:6px;opacity:.86}
+.walking .walk-compass span{width:10px;height:24px}
+.walking #agenda{left:var(--pad);top:max(66px,calc(env(safe-area-inset-top) + 54px))}
+.walking.free-look :is(#game,#game *){cursor:none!important}
+.walking.free-look #walkUI :is(.walk-home,.walk-gear,.walk-sky){visibility:hidden}
+.walking.free-look #walkUI button,.walking.free-look #agenda,.walking.free-look #agenda button{pointer-events:none}
+.walking:not(.free-look) .walk-cross{display:none}
+.walking #map,.walking #map:active{cursor:default}
+.walking #walkUI .walk-tip{display:block;max-width:min(90vw,490px);white-space:normal;text-align:center;line-height:1.6;pointer-events:none;animation:walkHelp 5.2s ease both}
+.walking #walkUI .walk-tip span{display:block}
+.walking #walkUI .walk-tip b,.walking #walkUI .walk-tip.touch-tip span{display:none}
+.walking #walkUI .walk-tip.touch-tip b{display:block}
+@keyframes walkHelp{0%{opacity:0}7%,84%{opacity:1}100%{opacity:0}}
+@media(min-width:701px) and (min-height:570px){
+ body:not(.walking) #agenda{top:calc(var(--pad) + 174px)}
+}
+@media(max-width:700px) and (min-height:570px){
+ #hud .walk-launch{top:120px;height:34px;font-size:12px;padding:6px 9px}
+ #hud .controls{top:175px;right:10px;flex-direction:column;transform:none}
+ #hud .controls .stack{flex-direction:column;width:34px;height:auto}
+ #hud .controls .stack button{width:31px;height:31px}
+ #hud .controls .stack button+button:before{height:1px;width:56%;left:22%;top:0}
+}
+@media(max-width:350px){#hud .walk-launch{padding-inline:6px}#hud .quest{width:98px}}
+@media(max-height:569px) and (max-width:700px){#hud .walk-launch{top:97px;height:31px;padding:5px 9px}}
+@media(max-height:569px) and (min-width:701px){#hud .walk-launch{top:calc(var(--pad) + 47px);height:31px}}
+@media(max-width:700px){
+ #walkUI .walk-switch button{font-size:12px;padding:7px 9px}
+ #walkUI .walk-compass{display:none}
+ .walking #walkUI :is(.walk-gear,.walk-home,.walk-sky){right:10px;width:34px;height:34px}
+ .walking #walkUI .walk-gear{top:64px}
+ .walking #walkUI .walk-sky{top:104px}
+ .walking #walkUI .walk-home{top:144px}
+ .walking #walkUI .walk-tip{width:max-content;font-size:11px;bottom:8px;padding:6px 13px}
+ .walking #visit{bottom:56px}
+}
+@media(max-height:430px){.walking #stick{width:73px;height:73px;bottom:12px}.walking #visit{bottom:14px}.walking #walkUI .walk-tip{bottom:4px;max-width:47vw;font-size:10px}}
+@media(pointer:fine) and (min-width:851px){.walking #walkUI .walk-tip{bottom:12%}}
 </style>
 </head>
 <body>
@@ -920,5 +964,5 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
   <div id="notice" role="status"></div>
   <div id="loading" role="status" aria-live="polite"><strong>京师校长</strong><span id="progress">正在布置海淀校园…</span><div class="loadbar"></div><button id="retry" hidden>重新载入</button><a class="boot-retry" href="./">加载过久？点此重试</a></div>
 </main>
-<script type="module" src="assets/viewer-XYFUGD2G.js"></script>
+<script type="module" src="assets/viewer-3BI4F57M.js"></script>
 </body></html>
