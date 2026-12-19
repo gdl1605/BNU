@@ -1,4 +1,4 @@
-import map from './map.json' with {type:'json'};
+import map from '../../unity/Assets/Resources/map.json' with {type:'json'};
 
 export const {bounds,exits,spawn}=map;
 export const cover=[

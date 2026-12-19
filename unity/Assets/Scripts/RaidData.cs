@@ -1,0 +1,107 @@
+using System;
+using UnityEngine;
+
+namespace Jingshi
+{
+    // Both clients read the exact same UTF-8 files. Convert the north axis once on import.
+    [Serializable] public class Marker
+    {
+        public string id, name, pool, type;
+        public Vector3 position;
+        public float yaw, pitch;
+    }
+
+    [Serializable] public class Solid
+    {
+        public string id, type;
+        public float x, z, w, d, h;
+        public Vector3 Center => new Vector3(x, h * .5f, z);
+        public Vector3 Size => new Vector3(w, h, d);
+    }
+
+    [Serializable] public class FieldData
+    {
+        [Serializable] public class Limits { public float left, right, top, bottom; }
+        public Limits bounds;
+        public Marker spawn;
+        public Marker[] caches, exits, patrols;
+        public Solid[] cover;
+        public Solid cacheSize;
+
+        public static FieldData Read()
+        {
+            var map = JsonUtility.FromJson<FieldData>(Resources.Load<TextAsset>("map").text);
+            map.spawn.position.z *= -1;
+            foreach (var points in new[] {map.caches, map.exits, map.patrols})
+                foreach (var p in points) p.position.z *= -1;
+            foreach (var s in map.cover) s.z *= -1;
+            map.bounds.top *= -1;
+            map.bounds.bottom *= -1;
+            return map;
+        }
+    }
+
+    [Serializable] public class Operator
+    {
+        public string id, name, role, trait, color;
+        public int hp, kits, heal, slots, mags;
+        public float move, reload, search;
+    }
+
+    [Serializable] public class Gun
+    {
+        public int id, size, damage, pellets;
+        public string name, model, color;
+        public float interval, zoom, reload, spread, range;
+    }
+
+    [Serializable] public class DroneSpec
+    {
+        public string id, pool;
+        public int hp, damage;
+        public float altitude, radius, speed, interval;
+    }
+
+    [Serializable] public class Item { public string name, id, pool; public int value; }
+    [Serializable] public class Pool { public string id; public int kits, magazines; }
+    [Serializable] public class Upgrade { public string id, name, effect; public int price; }
+
+    [Serializable] public class Rules
+    {
+        public float duration, exitSeconds, searchSeconds, exitRadius, searchRadius;
+        public Operator[] operators;
+        public Gun[] guns;
+        public Item[] items;
+        public Pool[] pools;
+        public DroneSpec[] drones;
+        public Upgrade[] upgrades;
+    }
+
+    [Serializable] public class Profile
+    {
+        public int gun, credits, runs, escapes, best, kills;
+        public string operatorId = "guide";
+        public bool armor, med, pack;
+
+        public bool Owns(string id) => id == "med" ? med : id == "pack" ? pack : armor;
+
+        public void Buy(Upgrade gear)
+        {
+            if (Owns(gear.id) || credits < gear.price) return;
+            credits -= gear.price;
+            if (gear.id == "pack") pack = true;
+            if (gear.id == "armor") armor = true;
+            if (gear.id == "med") med = true;
+        }
+
+        public void Settle(Round r)
+        {
+            runs++;
+            kills += r.Kills;
+            if (r.Result != Outcome.Extracted) return;
+            escapes++;
+            credits += r.Value;
+            best = Math.Max(best, r.Value);
+        }
+    }
+}

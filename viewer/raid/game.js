@@ -1,6 +1,6 @@
 import {Match} from './match.js';
 import {newProfile, buy, settle} from './progress.js';
-import rules from './rules.json' with {type:'json'};
+import rules from '../../unity/Assets/Resources/rules.json' with {type:'json'};
 import {createScene} from './scene.js';
 import {audio} from './sound.js';
 import {$, createHud, drawMap, clock} from './hud.js';
@@ -76,24 +76,34 @@ export function launch(assets) {
     hidePanel(); release();
     $('hud').hidden=true;$('lobby').hidden=false;$('deploy').disabled=false;
   }
-  function armory() {
-    const gear=guns.map(g=>`<div class="row"><div><strong>${g.name}</strong>
-      <small>${g.size} 发 · ${g.model==='rail'?'高伤害 · 远距瞄准':'高射速 · 近距压制'}</small></div>
-      <button data-gun="${g.id}" ${profile.gun===g.id?'class="selected" disabled':''}>${profile.gun===g.id?'已装备':'装备'}</button></div>`).join('');
-    const parts=upgrades.map(u=>`<div class="row"><div><strong>${u.name}</strong><small>${u.effect}</small></div>
-      <button data-buy="${u.id}" ${profile[u.id]||profile.credits<u.price?'disabled':''}>${profile[u.id]?'已装配':'◈ '+money(u.price)}</button></div>`).join('');
-    panel('战备仓库','LOADOUT',`<div class="money">◈ ${money(profile.credits)}</div>${gear}
-      <div class="subhead">永久升级　/　使用回收币购买</div>${parts}
-      <p>${canSave?'成功撤离后，物资按价值兑换回收币。进度保存在当前浏览器。':'当前浏览器限制存储，进度仅在本次打开期间有效。'}</p>`,[['完成整备',close]]);
-    for (const b of document.querySelectorAll('[data-gun]')) b.onclick=()=>{
-      profile.gun=Number(b.dataset.gun);save();armory();play('tap');
-    };
-    for (const b of document.querySelectorAll('[data-buy]')) b.onclick=()=>{
-      const u=upgrades.find(u=>u.id===b.dataset.buy);
-      buy(profile,u);save();armory();play('loot');
+  const selected=()=>rules.operators.find(o=>o.id===profile.operatorId);
+  const equipped=()=>guns.find(g=>g.id===profile.gun);
+  const showKit=()=>{$('kit').textContent=selected().name+'　 /　 '+equipped().name;};
+  showKit();
+  function armory(section='角色') {
+    const tabs=['角色','武器','升级'].map(tab=>`<button data-tab="${tab}" aria-pressed="${section===tab}">${tab}</button>`).join('');
+    const rows=section==='角色'?rules.operators.map(o=>`<div class="row">
+      <div><strong style="color:${o.color}">${o.name} · ${o.role}</strong>
+      <small>${o.hp} HP　${o.trait}</small></div>
+      <button data-role="${o.id}" ${profile.operatorId===o.id?'class="selected" disabled':''}>${profile.operatorId===o.id?'已选择':'选择'}</button></div>`):
+      section==='武器'?guns.map(g=>`<div class="row"><div><strong>${g.name}</strong>
+      <small>伤害 ${g.damage}${g.pellets>1?'×'+g.pellets:''}　${g.size} 发　${g.zoom}× 瞄准</small></div>
+      <button data-gun="${g.id}" ${profile.gun===g.id?'class="selected" disabled':''}>${profile.gun===g.id?'已装备':'装备'}</button></div>`):
+      upgrades.map(u=>`<div class="row"><div><strong>${u.name}</strong><small>${u.effect}</small></div>
+      <button data-buy="${u.id}" ${profile[u.id]||profile.credits<u.price?'disabled':''}>${profile[u.id]?'已装配':'◈ '+money(u.price)}</button></div>`);
+    panel('战备仓库','LOADOUT',`<div id="loadout-tabs">${tabs}<span>◈ ${money(profile.credits)}</span></div>
+      ${rows.join('')}
+      <p>${canSave?selected().role+' · '+selected().name+'　/　'+equipped().name:'当前浏览器限制存储，进度仅在本次打开期间有效。'}</p>`,[['完成整备',close]]);
+    for (const b of $('bodycopy').querySelectorAll('button')) b.onclick=()=>{
+      if (b.dataset.tab) return armory(b.dataset.tab);
+      if (b.dataset.role) profile.operatorId=b.dataset.role;
+      if (b.dataset.gun) profile.gun=Number(b.dataset.gun);
+      if (b.dataset.buy) buy(profile,upgrades.find(u=>u.id===b.dataset.buy));
+      save();showKit();armory(section);play(b.dataset.buy?'loot':'tap');
     };
   }
-  $('armory').onclick=$('funds').onclick=armory;
+  $('armory').onclick=()=>armory();
+  $('funds').onclick=()=>armory('升级');
   $('history').onclick=()=>{
     const records=profile.history.map(r=>`<div class="row"><strong>${r.result}</strong><span>${clock(r.time)}　击落 ${r.kills}</span><b>+ ${money(r.earned)}</b></div>`).join('');
     panel('行动记录','FIELD LOG',`<div class="report"><div>累计撤离<strong>${profile.escapes} / ${profile.runs}</strong></div>

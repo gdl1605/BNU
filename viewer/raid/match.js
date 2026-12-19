@@ -1,5 +1,5 @@
-import map from './map.json' with {type:'json'};
-import rules from './rules.json' with {type:'json'};
+import map from '../../unity/Assets/Resources/map.json' with {type:'json'};
+import rules from '../../unity/Assets/Resources/rules.json' with {type:'json'};
 import {advance, clamp, distance, dot, exits, length, move, spawn, subtract, unit, wallDistance} from './geometry.js';
 
 const {guns,duration}=rules;
@@ -17,13 +17,15 @@ export class Match {
     this.yaw=spawn.yaw;
     this.pitch=spawn.pitch;
     this.aiming=false;
-    this.gun=guns.find(gun=>gun.id===profile.gun);
+    this.role=rules.operators.find(o=>o.id===profile.operatorId);
+    const weapon=guns.find(gun=>gun.id===profile.gun);
+    this.gun={...weapon,reload:weapon.reload*this.role.reload};
     this.ammo=this.gun.size;
-    this.reserve=this.gun.size*4;
-    this.maxHp=profile.armor?130:100;
+    this.reserve=this.gun.size*this.role.mags;
+    this.maxHp=this.role.hp+(profile.armor?30:0);
     this.hp=this.maxHp;
-    this.kits=profile.med?4:2;
-    this.capacity=profile.pack?8:5;
+    this.kits=this.role.kits+(profile.med?2:0);
+    this.capacity=this.role.slots+(profile.pack?3:0);
     this.bag=[];
     this.time=0;
     this.kills=0;
@@ -55,15 +57,20 @@ export class Match {
   heal() {
     if (this.hp>=this.maxHp || this.kits===0) return;
     this.kits--;
-    const gain=Math.min(rules.healAmount,this.maxHp-this.hp);
+    const gain=Math.min(this.role.heal,this.maxHp-this.hp);
     this.hp+=gain;
     this.emit('heal',gain);
   }
   aim(touch) {
+    const {yaw,pitch}=this;
+    this.direction={x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)};
+    const {target,point}=this.trace(this.direction,touch);
+    this.target=target;
+    this.aimPoint=point;
+  }
+  trace(dir,touch=false) {
     const origin=this.position;
-    const v=Math.cos(this.pitch);
-    const dir={x:Math.sin(this.yaw)*v,y:Math.sin(this.pitch),z:-Math.cos(this.yaw)*v};
-    let limit=wallDistance(origin,dir,110);
+    let limit=wallDistance(origin,dir,this.gun.range);
     let target;
     for (const bot of this.enemies) {
       if (bot.hp<=0) continue;
@@ -75,8 +82,7 @@ export class Match {
       target=bot;
       limit=along;
     }
-    this.target=target;
-    this.aimPoint=target?{...target.position}:advance({...origin},dir,limit);
+    return {target,point:target?{...target.position}:advance({...origin},dir,limit)};
   }
   fire() {
     if (!this.ammo) return this.startReload();
@@ -84,9 +90,17 @@ export class Match {
     this.cooldown=this.gun.interval;
     this.recoil=1;
     this.ammo--;
-    const bot=this.target;
     this.emit('fire',this.aimPoint);
-    if (bot) {
+    for (let i=0;i<this.gun.pellets;i++) {
+      let bot=this.target;
+      if (i>0) {
+        const radial=Math.sqrt(Math.random())*this.gun.spread;
+        const angle=Math.random()*Math.PI*2;
+        const yaw=this.yaw+Math.cos(angle)*radial;
+        const pitch=this.pitch+Math.sin(angle)*radial;
+        bot=this.trace({x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}).target;
+      }
+      if (!bot) continue;
       bot.hp-=this.gun.damage;
       bot.flash=.1;
       bot.alert=true;
@@ -134,7 +148,7 @@ export class Match {
     this.near=action;
     this.zone=zone;
     if (!action || !held || (zone && !this.bag.length)) return;
-    this.progress+=dt/(zone?rules.exitSeconds:rules.searchSeconds);
+    this.progress+=dt/(zone?rules.exitSeconds:rules.searchSeconds*this.role.search);
     if (this.progress<1) return;
     this.progress=0;
     if (zone) {this.result='撤离成功'; return;}
@@ -163,7 +177,7 @@ export class Match {
     }
     this.aiming=input.aim && !this.reload;
     this.look(input.turn*dt*1.8,input.tilt*dt*1.3);
-    const stride=(input.sprint?9.2:this.aiming?3.7:5.8)*dt/Math.max(1,Math.hypot(input.x,input.y));
+    const stride=(input.sprint?9.2:this.aiming?3.7:5.8)*this.role.move*dt/Math.max(1,Math.hypot(input.x,input.y));
     const s=Math.sin(this.yaw), c=Math.cos(this.yaw);
     move(this.position,(input.x*c+input.y*s)*stride,(input.x*s-input.y*c)*stride);
     this.walking=!!(input.x || input.y);

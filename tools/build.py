@@ -1,6 +1,7 @@
 """Build independently authored modules, then compose the static site and review files."""
 import argparse
 from base64 import b64encode
+import gzip
 import hashlib
 import json
 import os
@@ -141,7 +142,10 @@ def main():
         scene['modules'] = []
         plaza = output/'plaza.glb'
         subprocess.run(['node', 'viewer/raid/pack.mjs', plaza], check=True)
-        scene['raid'] = dict(map=stage_asset(plaza, assets), cover=stage_asset(ROOT/'viewer/raid/cover.jpg', assets))
+        scene['raid'] = dict(map=stage_asset(plaza, assets), cover=stage_asset(ROOT/'unity/Assets/Resources/cover.jpg', assets))
+        player = output/'unity-player.js'
+        player.write_bytes(gzip.decompress((ROOT/'unity/WebPlayer.js.gz').read_bytes()))
+        scene['raid']['player'] = stage_asset(player, assets)
         media.update(scene['raid'].values())
         scene.update({key: scene['campus'][key] for key in ('title','note','origin')})
         views = ROOT/'campus/v2/views'

@@ -1,0 +1,47 @@
+{
+  "duration": 240,
+  "searchSeconds": 0.85,
+  "searchRadius": 2.85,
+  "exitSeconds": 4,
+  "exitRadius": 4.5,
+  "guns": [
+    {"id":0,"name":"逐光 · 脉冲步枪","size":24,"damage":36,"interval":0.12,"zoom":1.55,"reload":1.45,"model":"pulse","range":110,"pellets":1,"spread":0,"color":"#ff8129"},
+    {"id":1,"name":"远星 · 磁轨步枪","size":9,"damage":85,"interval":0.44,"zoom":2.6,"reload":1.8,"model":"rail","range":110,"pellets":1,"spread":0,"color":"#46d6d0"},
+    {"id":2,"name":"迅蜂 · 冲锋枪","size":38,"damage":22,"interval":0.069,"zoom":1.3,"reload":1.09,"model":"smg","range":38,"pellets":1,"spread":0,"color":"#ffcb55"},
+    {"id":3,"name":"惊雷 · 霰弹枪","size":7,"damage":26,"interval":0.62,"zoom":1.2,"reload":2.05,"model":"scatter","range":25,"pellets":7,"spread":0.1,"color":"#ee5944"},
+    {"id":4,"name":"磐石 · 轻机枪","size":72,"damage":30,"interval":0.1,"zoom":1.4,"reload":3.2,"model":"lmg","range":80,"pellets":1,"spread":0,"color":"#88ba6a"},
+    {"id":5,"name":"寒鸦 · 狙击枪","size":5,"damage":178,"interval":1.23,"zoom":4,"reload":2.55,"model":"sniper","range":160,"pellets":1,"spread":0,"color":"#769cff"}
+  ],
+  "upgrades": [
+    {"id":"pack","name":"扩容背包","effect":"背包容量增加 3 格","price":900},
+    {"id":"armor","name":"防护内衬","effect":"生命上限增加 30 点","price":1500},
+    {"id":"med","name":"急救挂包","effect":"每局额外携带 2 支治疗剂","price":1200}
+  ],
+  "drones": [
+    {"id":"scout","hp":100,"radius":0.93,"altitude":2.85,"interval":2.55,"speed":18,"damage":13,"pool":"chip"},
+    {"id":"heavy","hp":165,"radius":1.13,"altitude":3.7,"interval":1.7,"speed":23,"damage":19,"pool":"rare"}
+  ],
+  "pools": [
+    {"id":"common","kits":0,"magazines":1},
+    {"id":"rare","kits":1,"magazines":1},
+    {"id":"chip","kits":1,"magazines":1}
+  ],
+  "items": [
+    {"id":"fiber","name":"光纤线束","value":180,"pool":"common"},
+    {"id":"regulator","name":"稳压模块","value":240,"pool":"common"},
+    {"id":"recorder","name":"巡检记录仪","value":310,"pool":"common"},
+    {"id":"cell","name":"相位电池","value":420,"pool":"common"},
+    {"id":"rubbing","name":"木铎拓片","value":720,"pool":"rare"},
+    {"id":"lens","name":"光谱镜组","value":860,"pool":"rare"},
+    {"id":"negative","name":"星图底片","value":1050,"pool":"rare"},
+    {"id":"key","name":"京师密钥","value":1320,"pool":"rare"},
+    {"id":"chip","name":"巡逻机芯片","value":350,"pool":"chip"}
+  ],
+  "operators": [
+    {"id":"guide","name":"向导","role":"回收员","trait":"均衡配装 · 额外备弹","hp":100,"move":1,"reload":1,"search":1,"kits":2,"slots":5,"heal":45,"mags":5,"color":"#ff852b"},
+    {"id":"swift","name":"飞羽","role":"侦察员","trait":"移速 +20% · 搜索快 35%","hp":85,"move":1.2,"reload":1,"search":0.65,"kits":2,"slots":5,"heal":45,"mags":4,"color":"#58e2db"},
+    {"id":"rock","name":"砾石","role":"盾卫","trait":"145 生命 · 移速 −10%","hp":145,"move":0.9,"reload":1,"search":1,"kits":2,"slots":5,"heal":45,"mags":4,"color":"#74afff"},
+    {"id":"medic","name":"白芷","role":"医疗员","trait":"4 支治疗剂 · 每支恢复 65","hp":100,"move":1,"reload":1,"search":1,"kits":4,"slots":5,"heal":65,"mags":4,"color":"#6de3a1"},
+    {"id":"tech","name":"墨工","role":"工程师","trait":"背包 +2 格 · 换弹快 30%","hp":95,"move":1,"reload":0.7,"search":1,"kits":2,"slots":7,"heal":45,"mags":4,"color":"#ffcc5c"}
+  ]
+}
