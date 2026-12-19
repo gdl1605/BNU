@@ -1,3 +1,4 @@
+import {schoolName,motto} from './university.mjs'
 import {archive,oldCard,keepOld,kept} from './archive.mjs'
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
 import {ending,journalView,bindJournal} from './legacy.mjs'
@@ -122,7 +123,7 @@ function hud(){
  const dot='<sup class="waiting" aria-label="待安排"></sup>'
  const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
  $('hud').innerHTML=`
- <button class="brand shell" data-action="guide" title="校长手册">${crest}<span><b>京师校长</b><small>北京师范大学</small></span></button>
+ <button class="brand shell" data-action="guide" title="校长手册">${crest}<span><b>京师校长</b><small>${schoolName}</small></span></button>
  <div class="belt shell">
  ${metric('可用经费',bill(available()),'money','finance')}
  ${metric('在校学生',fmt(students(s)),'cap','stats')}
@@ -135,7 +136,7 @@ function hud(){
  ${button('photo','','camera','切换观景模式','round shell')}${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
  <button class="quest" data-action="guide">
  <span class="mission">${i('flag',16)} ${final()?'任期目标':target(s).brief}${i('chev',16)}</span>
- <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶'}</strong>
+ <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领'+schoolName+'登顶'}</strong>
  <span class="track"><span style="width:${final()?100:(s.t%20)*5}%"></span></span>
  <span class="goal-foot"><span>${final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}/20 学期</span></span></button>
  <button class="walk-launch shell" data-action="walk" aria-label="校园漫步，进入第三人称">${i('walk',18)}校园漫步</button>
@@ -281,13 +282,13 @@ function league(){
    return jump?'<em class="'+(jump>0?'pos':'red')+'">'+(jump>0?'↑':'↓')+Math.abs(jump)+'</em>':'—'
  }
  const diff=(list[0].points-s.official).toFixed(2)
- show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
+ show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · ${schoolName}</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
  <p class="score-note">${target(s).detail}</p>
  <div class="issues">${button('rivals','校际引才','users','校际引才')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
  <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
  ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
- hint('每年春季末更新。所有排名、动态和成绩均为游戏模拟。')+cta('stats','评分详情'))
+ hint('每年春季末更新。校名均为虚构，排名与动态仅供游戏模拟。')+cta('stats','评分详情'))
 }
 let nextLetter=false
 modal.addEventListener('close',()=>{
@@ -427,7 +428,7 @@ function report(){
 }
 function guide(){
  show('校长手册','book',`
- <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
+ <div class="hero"><small>${schoolName} · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
  ${button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')}
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。漫步时看师生头顶提示，按 '+pretty(prefs.keys.talk)+' 交谈。靠近建筑按 '+pretty(prefs.keys.visit)+' 查看建设方案。用方向键选择，Enter 确认，Esc 关闭。手机直接轻触提示。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
@@ -456,7 +457,7 @@ function settings(){
  ${hint(canSave?'当前使用本机浏览器自动存档。请用同一浏览器和地址访问，清除站点数据会删除进度。':'当前浏览器不支持自动存档。')}
  <details><summary>关于游戏与模型来源</summary>
  <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
- <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与 BNU 校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
+ <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
  bindControls(modal,()=>{
    title.volume();soundBoard.mix(sound)
    map.walk?.refreshTips()
@@ -499,7 +500,7 @@ function mainMenu(){
  home=true;map.menu(true);drawTitle()
 }
 function about(){
- show('关于游戏','book','<div class="hero"><small>学为人师　行为世范</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>校园为缩尺重排模型，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自 BNU 共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
+ show('关于游戏','book','<div class="hero"><small>'+motto+'</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>京师大学与其他院校均为虚构。校园根据模型缩尺重排，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自校园共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
 }
 function remember(scene,unit,part){
  if(!practice)checkpoint(slot,s,scene,unit,part)
@@ -602,7 +603,7 @@ function configure(){
  const option=(action,k,title,body,yes)=>'<button data-action="'+action+'" data-id="'+k+'" aria-pressed="'+yes+'"><b>'+title+'</b><small>'+body+'</small></button>'
  const previous=saved(freshSlot),taken=previous!==null
  show('新开局 · 档案 '+(freshSlot+1),'school',
- '<div class="mandate"><div><small>2026 秋　—　2036 春</small><b>十年任期</b><span>20 个学期，带领北师大登顶</span></div>'+crest+'</div>'+
+ '<div class="mandate"><div><small>2026 秋　—　2036 春</small><b>十年任期</b><span>20 个学期，带领'+schoolName+'登顶</span></div>'+crest+'</div>'+
  heading('chart','经营难度')+'<div class="mode-row levels">'+modes.map((v,j)=>option('difficulty',j,v,['2.8 亿起步，每学期补贴 1,000 万','2 亿起步，常规拨款','1.5 亿起步，每学期额外支出 900 万'][j],j===freshLevel)).join('')+'</div>'+
  heading('flag','办学方向')+
  '<div class="initial-route">'+missions.map(([name],k)=>'<button data-action="freshRoute" data-id="'+k+'" aria-pressed="'+(freshRoute===k)+'">'+name+'</button>').join('')+'</div>'+

@@ -1,3 +1,5 @@
+import {schoolName,motto} from './university.mjs'
+import standard from './flag-art.mjs'
 import {TERMS,sites,policies,dimensions,fmt,signed,score} from './sim.mjs'
 import {icon} from './art.mjs'
 
@@ -120,8 +122,8 @@ function vignette(win){
  <g fill="#ffebbe">${row(5,i=>`<rect x="104" y="${68+i*10}" width="91" height="1.8"/>`)}
  ${row(10,i=>`<rect x="${104+i*9.8}" y="48" width="4" height="76"/>`)}</g>
  <path d="M97 39h106v7H97zM98 48h104v17H98zM95 123h110v4H95zM91 128h118v4H91z" fill="#f4ddad" stroke="#174b44" stroke-width="1.8"/>
- <text x="150" y="60" text-anchor="middle" font-size="10" font-weight="bold" letter-spacing="3" fill="#8b3c26">北京师范大学</text>
- <path d="M150 39V7" stroke="#244a3f" stroke-width="1.7"/><path fill="#bf4427" d="M151 7q7-3 15 0t17 1v14q-9 2-17-1t-15 0z"/>
+ <text x="150" y="60" text-anchor="middle" font-size="11" font-weight="bold" letter-spacing="5" fill="#8b3c26">${schoolName}</text>
+ <path d="M150 39V6" stroke="#244a3f" stroke-width="1.7"/><image x="151" y="7" width="33" height="22" href="${standard}"/>
  ${row(12,i=>`<g transform="translate(${i<6?12+i*15:214+(i-6)*15} 132) scale(${[.95,.6,.53,.82,.4,.53][i%6]})">
  <path d="M-17-21Q-22-37-13-42Q-18-67-2-70Q14-67 11-52Q20-42 15-35Q24-14-4-14Z" fill="${crowns[i%4]}"/>
  <path d="M0 0V-53m0 29-11-12m11-4 7-7" stroke="#1f453b" stroke-width="2.7" fill="none"/></g>`)}
@@ -158,7 +160,7 @@ export function annualView(s){
  if(!end)return mast+`<div class="ks-lead"><div><small>创刊预告</small><strong>第一份年报正在筹备</strong><p>春季学期结束后，来这里查看年度排名和两学期的校园新闻。</p></div>${vignette(false)}</div></section>`
  const autumn=s.history[end.t-1],diff=end.oldRank-end.rank
  const change=autumn.change+end.change
- const headline=win?(end.oldRank===1?'北师大蝉联全国第一':'北师大登顶全国榜首'):'北师大'+(diff>0?'升至':diff<0?'位列':'稳居')+'全国第 '+end.rank+' 名'
+ const headline=schoolName+(win?(end.oldRank===1?'蝉联全国第一':'登顶全国榜首'):(diff>0?'升至':diff<0?'位列':'稳居')+'全国第 '+end.rank+' 名')
  const climb=diff?'较上年'+(diff>0?'上升':'下降')+Math.abs(diff)+'位':'与上年持平'
  const gains=end.stats.map((v,i)=>v-autumn.before[i])
  const rise=Math.max(...gains),area=dimensions[gains.indexOf(rise)]
@@ -173,7 +175,7 @@ export function annualView(s){
  <div class="ks-columns"><div><div class="ks-caption">校园纪事</div>${bulletin(autumn)}${bulletin(end)}</div>
  <div><div class="ks-caption">历年全国排名</div>${trajectory(years)}
  <p class="ks-economy">${projects?'本学年完成 '+projects+' 项校园建设，投入 '+fmt(autumn.spent+end.spent)+' 万元。':'本学年未安排新建设。'}${done?'十年间最高排名为全国第 '+Math.min(...years.map(h=>h.rank))+' 名。':''}</p></div></div>
- <div class="ks-colophon"><strong>学为人师　行为世范</strong><span>北京师范大学 · 海淀校园</span><span>模拟校报</span></div></section>`
+ <div class="ks-colophon"><strong>${motto}</strong><span>${schoolName} · 海淀校园</span><span>模拟校报</span></div></section>`
 }
 
 export function achievementsView(s){

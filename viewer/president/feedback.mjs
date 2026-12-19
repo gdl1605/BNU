@@ -1,3 +1,4 @@
+import {motto} from './university.mjs'
 import {icon} from './art.mjs'
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -48,7 +49,7 @@ export function honour(modal,s,mixer,title){
  const result=box.querySelector('h2')
  if(gold){
    result.textContent='我校位列全国第 '+h.rank+' 名'
-   box.querySelector('p').textContent='学为人师　行为世范'
+   box.querySelector('p').textContent=motto
  }
  if(special&&h.t%2===0&&!gold)result.textContent=h.academic.split('，')[0]
  if(gold&&!s.history.slice(0,-1).some(x=>x.rank<=10)){

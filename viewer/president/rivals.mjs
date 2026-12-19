@@ -1,13 +1,7 @@
 import {rankings} from './sim.mjs'
 
-// Keep this order aligned with the base scores in sim.mjs. All activity,
-// fictional visiting scholars and scores are generated inside this save.
-export const names=[
- '北京大学','清华大学','武汉大学','上海交通大学','浙江大学','南京大学','南方科技大学',
- '山东大学','中南大学','天津大学','北京航空航天大学','西安交通大学','复旦大学','中山大学',
- '东南大学','华东师范大学','华中科技大学','兰州大学','哈尔滨工业大学','四川大学'
-]
-const abroad=['牛津大学','麻省理工学院','斯坦福大学','剑桥大学','苏黎世联邦理工学院','东京大学','新加坡国立大学','哥伦比亚大学','首尔大学','墨尔本大学','多伦多大学','慕尼黑工业大学']
+import {domestic as names,overseas as abroad,schoolName} from './university.mjs'
+export {names}
 const fields=['教育学','心理学','人工智能']
 const discipline=[1,2,0,2,1,0,2,0,1,2,2,2,1,1,2,0,1,0,2,1]
 const speakers=['方明远','程思南','夏亦宁','秦海舟','田静言','杜星原','卢晴川','赵岳宁','沈文初','顾秋实','彭知遥','贺子安','梁云生','宋时雨','曹清月','许慕白','姜安然','徐以恒','温书衡','韩知夏']
@@ -202,10 +196,10 @@ function standings(s,tab){
  const list=board(s,tab),self=list.find(r=>r.self)
  const ahead=list[self.rank-2]
  const detail=tab===1?'每年春季结束后更新，与校长日志同步。':
-   tab===2?'每学期更新。北师大国际得分由年度综合分 65%、国际影响 25% 和科研实力 10% 构成。':
+   tab===2?'每学期更新。本校国际得分由年度综合分 65%、国际影响 25% 和科研实力 10% 构成。':
    '每学期更新。综合分、师资和教学或科研实力构成基础分。提升本学科等级、引进教师、结题和校际合作均可加分。'
  const rows=list.map(r=>`<div class="rv-row ${r.self?'rv-self':''}"><div class="rv-order">${r.rank}</div><div><b>${r.name}</b><small>${r.detail}</small></div><div class="rv-track"><i style="width:${r.points}%"></i></div><strong>${r.points.toFixed(2)}</strong></div>`).join('')
- return lead(heading('北京师范大学 · '+tabs[tab],'第 '+self.rank+' 名'),heading(ahead?'距 '+ahead.name:'当前领先',''+(ahead?(ahead.points-self.points).toFixed(2): (self.points-list[1].points).toFixed(2))+' 分'))+
+ return lead(heading(schoolName+' · '+tabs[tab],'第 '+self.rank+' 名'),heading(ahead?'距 '+ahead.name:'当前领先',''+(ahead?(ahead.points-self.points).toFixed(2): (self.points-list[1].points).toFixed(2))+' 分'))+
    '<small class="rv-help">'+detail+'</small><div>'+rows+'</div>'
 }
 function exchange(s,forecast){
@@ -234,5 +228,5 @@ function exchange(s,forecast){
 export function rivalsView(s,tab,forecast){
  if(!Number.isInteger(tab)||!tabs[tab])tab=0
  const nav=tabs.map((name,i)=>`<button data-action="rivaltab" data-id="${i}" aria-pressed="${tab===i}">${name}</button>`).join('')
- return style+'<section class="rv"><div class="rv-nav">'+nav+'</div><small class="rv-help">游戏模拟 · 仅校名取自现实，人物、动向、分数和排名均为虚构。</small>'+(tab?standings(s,tab):exchange(s,forecast))+'</section>'
+ return style+'<section class="rv"><div class="rv-nav">'+nav+'</div><small class="rv-help">模拟榜单 · 校名、人物、动向与排名均为虚构。</small>'+(tab?standings(s,tab):exchange(s,forecast))+'</section>'
 }
