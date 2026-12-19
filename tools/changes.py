@@ -12,7 +12,7 @@ REGION_INPUTS = ('tools/regions.py', 'tools/region_blender.py', 'tools/region_gl
 SITE = ('projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
         'campus/manifest.yaml', 'campus/triangle-limits.json',
         'unity/Assets/Resources/map.json', 'unity/Assets/Resources/rules.json',
-        'unity/Assets/Resources/cover.jpg', 'unity/WebPlayer.js.gz')
+        'unity/Assets/StreamingAssets/cover.jpg', 'unity/WebPlayer.zip')
 
 
 def cache_key(files):

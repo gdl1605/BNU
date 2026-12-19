@@ -3,7 +3,8 @@
   "operation": {
     "highRiskSeconds":180, "highRiskMultiplier":1.6, "highRiskHealth":1.17,
     "highRiskFireInterval":0.82, "highRiskSpotRange":28, "alertRadius":32,
-    "dropAnnouncement":12, "dropLanding":25, "crouchHeight":0.68
+    "dropAnnouncement":12, "dropLanding":25, "crouchHeight":0.68,
+    "warningSeconds":0.75, "commitSeconds":0.33
   },
   "searchSeconds": 0.85,
   "searchRadius": 2.85,

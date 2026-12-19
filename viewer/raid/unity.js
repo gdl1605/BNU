@@ -1,69 +1,79 @@
-const $=id=>document.getElementById(id);
+// The landing page embeds only the game URLs. The campus viewer and its full
+// manifest are loaded exclusively by the campus routes.
+const $ = id => document.getElementById(id);
+const resources = JSON.parse($('raid-resources').textContent);
+const params = new URLSearchParams(location.search);
+const mode = params.get('mode');
+const game = !params.has('shot') && !params.has('region') &&
+  (mode === null || mode === 'unity' || mode === 'arena');
 
-async function unpack(content, type) {
-  const compressed=atob(content);
-  const bytes=new Uint8Array(compressed.length);
-  for(let i=0;i<compressed.length;i++) bytes[i]=compressed.charCodeAt(i);
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const blob=await new Response(stream,{headers:{'Content-Type':type}}).blob();
-  return URL.createObjectURL(blob);
-}
-
-// Show bytes received while the largest asset downloads, before Unity starts reporting progress.
-async function fetchPlayer(url,onProgress) {
-  const res=await fetch(url);
-  if(!res.ok) throw Error('Unity 模块 HTTP '+res.status);
-  const reader=res.body.getReader(), buffers=[];
-  const size=Number(res.headers.get('Content-Length'));
-  let bytes=0;
-  for (;;) {
-    const {done,value}=await reader.read();
-    if(done) break;
-    buffers.push(value);
-    bytes+=value.byteLength;
-    onProgress(bytes,size);
-  }
-  const bundle=URL.createObjectURL(new Blob(buffers,{type:'text/javascript'}));
-  try {return await import(bundle);} finally {URL.revokeObjectURL(bundle);}
-}
-
-export async function unityPlayer(url,mode) {
-  const arena=mode==='arena';
-  document.title=arena?'木铎竞技场 · BNU':'京师回收线 · Unity';
-  const lobby=$('lobby'), field=$('field');
-  $('deploy').disabled=true;
-  $('armory').hidden=true;
-  $('load').hidden=false;
-  const progress=$('load').querySelector('div'), status=$('load').querySelector('span');
-  const percent=n=>progress.style.setProperty('--loaded',Math.min(n*100,100)+'%');
-  status.textContent='Unity 版  ·  电脑键鼠操作';
-  if(arena) {
-    lobby.querySelector('h1').textContent='木铎竞技场';
-    lobby.querySelector('.mission').textContent='人机挑战　 /　 同屏双人　 /　 三局两胜';
-  }
-  $('deploy').textContent='载入 Unity…';
-  const player=await fetchPlayer(url,(bytes,total)=>{
-    status.textContent=(bytes/1e6).toFixed(1)+' MB'+(total?' / '+(total/1e6).toFixed(1)+' MB':'')+'　·　正在下载对局资源';
-    if(total) percent(.78*bytes/total);
+if (game) {
+  document.body.classList.add('in-game');
+  $('raid').hidden = false;
+  play().catch(error => {
+    console.error(error);
+    $('load').querySelector('span').textContent = '载入中断';
+    $('load').querySelector('small').textContent = error.message;
+    $('deploy').hidden = false;
+    $('deploy').onclick = () => location.reload();
   });
-  status.textContent='正在还原场景和音效';percent(.8);
-  const [codeUrl,frameworkUrl,dataUrl]=await Promise.all([
-    unpack(player.code,'application/wasm'),
-    unpack(player.framework,'application/javascript'),
-    unpack(player.data,'application/octet-stream')
-  ]);
-  field.tabIndex=0;
-  field.width=innerWidth;field.height=innerHeight;
-  field.style.cursor='default';
-  await player.createUnityInstance(field,{
-    codeUrl,frameworkUrl,dataUrl,companyName:'BNU Parallel',productName:'Jingshi',
+} else {
+  await import(new URL(resources.gallery,document.baseURI));
+}
+
+async function readCover(field) {
+  const response = await fetch(resources.cover,{priority:'high'});
+  if (!response.ok) throw Error('封面 HTTP ' + response.status);
+  field.coverBytes = new Uint8Array(await response.arrayBuffer());
+  $('art').src = URL.createObjectURL(new Blob([field.coverBytes], {type:'image/jpeg'}));
+}
+
+async function play() {
+  const arena = mode === 'arena';
+  document.title = arena ? '木铎竞技场 · BNU' : '京师回收线 · Unity';
+  const lobby = $('lobby'), field = $('field'), load = $('load');
+  const phase = load.querySelector('span'), amount = load.querySelector('b');
+  function progress(fraction) {
+    load.style.setProperty('--loaded',fraction);
+    amount.textContent = Math.floor(fraction*100) + '%';
+  }
+  if (arena) {
+    lobby.querySelector('h1').textContent = '木铎竞技场';
+    lobby.querySelector('.mission').textContent = '争夺核心，三局两胜。';
+    lobby.querySelector('ol').hidden = true;
+    load.querySelector('small').textContent = '蓝方 WASD + F / G　·　橙方方向键 + K / L';
+  }
+
+  const {loader,streams,bytes} = resources.player;
+  let received = 0;
+  const moduleAt = path => import(new URL(path,document.baseURI));
+  // Keep the order of each Brotli stream while different streams download together.
+  async function piece(path) {
+    const {default:encoded} = await moduleAt(path);
+    received += encoded.length;
+    progress(.84*received/bytes);
+    phase.textContent = '载入战区　' + (received/1e6).toFixed(1) + ' / ' + (bytes/1e6).toFixed(1) + ' MB';
+    const binary = atob(encoded);
+    const chunk = new Uint8Array(binary.length);
+    for (let i=0;i<binary.length;i++) chunk[i] = binary.charCodeAt(i);
+    return chunk;
+  }
+  const cover = readCover(field);
+  const player = moduleAt(loader);
+  const parts = Object.entries(streams).map(async ([key,paths]) => {
+    const data = await Promise.all(paths.map(piece));
+    return [key+'Url',URL.createObjectURL(new Blob(data,{type:'application/octet-stream'}))];
+  });
+  const [{createUnityInstance}, urls] = await Promise.all([player, Promise.all(parts), cover]);
+  field.width = innerWidth;
+  field.height = innerHeight;
+  phase.textContent = '进入战区';
+  await createUnityInstance(field,{
+    ...Object.fromEntries(urls), companyName:'BNU Parallel',productName:'Jingshi',
     productVersion:'1.0',autoSyncPersistentDataPath:true,devicePixelRatio:Math.min(devicePixelRatio,1.5)
-  },fraction=>{
-    percent(.8+.2*fraction);
-    $('deploy').textContent='启动中  '+Math.round(80+fraction*20)+'%';
-    status.textContent=arena?'蓝方 WASD + F / G　·　橙方方向键 + K / L':'沿橙色箭头搜箱，沿绿色箭头撤离';
-  });
-  lobby.hidden=true;
+  }, fraction => progress(.84+.16*fraction));
+  lobby.hidden = true;
   field.focus();
-  for(const resource of [codeUrl,frameworkUrl,dataUrl]) URL.revokeObjectURL(resource);
+  for (const [,url] of urls) URL.revokeObjectURL(url);
+  URL.revokeObjectURL($('art').src);
 }

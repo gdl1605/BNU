@@ -6,6 +6,19 @@ namespace Jingshi
     {
         const string StreetIron="#353d3d", StreetStone="#737773", StreetWood="#655344";
 
+        static readonly System.Collections.Generic.Dictionary<string,Material> TimberFinishes=new System.Collections.Generic.Dictionary<string,Material>();
+        GameObject TimberPart(Transform root,Vector3 p,Vector3 size,string tint)
+        {
+            var obj=Part(root,p,size,tint);
+            if(!TimberFinishes.TryGetValue(tint,out var material))
+            {
+                material=new Material(Resources.Load<Shader>("Timber"));
+                material.color=ColorOf(tint);TimberFinishes.Add(tint,material);
+            }
+            obj.GetComponent<Renderer>().sharedMaterial=material;
+            return obj;
+        }
+
         // Cylinder dimensions are given as a diameter and an actual height in metres.
         void StreetRod(Transform root,Vector3 from,Vector3 to,float diameter,string color,bool glow=false)
         {
@@ -114,7 +127,7 @@ namespace Jingshi
                     for(int j=0;j<5;j++)
                     {
                         float z=s*(.49f+j*.126f);
-                        Part(t,new Vector3(0,floor+.455f,z),new Vector3(width,.078f,.113f),j%3==0?"#74604a":StreetWood,false,PrimitiveType.Cube,4);
+                        TimberPart(t,new Vector3(0,floor+.455f,z),new Vector3(width,.078f,.113f),j%3==0?"#74604a":StreetWood);
                         foreach(int end in new[]{-1,1})
                             Part(t,new Vector3(end*width*.40f,floor+.499f,z),new Vector3(.012f,.003f,.012f),"#b1aaa0");
                     }
@@ -126,7 +139,7 @@ namespace Jingshi
                     }
                     // Gently inclined back slats and tubular armrests.
                     for(int j=0;j<3;j++)
-                        Part(t,new Vector3(0,floor+.64f+j*.11f,s*(.35f-j*.023f)),new Vector3(width,.095f,.067f),j==1?"#79634e":StreetWood,false,PrimitiveType.Cube,4)
+                        TimberPart(t,new Vector3(0,floor+.64f+j*.11f,s*(.35f-j*.023f)),new Vector3(width,.095f,.067f),j==1?"#79634e":StreetWood)
                             .transform.localRotation=Quaternion.Euler(s*9,0,0);
                     foreach(int end in new[]{-1,1})
                     {

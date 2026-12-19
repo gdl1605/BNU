@@ -7,11 +7,11 @@ namespace Jingshi
     public sealed partial class RaidGame
     {
         const int AudioRate=24000;
-        AudioSource rainSpeaker, footSpeaker;
+        AudioSource rainSpeaker, footSpeaker, rotorSpeaker;
         Round heardRound;
         Vector3 lastHeardPosition;
         float footDistance, previousReload, nextBreath, nextExtractBeat;
-        float nextEnemySound, nextHitSound, nextAlertSound, nextScanSound;
+        float nextEnemySound, nextHitSound, nextAlertSound, nextScanSound, nextLockSound;
         int footSide;
 
         static float Tone(float hz,float t) => Mathf.Sin(6.2831853f*hz*t);
@@ -28,6 +28,7 @@ namespace Jingshi
             float now=Time.unscaledTime;
             if(id=="shot") {if(now<nextEnemySound)return;nextEnemySound=now+.065f;}
             if(id=="hit") {if(now<nextHitSound)return;nextHitSound=now+.045f;}
+            if(id=="lock") {if(now<nextLockSound)return;nextLockSound=now+.42f;}
             if(id=="alert") {if(now<nextAlertSound)return;nextAlertSound=now+.75f;}
             if(id=="tick" || id=="scan") {if(now<nextScanSound)return;nextScanSound=now+.065f;}
             string model=mode==ScreenMode.Arena?"duel":round!=null?round.Weapon.model:"pulse";
@@ -46,7 +47,7 @@ namespace Jingshi
         {
             bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR";
             float seconds=gun?(model=="sniper"?.48f:model=="scatter"?.37f:model=="rail"?.39f:.23f):
-                enemy?.24f:foot?.19f:id=="rain"?4f:
+                enemy?.24f:foot?.19f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
                 id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:.19f;
@@ -95,6 +96,28 @@ namespace Jingshi
                         float wash=.84f+.11f*Tone(.50f,t)+.05f*Tone(1.25f,t);
                         v=(low*.21f+n*.014f+soft*.13f)*wash*fade;
                         if(i%13729<14)v+=n*.012f*fade;
+                        break;
+                    case "rotor":
+                        // Integer-frequency harmonics keep this two-second rotor loop seamless.
+                        float blades=.56f+.44f*Mathf.Pow(.5f+.5f*Tone(22,t),3);
+                        float engine=Tone(88,t)*.075f+Tone(132,t)*.024f+Tone(176,t)*.018f;
+                        float edgeFade=Mathf.Clamp01(Mathf.Min(t,seconds-t)*70);
+                        v=engine*blades+edgeFade*(low*.14f+n*.009f)*(.72f+.28f*Tone(44,t));
+                        break;
+                    case "lift":
+                        // Engine load rises, then the report recedes as the aircraft climbs away.
+                        float liftAttack=Mathf.SmoothStep(0,1,t/.22f);
+                        float recession=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.45f,1.8f,t));
+                        float rotorPhase=20*t+5*t*t;
+                        float liftBeat=.54f+.46f*Mathf.Pow(.5f+.5f*Mathf.Sin(6.2831853f*rotorPhase),2);
+                        float turbinePhase=88*t+17*t*t;
+                        v=(Mathf.Sin(6.2831853f*turbinePhase)*.10f+low*.29f+n*.018f)*liftBeat*liftAttack*recession;
+                        v+=Tone(264+12*t,t)*.013f*liftAttack*recession;
+                        break;
+                    case "lock":
+                        float lockA=t<.075f?Mathf.Sin(Mathf.PI*t/.075f):0;
+                        float lockB=t>.12f && t<.22f?Mathf.Sin(Mathf.PI*(t-.12f)/.10f):0;
+                        v=(Tone(1174,t)+.17f*Tone(2348,t))*(lockA*.052f+lockB*.058f);
                         break;
                     case "reload":
                         v=Click(t,0,630,.12f)+Click(t,.045f,1390,.10f)+Click(t,.198f,320,.07f);
@@ -203,6 +226,7 @@ namespace Jingshi
                 if(audible && !rainSpeaker.isPlaying)rainSpeaker.Play();
                 if(!audible && rainSpeaker.volume<.001f && rainSpeaker.isPlaying)rainSpeaker.Stop();
             }
+            UpdateExtractionRotor(audible,quiet);
             if(!audible && footSpeaker!=null && footSpeaker.isPlaying)footSpeaker.Stop();
             if(!active)
             {
@@ -240,8 +264,46 @@ namespace Jingshi
             if(round.Zone==null || round.Progress<=0)nextExtractBeat=0;
         }
 
+        void UpdateExtractionRotor(bool audible,bool quiet)
+        {
+            float target=0;
+            Vector3 direction=Vector3.zero;
+            // landingZones and airdrop markers are separate from these real extraction exits.
+            if(audible && round.Bag.Count>0 && field.exits!=null)
+            {
+                float nearest=35;
+                foreach(var exit in field.exits)
+                {
+                    var delta=exit.position-round.Eye;
+                    delta.y=0;
+                    float distance=delta.magnitude;
+                    if(distance<nearest) {nearest=distance;direction=delta;}
+                }
+                float approach=Mathf.Clamp01((35-nearest)/30);
+                target=Mathf.SmoothStep(0,.60f,approach);
+            }
+            if(rotorSpeaker==null && target>.001f)
+            {
+                rotorSpeaker=cam.gameObject.AddComponent<AudioSource>();
+                rotorSpeaker.playOnAwake=false;rotorSpeaker.loop=true;rotorSpeaker.spatialBlend=0;
+                rotorSpeaker.volume=0;
+                if(!clips.TryGetValue("rotor",out var rotor)) {rotor=MakeSound("rotor","");clips.Add("rotor",rotor);}
+                rotorSpeaker.clip=rotor;
+            }
+            if(rotorSpeaker==null)return;
+            rotorSpeaker.mute=quiet;
+            float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
+            rotorSpeaker.volume=Mathf.MoveTowards(rotorSpeaker.volume,target,dt*(audible?.36f:1.8f));
+            if(direction.sqrMagnitude>.01f)
+                rotorSpeaker.panStereo=Mathf.Clamp(Vector3.Dot(cam.transform.right,direction.normalized)*.58f,-.58f,.58f);
+            rotorSpeaker.pitch=1;
+            if(target>.001f && !rotorSpeaker.isPlaying)rotorSpeaker.Play();
+            if(target==0 && rotorSpeaker.volume<.001f && rotorSpeaker.isPlaying)rotorSpeaker.Stop();
+        }
+
         void DisposeAudio()
         {
+            if(rotorSpeaker!=null){rotorSpeaker.Stop();Destroy(rotorSpeaker);}
             if(rainSpeaker!=null){rainSpeaker.Stop();Destroy(rainSpeaker);}
             if(footSpeaker!=null){footSpeaker.Stop();Destroy(footSpeaker);}
             foreach(var sound in clips.Values) if(sound!=null)Destroy(sound);

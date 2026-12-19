@@ -5,6 +5,7 @@ namespace Jingshi
 {
     public sealed partial class RaidView
     {
+        static Texture2D skyImage;
         GameObject weather;
         readonly List<Mesh> rainGeometry=new List<Mesh>();
         readonly List<Material> rainSurfaces=new List<Material>();
@@ -14,12 +15,18 @@ namespace Jingshi
             weather=new GameObject("雨幕与水花");
             weather.transform.SetParent(root,false);
             var shader=Resources.Load<Shader>("Rain");
-            var skyImage=Resources.Load<Texture2D>("RainSky");
-            if(skyImage) {dusk.SetTexture("_CloudMap",skyImage);dusk.SetFloat("_HasCloudMap",1);}
+            if(!skyImage)
+            {
+                var file=Resources.Load<TextAsset>("RainSky");
+                skyImage=new Texture2D(2,2,TextureFormat.RGB24,true){name="晨光云海",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};
+                skyImage.LoadImage(file.bytes,true);
+                Resources.UnloadAsset(file);
+            }
+            dusk.SetTexture("_CloudMap",skyImage);dusk.SetFloat("_HasCloudMap",1);
             var random=new System.Random(7919);
             for(int layer=0;layer<2;layer++)
             {
-                int count=layer==0?780:152;
+                int count=layer==0?580:104;
                 var vertices=new Vector3[count*4];
                 var uv=new Vector2[count*4];
                 var seeds=new Vector2[count*4];
@@ -40,7 +47,7 @@ namespace Jingshi
                     indices[at]=v;indices[at+1]=v+1;indices[at+2]=v+2;
                     indices[at+3]=v;indices[at+4]=v+2;indices[at+5]=v+3;
                 }
-                var mesh=new Mesh {name=layer==0?"雨丝 780":"水纹 152"};
+                var mesh=new Mesh {name=layer==0?"清晨细雨":"铺装水纹"};
                 mesh.vertices=vertices;mesh.uv=uv;mesh.uv2=seeds;mesh.triangles=indices;
                 mesh.bounds=new Bounds(Vector3.zero,new Vector3(10000,10000,10000));
                 rainGeometry.Add(mesh);

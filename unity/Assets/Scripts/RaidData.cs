@@ -107,7 +107,7 @@ namespace Jingshi
     [Serializable] public class Operation
     {
         public float highRiskSeconds, highRiskMultiplier, highRiskHealth, highRiskFireInterval,
-            highRiskSpotRange, alertRadius, dropAnnouncement, dropLanding, crouchHeight;
+            highRiskSpotRange, alertRadius, dropAnnouncement, dropLanding, crouchHeight, warningSeconds, commitSeconds;
     }
 
     [Serializable] public class Rules

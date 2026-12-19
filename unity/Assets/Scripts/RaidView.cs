@@ -37,10 +37,13 @@ namespace Jingshi
             BuildField(map,rules,ground);
             StreetFurniture(ground);
             Landscape(ground,map);
+            CityEdge(ground);
             Bake(ground);
             ReleaseGrove();
             BuildCampus(field.transform);
+            BuildPavement();
             BuildRescue(map,rules,field.transform);
+            BuildEvacuation(field.transform);
             CreateWeather(field.transform);
             MakeTrail();
             previous=r.Eye;
@@ -73,8 +76,6 @@ namespace Jingshi
 
         void BuildField(FieldData map, Rules rules, Transform root)
         {
-            // One top plane at y=0. Seams, lane paint and stone are shaded on the same surface.
-            Part(root,new Vector3(0,-.15f,20),new Vector3(450,.30f,450),"#566779",false,PrimitiveType.Cube,1);
             foreach (var side in new[]{-1,1})
             {
 
@@ -168,15 +169,15 @@ namespace Jingshi
         Transform GunModel(Round r)
         {
             float reach=rig.Build(gun,r.Weapon,r.Role);
-            if (r.Weapon.zoom>=2)
-            {
-                var optic=Part(gun,new Vector3(0,.17f,r.Weapon.model=="sniper"?.183f:.233f),
-                    new Vector3(.117f,.117f,.012f),Ink,false,PrimitiveType.Sphere);
-                lens=new Material(Resources.Load<Shader>("Lens"));
-                optic.GetComponent<Renderer>().sharedMaterial=lens;
-            }
+            var optic=Part(gun,rig.EyePiece,
+                new Vector3(rig.EyeOpening.x,rig.EyeOpening.y,.008f),Ink,false,PrimitiveType.Sphere);
+            lens=new Material(Resources.Load<Shader>("Lens"));
+            lens.SetFloat("_Reflex",rig.Telescopic?0:1);
+            optic.GetComponent<Renderer>().sharedMaterial=lens;
             return Part(gun,new Vector3(0,0,reach+.115f),new Vector3(.08f,.08f,.17f),"#ffbf54",true,PrimitiveType.Sphere).transform;
         }
+
+        public float AimBlend=>zoom;
 
         public void Frame(Round r)
         {
@@ -198,7 +199,7 @@ namespace Jingshi
             float airborne=Mathf.Clamp(r.Vertical/8,-1,1);
             lower=Mathf.MoveTowards(lower,r.SearchActive?1:0,dt*5);
             float holster=Mathf.Max(lower,Mathf.Clamp01(r.DrawTime/.22f));
-            gun.gameObject.SetActive(!r.Blade);
+            gun.gameObject.SetActive(!r.Blade && !(rig.Telescopic && zoom>.81f));
             blade.gameObject.SetActive(r.Blade);
             sky.position=r.Eye;
             camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-r.Recoil*.43f,0,lean));
@@ -208,8 +209,8 @@ namespace Jingshi
             float breath=Mathf.Sin(r.Clock*1.85f)*.0024f;
             var inertia=new Vector3(.019f*swayX+.013f*step*sprint,breath+.017f*swayY-.025f*sprint,.02f*r.Stance);
             gun.localPosition=Vector3.Lerp(new Vector3(.292f+.011f*step,-.298f-.082f*reload-.09f*r.DashFraction+.012f*step-.029f*airborne,.37f)+inertia,
-                new Vector3(0,-.17f,.26f),zoom)-Vector3.forward*(.052f*r.Recoil)-Vector3.up*(.37f*holster+.019f*landing);
-            gun.localRotation=Quaternion.Euler(-4*r.Recoil+7*reload+sprint*4,(-6-sprint*9)*(1-zoom),32*reload+lean*(1-zoom)*1.5f+sprint*10);
+                new Vector3(-rig.SightCenter.x,-rig.SightCenter.y,.265f-rig.EyePiece.z),zoom)-Vector3.forward*(Mathf.Lerp(.052f,.014f,zoom)*r.Recoil)-Vector3.up*(.37f*holster+.019f*landing*(1-zoom));
+            gun.localRotation=Quaternion.Euler(-Mathf.Lerp(4,.62f,zoom)*r.Recoil+7*reload+sprint*4,(-6-sprint*9)*(1-zoom),32*reload+lean*(1-zoom)*1.5f+sprint*10);
             if(r.Blade)
             {
                 float phase=1-Mathf.Clamp01(r.CutTime/r.CutDuration);
@@ -263,13 +264,15 @@ namespace Jingshi
             }
             FollowTrail(r);
             RescueFrame(r,dt);
+            EvacuationFrame(r,dt,0);
             WeatherFrame(r,dt);
+            ReflectPavement();
         }
 
         public void Dispose()
         {
             field.SetActive(false);
-            DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
+            DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
             hands.SetActive(false);
             Object.Destroy(dusk);
             Object.Destroy(arrowMesh);Object.Destroy(directionLight);

@@ -29,15 +29,18 @@ Shader "Jingshi/Rain"
      float3 right=unity_CameraToWorld._m00_m10_m20;
      q+=right*((i.uv.x-.5)*(.016+i.seed.y*.012));
      q+=float3(.12,1.,.025)*(i.uv.y-.5)*(.32+i.seed.y*.52);
-     o.alpha=(.21+i.seed.y*.13)*(1.-smoothstep(12.,20.,distance))*smoothstep(1.0,3.,distance);
+     o.alpha=(.125+i.seed.y*.095)*(1.-smoothstep(12.,20.,distance))*smoothstep(1.0,3.,distance);
     } else {
      q.y=.018;
      q.xz+=(i.uv-.5)*(.055+life*.37);
-     o.alpha=pow(1.-life,2.)*.31*(1.-smoothstep(7.,12.,distance));
+     o.alpha=pow(1.-life,2.)*.15*(1.-smoothstep(7.,12.,distance));
      o.alpha*=step(abs(q.x),52.5)*step(-35.8,q.z)*step(q.z,86.5);
      // Garden strips use soil rather than water rings.
      o.alpha*=1.-step(20.5,abs(q.x))*step(abs(q.x),31.5);
     }
+    float3 toObserver=normalize(_WorldSpaceCameraPos-q);
+    float forwardScatter=pow(saturate(dot(-toObserver,normalize(float3(.72,.22,1)))),10.);
+    o.alpha*=.78+forwardScatter*.72;
     o.p=UnityWorldToClipPos(q);o.uv=i.uv;UNITY_TRANSFER_FOG(o,o.p);return o;
    }
    fixed4 frag(Vary i):SV_Target
@@ -51,7 +54,7 @@ Shader "Jingshi/Rain"
       float r=length((i.uv-.5)*2.);
       opacity=(1.-smoothstep(.022,.11,abs(r-.74)))*(1.-smoothstep(.87,.97,r));
     }
-    fixed4 c=fixed4(.74,.81,.85,opacity*i.alpha);
+    fixed4 c=fixed4(.76,.79,.75,opacity*i.alpha);
     UNITY_APPLY_FOG(i.fogCoord,c);return c;
    }
    ENDCG

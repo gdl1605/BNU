@@ -16,6 +16,10 @@ namespace Jingshi
             glow=Paint("#76f8e6",1), amber=Paint("#ff9749",1);
         Color accent,sleeve;
         bool firearm;
+        public Vector3 SightCenter { get; private set; } = new Vector3(0,.17f,.38f);
+        public Vector3 EyePiece { get; private set; } = new Vector3(0,.17f,.318f);
+        public Vector2 EyeOpening { get; private set; } = new Vector2(.092f,.077f);
+        public bool Telescopic { get; private set; }
         int supportingStart=-1, firingStart=-1;
         public void AnimateReload(float progress)
         {
@@ -123,13 +127,21 @@ namespace Jingshi
             }
             else
             {
-                Shell(new Vector3(0,.17f,.34f),new Vector3(0,.17f,.401f),.149f,.137f,graphite,.91f,8,.77f);
-                Shell(new Vector3(0,.17f,.332f),new Vector3(0,.17f,.34f),.14f,.129f,steel,1,8,.83f);
-                for(int s=-1;s<=1;s+=2) {
-                    Plate(s*.063f,.17f,.328f,.009f,.023f,.008f,glow);
-                    Plate(s*.066f,.115f,.369f,.021f,.043f,.071f,dark);
+                // Rounded reflex housing with a continuous empty optical path.
+                Shell(new Vector3(0,.17f,.322f),new Vector3(0,.17f,.397f),.119f,.101f,graphite,.94f,16,.81f);
+                Shell(new Vector3(0,.17f,.316f),new Vector3(0,.17f,.324f),.12f,.102f,steel,1,16,.86f);
+                Shell(new Vector3(0,.17f,.391f),new Vector3(0,.17f,.404f),.115f,.098f,rubber,1,16,.84f);
+                Plate(0,.117f,.361f,.089f,.028f,.13f,graphite);
+                Plate(0,.103f,.371f,.079f,.013f,.124f,steel);
+                foreach(int sign in new[]{-1,1}) {
+                    Plate(sign*.059f,.163f,.35f,.012f,.041f,.071f,rubber);
+                    Shell(new Vector3(sign*.063f,.165f,.35f),new Vector3(sign*.07f,.165f,.35f),.024f,.024f,steel,1,20);
+                    Shell(new Vector3(sign*.071f,.165f,.35f),new Vector3(sign*.073f,.165f,.35f),.011f,.011f,dark,1,8);
+                    for(int j=0;j<3;j++) Plate(sign*.062f,.18f,.34f+j*.017f,.003f,.006f,.002f,edge);
                 }
-                Plate(0,.23f,.331f,.024f,.005f,.005f,amber);
+                Plate(.047f,.135f,.38f,.016f,.014f,.033f,steel);
+                Plate(.05f,.136f,.382f,.019f,.004f,.014f,dark);
+                Plate(-.032f,.209f,.32f,.011f,.004f,.003f,edge);
             }
         }
 
@@ -169,6 +181,12 @@ namespace Jingshi
             {
                 var at=new Vector3(-.174f,-.097f,.525f+j*.052f);
                 Plate(at.x,at.y,at.z,.013f,.009f,.034f,edge);
+            }
+            for(int finger=0;finger<4;finger++) {
+                float z=.544f+finger*.039f;
+                for(int stitch=0;stitch<5;stitch++)
+                    Plate(-.148f,-.033f+stitch*.009f,z-.011f,.0015f,.0035f,.004f,Paint("#9a9b87",.08f));
+                Plate(-.132f,-.033f,z,.033f,.012f,.027f,rubber);
             }
             firingStart=vertices.Count;
             // Firing hand and grip stay attached through recoil and reload.
@@ -298,9 +316,59 @@ namespace Jingshi
             Tube(0,.005f,length+.006f,.073f,.008f,dark,.6f);
         }
 
+        void FieldHardware(string model)
+        {
+            var titanium=Paint("#88959a",.72f);
+            var ceramic=Paint("#36414b",.21f);
+            var bronze=Paint("#8d7b59",.63f);
+            // Charging track and a cutout breech with polished internal rails.
+            Plate(-.105f,.045f,.348f,.016f,.021f,.16f,rubber);
+            Plate(-.114f,.049f,.389f,.017f,.018f,.048f,titanium);
+            Shell(new Vector3(-.115f,.05f,.393f),new Vector3(-.148f,.05f,.393f),.018f,.018f,steel,1,16);
+            Plate(-.151f,.05f,.393f,.017f,.025f,.041f,rubber);
+            Plate(.104f,.032f,.339f,.012f,.039f,.126f,dark);
+            Plate(.111f,.028f,.333f,.006f,.013f,.085f,bronze);
+            Plate(.111f,.048f,.337f,.006f,.006f,.116f,titanium);
+            // Low profile selector and magazine release, with protective raised guards.
+            Shell(new Vector3(-.103f,-.038f,.238f),new Vector3(-.118f,-.038f,.238f),.025f,.025f,steel,1,24);
+            Shell(new Vector3(-.119f,-.038f,.238f),new Vector3(-.119f,-.018f,.218f),.009f,.01f,rubber,1,10);
+            Plate(.11f,-.054f,.397f,.007f,.023f,.028f,titanium);
+            Plate(.113f,-.055f,.397f,.009f,.011f,.014f,rubber);
+            foreach(int sign in new[]{-1,1}) {
+                // Slim protective cheek strips and alternating rough/bright beveled edges.
+                Plate(sign*.079f,.054f,.32f,.014f,.016f,.25f,ceramic);
+                Plate(sign*.088f,-.015f,.277f,.008f,.039f,.082f,ceramic);
+                for(int j=0;j<5;j++) {
+                    float z=.243f+j*.04f;
+                    Shell(new Vector3(sign*.091f,.064f,z),new Vector3(sign*.098f,.064f,z),.009f,.009f,titanium,1,12);
+                }
+                // Recessed identification and tiny unlit laser-etched bars.
+                Plate(sign*.105f,-.023f,.348f,.004f,.018f,.077f,steel);
+                for(int j=0;j<5;j++) Plate(sign*.108f,-.022f,.322f+j*.012f,.002f,.006f,.003f,dark);
+                Plate(sign*.056f,-.106f,.22f,.012f,.032f,.071f,rubber);
+                // Woven sling attachment sits outside the firing line.
+                Shell(new Vector3(sign*.074f,-.031f,.142f),new Vector3(sign*.085f,-.053f,.142f),.013f,.013f,steel,1,14);
+                Shell(new Vector3(sign*.085f,-.053f,.142f),new Vector3(sign*.07f,-.063f,.142f),.013f,.013f,steel,1,14);
+            }
+            if(model=="pulse") {
+                // Faceted energy-cell collar and separated hand stop distinguish the default rifle.
+                Plate(0,-.097f,.55f,.095f,.049f,.061f,graphite);
+                Plate(0,-.117f,.553f,.084f,.018f,.047f,rubber);
+                foreach(int sign in new[]{-1,1}) {
+                    Plate(sign*.082f,.018f,.705f,.024f,.041f,.076f,steel);
+                    Plate(sign*.095f,.018f,.704f,.004f,.012f,.045f,bronze);
+                    Plate(sign*.091f,.049f,.571f,.004f,.009f,.061f,ceramic);
+                }
+            }
+        }
+
         public float Build(Transform root,Gun weapon,Operator role,bool arms=true)
         {
             firearm=true;
+            Telescopic=weapon.zoom>=2;
+            SightCenter=new Vector3(0,.17f,.38f);
+            EyePiece=new Vector3(0,.17f,Telescopic?(weapon.model=="sniper"?.183f:.233f):.318f);
+            EyeOpening=Telescopic?new Vector2(.114f,.114f):new Vector2(.092f,.077f);
             string model=weapon.model;
             accent=Paint(weapon.color,.32f);
             sleeve=Color.Lerp(Paint(role.color,.08f),Paint("#45504b",.08f),.67f);
@@ -310,8 +378,19 @@ namespace Jingshi
             Plate(0,0,.337f,.169f,.149f,.387f,graphite);
             Plate(0,.032f,.321f,.163f,.092f,.344f,steel,.96f);
             Plate(0,-.066f,.346f,.138f,.074f,.275f,dark);
-            Plate(0,.012f,.641f,.143f,.133f,.32f,graphite,shortGun?.78f:.98f);
-            Plate(0,.032f,.651f,.147f,.05f,.265f,accent);
+            // Open, machined fore-end. Slots are physical gaps around the inner barrel.
+            Tube(0,.005f,.636f,.061f,.37f,steel);
+            foreach(int side in new[]{-1,1}) {
+                Plate(side*.055f,.021f,.642f,.032f,.081f,.32f,graphite,shortGun?.82f:.96f);
+                Plate(side*.057f,.045f,.65f,.033f,.027f,.285f,accent);
+                for(int j=0;j<6;j++) {
+                    float z=.527f+j*.044f;
+                    Plate(side*.07f,.016f,z,.012f,.027f,.023f,rubber);
+                    Shell(new Vector3(side*.056f,-.032f,z),new Vector3(side*.035f,.043f,z),.017f,.015f,steel,1,8);
+                }
+            }
+            Plate(0,-.043f,.642f,.101f,.026f,.3f,rubber);
+            Plate(0,.065f,.643f,.091f,.022f,.318f,graphite);
             Plate(0,.078f,.456f,.081f,.021f,.60f,dark);
             for(int i=0;i<23;i++)
                 Plate(0,.089f,.166f+i*.026f,.096f,.012f,.015f,steel);
@@ -336,6 +415,7 @@ namespace Jingshi
             if(model=="rail") for(int i=0;i<8;i++) Tube(0,.005f,.82f+i*.026f,.098f,.012f,accent);
             Optic(weapon.zoom>=2,sniper);
             Mechanism(model,length);
+            FieldHardware(model);
             // Reduce receiver bulk while keeping the optical axis and hand contact points fixed.
             for(int i=0;i<vertices.Count;i++) {
                 var v=vertices[i];
