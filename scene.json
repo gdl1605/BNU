@@ -6194,14 +6194,9 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "2713dccf86ebedd269be5152a5935c30e4883573",
+  "commit": "35a0682aa406ed9c2cfe04f752780796c09c85a7",
   "project": "main",
-  "projects": {
-    "extraction": {
-      "title": "京师回收线",
-      "path": "p/extraction/"
-    }
-  },
-  "run": 20,
+  "projects": {},
+  "run": 21,
   "attempt": 1
 }
