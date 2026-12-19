@@ -31,20 +31,22 @@ const hz=n=>440*2**((n-69)/12)
 // This context never owns or changes any game audio. Only called after a
 // gesture. A tiny scheduling window lets the score breathe even on slow GPUs.
 export function titleMusic(){
- let session=null,level=.55
- const volume=percent=>{
+ let session=null,level=.55,airLevel=.55
+ const volume=(percent,environment=percent)=>{
+   airLevel=Math.max(0,Math.min(1,environment/100))
    if(!Number.isFinite(+percent))return
    level=Math.max(0,Math.min(1,percent/100))
    if(session&&!session.closing){
      const {ctx,out}=session
      out.gain.setTargetAtTime(level,ctx.currentTime,.055)
+     session.ambient.gain.setTargetAtTime(airLevel,ctx.currentTime,.055)
    }
  }
  function free(s){
    if(s!==session)return
    session=null
    clearInterval(s.timer);clearTimeout(s.closing)
-   s.out.disconnect()
+   s.out.disconnect();s.ambient.disconnect()
    if(s.ctx.state!=='closed')s.ctx.close().catch(()=>{})
  }
  function stop(){
@@ -52,11 +54,12 @@ export function titleMusic(){
    if(!s||s.closing)return
    clearInterval(s.timer)
    if(s.ctx.state!=='running'){free(s);return}
+   s.ambient.gain.setTargetAtTime(0,s.ctx.currentTime,.082)
    s.out.gain.setTargetAtTime(0,s.ctx.currentTime,.082)
    s.closing=setTimeout(()=>free(s),530)
  }
  function compose(s){
-   const {ctx,out}=s
+   const {ctx,out,ambient}=s
    // The soundboard loses upper partials first. The short felt attack
    // has its own envelope over a longer, slightly detuned string.
    const felt=ctx.createPeriodicWave(new Float32Array(7),new Float32Array([0,1,.28,.19,.11,.037,.016]))
@@ -73,7 +76,7 @@ export function titleMusic(){
      g.gain.linearRampToValueAtTime(amp,t+attack)
      g.gain.exponentialRampToValueAtTime(.00002,t+life)
      g.gain.linearRampToValueAtTime(0,t+life+.025)
-     osc.connect(g);g.connect(out);g.connect(room)
+     osc.connect(g);if(endPitch)g.connect(ambient);else{g.connect(out);g.connect(room)}
      osc.onended=()=>{osc.disconnect();g.disconnect()}
      osc.start(t);osc.stop(t+life+.03)
    }
@@ -100,7 +103,7 @@ export function titleMusic(){
    const air=ctx.createBufferSource(),low=ctx.createBiquadFilter(),wind=ctx.createGain()
    air.buffer=buf;air.loop=true
    low.type='bandpass';low.frequency.value=435;low.Q.value=.92
-   air.connect(low).connect(wind).connect(out)
+   air.connect(low).connect(wind).connect(ambient)
    wind.gain.value=.053
    for(const f of [.086,.139]){
      const sway=ctx.createOscillator(),depth=ctx.createGain()
@@ -138,7 +141,8 @@ export function titleMusic(){
      if(!session||session.ctx.state==='closed'){
        const ctx=new AudioContext({latencyHint:'playback'}),out=ctx.createGain()
        out.gain.value=0;out.connect(ctx.destination)
-       session={ctx,out,timer:null,closing:null}
+       const ambient=ctx.createGain();ambient.gain.value=0;ambient.connect(ctx.destination)
+       session={ctx,out,ambient,timer:null,closing:null}
        compose(session)
      }
      const s=session
@@ -146,6 +150,7 @@ export function titleMusic(){
      if(s.ctx.state!=='running')await s.ctx.resume()
      if(s!==session||s.closing)return false
      if(!s.timer){
+       s.ambient.gain.setTargetAtTime(airLevel,s.ctx.currentTime,.32)
        s.out.gain.setTargetAtTime(level,s.ctx.currentTime,.32)
        s.tick();s.timer=setInterval(s.tick,830)
      }

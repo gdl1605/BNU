@@ -1,4 +1,5 @@
 import {icon,crest} from './art.mjs'
+import {prefs} from './options.mjs'
 import {titleMusic} from './title-music.mjs'
 
 export function titleScreen(){
@@ -14,10 +15,19 @@ export function titleScreen(){
  '<div class="title-links">'+item('settings','游戏设置','gear')+item('about','关于游戏','book')+'</div></nav></div>'+
  '<div class="title-place">'+icon('leaf',15)+'海淀校园　·　京师广场</div>'
  document.getElementById('game').append(root)
- let enabled=false,listening=false
+ let enabled=false,listening=false,low=false,reset
+ function volume(){
+   const scale=prefs.volume/100*(low?.21:1)
+   music.volume(prefs.music*scale*(root.hidden?.44:1),prefs.ambience*scale)
+ }
+ function duck(ms=2100){
+   clearTimeout(reset);low=ms>0;volume()
+   if(ms)reset=setTimeout(()=>{low=false;volume()},ms)
+ }
  const get=id=>root.querySelector('[data-action="'+id+'"]')
  function sync(){
-   const play=enabled&&!root.hidden&&!document.hidden&&!document.getElementById('founding')
+   volume()
+   const play=enabled&&!document.hidden&&!document.getElementById('founding')
    if(play&&listening)music.start()
    else music.stop()
  }
@@ -27,7 +37,7 @@ export function titleScreen(){
  document.addEventListener('visibilitychange',sync)
  function audio(sound,level){
    enabled=sound
-   music.volume(level)
+   volume()
    get('sound').innerHTML=icon(sound?'sound':'mute',18)+'<span>'+(sound?'声音已开':'开启声音')+'</span>'
    get('sound').setAttribute('aria-pressed',String(sound))
    sync()
@@ -49,5 +59,5 @@ export function titleScreen(){
  function hide(){
    root.hidden=true;document.body.classList.remove('on-title');sync()
  }
- return {show,hide,audio,sync,volume:level=>music.volume(level)}
+ return {show,hide,audio,sync,volume,duck}
 }

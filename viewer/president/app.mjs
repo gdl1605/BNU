@@ -4,7 +4,9 @@ import {peopleChoose,peopleView} from './people.mjs'
 import {plotName,plotCost,landChoose,openExpansion} from './expansion.mjs'
 import {rivalsChoose,rivalsView} from './rivals.mjs'
 import {controls,bindControls,prefs} from './options.mjs'
-import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
+import {annualView,achievementsView} from './ceremony.mjs'
+import {honour,receipt,headline} from './feedback.mjs'
+import {soundDesk} from './audio.mjs'
 import {eventFor,eventChoose,eventView,isMajor,sentiment} from './events.mjs'
 import {openRewind,gate,canRewind} from './rewind.mjs'
 import {guideTerm} from './induction.mjs'
@@ -22,7 +24,7 @@ const keySlot='bnu.president.active'
 let slot=0
 try{slot=[0,1,2][Number(localStorage.getItem(keySlot))]??0}catch{}
 let storeKey=slotNames[slot]
-let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,master,delay,flat=false
+let s=start(),selected=-1,sound=false,labels=true,canSave=true,delay,flat=false
 const title=titleScreen()
 let home=true,hasSave=false,lesson=null,practice=null
 let phase=0,climateKey='',seasonStarted=0,late=false
@@ -90,21 +92,8 @@ function save(){
  try{localStorage.setItem(storeKey,JSON.stringify(s));canSave=true}
  catch{canSave=false;toast('浏览器未允许存档，请勿刷新或关闭页面')}
 }
-function chime(kind='tap'){
- if(!sound)return
- try{
- ctx??=new AudioContext()
- if(!master){master=ctx.createGain();master.gain.value=prefs.volume/100;master.connect(ctx.destination)}
- if(ctx.state==='suspended')ctx.resume()
- const notes=kind==='next'?[392,493.88,587.33,783.99]:kind==='ok'?[523.25,659.25]:[482]
- notes.forEach((f,j)=>{
-   const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+j*.095
-   osc.type='sine';osc.frequency.value=f
-   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.085,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.31)
-   osc.connect(g).connect(master);osc.start(t);osc.stop(t+.32)
- })
- }catch{}
-}
+const soundBoard=soundDesk()
+soundBoard.mix(sound)
 $('retry').onclick=()=>location.reload()
 setTimeout(()=>{if(!$('loading').hidden){
  $('progress').textContent='校园资源加载较慢，可继续等待或重试'
@@ -335,28 +324,27 @@ function settle(){
  const h=s.history.at(-1),won=final()&&s.rank===1
  const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
  const festival=({5:'毕业典礼',6:'校运动会',7:'百年校庆回顾展'})[h.care]
- const isNews=won||festival||projects.length||h.academic
+ const [tier,lead]=headline(s)
+ const special=tier==='gold'||tier==='rare'
+ const isNews=special||festival||projects.length||h.academic
  const finish=()=>{
    nextLetter=!final()&&isMajor(s)
    report()
-   if(won||h.rank<h.oldRank||h.academic?.includes('结题')){
-     celebrate(modal,won)
-     if(sound&&ctx)fanfare(ctx,won,master)
-   }
+   honour(modal,s,soundBoard,title)
  }
  if(lesson||!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
  modal.close()
+ title.duck(2500)
  const film=document.createElement('div')
- film.className='reveal'
- film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':festival||projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ film.className='reveal film-'+tier
+ film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':(special?lead:festival||projects.join('　/　')||h.academic))+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
  document.body.classList.add('filming')
  $('hud').inert=true;$('game').append(film)
  map.highlight(won?0:({5:3,6:5,7:0})[h.care]??h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
  film.querySelector('button').focus({preventScroll:true})
- const party=setTimeout(()=>celebrate(film,won),570)
  const end=setTimeout(()=>finishFilm?.(),won?2900:1950)
  finishFilm=(quiet=false)=>{
-   clearTimeout(party);clearTimeout(end);finishFilm=null
+   clearTimeout(end);finishFilm=null
    film.remove();$('hud').inert=false;document.body.classList.remove('filming')
    map.control('reset')
    if(!quiet)finish()
@@ -416,11 +404,17 @@ function settings(){
  <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
  <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与 BNU 校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
  bindControls(modal,()=>{
-   title.volume(prefs.volume)
-   if(master)master.gain.setTargetAtTime(prefs.volume/100,ctx.currentTime,.016)
+   title.volume();soundBoard.mix(sound)
    map.walk?.refreshTips()
  })
- modal.querySelector('[data-pref=volume]').onchange=()=>chime('ok')
+ for(const b of modal.querySelectorAll('[data-listen]')){
+   b.disabled=!sound
+   b.onclick=()=>{title.duck(1250);soundBoard.cue(b.dataset.listen)}
+ }
+ for(const input of modal.querySelectorAll('[data-pref]')){
+   const tone={volume:'ok',events:'bell',ui:'stamp'}[input.dataset.pref]
+   if(tone)input.onchange=()=>soundBoard.cue(tone)
+ }
  modal.querySelector('article').scrollTop=y
 }
 let freshSlot=0,freshLevel=1,freshFree=false
@@ -563,10 +557,25 @@ function launchRewind(){
  })
  title.sync()
 }
+function response(action,old){
+ if(old===s||['decision','job','policy','care','intake','bid'].every(k=>old[k]===s[k]))return
+ const hire=s.job!==old.job&&s.job>0&&s.job<=9
+ const move=s.job>=13&&action==='acadjob'
+ const who=hire?forecast(s).academic.match(/聘任([^·]+?)教授/)?.[1]:''
+ const caption=hire?(who||'新')+'教授 · 已签约':move?'课题申报已安排':{
+   decision:s.decision?'批复已记录':'已撤回批复',care:s.care?'师生事务已安排':'已撤销安排',
+   acadjob:s.job?'学科建设已安排':'已撤销学术计划',acadintake:'招生计划已更新',
+   policy:policies[s.policy].name+' · 已生效',bid:s.bid?'校际引才已安排':'已撤回引才计划'
+ }[action]
+ const diff=forecast(s).cash-forecast(old).cash
+ soundBoard.cue(hire?'sign':move?'build':'stamp')
+ receipt(caption,(hire?'期末到岗 · ':'')+(diff?(diff>0?'预计多结余 ':'预计少结余 ')+money(Math.abs(diff)):'预计结余不变'),move?'rare':hire?'good':'base',hire?'cap':move?'book':'check')
+}
 function handle(action,id){
  if(finishFilm){if(action==='skip')finishFilm();return}
  const listed=modal.open
- if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
+ if(!['sound','confirm','toggle','decision','appoint','care','bid','acadjob','acadintake','policy'].includes(action))soundBoard.cue('tap')
+ const before=s
  switch(action){
  case 'rewind':launchRewind();break
  case 'resume':if(hasSave)activate(slot,saved(slot)||s,false);break
@@ -582,7 +591,7 @@ function handle(action,id){
  case 'meet':meet(id);break
  case 'appoint':{
    const next=academicChoose(s,'acadjob',id+1,forecast)
-   if(next!==s){s=next;save();hud();meet(id)}
+   if(next!==s){s=next;save();hud();meet(id);response(action,before)}
    break
  }
  case 'select': select(id);break
@@ -590,9 +599,10 @@ function handle(action,id){
  case 'toggle':{
    const remove=s.plan.includes(id)
    const changed=toggle(s,id)
-   if(s===changed){toast(lock(s,id));return}
+   if(s===changed){soundBoard.cue('warn');receipt('暂时无法建设',lock(s,id),'risk','flag');return}
    s=changed;save();if(listed)modal.close();hideDrawer();hud();if(!map.walk?.mode)map.control('reset')
-   toast(sites[id].name+(remove?'已撤销建设计划':'已列入本学期建设计划'))
+   soundBoard.cue(remove?'tap':'stamp')
+   receipt(sites[id].name+(remove?' · 撤销建设':' · 建设获批'),(remove?'释放':'预留')+money(project(before,id).amount)+(remove?'':' · 学期末完工'),remove?'base':'good','build')
    break
  }
  case 'photo':document.body.classList.toggle('scenic');break
@@ -607,13 +617,13 @@ function handle(action,id){
  case 'inbox':inbox();break
  case 'decision':{
    const y=modal.querySelector('article').scrollTop
-   s=eventChoose(s,id,forecast);save();hud();inbox(y);break
+   s=eventChoose(s,id,forecast);save();hud();inbox(y);response(action,before);break
  }
  case 'acad':academicPanel();break
  case 'acadtab':academicPanel(id);break
  case 'acadjob':case 'acadintake':{
    const y=modal.querySelector('article').scrollTop
-   s=academicChoose(s,action,id,forecast);save();hud();academicPanel(acadPage,y);break
+   s=academicChoose(s,action,id,forecast);save();hud();academicPanel(acadPage,y);response(action,before);break
  }
  case 'finance':finance();break
  case 'stats':stats();break
@@ -624,21 +634,21 @@ function handle(action,id){
  case 'peopletab':peoplePanel(id);break
  case 'care':{
    const y=modal.querySelector('article').scrollTop
-   s=peopleChoose(s,id,forecast);save();hud();peoplePanel(peopleTab,y);break
+   s=peopleChoose(s,id,forecast);save();hud();peoplePanel(peopleTab,y);response(action,before);break
  }
  case 'rivals':competitors();break
  case 'global':competitors(2);break
  case 'rivaltab':competitors(id);break
  case 'bid':{
    const y=modal.querySelector('article').scrollTop
-   s=rivalsChoose(s,id,forecast);save();hud();competitors(0,y);break
+   s=rivalsChoose(s,id,forecast);save();hud();competitors(0,y);response(action,before);break
  }
  case 'rank':league();break
  case 'settings':settings();break
  case 'next':next();break
  case 'report':report();break
  case 'policy':
-   s=choose(s,id);save();hud();finance(modal.querySelector('article').scrollTop);break
+   s=choose(s,id);save();hud();finance(modal.querySelector('article').scrollTop);response(action,before);break
  case 'confirm':
    if(!listed||final())return
    settle();break
@@ -654,7 +664,7 @@ function handle(action,id){
    nextLetter=false;s=start(undefined,0,s.difficulty,s.free);save();modal.close();opening();break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
-   chime('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
+   soundBoard.mix(sound);soundBoard.cue('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
  case 'power':map.control('power');settings();break
  case 'retry':location.reload();break
  case 'screen':
