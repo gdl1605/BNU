@@ -1,3 +1,4 @@
+import { areaPage, focusedMap, updateFocus } from './dice/routes.js'
 import { selectVenue } from './dice/workshop.js'
 import {
   game,
@@ -63,7 +64,8 @@ let g = null,
   requested = false,
   trial = null
 let invite = location.hash.startsWith('#join=') ? location.hash.slice(6) : ''
-let zoom = 1
+let zoom = 1,
+  detailed = false
 const mine = () => !!g && g.phase !== 'end' && !active(g).bot && (mode === 'local' || my === g.turn)
 const seat = () => (mode === 'local' ? g.turn : my)
 const sound = (cue) => chime(cue, settings.sound)
@@ -75,7 +77,7 @@ const playerName = () => clean(settings.name || names[settings.skin])
 $('brand').innerHTML =
   '<svg class="ginkgo" viewBox="0 0 80 70" height="47" width="55" aria-hidden="true"><path d="M37 48Q10 42 2 25Q4 12 16 10Q19 2 34 4L39 23Q46 6 48 6Q63 7 74 23Q78 36 64 40Q51 44 37 48Z" fill="#f3b338"/><path d="M37 48Q20 33 13 15Q17 5 34 4L39 23L48 6Q63 8 69 18Q53 39 37 48" fill="#ffde78"/><path fill="none" stroke="#d7942a" stroke-width="1.7" d="M37 48Q21 21 24 9M38 46Q32 29 31 9M38 46Q49 31 54 12M39 46Q64 29 70 25M37 48Q10 27 8 21M38 46Q40 58 53 66"/><path d="M37 45Q42 63 54 65" fill="none" stroke="#ffd667" stroke-width="3"/></svg>' +
   '<div><h1>京师大富翁</h1><span>BNU · 银杏季</span></div>'
-$('board').innerHTML = board()
+$('focus-map').innerHTML = focusedMap()
 function header() {
   $('tools').innerHTML =
     toolBtn('sound', settings.sound ? 'sound' : 'muted', '音效' + (settings.sound ? '开' : '关')) +
@@ -88,19 +90,53 @@ function header() {
       : '好友对战 · 联机大厅'
 }
 function mapTools() {
+  const route = g?.phase === 'route'
+  const back = route ? '回到选路' : '简图'
   $('map-tools').innerHTML =
-    btn('directory', icon('compass', 19) + '<span>地图索引</span>', 'glass') +
-    '<div class="map-key"><i class="key-dorm"></i>宿舍地产<i class="key-activity"></i>课堂与活动</div>' +
-    '<div class="map-btns">' +
-    (g ? btn('center', icon('location'), 'glass', false, 'aria-label="定位棋子"') : '') +
     btn(
-      'zoom',
-      icon(zoom === 1 ? 'zoom' : 'minus') + '<span>' + (zoom === 1 ? '放大' : '还原') + '</span>',
+      'directory',
+      icon('compass', 19) + '<span>查楼</span>',
       'glass',
       false,
-      'aria-label="缩放地图"',
+      'aria-label="查找全部楼栋"',
+    ) +
+    '<div class="map-caption">' +
+    (detailed
+      ? '完整校园 · 36 站'
+      : route
+        ? mine()
+          ? '点左右楼牌，直接出发'
+          : '正在选择路线'
+        : g && g.phase !== 'end'
+          ? '当前位置 · ' + sites[active(g).pos].name
+          : '点片区查看楼栋') +
+    '</div>' +
+    '<div class="map-btns">' +
+    (detailed
+      ? (g
+          ? btn('center', icon('location'), 'glass extra-map-tool', false, 'aria-label="定位棋子"')
+          : '') +
+        btn('zoom', icon(zoom === 1 ? 'zoom' : 'minus'), 'glass', false, 'aria-label="缩放地图"')
+      : '') +
+    btn(
+      'switch-map',
+      icon(detailed ? 'rewind' : 'menu') + '<span>' + (detailed ? back : '全图 36 站') + '</span>',
+      'glass map-switch',
     ) +
     '</div>'
+}
+function refreshMap() {
+  $('view').hidden = !detailed
+  $('focus-map').hidden = detailed
+  if (detailed) {
+    if (!$('board').firstChild) $('board').innerHTML = board()
+    refreshBoard(g, g ? seat() : 0)
+  } else updateFocus(g, g ? seat() : 0, mine())
+}
+function mapMode(all) {
+  detailed = all
+  setZoom(1)
+  refreshMap()
 }
 function setZoom(next, center) {
   zoom = next
@@ -123,13 +159,21 @@ function dismiss() {
 function modal(html, view = 'info') {
   stopMeter()
   const oldTop = dialog.scrollTop
+  const focusAction = document.activeElement?.dataset?.action
   const matching = dialog.open && dialog.dataset.view === view
   dialog.dataset.view = view
   dialog.innerHTML = btn('close', icon('close', 21), 'close', false, 'aria-label="关闭"') + html
   const head = dialog.querySelector('h2') || dialog.querySelector('h3')
   if (head) head.id = 'dialog-title'
   if (!dialog.open) dialog.showModal()
-  dialog.scrollTop = matching && (view === 'catalog' || dialog.querySelector('.puzzle')) ? oldTop : 0
+  const stable = matching && (view === 'catalog' || dialog.querySelector('.puzzle, .tiles'))
+  if (stable && focusAction) {
+    const same = [...dialog.querySelectorAll('button:enabled')].find(
+      (button) => button.dataset.action === focusAction,
+    )
+    same?.focus({ preventScroll: true })
+  }
+  dialog.scrollTop = stable ? oldTop : 0
 }
 function displayEvent(force = false) {
   if (!isEvent() || (!force && !mine())) return
@@ -148,9 +192,13 @@ function showRules() {
       (event
         ? '<div class="mission">' + icon('flag') + event.title + ' · ' + event.text + '</div>'
         : '') +
+      '<h3>九个片区，两条路线</h3>' +
+      note(
+        '点校园片区找楼，或用「全图 36 站」查看完整环线。掷骰后左边逆行、右边顺行，点一栋楼直接出发。',
+      ) +
       '<h3>掷骰、选方向</h3>' +
       note(
-        '从京师广场领 780 经费出发。步行每次 1–3 格，骑车多走 2 格。选点券可以走 1–6 格。掷骰后可顺行或逆行。累计走满 36 格奖励 180 经费，乘车不计步。与同学相遇时可组队或比点。',
+        '从京师广场领 780 经费出发。步行每次 1–6 格，骑车多走 2 格。选点券可以走 1–6 格。掷骰后可顺行或逆行。累计走满 36 格奖励 180 经费，乘车不计步。与同学相遇时可组队或比点。',
       ) +
       '<h3>18 栋宿舍是地产</h3>' +
       note(
@@ -320,8 +368,7 @@ function home() {
   channel = null
   old?.destroy()
   header()
-  setZoom(1)
-  refreshBoard(null)
+  mapMode(false)
   panel.innerHTML = startMenu(settings, getSave(), invite)
   panel.scrollTop = 0
 }
@@ -334,7 +381,11 @@ function paint(changed = false) {
   cancelMotion()
   if (!g) return
   const wasViewing = eventOpen()
-  const keepBoard = wasViewing && isEvent() && g.phase === 'repair' && dialog.querySelector('.puzzle')
+  const keepBoard =
+    wasViewing &&
+    isEvent() &&
+    ((g.phase === 'repair' && dialog.querySelector('.puzzle')) ||
+      (g.phase === 'lesson' && dialog.querySelector('.prompt')))
   if (dialog.open && !keepBoard) dismiss()
   requested = false
   busy = true
@@ -343,7 +394,9 @@ function paint(changed = false) {
   const finish = () => {
     if (!g) return
     busy = false
-    refreshBoard(g, seat())
+    refreshMap()
+    if (mine() && g.phase === 'route' && !detailed && $('map').getBoundingClientRect().top < 0)
+      $('map').scrollIntoView({ block: 'start', behavior: 'instant' })
     panel.innerHTML = sidebar(g, mode, my, mine())
     panel.scrollTop = 0
     if (g.phase === 'end') {
@@ -400,6 +453,8 @@ function doMove(key) {
 }
 function start() {
   if (mode === 'host' && channel.pending && channel.pending.seat == null) channel.close(channel.pending)
+  detailed = false
+  setZoom(1)
   g = game(seats, settings.rounds)
   persist()
   broadcast()
@@ -455,6 +510,10 @@ function network(host) {
         my = msg.my
         seats = msg.roster
         settings.rounds = msg.rounds
+        if (msg.g && (!g || g.match !== msg.g.match)) {
+          detailed = false
+          setZoom(1)
+        }
         const changed = !!g && g.match === msg.g?.match && msg.g.seq !== g.seq
         g = msg.g
         g ? paint(changed) : lobby()
@@ -555,6 +614,18 @@ async function command(key) {
     settings.reduced = !settings.reduced
     saveSettings(settings)
     showRules()
+    return
+  }
+  if (key === 'switch-map') {
+    if (!busy) mapMode(!detailed)
+    return
+  }
+  if (/^area\d+$/.test(key)) {
+    if (!busy) modal(areaPage(g, Number(key.slice(4))), 'area')
+    return
+  }
+  if (key === 'go-forward' || key === 'go-reverse') {
+    if (mine() && g.phase === 'route') doMove(key.slice(3))
     return
   }
   if (key === 'zoom') {
@@ -677,6 +748,8 @@ async function command(key) {
       toast('这局已经结束')
       return
     }
+    detailed = false
+    setZoom(1)
     mode = save.mode
     g = save.g
     seats = g.players.map((p) => player(p.name, p.bot, p.skin))
@@ -759,7 +832,11 @@ dialog.addEventListener('cancel', () => {
 window.addEventListener('pagehide', () => channel?.send({ type: 'leave' }))
 document.addEventListener('keydown', (e) => {
   if (e.repeat) return
-  if (e.target.matches('[data-site]') && ['Enter', ' '].includes(e.key)) {
+  if (e.target.matches('g[data-action]') && ['Enter', ' '].includes(e.key)) {
+    e.preventDefault()
+    unlock()
+    command(e.target.dataset.action).catch(() => toast('当前无法执行，请重新选择'))
+  } else if (e.target.matches('[data-site]') && ['Enter', ' '].includes(e.key)) {
     e.preventDefault()
     showSite(+e.target.dataset.site)
   } else if (e.key === ' ' && $('needle') && dialog.open) {

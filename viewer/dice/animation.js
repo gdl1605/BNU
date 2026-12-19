@@ -1,3 +1,4 @@
+import { walkFocus } from './routes.js'
 import { sites, offset } from './game.js'
 import { pieces } from './map.js'
 import { die } from './icons.js'
@@ -53,28 +54,32 @@ export function animate(g, settings, finish) {
       return
     }
     if (roll) {
-      const next = time > duration - 160 ? g.die : 1 + (Math.floor(time / 56) % 3)
-      if (last !== next) {
+      const settled = time > duration - 160
+      const next = settled ? g.die : 1 + (Math.floor(time / 36) % 6)
+      const face = settled ? 0 : next
+      if (last !== face) {
         bubble.innerHTML =
           die(next, 82) +
           '<strong>' +
-          (time > duration - 160 ? (g.mode === 'bike' ? g.die + ' + 2 格' : g.die + ' 格') : '') +
+          (settled ? (g.mode === 'bike' ? g.die + ' + 2 格' : g.die + ' 格') : '') +
           '</strong>'
         chime(276 + next * 20, settings.sound)
-        last = next
+        last = face
       }
     } else if (move.dir) {
       const n = Math.min(move.steps, Math.floor(time / 100))
+      const simple = $('view').hidden
+      if (simple) walkFocus(move, time)
       if (n !== last) {
         last = n
         const pos = offset(move.from, n * move.dir)
-        pieces(g, { i: move.i, pos })
+        if (!simple) pieces(g, { i: move.i, pos })
         follow(pos)
         chime(330 + 45 * n, settings.sound)
       }
     } else if (last < 0) {
       bubble.innerHTML = '<strong>校车到站 · ' + sites[move.to].name + '</strong>'
-      pieces(g)
+      if (!$('view').hidden) pieces(g)
       follow(move.to)
       last = 1
       chime('choose', settings.sound)

@@ -623,7 +623,7 @@ export function play(g, i, seq, key, rng = Math.random) {
       } else if (key === 'roll' || key === 'bike' || key.startsWith('step')) {
         g.mode = key.startsWith('step') ? 'ticket' : key
         if (g.mode !== 'roll') p[g.mode]--
-        g.die = g.mode === 'ticket' ? Number(key.slice(4)) : 1 + Math.floor(rng() * 3)
+        g.die = g.mode === 'ticket' ? Number(key.slice(4)) : 1 + Math.floor(rng() * 6)
         g.phase = 'route'
       } else operate(g, o)
       break
