@@ -60,7 +60,9 @@ export function campusWalk(world,canvas,refresh,select){
  let mode=0,yaw=.19,pitch=.205,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
  let look=null,stick=null,ax=0,ay=0,coast=0
  const joy=$('stick'),knob=joy.firstElementChild
- const arrow=holder.querySelector('.walk-compass span')
+ const arrow=holder.querySelector('.walk-compass span'),compass=holder.querySelector('.walk-compass b')
+ const directions=['北','东北','东','东南','南','西南','西','西北']
+ let heading
  function release(){
    keys.clear();look=stick=null;ax=ay=0;knob.style.transform='';speed=0
  }
@@ -164,8 +166,12 @@ export function campusWalk(world,canvas,refresh,select){
    sky.position.copy(camera.position)
    sky.material.uniforms.phase.value=phase;sky.material.uniforms.horizon.value.copy(world.fog.color)
    staff.frame(clock,p,camera,w,h,reduced.matches)
-   arrow.style.transform='rotate('+-yaw+'rad)'
-   holder.querySelector('.walk-compass b').textContent=['北','东北','东','东南','南','西南','西','西北'][(Math.round(yaw/(Math.PI/4))%8+8)%8]
+   if(heading!==yaw){
+     heading=yaw
+     arrow.style.transform='rotate('+-yaw+'rad)'
+     const label=directions[(Math.round(yaw/(Math.PI/4))%8+8)%8]
+     if(compass.textContent!==label)compass.textContent=label
+   }
    let best=Infinity,next=-1
    for(let id=0;id<lots.length;id++){
      const [x,z,l,d]=lots[id]

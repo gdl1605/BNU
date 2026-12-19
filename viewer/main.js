@@ -46,4 +46,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 */
-import './president/app.mjs'
+// Serve the decoder through the same project-scoped, content-addressed entry.
+if(typeof document==='undefined'){
+ self.onmessage=async({data})=>{
+   try{
+     const {decodeAll}=await import('./president/mesh.mjs')
+     const models=await decodeAll(data)
+     const buffers=new Set()
+     for(const [,model] of models)for(const array of Object.values(model))buffers.add(array.buffer)
+     self.postMessage(models,[...buffers])
+   }catch{self.postMessage(null)}
+ }
+}else import('./president/app.mjs')

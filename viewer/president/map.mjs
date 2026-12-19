@@ -1,3 +1,4 @@
+import {visibility,resolution} from './detail.mjs'
 import {createWeather} from './weather.mjs'
 import {makeHandover} from './successor.mjs'
 import {campusWalk} from './walk.mjs'
@@ -12,7 +13,7 @@ const TAU=2*Math.PI, V=T.Vector3
 const base={x:0,z:12,zoom:1,a:.40,p:.68}
 export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
- let campus,walk,weather,renderer,light,world,camera,staticMap=false
+ let cull,campus,walk,weather,renderer,light,world,camera,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
  let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -35,8 +36,9 @@ export function setupMap(select,ready){
  const touch=matchMedia('(pointer: coarse)')
  let economy=false
  try{economy=localStorage.getItem('bnu.power')==='eco'}catch{}
- let portrait,graduating=false,banner
- let cinema=null,sceneOn=false,menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,lifeStamp='',frameId=0
+ let portrait,graduating=false,banner,quality=1
+ const adapt=resolution(next=>{quality=next;buffer()})
+ let cinema=null,sceneOn=false,menu=true,paused=false,lastDraw=0,tick=0,elapsed=0,dirty=true,frameId=0
  function schedule(){
    if(!paused&&!staticMap&&!frameId&&!document.hidden)frameId=requestAnimationFrame(animate)
  }
@@ -51,14 +53,10 @@ export function setupMap(select,ready){
    // Keep movement responsive. Idle cameras need only the ambient animation cadence.
    const moving=roaming&&walk.inMotion(now)
    if(dirty||walking||moving&&now-lastDraw>=(economy?31:12)){
+     adapt(now,moving&&!economy)
      lastDraw=now
      if(sceneOn)cinema.frame(now,w,h)
      else if(walk?.mode)walk.frame(now,w,h,phase)
-     const stamp=season+'|'+phase+'|'+plan.join(',')+'|'+levels[1]+'|'+campus?.t+'|'+campus?.care+'|'+campus?.history.at(-1)?.care
-     if(walking||stamp!==lifeStamp){
-       life.update(elapsed,season,phase,plan,campus)
-       lifeStamp=stamp
-     }
      if(menu){
        const narrow=w<=700&&h>540
        const drift=reduced.matches?0:Math.sin(elapsed*.086)
@@ -79,11 +77,15 @@ export function setupMap(select,ready){
      }
      const lens=graduating?portrait:sceneOn?cinema.camera:walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
+     const frame=cull(lens,w,season,renderer.shadowMap.needsUpdate)
+     if(walking||dirty||moving&&reduced.matches){
+       life.update(elapsed,season,phase,plan,campus,lens,frame)
+     }
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
      renderer.render(world,lens)
      dirty=false
    }
-   if(active||roaming)schedule()
+   if(active||moving)schedule()
  }
  const view=new V(),ray=new T.Raycaster()
  const bounds=lots.map(([x,z,w,d,y])=>new T.Box3(new V(x-w/2,0,z-d/2),new V(x+w/2,y,z+d/2)))
@@ -162,14 +164,15 @@ export function setupMap(select,ready){
    const north=$('north')
    if(north)north.style.transform='rotate('+a+'rad)'
  }
+ function buffer(){
+   const budget=economy?1150000:touch.matches?1750000:3800000
+   const ratio=Math.min(window.devicePixelRatio,economy?1.15:1.7,Math.sqrt(budget/(w*h)))
+   renderer.setDrawingBufferSize(w,h,ratio*(economy?1:quality))
+ }
  function resize(){
    w=canvas.clientWidth;h=canvas.clientHeight
    constrain(target);constrain(pose)
-   if(renderer){
-     const budget=economy?1150000:touch.matches?1750000:3800000
-     const ratio=Math.min(window.devicePixelRatio,economy?1.15:1.7,Math.sqrt(budget/(w*h)))
-     renderer.setDrawingBufferSize(w,h,ratio)
-   }
+   if(renderer)buffer()
    paint()
  }
  function go(q,duration=410){
@@ -297,10 +300,18 @@ export function setupMap(select,ready){
      Object.assign(light.shadow.camera,{left:-292,right:292,top:284,bottom:-284,near:10,far:849})
      light.shadow.normalBias=.17;light.shadow.bias=-.00007;light.shadow.radius=2.5
      world.add(light)
-     await landscape(world);decorate();upgrade=construction(world)
+     const deferred=await landscape(world)
+     decorate();upgrade=construction(world)
+     cull=visibility(world)
      climate=setupLight(world,light)
      life=campusLife(world)
      weather=createWeather(world)
+     deferred?.pending.then(ready=>{
+       if(!ready||staticMap)return
+       climate(season,phase,true)
+       renderer.shadowMap.needsUpdate=true
+       dirty=true;schedule()
+     })
    }catch(e){
      console.warn('三维渲染不可用，切换固定视角',e)
      renderer?.dispose();renderer=null;staticMap=true;document.body.classList.add('flat-mode')
