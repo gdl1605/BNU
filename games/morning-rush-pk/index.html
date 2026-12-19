@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5e9">
+  <title>早八！快跑 · 双人 PK</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23dc563a'/%3E%3Ctext x='14' y='48' font-family='sans-serif' font-weight='900' font-size='44' fill='white'%3E8%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+  <canvas id="scene" aria-label="学八到图书馆的双人跑酷赛道"></canvas>
+  <header class="masthead">
+    <span class="logo">8</span><strong>BNU <small>MORNING RUSH</small></strong>
+    <button id="guide-open">玩法说明</button>
+    <button id="sound" aria-pressed="false">音效 关</button>
+  </header>
+  <main id="lobby">
+    <div class="kicker"><span>1 vs 1</span> 北京师范大学 · 海淀校园</div>
+    <h1>早八！快跑<span>双人 PK</span></h1>
+    <p class="route">学八宿舍　→　图书馆　·　18 关抢道赛</p>
+    <div id="entry">
+      <nav><button id="create-tab" aria-pressed="true">创建房间</button><button id="join-tab" aria-pressed="false">加入房间</button></nav>
+      <form id="join-form" hidden>
+        <label for="code">六位邀请码</label>
+        <input id="code" inputmode="numeric" autocomplete="off" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required>
+        <button class="primary">加入房间 <span>→</span></button>
+      </form>
+    </div>
+    <div id="room" hidden>
+      <div class="invite">
+        <div><small>房间邀请码</small><strong id="room-number"></strong></div>
+        <button id="copy-code">复制邀请码</button>
+      </div>
+      <div id="seats"><span></span><i>VS</i><span></span></div>
+    </div>
+    <section id="speed-panel">
+      <div class="speed-label">比赛倍速 <span id="duration"></span></div>
+      <div class="speeds" role="group" aria-label="比赛倍速">
+        <button data-speed="1" aria-pressed="true">1×</button>
+        <button data-speed="1.5" aria-pressed="false">1.5×</button>
+        <button data-speed="2" aria-pressed="false">2×</button>
+      </div>
+    </section>
+    <div id="create-options">
+      <button class="primary" id="host-duel">创建房间 <span>↗</span></button>
+      <button id="local-duel" class="secondary-button">同屏开赛　·　WASD 对方向键</button>
+    </div>
+    <button id="begin-duel" class="primary" hidden>开始比赛 <span>↗</span></button>
+    <button id="leave-room" class="secondary-button" hidden>退出房间</button>
+    <div id="duel-status" role="status"></div>
+    <p id="load-note">正在唤醒校园…</p>
+  </main>
+  <dialog id="guide">
+    <button id="close-guide" aria-label="关闭说明">×</button>
+    <h2>抢道赛怎么玩</h2>
+    <p>两台电脑分别打开双人版。橙队建房，蓝队输入六位邀请码。房主选倍速，双方到齐后开赛。</p>
+    <p>看标有「你」的半屏。上排小字预告下关，下排大字是本关。每关最多从起始车道横移一格，避开封路。按 ← → 变道，↑ 跳箱，↓ 滑杆。每关提前选一次动作，倒计时归零后自动执行。</p>
+    <p>过关得 3 或 5 分。独占车道或同道率先选对加 2 分。连击每次多 1 分，最多加 3 分，撞击清零连击。18 关后总分高者获胜。</p>
+    <p>同屏时橙队用 A D 换道、W 跳、S 滑，蓝队用方向键。也可点画面下方的按钮。</p>
+    <!-- finish-landmark -->
+    <p class="credits">改编自 <a href="../morning-rush/">早八！快跑</a> · 校园布局来自 Xiang-Sanshan《风过木铎》v2，<a href="https://github.com/gdl1605/BNU/blob/main/campus/v2/README.md">CC BY 4.0</a>。角色、车辆与建筑为游戏简模。</p>
+  </dialog>
+  <section id="duel-play" hidden aria-label="双人赛">
+    <div class="race-bar"><button id="duel-exit">退出</button><span id="race-speed"></span><span id="race-stage"></span><b id="race-time"></b></div>
+    <div id="race-link" role="status"></div>
+    <div id="race-panes"></div>
+    <div id="duel-count" hidden></div>
+  </section>
+  <div id="duel-end" class="modal" hidden>
+    <section class="modal-card">
+      <div class="kicker" id="result-kicker">早八双人 PK</div>
+      <h2 id="duel-winner"></h2>
+      <div id="duel-scores"></div>
+      <div id="rematch-options"></div>
+      <button id="duel-rematch" class="primary">再来一局 <span>↗</span></button>
+      <button id="duel-home" class="secondary-button">返回首页</button>
+    </section>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
