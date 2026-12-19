@@ -1,3 +1,4 @@
+import {recorder} from './camcorder.js';
 import {drawThread} from './letters.js';
 import {gloveMaterial,panelTexture} from './glove.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -214,6 +215,7 @@ export async function viewmodel(renderer,bytes){
  for(let i=0;i<1280;i+=5){c.fillStyle='#05110e16';c.fillRect(0,i,640,1)}
  screen.needsUpdate=true
  }
+ let align,prevShot;
  let lift=0,lagX=0,lagY=0,prevLight,prevPhone=false;
  return function renderHands(state,t,dt){
  const {phone,light,walking,running,sway,pace,lookX,lookY}=state;
@@ -221,6 +223,8 @@ export async function viewmodel(renderer,bytes){
  if(phone&&!prevPhone)oldPage='';
  if(phone)page(phone);
  if(!prevPhone&&phone)unlock.play();
+ if(state.reel&&prevShot!==undefined&&state.shots>prevShot)click.play();
+ prevShot=state.reel?state.shots:undefined;
  if(prevLight!==undefined&&!phone&&state.switchOn!==prevLight)click.play();
  prevLight=state.switchOn;prevPhone=!!phone;
  unlock.advance(dt*1.35);
@@ -243,6 +247,14 @@ export async function viewmodel(renderer,bytes){
  backlight.position.copy(left.position).add(V(0,0,4));backlight.intensity=lift*36;
  led.color.setHex(light?0x98fac0:0x672112);edgeMat.color.setHex(light?0xffeec3:0x181818);
  fill.intensity=light?1.3:.78;
+ if(state.reel)align??=recorder(right);
+ if(align){
+  const holding=align(state,t,dt,cam,right);
+  if(holding){
+   fill.intensity=1.36;
+   backlight.position.copy(right.position).add(V(-6,5,12));backlight.intensity=7
+  }
+ }
  renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,cam);renderer.autoClear=true
  }
 }

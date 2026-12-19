@@ -148,7 +148,7 @@ export function haunt(scene,mesh,tex,glowMap,layout){
    flock(Math.sin(camera.rotation.y-Math.atan2(camera.position.x-from.x,camera.position.z-from.z)))
   }
   const delta=t-start;
-  swarm.visible=menu||start<0||delta<5.25;
+  swarm.visible=!(s.chapter===4)&&(menu||start<0||delta<5.25);
   if(swarm.visible)birds.forEach(({bird,flap,p,i,path})=>{
    const u=menu||start<0?-1:delta-.065*i;
    bird.visible=u<4.72;

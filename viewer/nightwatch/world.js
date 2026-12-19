@@ -1,5 +1,8 @@
 import sceneData from './scene.json';
 import poses from './hands.json';
+import {makeCinema} from './cinema.js';
+import {makeFinale} from './finale.js';
+import {sight} from './camcorder.js';
 import {fourthFloor} from './corridor.js';
 import {MeshoptDecoder as decoder} from 'meshoptimizer';
 import {plazaWalls} from './engine.js';
@@ -24,9 +27,9 @@ const hemi=new T.HemisphereLight(0x90bfba,0x474e53,.5);scene.add(hemi);
 const moonLight=new T.DirectionalLight(0x95d4cf,1.25);
 moonLight.position.set(-42,37,-24);scene.add(moonLight);
 const sky=mesh(new T.SphereGeometry(230,48,32),new T.ShaderMaterial({
- side:T.BackSide,depthWrite:false,uniforms:{dimming:{value:1},time:{value:0},blood:{value:0},moon:{value:v(-.84,.44,-.49).normalize()}},
+ side:T.BackSide,depthWrite:false,uniforms:{dawn:{value:0},dimming:{value:1},time:{value:0},blood:{value:0},moon:{value:v(-.84,.44,-.49).normalize()}},
  vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 dir;uniform float time,blood,dimming;uniform vec3 moon;
+ fragmentShader:`varying vec3 dir;uniform float time,blood,dimming,dawn;uniform vec3 moon;
  float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
  float noise(vec2 p){vec2 f=fract(p),i=floor(p); f=f*f*(3.-2.*f);
  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
@@ -43,7 +46,14 @@ const sky=mesh(new T.SphereGeometry(230,48,32),new T.ShaderMaterial({
  float disc=1.-smoothstep(.060,.062,dist);
  col=mix(col,light*(.88+.27*fbm(d.xy*85.))*(1.-.65*edge),disc);
  col=mix(vec3(.008,.018,.026),col,smoothstep(-.02,.21,h));
- gl_FragColor=vec4(col*dimming,1.);
+ vec3 sunrise=normalize(vec3(.19,.12,-.96));
+ float delta=distance(d,sunrise);
+ vec3 warm=mix(vec3(1.,.642,.38),vec3(.226,.49,.79),smoothstep(.006,.54,h));
+ warm=mix(warm,vec3(.93,.785,.627),edge*.69);
+ warm+=(.19/(delta*.58+.052))*vec3(.59,.232,.084)*(.93-.5*edge);
+ warm=mix(warm,vec3(1.,.95,.72),1.-smoothstep(.037,.044,delta));
+ warm=mix(vec3(.54,.395,.31),warm,smoothstep(-.07,.04,d.y));
+ gl_FragColor=vec4(mix(col*dimming,warm,dawn),1.);
  #include <colorspace_fragment>
  }`}));
 const payload={...sceneData,...poses};
@@ -193,8 +203,30 @@ function event(id){
  sky.material.uniforms.blood.value=id===5?1:0;
  crowd.forEach(e=>e.visible=id===6);
 }
-let dorm;
+let dorm,cinema,finale,dv;
+const daySky=new T.Color(0xffd699),morningHaze=new T.Color(0xefceab),clearSky=new T.Color(0xdceafa);
+const worldLight=v(-42,37,-24),east=v(16,18,-58);
+function still(g){return dv?.read(g)||null}
+function take(room,where,t,menu,state,dt){
+ const g=state.reel;
+ camera.updateMatrixWorld(true);
+ room.update(g,g.elapsed,menu?0:dt);
+ dv??=sight(renderer,camera);
+ dv.draw(where,room,g,state);
+ if(!menu){
+  if(state.jump>0)scare(t,state.jump);
+  else if(!state.card?.hideHands)renderHands(state,t,dt)
+ }
+}
 function draw(t,menu,flashlight,state={},dt=.033){
+ const third=state.chapter===3&&state.reel,final=state.chapter===4&&state.reel;
+ const fov=state.reel?64+Math.max(0,Math.min(1,(1.03-camera.aspect)/.52))*43:64;
+ if(Math.abs(camera.fov-fov)>.005){camera.fov=fov;camera.updateProjectionMatrix()}
+ if(finale)finale.root.visible=!!final;
+ if(third){
+  cinema??=makeCinema({renderer,camera,tex,glowMap});
+  take(cinema,cinema.scene,t,menu,state,dt);return
+ }
  if(state.dorm){
   dorm??=fourthFloor(renderer,camera,tex,glowMap);
   dorm(state.dorm,t,dt,!!flashlight&&!menu,menu);
@@ -202,7 +234,13 @@ function draw(t,menu,flashlight,state={},dt=.033){
   return
  }
  const vertical=innerWidth/innerHeight<.88;
- const level=menu?0:state.level||0,blackout=level>=3;
+ const level=menu||final?0:state.level||0,blackout=level>=3;
+ const dawn=final?T.MathUtils.clamp(final.dawn||0,0,1):0;
+ sky.material.uniforms.dawn.value=dawn;
+ moonLight.position.copy(worldLight).lerp(east,dawn);
+ moonLight.color.setHex(0x95d4cf).lerp(daySky,dawn);
+ hemi.color.setHex(0x90bfba).lerp(clearSky,dawn);
+ hemi.groundColor.setHex(0x474e53).lerp(daySky,dawn*.68);
  const tint=blackout?.13:level===2?.44:level===1?.66:1;
  const sanity=menu?1:state.san/100;
  hemi.intensity=(menu?.43:.29)*tint;moonLight.intensity=(menu?.87:.58)*tint;
@@ -210,6 +248,13 @@ function draw(t,menu,flashlight,state={},dt=.033){
  windows.value=blackout?0:tint;
  scene.fog.density=blackout?.028:.01045+level*.00375;
  scene.fog.color.setHex(blackout?0x120f16:level===2?0x25212a:level===1?0x18212b:0x14202b);
+ if(final){
+  scene.fog.color.lerp(morningHaze,dawn*.84);
+  scene.fog.density=.0125-dawn*.006;
+  hemi.intensity=.45+1.12*dawn;moonLight.intensity=.68+1.68*dawn;
+  key.intensity=11+7*dawn;edge.intensity=40;
+  windows.value=1-.84*dawn
+ }
  const nearest=[];
  lamps.forEach(({flares,glass,x,z,reflection},i)=>{
  const active=!blackout&&(!level||i===1||i===7||i===15||i===23||level===1&&i%2===0);
@@ -217,7 +262,7 @@ function draw(t,menu,flashlight,state={},dt=.033){
  const blood=mode===4;
  glass.color.setHex(!active?0x161719:blood?0xff2b17:0xffefc3).multiplyScalar(active?pulse:1);
  for(const sp of flares){
- sp.visible=active;sp.material.opacity=pulse*.68;sp.material.color.setHex(blood?0xff1104:0xffbb6d)
+ sp.visible=active;sp.material.opacity=pulse*.68*(1-dawn*.96);sp.material.color.setHex(blood?0xff1104:0xffbb6d)
  }
  reflection.visible=active;reflection.material.color.setHex(blood?0xd71a0d:0xf2b980);
  if(active)nearest.push({x,z,pulse,d:(camera.position.x-x)**2+(camera.position.z-z)**2})
@@ -231,7 +276,7 @@ function draw(t,menu,flashlight,state={},dt=.033){
  update(t,menu,state);
  sky.material.uniforms.dimming.value=blackout?.21:.52+.25*sanity;
  
- if(menu){
+ if(menu&&!final){
  camera.position.set(-27,1.64,2.95);
  camera.rotation.set(vertical?.31:.17,(vertical?.85:1.27)+.022*Math.sin(t*.18),0,'YXZ');
  }
@@ -243,9 +288,15 @@ function draw(t,menu,flashlight,state={},dt=.033){
  torch.target.position.copy(camera.position).add(camera.getWorldDirection(v()).multiplyScalar(12));
  const strength=flashlight&&!menu?(sanity<.38&&!state.freeze&&Math.sin(t*3.1)>.76?.84+.14*Math.cos(t*15):1):0;
  torch.intensity=(blackout?159:114)*strength;
+ if(final)torch.intensity*=final.torchScale??1;
  air(t,camera.position,strength,level);
  if(state.takePhoto){state.photo=photo(renderer,camera.position,camera.rotation.y);state.takePhoto=false}
  
+ if(final){
+  finale??=makeFinale({scene,renderer,camera,tex,glowMap,obstacles,bell});
+  finale.root.visible=true;
+  take(finale,scene,t,menu,state,dt);return
+ }
  renderer.render(scene,camera);if(!menu){if(state.jump>0)scare(t,state.jump);else renderHands(state,t,dt)}
 }
 function resize(){
@@ -253,5 +304,5 @@ function resize(){
  renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize);event(-1);
-return {hunter,camera,canvas:renderer.domElement,draw,event,obstacles,bx,bz}
+return {hunter,camera,canvas:renderer.domElement,draw,event,obstacles,bx,bz,still}
 }

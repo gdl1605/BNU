@@ -1,2 +1,2 @@
-horror v0.6.0
-Source commit c40790b26f5d423542bd3faba33e6ba9b4452478
+horror v1.0.0
+Source commit 09cb01f1fe381a755ef81bf48a2943054c9bb446

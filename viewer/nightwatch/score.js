@@ -15,6 +15,20 @@ export function compose(ctx,out){
   [35,71,70,null,66],[34,65,null,62,null],[28,59,null,66,65],[30,null,null,61,null],
   [35,83,null,78,null],[29,77,74,null,71],[28,null,70,null,66],[30,65,null,null,null]
  ];
+ // A delayed response from the screen. In the plaza the intervals narrow
+ // until the final D resolves into the brighter coda.
+ const spool=[
+  [33,64,0,65,0],[32,60,0,0,59],[29,57,0,64,0],[28,0,0,59,0],
+  [33,64,69,0,70],[32,64,0,58,0],[29,57,0,0,0],[28,62,61,0,0]
+ ];
+ const splice=[
+  [26,50,57,0,53],[30,57,58,0,61],[34,65,0,62,0],[33,61,0,0,0],
+  [26,62,0,57,0],[25,61,0,53,0],[22,50,53,57,62],[21,61,0,0,0]
+ ];
+ const light=[
+  [38,62,0,69,71],[35,66,0,62,0],[31,59,62,69,0],[33,64,61,0,0],
+  [38,62,66,69,74],[35,71,0,66,0],[31,67,62,64,0],[38,66,0,0,0]
+ ];
  let next=0,i=0,enabled=true,night=false;
  function voice(key,start,len,gain,attack,pan,type='sine',cents=0){
   const src=ctx.createOscillator(),amp=ctx.createGain(),pos=ctx.createStereoPanner();
@@ -32,7 +46,8 @@ export function compose(ctx,out){
    const now=ctx.currentTime;
    if(floor!==night){night=floor;i=0;next=now+.08}
    if(next<now-.18)next=now+.025;
-   const beat=60/((night?48:54)+7*level+stress*14),theme=night?hall:bars;
+   const bpm=night===3?44:night===4?62:night===5?56:night?48:54;
+   const beat=60/(bpm+7*level+stress*14),theme=night===3?spool:night===4?splice:night===5?light:night?hall:bars;
    while(next<now+.35){
     const bar=theme[Math.floor(i/4)%theme.length],k=i%4,bass=bar[0],n=bar[k+1];
     if(k===0){
@@ -42,7 +57,19 @@ export function compose(ctx,out){
     }
     if(n){
      const pan=.46*Math.sin(2.3*i);
-     if(night){
+     if(night===3){
+      voice(n,next,3.42,.033,.18,pan,'triangle');
+      voice(n+12,next,.94,.014,.01,pan);
+      voice(n-.5,next+1.14,2.8,.02,.27,-pan,'sine',-7)
+     }else if(night===4){
+      voice(n,next,1.84,.045,.054,pan,'triangle');
+      voice(n+7,next+beat*.5,2.68,.021,.23,-pan,'sine',7);
+      if(level>0)voice(n-12,next+.22,1.04,.031,.048,-pan)
+     }else if(night===5){
+      voice(n,next,4.3,.061,.034,pan);
+      voice(n+7,next+.16,3.33,.023,.092,-pan);
+      voice(n+12,next,1.66,.019,.015,pan,'triangle')
+     }else if(night){
       voice(n,next,2.88,.046,.012,pan);
       voice(n+12,next,.86,.017,.008,pan,'sine',-11);
       voice(n+29,next,.41,.009,.006,pan,'sine',27);
