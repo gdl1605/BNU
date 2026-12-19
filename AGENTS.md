@@ -10,6 +10,7 @@
 - 每次 ship 在当前任务分支运行 `git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s --`，参数接在末尾。先更新并运行主站交付工具；main 的任务分支合入最新主线后再提 PR，独立项目继续使用自己的构建规则和归属分支。
 - 受委托创建玩法时，具有仓库写权限的成员用自己的 GitHub 账号执行 `bash tools/ship.sh --create <id> <标题>`。主站 PR 检查新条目属于 PR 作者；已有项目的登记由主站维护人管理。
 - 玩法 ship 包含开通该项目在 BNU 正式域名下的 `/bnu/p/<id>/` 入口，以及入口生效后通过 PR 更新 `main` 的 README。DNS、反向代理和服务器接入按各自的基础设施维护范围处理。
+- 多人联机默认采用 [6 位数字房间码](docs/exec-plans/active/玩法项目.md#联机默认约束)。房主建房后即可分享同一个房间码，其他玩家输入该码直接加入。无需交换邀请链接、回执码或手填服务器地址。
 
 ## 节点完成时
 
