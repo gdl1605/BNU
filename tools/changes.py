@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 COMMON = ('tools/model.py', 'tools/pack.mjs', 'requirements.txt', 'package-lock.json',
           'package.json', '.python-version')
 REGION_INPUTS = ('tools/regions.py', 'tools/region_blender.py', 'tools/region_glb.mjs', 'package-lock.json')
-SITE = ('projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/bundle.mjs',
+SITE = ('projects.json', *COMMON, *REGION_INPUTS, 'tools/build.py', 'tools/night_bell.py', 'tools/bundle.mjs',
         'campus/manifest.yaml', 'campus/triangle-limits.json')
 
 

@@ -77,7 +77,7 @@ jobs:
               exit 0
             fi
           fi
-          git add -f -- index.html scene.json assets/*.js assets/*.glb assets/*.jpg assets/*.hdr
+          git add -f -- index.html scene.json assets/*.js assets/*.jpg
           git commit -q --allow-empty -m "BNU $GITHUB_SHA"
           git push origin HEAD:"$ref"
           echo "已发布 $GITHUB_REF_NAME 的静态包 $GITHUB_SHA 到 $SITE_BRANCH，等待服务器拉取到 ${BNU_SITE_URL%/}/$SITE_PATH" >> "$GITHUB_STEP_SUMMARY"

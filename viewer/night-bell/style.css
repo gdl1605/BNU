@@ -1,0 +1,63 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#dfbe81;--paper:#eee3c8;--serif:"Songti SC",STSong,SimSun,serif}
+body{margin:0;background:#040a0b;color:var(--paper);font:15px/1.6 "Microsoft YaHei",sans-serif;display:flex;flex-direction:column;min-height:100vh;min-height:100svh;padding:0 7.6vw;isolation:isolate;position:relative}
+body:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#040a0bec,transparent 27%,transparent 75%,#03090b87),linear-gradient(90deg,#0206099c,transparent 60%),url(__SCHOOL__) 60% 50%/cover}
+button,a{font:inherit;color:inherit;cursor:pointer;background:none;border:none;padding:0;text-decoration:none;transition:color .2s,filter .2s}
+button:hover,a:hover,summary:hover{color:var(--gold)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
+header,footer,.controls,#gallery,#get,.section-title,.tag{display:flex;align-items:center}
+header,footer{justify-content:space-between}
+header{padding:3.2vh 0;color:#c8d0c8;font-size:14px;letter-spacing:.16em}
+header span,.weather span{color:var(--gold);font-size:18px;vertical-align:-1px}
+header a span{margin-right:10px}
+header button{letter-spacing:.12em}
+main{margin:auto 0;padding:4vh 0}
+.tag,.section-title{font:17px var(--serif);color:var(--gold);letter-spacing:.34em;gap:18px}
+.tag:after,.section-title:after{content:"";width:108px;height:1px;background:linear-gradient(to right,#bc9458,transparent)}
+.tag b{font:14px Georgia}
+h1{width:clamp(360px,min(39vw,64vh),680px);margin:2vh 0 0 -1.2vw}
+img{width:100%;display:block}
+.en,time{font:14px monospace;letter-spacing:.41em;color:#afc0bf}
+main p{font:clamp(16px,1.28vw,21px)/1.95 var(--serif);letter-spacing:.12em;margin:4vh 0;text-shadow:0 2px 6px black}
+#get{width:310px;max-width:100%;justify-content:space-between;background:linear-gradient(108deg,#e8d3a2,#dcb374);border:1px solid #f3daa7;color:#191e1d;padding:17px 22px;letter-spacing:.08em;font-size:17px;position:relative}
+#get:hover{filter:brightness(1.13)}
+#get:disabled{cursor:progress}
+#get:after{content:"";position:absolute;inset:auto auto 0 0;width:var(--progress,0);background:#96331f;height:4px;transition:width .15s}
+#status{margin-top:12px;color:#b7c3bd;font-size:13px;letter-spacing:.04em;min-height:22px}
+footer{padding:3vh 0 5vh;align-items:flex-end}
+.section-title{font-size:14px;letter-spacing:.24em;margin-bottom:14px;color:#d7d1b9}
+#gallery{gap:12px}
+#gallery button{width:clamp(100px,9.8vw,164px);border:1px solid #879c9866;transition:transform .2s,border .2s}
+#gallery button:hover{border-color:var(--gold);transform:translateY(-4px);filter:brightness(1.2)}
+.weather{text-align:right;font:16px/2 var(--serif);letter-spacing:.15em}
+time{letter-spacing:.23em}
+dialog{background:#0b1416;color:var(--paper);padding:0;border:1px solid #928365;max-width:92vw;max-height:92dvh}
+dialog::backdrop{background:#010708e6}
+#guide{padding:clamp(23px,4vw,48px);width:580px}
+h2,h3{font-family:var(--serif);letter-spacing:.14em;margin:0}
+h3{margin-top:22px;color:var(--gold)}
+#guide p,details,small{font-size:14px;color:#c0cbc8;line-height:1.9;margin:6px 0}
+summary{cursor:pointer}
+details{margin:22px 0;border-block:1px solid #313c39;padding:10px 0}
+code{overflow-wrap:anywhere;color:var(--gold)}
+small{font-size:12px}
+.controls{justify-content:center;gap:3vw;position:relative;height:58px}
+.controls button,.close{font:25px Arial;width:46px;height:46px}
+.close{position:absolute;right:10px}
+#guide .close{top:10px}
+#lightbox img{width:min(90vw,138vh);max-height:calc(90dvh - 60px);object-fit:contain}
+@media(max-aspect-ratio:1/1){
+ body{padding:0 6vw}
+ body:before{background:linear-gradient(0deg,#040a0b 23%,#040a0bbc 38%,transparent 49%,transparent 59%,#040a0ba6 70%,#040a0be0 92%),url(__SCHOOL__) 77% top/auto 77% no-repeat}
+ main{padding:4vh 0 0}
+ h1{width:min(82vw,460px);margin:8px 0 0 -3vw}
+ .en{font-size:clamp(10px,2.9vw,14px);letter-spacing:.32em}
+ main p{margin:24vh 0 22px;font-size:16px;letter-spacing:.04em}
+ .weather{display:none}
+ footer{padding-top:5vh}
+ #gallery{gap:6px}
+ #gallery button{width:calc((88vw - 24px)/5)}
+ .tag{font-size:14px}
+}
+@media(max-width:420px){.controls{padding-right:36px;font-size:13px}.close{right:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
