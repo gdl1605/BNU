@@ -6195,11 +6195,12 @@
   ],
   "raid": {
     "map": "assets/b9f0f37d3d2c774265618b53.glb",
-    "cover": "assets/be3169cf9fccb69c288e3cda.jpg"
+    "cover": "assets/be3169cf9fccb69c288e3cda.jpg",
+    "player": "assets/1cbbf27ce3696b182bc7af59.js"
   },
-  "viewer": "assets/viewer-RYHG62FU.js",
-  "commit": "d7d40c2ce7e5d9eb09e335bb3dc9a153dbb89b78",
+  "viewer": "assets/viewer-55MRWNWD.js",
+  "commit": "f5f4517aafbe892b50870bff102368a8faffaff3",
   "project": "extraction",
-  "run": 24,
+  "run": 27,
   "attempt": 1
 }
