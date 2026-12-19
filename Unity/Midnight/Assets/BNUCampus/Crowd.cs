@@ -9,14 +9,15 @@ namespace Bnu
         sealed class Walker {
             public GameObject body;
             public Transform left,right,kneeL,kneeR,armL,armR,elbowL,elbowR,torso,head,tail;
+            public Renderer naiwaRenderer;
             public Vector3 pos,home;
-            public bool student,monster,warden,wild;
+            public bool student,monster,warden,wild,atkPoseActive;
             public Rank rank;
             public int room,point,id,health=100,style,critterKind=-1,detourSign=1;
             public bool rooted;
             public bool patrol,back,library;
             public Vector3 other,stuckOrigin;
-            public float size=1,stride,stuckTimer;
+            public float size=1,stride,stuckTimer,attackTimer,attackDur;
             public Walker next;
             public float phase,speed,frozenUntil,birth;
             public List<Vector3> road;
@@ -46,8 +47,35 @@ namespace Bnu
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[cKind]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
             a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
             a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
-            a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;
+            a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;a.naiwaRenderer=rig.meshRenderer;
             crowd.Add(a);return a;
+        }
+        const float DogAttackDur=0.78f,LaughAttackDur=1.28f;
+        static void TriggerMonsterAttack(Walker a){
+            if(!a.monster&&!a.wild)return;
+            if(a.attackTimer>0.06f)return;
+            a.attackDur=a.critterKind==2?DogAttackDur:LaughAttackDur;
+            a.attackTimer=a.attackDur;
+        }
+        void UpdateMonsterAttackPose(Walker a,float dt){
+            if(!a.naiwaRenderer)return;
+            if(a.attackTimer>0f){
+                a.attackTimer=Mathf.Max(0f,a.attackTimer-dt);
+                float dur=Mathf.Max(0.1f,a.attackDur);
+                float u=Mathf.Clamp(1f-a.attackTimer/dur,0f,0.999f);
+                if(a.critterKind==2){
+                    // 奶狗：用头冲撞
+                    Students.SetNaiwaPose(a.naiwaRenderer,2f,u,1f);
+                }else{
+                    // 奶蛙/奶鼠：捧腹大笑（抱肚+仰身剧烈抽搐+眯眼张大嘴）
+                    float env=Mathf.Sin(Mathf.Clamp01(u/0.14f)*Mathf.PI*0.5f)*Mathf.Sin(Mathf.Clamp01((1f-u)/0.18f)*Mathf.PI*0.5f);
+                    Students.SetNaiwaPose(a.naiwaRenderer,1f,time*20f+a.phase,env);
+                }
+                a.atkPoseActive=true;
+            }else if(a.atkPoseActive){
+                Students.SetNaiwaPose(a.naiwaRenderer,0f,0f,0f);
+                a.atkPoseActive=false;
+            }
         }
         void RefreshCrowd(){
             int s=Match.Slot;
@@ -112,12 +140,15 @@ namespace Bnu
                     crowd.RemoveAt(i);continue;
                 }
                 if(a.frozenUntil>time){
+                    if(a.attackTimer>0f){a.attackTimer=0f;UpdateMonsterAttackPose(a,0f);}
                     continue;
                 }
-                Runner focus=null;float dist=13;
+                Runner focus=null,nearTarget=null;float dist=13,nearDist=2.45f;
                 foreach(var p in players){
+                    if(!p.Walking)continue;
                     float range=Vector3.Distance(a.pos,p.pos);
-                    if(p.Walking&&p.grace<=0&&range<dist&&Map.Clear(a.pos,p.pos)){focus=p;dist=range;}
+                    if(range<nearDist&&Map.Clear(a.pos,p.pos)){nearTarget=p;nearDist=range;}
+                    if(p.grace<=0&&range<dist&&Map.Clear(a.pos,p.pos)){focus=p;dist=range;}
                 }
                 bool active=focus!=null;
                 Vector3 target;float speed;
@@ -128,20 +159,27 @@ namespace Bnu
                     if(aggro){
                         target=focus.pos;
                         speed=isDog?4.0f:3.4f;
+                        if(dist<2.25f)TriggerMonsterAttack(a);
                         if(dist<1.75f){Damage(focus,34);focus.grace=1.25f;}
                     }else{
+                        if(nearTarget!=null&&nearDist<2.25f)TriggerMonsterAttack(a);
                         float angle=time*.42f+a.phase;
                         target=a.home+P(Mathf.Sin(angle)*6.5f,Mathf.Cos(angle*.8f)*5.5f);
                         speed=isDog?1.9f:1.6f;
                     }
-                    var wv=Vector3.ClampMagnitude(target-a.pos,speed*dt);
+                    UpdateMonsterAttackPose(a,dt);
+                    bool attacking=a.attackTimer>0f;
+                    float moveMul=attacking?(isDog?0.55f:0.35f):1f;
+                    var wv=Vector3.ClampMagnitude(target-a.pos,speed*moveMul*dt);
                     Vector3 prevP=a.pos;
                     a.pos=Map.SteerMove(a.pos,wv,ref a.detourSign);
                     Vector3 moved=a.pos-prevP;
                     float hopRate=aggro?(isDog?9.5f:8.0f):5.6f;
-                    float hop=Mathf.Max(0,Mathf.Sin(time*hopRate+a.phase));
+                    float hop=attacking?0f:Mathf.Max(0,Mathf.Sin(time*hopRate+a.phase));
                     a.body.transform.position=a.pos+Vector3.up*(hop*hop*.24f*a.size);
-                    if(moved.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(moved),dt*8f);
+                    Vector3 faceDir=attacking&&(focus!=null||nearTarget!=null)?((focus??nearTarget).pos-a.pos):moved;
+                    faceDir.y=0f;
+                    if(faceDir.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(faceDir),dt*(attacking?14f:8f));
                     continue;
                 }
                 if(a.HasRoute){
@@ -172,10 +210,13 @@ namespace Bnu
                         if(dist<1.32f && !a.warden){focus.study=0;focus.Park(Map);focus.round.Catch(a.rank);}
                     }
                 }
+                if(a.monster&&((active&&dist<2.35f)||(nearTarget!=null&&nearDist<2.25f)))TriggerMonsterAttack(a);
                 if(active && (a.monster||a.warden)&&dist<1.75f){
                     Damage(focus,a.monster?34:18);focus.grace=1.25f;
                 }
-                var desired=a.monster ? SwarmVelocity(a,target-a.pos)*dt : Vector3.ClampMagnitude(target-a.pos,speed*dt);
+                if(a.monster)UpdateMonsterAttackPose(a,dt);
+                bool mAttacking=a.monster&&a.attackTimer>0f;
+                var desired=a.monster ? SwarmVelocity(a,target-a.pos)*(mAttacking?(a.critterKind==2?0.55f:0.35f):1f)*dt : Vector3.ClampMagnitude(target-a.pos,speed*dt);
                 Vector3 oldPos=a.pos;
                 a.pos=Map.SteerMove(a.pos,desired,ref a.detourSign);
                 var v=a.pos-oldPos;
@@ -196,10 +237,12 @@ namespace Bnu
                     }
                 }
                 if(a.monster){
-                    float leap=Mathf.Max(0,Mathf.Sin(time*7.2f+a.phase));
+                    float leap=mAttacking?0f:Mathf.Max(0,Mathf.Sin(time*7.2f+a.phase));
                     var t=a.body.transform;
                     t.position=a.pos+Vector3.up*(leap*leap*.34f*a.size);
-                    if(v.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(v)*Quaternion.Euler(8*leap,0,Mathf.Sin(time*5+a.phase)*7),dt*8);
+                    Vector3 faceDir=mAttacking&&(focus!=null||nearTarget!=null)?((focus??nearTarget).pos-a.pos):v;
+                    faceDir.y=0f;
+                    if(faceDir.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(faceDir)*Quaternion.Euler(8*leap,0,mAttacking?0:Mathf.Sin(time*5+a.phase)*7),dt*(mAttacking?14f:8f));
                 }else a.body.transform.position=a.pos;
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(v),dt*10f);
                 float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*3.0f));

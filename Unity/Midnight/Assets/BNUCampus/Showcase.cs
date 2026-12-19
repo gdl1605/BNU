@@ -14,11 +14,12 @@ namespace Bnu
         GameObject showcaseStage, showcaseActor, showcaseRefHuman, showcaseGun;
         RigJoints showcaseRig;
         Transform scCritBody, scCritHandL, scCritHandR;
+        Renderer scCritRenderer;
         readonly List<(GameObject go, float age, Vector3 start, Vector3 end)> scBolts = new List<(GameObject, float, Vector3, Vector3)>();
 
         int scTab;        // 0 = Models/Monsters, 1 = Critter Guns, 2 = Gear & Bikes
         int scModelIdx;   // 0..9
-        int scModelAnim;  // 0=Idle, 1=Walk, 2=Run/Chase, 3=Hop/Jump, 4=Stun/Frozen
+        int scModelAnim;  // 0=Idle, 1=Walk, 2=Run/Chase, 3=Hop/Jump, 4=Stun/Frozen, 5=Attack
         bool scShowScaleRef = true;
         int scCritIdx = 2; // Default to 奶狗 (2) so user immediately sees 奶狗双耳开镜与挤压换弹!
         int scCritMode;    // 0=Hip, 1=ADS, 2=AutoFire, 3=SquishReload
@@ -38,7 +39,7 @@ namespace Bnu
             "奶狗 (2.04m)", "奶蛙·黄 (2.03m)", "奶蛙·粉 (2.03m)", "奶鼠 (2.00m)",
             "玩家·同队", "玩家·对手", "班委", "学生", "助教", "班主任"
         };
-        static readonly string[] ScModelAnims = { "待机", "行走", "追击/奔跑", "跳跃/蹦跳", "眩晕/定身" };
+        static readonly string[] ScModelAnims = { "待机", "行走", "追击/奔跑", "跳跃/蹦跳", "眩晕/定身", "攻击动画" };
         static readonly string[] ScCritLabels = { "奶蛙·黄 枪", "奶蛙·粉 枪", "奶狗 枪", "奶鼠 枪" };
         static readonly string[] ScCritModes = { "腰射持握", "右键双耳开镜", "持续连射", "R 挤压换弹" };
         static readonly string[] ScGearLabels = { "粉笔 (抛掷)", "签字笔 (近战)", "课本 (拍/投)", "自行车车把", "电动车车把" };
@@ -56,6 +57,7 @@ namespace Bnu
             if (showcaseRefHuman) { Destroy(showcaseRefHuman); showcaseRefHuman = null; }
             if (showcaseGun) { Destroy(showcaseGun); showcaseGun = null; }
             scCritBody = scCritHandL = scCritHandR = null;
+            scCritRenderer = null;
             foreach (var b in scBolts) if (b.go) Destroy(b.go);
             scBolts.Clear();
         }
@@ -122,7 +124,7 @@ namespace Bnu
             }
             else if (scTab == 1)
             {
-                showcaseGun = CharacterRig.BuildHeldCritter(Map, scCritIdx, showcaseCam.transform, out scCritBody, out scCritHandL, out scCritHandR);
+                showcaseGun = CharacterRig.BuildHeldCritter(Map, scCritIdx, showcaseCam.transform, out scCritBody, out scCritHandL, out scCritHandR, out scCritRenderer);
                 SetLayerRecursive(showcaseGun, ShowcaseLayer);
             }
             else
@@ -177,12 +179,31 @@ namespace Bnu
                 float t = scAnimClock;
                 if (isBeast)
                 {
-                    float freq = scModelAnim == 2 ? (scModelIdx == 0 ? 9.5f : 8.0f) : scModelAnim == 1 ? 5.6f : scModelAnim == 3 ? 4.2f : scModelAnim == 4 ? 0f : 2.8f;
-                    float amp = scModelAnim == 3 ? 0.42f : scModelAnim == 2 ? 0.28f : scModelAnim == 1 ? 0.16f : scModelAnim == 4 ? 0f : 0.06f;
-                    float hop = freq > 0 ? Mathf.Max(0f, Mathf.Sin(t * freq)) : 0f;
-                    showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * (hop * hop * amp * showcaseActor.transform.localScale.y);
-                    float tilt = scModelAnim == 4 ? 18f : scModelAnim == 2 ? 10f * hop : 0f;
-                    showcaseActor.transform.rotation = Quaternion.Euler(tilt, 0f, scModelAnim == 4 ? 14f * Mathf.Sin(t * 16f) : Mathf.Sin(t * 4.5f) * (scModelAnim == 2 ? 7f : 2f));
+                    if (scModelAnim == 5)
+                    {
+                        // 怪物专属攻击动画：奶狗用头冲撞，奶蛙/奶鼠捧腹大笑
+                        showcaseActor.transform.position = ShowcaseOrigin;
+                        showcaseActor.transform.rotation = Quaternion.identity;
+                        if (scModelIdx == 0)
+                        {
+                            float u = (t % 1.05f) / 0.85f;
+                            Students.SetNaiwaPose(showcaseRig.meshRenderer, u <= 1f ? 2f : 0f, Mathf.Clamp(u, 0f, 0.999f), 1f);
+                        }
+                        else
+                        {
+                            Students.SetNaiwaPose(showcaseRig.meshRenderer, 1f, t * 20f, 1f);
+                        }
+                    }
+                    else
+                    {
+                        Students.SetNaiwaPose(showcaseRig.meshRenderer, 0f, 0f, 0f);
+                        float freq = scModelAnim == 2 ? (scModelIdx == 0 ? 9.5f : 8.0f) : scModelAnim == 1 ? 5.6f : scModelAnim == 3 ? 4.2f : scModelAnim == 4 ? 0f : 2.8f;
+                        float amp = scModelAnim == 3 ? 0.42f : scModelAnim == 2 ? 0.28f : scModelAnim == 1 ? 0.16f : scModelAnim == 4 ? 0f : 0.06f;
+                        float hop = freq > 0 ? Mathf.Max(0f, Mathf.Sin(t * freq)) : 0f;
+                        showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * (hop * hop * amp * showcaseActor.transform.localScale.y);
+                        float tilt = scModelAnim == 4 ? 18f : scModelAnim == 2 ? 10f * hop : 0f;
+                        showcaseActor.transform.rotation = Quaternion.Euler(tilt, 0f, scModelAnim == 4 ? 14f * Mathf.Sin(t * 16f) : Mathf.Sin(t * 4.5f) * (scModelAnim == 2 ? 7f : 2f));
+                    }
                 }
                 else
                 {
@@ -190,6 +211,7 @@ namespace Bnu
                     float freq = scModelAnim == 2 ? 8.5f : 5.8f;
                     float sVal = Mathf.Sin(t * freq) * speedAmp;
                     float jumpH = scModelAnim == 3 ? Mathf.Max(0f, Mathf.Sin(t * 4.2f)) * 0.30f : 0f;
+                    float atkWave = scModelAnim == 5 ? Mathf.Sin(((t % 0.85f) / 0.85f) * Mathf.PI) : 0f;
                     showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * jumpH;
                     showcaseActor.transform.rotation = Quaternion.identity;
                     float swing = 32f * sVal;
@@ -198,9 +220,9 @@ namespace Bnu
                     if (showcaseRig.kneeL) showcaseRig.kneeL.localRotation = Quaternion.Euler(Mathf.Max(0, -sVal) * 44f + (scModelAnim == 3 ? 28f * (jumpH / 0.3f) : 4f), 0, 0);
                     if (showcaseRig.kneeR) showcaseRig.kneeR.localRotation = Quaternion.Euler(Mathf.Max(0, sVal) * 44f + (scModelAnim == 3 ? 28f * (jumpH / 0.3f) : 4f), 0, 0);
                     if (showcaseRig.leftArm) showcaseRig.leftArm.localRotation = scModelAnim == 4 ? Quaternion.Euler(-14, 0, -24) : scModelAnim == 0 ? Quaternion.Euler(-3, 0, -5) : Quaternion.Euler(-swing * .85f, 0, -4f);
-                    if (showcaseRig.rightArm) showcaseRig.rightArm.localRotation = scModelAnim == 4 ? Quaternion.Euler(-14, 0, 24) : scModelAnim == 0 ? Quaternion.Euler(8, 0, 6) : Quaternion.Euler(swing * .85f, 0, 4f);
+                    if (showcaseRig.rightArm) showcaseRig.rightArm.localRotation = scModelAnim == 5 ? Quaternion.Euler(-110f * atkWave - 12f, 0, 12f) : scModelAnim == 4 ? Quaternion.Euler(-14, 0, 24) : scModelAnim == 0 ? Quaternion.Euler(8, 0, 6) : Quaternion.Euler(swing * .85f, 0, 4f);
                     if (showcaseRig.elbowL) showcaseRig.elbowL.localRotation = Quaternion.Euler(-22f - Mathf.Max(0, sVal) * 24f, 0, 0);
-                    if (showcaseRig.elbowR) showcaseRig.elbowR.localRotation = Quaternion.Euler(-22f - Mathf.Max(0, -sVal) * 24f, 0, 0);
+                    if (showcaseRig.elbowR) showcaseRig.elbowR.localRotation = Quaternion.Euler(-22f - Mathf.Max(0, -sVal) * 24f - 36f * atkWave, 0, 0);
                     if (showcaseRig.torso) showcaseRig.torso.localPosition = new Vector3(0, .89f + Mathf.Abs(sVal) * .03f, 0);
                     if (showcaseRig.head) showcaseRig.head.localRotation = scModelAnim == 4 ? Quaternion.Euler(14f, Mathf.Sin(t * 14f) * 18f, 0) : Quaternion.Euler(2f * Mathf.Sin(t), 6f * Mathf.Sin(t * .7f), 0);
                 }
@@ -261,18 +283,24 @@ namespace Bnu
 
                 if (scCritMode == 3)
                 {
-                    // Accordion squish reload loop
+                    // 奶狗：挤压换弹；奶蛙/奶鼠：手弹脑袋瓜换弹
                     float u = (scAnimClock % (Runner.CritterReloadTime + 0.35f)) / Runner.CritterReloadTime;
-                    float sq = u <= 1f ? Mathf.Pow(Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2f)), 0.7f) : 0f;
-                    float lift = u <= 1f ? Mathf.Sin(u * Mathf.PI) : 0f;
-                    if (scFirstPerson)
+                    if (u <= 1f)
                     {
-                        showcaseGun.transform.localPosition = new Vector3(.08f - .03f * lift, -.24f + .03f * lift, .41f - .03f * sq);
-                        showcaseGun.transform.localRotation = Quaternion.Euler(8f * lift, -6f + 12f * lift, 14f * lift);
+                        ApplyCritterReloadPose(scCritIdx, u, scFirstPerson, showcaseGun.transform, scCritBody, scCritHandL, scCritHandR, scCritRenderer);
                     }
-                    if (scCritBody) scCritBody.localScale = new Vector3(1f + .28f * sq, 1f + .22f * sq, 1f - .48f * sq);
-                    if (scCritHandL) scCritHandL.localPosition = new Vector3(-.085f * (1f - .16f * sq), .02f, Mathf.Lerp(hzF, .020f, sq));
-                    if (scCritHandR) scCritHandR.localPosition = new Vector3(.085f * (1f - .16f * sq), .02f, Mathf.Lerp(hzB, -.020f, sq));
+                    else
+                    {
+                        if (scFirstPerson)
+                        {
+                            showcaseGun.transform.localPosition = new Vector3(.20f, -.26f, .44f);
+                            showcaseGun.transform.localRotation = Quaternion.Euler(0f, -7f, 0f);
+                        }
+                        if (scCritBody) { scCritBody.localScale = Vector3.one; scCritBody.localRotation = Quaternion.identity; }
+                        if (scCritHandL) { scCritHandL.localPosition = new Vector3(-.085f, .02f, hzF); scCritHandL.localRotation = Quaternion.Euler(28f, 34f, -38f); }
+                        if (scCritHandR) { scCritHandR.localPosition = new Vector3(.085f, .02f, hzB); scCritHandR.localRotation = Quaternion.Euler(26f, -32f, 36f); }
+                        Students.SetNaiwaPose(scCritRenderer, 0f, 0f, 0f);
+                    }
                 }
                 else
                 {
@@ -286,9 +314,10 @@ namespace Bnu
                         showcaseGun.transform.localPosition = Vector3.Lerp(hipPos, adsPos, scAdsBlend);
                         showcaseGun.transform.localRotation = Quaternion.Slerp(Quaternion.Euler(-2.8f * rec, -7f, 0f), Quaternion.Euler(-2.0f * rec, 0f, 0f), scAdsBlend);
                     }
-                    if (scCritBody) scCritBody.localScale = new Vector3(1f + .05f * rec, 1f + .04f * rec, 1f - .08f * rec);
-                    if (scCritHandL) scCritHandL.localPosition = new Vector3(-.085f, .02f, hzF);
-                    if (scCritHandR) scCritHandR.localPosition = new Vector3(.085f, .02f, hzB);
+                    if (scCritBody) { scCritBody.localScale = new Vector3(1f + .05f * rec, 1f + .04f * rec, 1f - .08f * rec); scCritBody.localRotation = Quaternion.identity; }
+                    if (scCritHandL) { scCritHandL.localPosition = new Vector3(-.085f, .02f, hzF); scCritHandL.localRotation = Quaternion.Euler(28f, 34f, -38f); }
+                    if (scCritHandR) { scCritHandR.localPosition = new Vector3(.085f, .02f, hzB); scCritHandR.localRotation = Quaternion.Euler(26f, -32f, 36f); }
+                    Students.SetNaiwaPose(scCritRenderer, 0f, 0f, 0f);
                 }
             }
             else if (scTab == 2 && showcaseGun)
@@ -401,10 +430,12 @@ namespace Bnu
 
                 if (scModelIdx < 4)
                 {
-                    if (Tap(lx + 14, 574, lw - 28, 36, scShowScaleRef ? "● 已显示玩家身高参照 (1.76m)" : "○ 显示玩家身高参照 (1.76m)", InkSoft, scShowScaleRef ? Gold : Fog, 13))
+                    if (Tap(lx + 14, 570, lw - 28, 34, scShowScaleRef ? "● 已显示玩家身高参照 (1.76m)" : "○ 显示玩家身高参照 (1.76m)", InkSoft, scShowScaleRef ? Gold : Fog, 13))
                     {
                         scShowScaleRef = !scShowScaleRef; RebuildShowcaseSubject();
                     }
+                    string atkNote = scModelIdx == 0 ? "攻击动作：用头蓄力冲撞" : "攻击动作：捧腹大笑（抱肚仰身狂笑）";
+                    Label(lx + 16, 610, 310, atkNote, 12, Fog);
                 }
             }
             else if (scTab == 1)
@@ -425,7 +456,8 @@ namespace Bnu
                 for (int i = 0; i < ScCritModes.Length; i++)
                 {
                     bool sel = scCritMode == i;
-                    if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, ScCritModes[i], sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
+                    string modeLabel = (i == 3 && scCritIdx != 2) ? "R 弹脑袋瓜换弹" : ScCritModes[i];
+                    if (Tap(lx + 14, 302 + i * 44, lw - 28, 36, modeLabel, sel ? Gold : InkSoft, sel ? InkDeep : White, 14))
                     {
                         scCritMode = i; scAnimClock = 0f;
                     }
@@ -435,7 +467,10 @@ namespace Bnu
                 Label(lx + 16, 498, 300, "观察视角切换", 14, Fog);
                 if (Tap(lx + 14, 528, 152, 36, "第一人称视角", scFirstPerson ? Gold : InkSoft, scFirstPerson ? InkDeep : White, 14)) scFirstPerson = true;
                 if (Tap(lx + 172, 528, 152, 36, "360° 自由检视", !scFirstPerson ? Gold : InkSoft, !scFirstPerson ? InkDeep : White, 14)) { scFirstPerson = false; scYaw = 135f; scPitch = 14f; }
-                Label(lx + 16, 576, 310, "左手握前两条腿 · 右手握后两条腿\n双耳居中对准单点 · R 挤压换弹", 12, Fog);
+                string reloadTip = scCritIdx == 2
+                    ? "左手握前两条腿 · 右手握后两条腿\n双耳居中对准单点 · R 挤压换弹"
+                    : "左手握前两条腿 · 右手握后两条腿\n双眼/双耳对准单点 · R 弹脑袋瓜换弹";
+                Label(lx + 16, 576, 310, reloadTip, 12, Fog);
             }
             else
             {

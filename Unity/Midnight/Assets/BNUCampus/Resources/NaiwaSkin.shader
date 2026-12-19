@@ -1,7 +1,9 @@
 // Ported verbatim facial expression, cream belly & satin lighting from gdl1605/BNU project/naiwa-bath (skin.js).
+// Extended with GPU-driven attack & held-reload poses via per-renderer MaterialPropertyBlock (_Atk).
 Shader "Campus/NaiwaSkin" {
  Properties {
   _Kind ("Pet Kind (0=YellowFrog 1=PinkFrog 2=Dog 3=Mouse)", Float) = 0
+  _Atk ("Attack/Reload Pose (x=mode 1:laugh 2:headbutt 3:flick, y=phase, z=strength, w=extra)", Vector) = (0,0,0,0)
  }
  SubShader {
   Tags { "RenderType"="Opaque" }
@@ -13,6 +15,7 @@ Shader "Campus/NaiwaSkin" {
    #include "UnityCG.cginc"
 
    float _Kind;
+   float4 _Atk;
 
    struct appdata {
     float4 vertex : POSITION;
@@ -30,11 +33,135 @@ Shader "Campus/NaiwaSkin" {
     UNITY_FOG_COORDS(3)
    };
 
+   float3 rotX(float3 v, float a) {
+    float s, c; sincos(a, s, c);
+    return float3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
+   }
+   float3 rotY(float3 v, float a) {
+    float s, c; sincos(a, s, c);
+    return float3(v.x * c + v.z * s, v.y, -v.x * s + v.z * c);
+   }
+   float3 rotZ(float3 v, float a) {
+    float s, c; sincos(a, s, c);
+    return float3(v.x * c - v.y * s, v.x * s + v.y * c, v.z);
+   }
+
    v2f vert(appdata a) {
     v2f o;
-    float4 w = mul(unity_ObjectToWorld, a.vertex);
-    o.pos = UnityObjectToClipPos(a.vertex);
-    o.n = UnityObjectToWorldNormal(a.normal);
+    float3 p = a.vertex.xyz;
+    float3 nrm = a.normal;
+    float slot = floor(a.color.a * 255.0 / 32.0 + 0.5);
+    float mode = _Atk.x;
+    float ph = _Atk.y;
+    float str = saturate(_Atk.z);
+
+    // Mode 1: 奶蛙/奶鼠 捧腹大笑 (both arms clutch belly, belly heaves, head & torso throw back shaking)
+    if (mode > 0.5 && mode < 1.5 && str > 0.001) {
+     float pulse = sin(ph);
+     float rock = sin(ph * 0.45);
+     // 1) Thin arms wrap forward & inward onto front cream belly and pat/tremble rapidly
+     if (slot > 5.5 && slot < 7.5) {
+      float side = (slot > 6.5) ? 1.0 : -1.0;
+      float3 sh = float3(side * 0.33, 1.12, 0.02);
+      float aw = smoothstep(0.03, 0.22, length(p - sh)) * str;
+      float3 r = p - sh;
+      r = rotX(r, -0.80 * aw);
+      r = rotZ(r, -side * 0.52 * aw);
+      r += float3(-side * 0.05 * aw, -0.04 * aw + 0.042 * pulse * aw, 0.14 * aw);
+      p = sh + r;
+     }
+     // 2) Round belly heaves outward rhythmically with laughter
+     float bellyW = smoothstep(0.02, 0.30, p.z) * smoothstep(0.42, 0.70, p.y) * smoothstep(1.22, 0.90, p.y) * str;
+     p.z += bellyW * (0.045 + 0.048 * pulse);
+     p.x *= 1.0 + bellyW * (0.035 + 0.038 * pulse);
+     // 3) Head tilts way back cackling (smooth neck blend so zero seam tear)
+     float hw = smoothstep(1.15, 1.32, p.y) * str;
+     if (hw > 0.001) {
+      float headBack = (-0.36 - 0.14 * pulse) * hw;
+      float3 hp = float3(0.0, 1.22, 0.0);
+      p = hp + rotX(p - hp, headBack);
+      nrm = rotX(nrm, headBack);
+     }
+     // 4) Upper body leans back & shudders side-to-side while feet stay grounded
+     float uw = smoothstep(0.32, 0.52, p.y) * str;
+     if (uw > 0.001) {
+      float leanBack = (-0.24 - 0.10 * sin(ph * 0.5 + 0.6)) * uw;
+      float swayZ = 0.16 * rock * uw;
+      float3 hip = float3(0.0, 0.42, 0.0);
+      float3 rel = p - hip;
+      rel = rotX(rel, leanBack);
+      rel = rotZ(rel, swayZ);
+      p = hip + rel;
+      p.y += 0.035 * abs(pulse) * uw;
+      nrm = rotZ(rotX(nrm, leanBack), swayZ);
+     }
+    }
+    // Mode 2: 奶狗 用头冲撞 (wind-up crouch + head lower -> explosive forward ram -> bonk squash & recoil)
+    else if (mode > 1.5 && mode < 2.5 && str > 0.001) {
+     float u = frac(ph);
+     float zOff = 0.0, headPitch = 0.0, crouch = 0.0, sqZ = 1.0, bodyPitch = 0.0;
+     if (u < 0.32) {
+      float k = sin((u / 0.32) * 1.5707963);
+      zOff = -0.28 * k;
+      headPitch = 0.48 * k;
+      bodyPitch = 0.12 * k;
+      crouch = -0.10 * k;
+      sqZ = 1.0 - 0.08 * k;
+     } else if (u < 0.62) {
+      float k = (u - 0.32) / 0.30;
+      float lunge = sin(k * 1.5707963);
+      zOff = lerp(-0.28, 0.72, lunge);
+      headPitch = lerp(0.48, 0.66, lunge);
+      bodyPitch = lerp(0.12, 0.22, lunge);
+      crouch = -0.08 * (1.0 - lunge);
+      sqZ = 1.0 + 0.14 * sin(k * 3.1415926) - 0.18 * smoothstep(0.76, 1.0, k);
+     } else {
+      float k = (u - 0.62) / 0.38;
+      float ease = (1.0 - k) * (1.0 - k);
+      zOff = 0.72 * ease;
+      headPitch = lerp(-0.22, 0.0, k) * sin((1.0 - k) * 3.1415926);
+      bodyPitch = 0.10 * ease;
+      sqZ = 1.0 - 0.15 * exp(-k * 5.5) * cos(k * 13.0);
+     }
+     // Head lowers to ram with forehead (smooth neck blend along +Z)
+     float hw = smoothstep(0.24, 0.44, p.z) * str;
+     if (hw > 0.001) {
+      float3 np = float3(0.0, 0.90, 0.34);
+      p = np + rotX(p - np, headPitch * hw);
+      nrm = rotX(nrm, headPitch * hw);
+      // Sweep ears slightly back during forward rush
+      float earW = smoothstep(1.18, 1.44, p.y) * saturate(zOff) * str;
+      p.z -= 0.10 * earW;
+     }
+     // Body pitch, crouch & stretch/squash on impact
+     float bw = smoothstep(0.18, 0.42, p.y) * str;
+     if (bw > 0.001) {
+      float3 bp = float3(0.0, 0.45, 0.0);
+      p = bp + rotX(p - bp, bodyPitch * bw);
+      nrm = rotX(nrm, bodyPitch * bw);
+     }
+     float invSq = 1.0 / sqrt(max(0.72, lerp(1.0, sqZ, str)));
+     p.x *= invSq;
+     p.y *= (1.0 + crouch * str) * invSq;
+     p.z = (p.z - 0.05) * lerp(1.0, sqZ, str) + 0.05 + zOff * str;
+    }
+    // Mode 3: 被弹脑袋瓜 (head bonk wobble & crown squash during non-dog critter-gun reload)
+    else if (mode > 2.5 && str > 0.001) {
+     float hw = smoothstep(1.12, 1.38, p.y);
+     float angX = ph * 0.58;
+     float angZ = _Atk.w * 0.24;
+     float3 np = float3(0.0, 1.22, 0.0);
+     float3 rel = p - np;
+     rel.y *= 1.0 - 0.12 * str * hw;
+     rel.x *= 1.0 + 0.08 * str * hw;
+     rel = rotZ(rotX(rel, angX * hw), angZ * hw);
+     p = np + rel;
+     nrm = rotZ(rotX(nrm, angX * hw), angZ * hw);
+    }
+
+    float4 w = mul(unity_ObjectToWorld, float4(p, 1.0));
+    o.pos = UnityObjectToClipPos(float4(p, 1.0));
+    o.n = UnityObjectToWorldNormal(nrm);
     o.v = normalize(_WorldSpaceCameraPos - w.xyz);
     o.c = a.color.rgb;
     o.rest = float4(a.uv0.x, a.uv0.y, a.uv1.x, a.uv1.y);
@@ -53,6 +180,9 @@ Shader "Campus/NaiwaSkin" {
     float4 vRest = i.rest;
     float isPink = step(0.5, _Kind) * step(_Kind, 1.5);
     float isMouse = step(2.5, _Kind);
+    float laugh = (abs(_Atk.x - 1.0) < 0.25) ? saturate(_Atk.z) : 0.0;
+    float wince = (abs(_Atk.x - 3.0) < 0.25) ? saturate(_Atk.z * 1.4) : 0.0;
+    float squint = max(laugh, wince);
 
     // Cream belly for Yellow Frog and Pink Frog
     if (vRest.w > -10.0 && isMouse < 0.5) {
@@ -73,25 +203,27 @@ Shader "Campus/NaiwaSkin" {
     float studio = step(400.0, _WorldSpaceCameraPos.y);
     half3 lit = albedo * light * lerp(0.76, 1.0, studio) + half3(0.95, 0.72, 0.48) * rim * 0.32 + spec;
 
-    // Verbatim naiwa-bath eyes, green/gold iris, catchlight & smile on rest-space coordinates
+    // Verbatim naiwa-bath eyes, green/gold iris, catchlight & smile + dynamic laugh/wince expressions
     if (vRest.w > -10.0) {
      float3 p = vRest.xyz;
      if (isMouse > 0.5) {
       p.y = 3.947 + (p.y - 3.017) * 0.678;
       p.x *= 0.711;
      }
-     if (p.z >= 0.14 && p.y >= 3.38 && p.y <= 4.18) {
+     if (p.z >= 0.14 && p.y >= 3.32 && p.y <= 4.18) {
       float side = p.x >= 0.0 ? 1.0 : -1.0;
       float u = (abs(p.x) - 0.295) / 0.112;
       float2 eye = float2(side * u, (p.y - 3.947) / 0.125 + 0.285 * u);
       float radius = length(eye);
       float aa = 0.042;
       if (radius < 1.48) {
-       float slit = eye.y - 0.12 * eye.x * eye.x + 0.08;
-       float lid = max(slit - 1.10, -slit - 0.94);
+       // Normal eye slit vs ecstatic ^_^ laughing arc or >_< wince
+       float laughArc = eye.y + 0.48 * eye.x * eye.x - 0.16;
+       float slit = lerp(eye.y - 0.12 * eye.x * eye.x + 0.08, laughArc, squint);
+       float lid = max(slit - lerp(1.10, 0.18, squint), -slit - lerp(0.94, 0.18, squint));
        float aperture = max(radius - 1.0, lid);
        float rimEye = cover(abs(aperture) - 0.045, aa) * cover(radius - 1.05, aa);
-       lit = lerp(lit, half3(0.204, 0.074, 0.012), 0.35 * rimEye);
+       lit = lerp(lit, half3(0.204, 0.074, 0.012), lerp(0.35, 0.85, squint) * rimEye);
 
        float2 pupil = eye + float2(0.048 * side, 0.016 + 0.082 * isMouse);
        float dp = length(pupil * float2(0.95, 1.025));
@@ -106,21 +238,25 @@ Shader "Campus/NaiwaSkin" {
        float2 hl = pupil - float2(-0.125 - side * 0.155, 0.36);
        glass = lerp(glass, half3(1.0, 1.0, 1.0), cover(length(hl) - 0.145, aa * 0.78) * (1.0 - 0.55 * isMouse));
        glass *= 1.0 - 0.38 * smoothstep(-0.24, 0.0, lid);
+       glass = lerp(glass, half3(0.12, 0.04, 0.01), squint * 0.92);
        lit = lerp(lit, glass, cover(aperture, aa));
       }
-      if (abs(p.x) < 0.273 && p.y < 3.79) {
-       float mx = p.x / 0.205;
+      float mLim = lerp(0.273, 0.365, laugh);
+      if (abs(p.x) < mLim && p.y < lerp(3.79, 3.84, laugh)) {
+       float jaw = 0.5 + 0.5 * sin(_Atk.y);
+       float mx = p.x / lerp(0.205, 0.305, laugh);
        float arch = mx * mx;
-       float my = p.y - 3.719 - 0.020 * arch;
+       float my = p.y - lerp(3.719, 3.745, laugh) - lerp(0.020, 0.045, laugh) * arch;
        float mw = sqrt(max(0.0, 1.0 - arch));
-       float upper = 0.015 * mw;
-       float lower = -0.055 * mw;
+       float upper = lerp(0.015, 0.048, laugh) * mw;
+       float lower = lerp(-0.055, -0.235 - 0.055 * jaw, laugh) * mw;
        float lip = max((abs(mx) - 1.0) * 0.18, max(my - upper, lower - my));
        float crease = cover(lip, 0.018);
        lit *= 1.0 - half3(0.08, 0.27, 0.34) * crease;
-       half3 mouth = lerp(half3(0.09, 0.014, 0.005), half3(0.38, 0.08, 0.015), cover(my - lower - 0.009, 0.012));
-       float tongue = cover(my + 0.048 * arch + 0.022, 0.01);
-       mouth = lerp(mouth, half3(0.92, 0.26, 0.16), 0.75 * tongue);
+       half3 mouth = lerp(half3(0.09, 0.014, 0.005), half3(0.42, 0.08, 0.018), cover(my - lower - 0.012, 0.016));
+       float tongueY = lerp(0.022, 0.115 + 0.028 * jaw, laugh);
+       float tongue = cover(my + 0.048 * arch + tongueY, lerp(0.01, 0.022, laugh));
+       mouth = lerp(mouth, half3(0.94, 0.28, 0.22), 0.80 * tongue);
        lit = lerp(lit, mouth, cover(lip, 0.006));
       }
      }

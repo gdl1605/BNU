@@ -16,6 +16,14 @@ static class Students {
  static Material armbandMat;
  static int NaiwaIndex(ActorRole role)=>role==ActorRole.Beast?0:role==ActorRole.BeastPink?1:role==ActorRole.BeastDog?2:role==ActorRole.BeastMouse?3:-1;
  public static readonly string[] CritterNames={"奶蛙·黄","奶蛙·粉","奶狗","奶鼠"};
+ static MaterialPropertyBlock naiwaMpb;
+ static readonly int AtkPropId=Shader.PropertyToID("_Atk");
+ public static void SetNaiwaPose(Renderer r,float mode,float phase,float strength,float extra=0f){
+    if(!r)return;
+    if(naiwaMpb==null)naiwaMpb=new MaterialPropertyBlock();
+    naiwaMpb.SetVector(AtkPropId,new Vector4(mode,phase,strength,extra));
+    r.SetPropertyBlock(naiwaMpb);
+ }
  public static bool GetNaiwaVisual(int kind,out Mesh mesh,out Material mat){
     EnsureNaiwa();
     if(naiwaMeshes!=null&&kind>=0&&kind<4&&naiwaMeshes[kind]){
@@ -103,8 +111,8 @@ static class Students {
             for(int i=0;i<vc;i++){
                 verts[i]=new Vector3(br.ReadInt16()*invP,br.ReadInt16()*invP,br.ReadInt16()*invP);
                 norms[i]=new Vector3(br.ReadInt16()*invN,br.ReadInt16()*invN,br.ReadInt16()*invN);
-                cols[i]=new Color32(br.ReadByte(),br.ReadByte(),br.ReadByte(),255);
-                br.ReadByte(); // bone slot
+                byte cr=br.ReadByte(),cg=br.ReadByte(),cb=br.ReadByte(),slot=br.ReadByte();
+                cols[i]=new Color32(cr,cg,cb,(byte)(slot*32));
                 short rx=br.ReadInt16(),ry=br.ReadInt16(),rz=br.ReadInt16(),rw=br.ReadInt16();
                 if(rw==-32768){uv0[i]=Vector2.zero;uv1[i]=new Vector2(0,-99f);}
                 else{uv0[i]=new Vector2(rx*invP,ry*invP);uv1[i]=new Vector2(rz*invP,rw*invP);}
@@ -144,7 +152,7 @@ static class Students {
             var head=Joint(body,"Head",0,.55f);
             var legL=Joint(body,"Hip L",-.22f,-.45f);var legR=Joint(body,"Hip R",.22f,-.45f);
             var armL=Joint(body,"Shoulder L",-.42f,.05f);var armR=Joint(body,"Shoulder R",.42f,.05f);
-            return new RigJoints{torso=body,head=head,leftLeg=legL,rightLeg=legR,kneeL=Joint(legL,"Knee",0,-.2f),kneeR=Joint(legR,"Knee",0,-.2f),leftArm=armL,rightArm=armR,elbowL=Joint(armL,"Elbow",0,-.2f),elbowR=Joint(armR,"Elbow",0,-.2f)};
+            return new RigJoints{torso=body,head=head,leftLeg=legL,rightLeg=legR,kneeL=Joint(legL,"Knee",0,-.2f),kneeR=Joint(legR,"Knee",0,-.2f),leftArm=armL,rightArm=armR,elbowL=Joint(armL,"Elbow",0,-.2f),elbowR=Joint(armR,"Elbow",0,-.2f),meshRenderer=nr};
         }
     }
     int hi=HumanIndex(role);

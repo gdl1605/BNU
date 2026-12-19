@@ -146,7 +146,7 @@ namespace Bnu
                 if(wantsReload||(input.Has(Hit)&&p.critterMag<=0&&p.critterReload<=0f)){
                     p.critterReload=Runner.CritterReloadTime;
                     p.aiming=false;
-                    p.Tell("挤压换弹中…",1.1f);
+                    p.Tell(p.critterKind==2?"挤压换弹中…":"弹脑袋瓜换弹中…",1.1f);
                     return;
                 }
                 p.aiming=p.critterReload<=0f&&input.Has(Throw);

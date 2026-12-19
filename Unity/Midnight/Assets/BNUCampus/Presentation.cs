@@ -14,12 +14,13 @@ namespace Bnu
         readonly Dictionary<int,PlayerAvatar> models=new Dictionary<int,PlayerAvatar>();
         GameObject held,rideRig;Item displayed;int rideRigKind=-1,displayedCritterKind=-1;
         Transform critBody,critHandL,critHandR;
+        Renderer critRenderer;
         GameObject[] arcDots;
         Material arcMat;
         void ClearAvatars(){
             foreach(var a in models.Values)if(a.go)Destroy(a.go);
             models.Clear();
-            if(held)Destroy(held);displayed=Item.Empty;displayedCritterKind=-1;critBody=critHandL=critHandR=null;
+            if(held)Destroy(held);displayed=Item.Empty;displayedCritterKind=-1;critBody=critHandL=critHandR=null;critRenderer=null;
             if(rideRig)Destroy(rideRig);rideRigKind=-1;
             if(arcDots!=null){foreach(var d in arcDots)if(d)Destroy(d);arcDots=null;}
             if(arcMat){Destroy(arcMat);arcMat=null;}
@@ -124,9 +125,9 @@ namespace Bnu
                 if(held)Destroy(held);
                 displayed=me.weapon;
                 displayedCritterKind=displayed==Item.Critter?me.critterKind:-1;
-                critBody=critHandL=critHandR=null;
+                critBody=critHandL=critHandR=null;critRenderer=null;
                 if(displayed==Item.Critter&&me.critterKind>=0){
-                    held=CharacterRig.BuildHeldCritter(Map,me.critterKind,Map.View.transform,out critBody,out critHandL,out critHandR);
+                    held=CharacterRig.BuildHeldCritter(Map,me.critterKind,Map.View.transform,out critBody,out critHandL,out critHandR,out critRenderer);
                 }else if(displayed!=Item.Empty){
                     held=CharacterRig.BuildHeldWeapon(Map,displayed,Map.View.transform);
                 }
@@ -145,15 +146,8 @@ namespace Bnu
                     float hzF=dog?0.095f:0.065f;
                     float hzB=dog?-0.095f:-0.065f;
                     if(me.critterReload>0f){
-                        // Accordion reload: both hands squeeze front legs & hind legs together twice!
                         float u=1f-Mathf.Clamp01(me.critterReload/Runner.CritterReloadTime);
-                        float sq=Mathf.Pow(Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f)),0.7f);
-                        float lift=Mathf.Sin(u*Mathf.PI);
-                        held.transform.localPosition=new Vector3(.08f-.03f*lift,-.24f+.03f*lift,.41f-.03f*sq);
-                        held.transform.localRotation=Quaternion.Euler(8f*lift,-6f+12f*lift,14f*lift);
-                        if(critBody)critBody.localScale=new Vector3(1f+.28f*sq,1f+.22f*sq,1f-.48f*sq);
-                        if(critHandL)critHandL.localPosition=new Vector3(-.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzF,.020f,sq));
-                        if(critHandR)critHandR.localPosition=new Vector3(.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzB,-.020f,sq));
+                        ApplyCritterReloadPose(me.critterKind,u,true,held.transform,critBody,critHandL,critHandR,critRenderer);
                     }else{
                         float swayX=Mathf.Sin(time*2.2f)*0.004f*(1f-me.adsBlend*0.85f);
                         float swayY=Mathf.Cos(time*4.4f)*0.003f*(1f-me.adsBlend*0.85f);
@@ -164,9 +158,10 @@ namespace Bnu
                         Quaternion hipRot=Quaternion.Euler(-2.8f*rec,-7f,0f);
                         Quaternion adsRot=Quaternion.Euler(-2.0f*rec,0f,0f);
                         held.transform.localRotation=Quaternion.Slerp(hipRot,adsRot,me.adsBlend);
-                        if(critBody)critBody.localScale=new Vector3(1f+.05f*rec,1f+.04f*rec,1f-.08f*rec);
-                        if(critHandL)critHandL.localPosition=new Vector3(-.085f,.02f,hzF);
-                        if(critHandR)critHandR.localPosition=new Vector3(.085f,.02f,hzB);
+                        if(critBody){critBody.localScale=new Vector3(1f+.05f*rec,1f+.04f*rec,1f-.08f*rec);critBody.localRotation=Quaternion.identity;}
+                        if(critHandL){critHandL.localPosition=new Vector3(-.085f,.02f,hzF);critHandL.localRotation=Quaternion.Euler(28f,34f,-38f);}
+                        if(critHandR){critHandR.localPosition=new Vector3(.085f,.02f,hzB);critHandR.localRotation=Quaternion.Euler(26f,-32f,36f);}
+                        Students.SetNaiwaPose(critRenderer,0f,0f,0f);
                     }
                 }else if(displayed==Item.Chalk&&me.attackAnim>0){
                     // 2-phase overhand chalk throw: wind-up back/up -> forward flick release -> recover
@@ -253,7 +248,7 @@ namespace Bnu
             if(me.weapon==Item.Critter&&me.critterKind>=0){
                 string cname=Students.CritterNames[Mathf.Clamp(me.critterKind,0,3)];
                 if(me.critterReload>0f){
-                    Center(614,cname+"  ·  挤压换弹中…",17,Gold);
+                    Center(614,cname+(me.critterKind==2?"  ·  挤压换弹中…":"  ·  弹脑袋瓜换弹中…"),17,Gold);
                 }else{
                     RightLabel(width/2-83,607,76,me.critterMag+"/"+Runner.CritterMagSize,26,me.critterMag>3?White:Danger);
                     Box(width/2+3,624,1,18,BorderCol);
@@ -264,6 +259,89 @@ namespace Bnu
                 Box(width/2+3,624,1,18,BorderCol);
                 ShadowLabel(width/2+15,619,98,"粉笔",14,White);
             }else if(me.weapon!=Item.Empty)Center(616,me.weapon==Item.Pen?"签字笔":"课本",18,White);
+        }
+        static void ApplyCritterReloadPose(int kind,float u,bool firstPerson,Transform gunRoot,Transform bodyPivot,Transform handL,Transform handR,Renderer meshRenderer){
+            bool dog=kind==2;
+            float hzF=dog?.095f:.065f;
+            float hzB=dog?-.095f:-.065f;
+            var restRotL=Quaternion.Euler(28f,34f,-38f);
+            var restRotR=Quaternion.Euler(26f,-32f,36f);
+            if(dog){
+                // 奶狗：双手握前两条腿与后两条腿挤压到一块换弹
+                float sq=Mathf.Pow(Mathf.Abs(Mathf.Sin(u*Mathf.PI*2f)),0.7f);
+                float lift=Mathf.Sin(u*Mathf.PI);
+                if(firstPerson){
+                    gunRoot.localPosition=new Vector3(.08f-.03f*lift,-.24f+.03f*lift,.41f-.03f*sq);
+                    gunRoot.localRotation=Quaternion.Euler(8f*lift,-6f+12f*lift,14f*lift);
+                }
+                if(bodyPivot){bodyPivot.localScale=new Vector3(1f+.28f*sq,1f+.22f*sq,1f-.48f*sq);bodyPivot.localRotation=Quaternion.identity;}
+                if(handL){handL.localPosition=new Vector3(-.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzF,.020f,sq));handL.localRotation=restRotL;}
+                if(handR){handR.localPosition=new Vector3(.085f*(1f-.16f*sq),.02f,Mathf.Lerp(hzB,-.020f,sq));handR.localRotation=restRotR;}
+                Students.SetNaiwaPose(meshRenderer,0f,0f,0f);
+                return;
+            }
+            // 非奶狗（奶蛙·黄/粉、奶鼠）：左手托稳身体，右手抬起连续两次手弹脑袋瓜！
+            float headY=kind==3?0.255f:0.278f;
+            float liftAmt=Mathf.Sin(u*Mathf.PI);
+            if(firstPerson){
+                gunRoot.localPosition=new Vector3(.09f-.04f*liftAmt,-.26f+.025f*liftAmt,.42f);
+                gunRoot.localRotation=Quaternion.Euler(-7f*liftAmt,-9f+15f*liftAmt,6f*liftAmt);
+            }
+            if(handL){
+                handL.localPosition=new Vector3(-.082f,.022f,hzF);
+                handL.localRotation=restRotL;
+            }
+            Vector3 restPosR=new Vector3(.085f,.02f,hzB);
+            Vector3 readyPos=new Vector3(.078f,headY,-.115f);
+            Quaternion readyRot=Quaternion.Euler(-34f,-14f,18f);
+            Vector3 cockPos=new Vector3(.098f,headY+.016f,-.160f);
+            Quaternion cockRot=Quaternion.Euler(-62f,-10f,26f);
+            Vector3 strikePos=new Vector3(.018f,headY-.006f,-.026f);
+            Quaternion strikeRot=Quaternion.Euler(52f,-24f,8f);
+            Vector3 rPos=restPosR;
+            Quaternion rRot=restRotR;
+            if(u<0.16f){
+                float a=Mathf.SmoothStep(0f,1f,u/0.16f);
+                rPos=Vector3.Lerp(restPosR,readyPos,a);rRot=Quaternion.Slerp(restRotR,readyRot,a);
+            }else if(u<0.28f){
+                float a=Mathf.SmoothStep(0f,1f,(u-0.16f)/0.12f);
+                rPos=Vector3.Lerp(readyPos,cockPos,a);rRot=Quaternion.Slerp(readyRot,cockRot,a);
+            }else if(u<0.35f){
+                float a=Mathf.Sin(((u-0.28f)/0.07f)*Mathf.PI*0.5f);
+                rPos=Vector3.Lerp(cockPos,strikePos,a);rRot=Quaternion.Slerp(cockRot,strikeRot,a);
+            }else if(u<0.48f){
+                float a=Mathf.SmoothStep(0f,1f,(u-0.35f)/0.13f);
+                rPos=Vector3.Lerp(strikePos,readyPos,a);rRot=Quaternion.Slerp(strikeRot,readyRot,a);
+            }else if(u<0.60f){
+                float a=Mathf.SmoothStep(0f,1f,(u-0.48f)/0.12f);
+                rPos=Vector3.Lerp(readyPos,cockPos,a);rRot=Quaternion.Slerp(readyRot,cockRot,a);
+            }else if(u<0.67f){
+                float a=Mathf.Sin(((u-0.60f)/0.07f)*Mathf.PI*0.5f);
+                rPos=Vector3.Lerp(cockPos,strikePos,a);rRot=Quaternion.Slerp(cockRot,strikeRot,a);
+            }else if(u<0.82f){
+                float a=Mathf.SmoothStep(0f,1f,(u-0.67f)/0.15f);
+                rPos=Vector3.Lerp(strikePos,readyPos,a);rRot=Quaternion.Slerp(strikeRot,readyRot,a);
+            }else{
+                float a=Mathf.SmoothStep(0f,1f,(u-0.82f)/0.18f);
+                rPos=Vector3.Lerp(readyPos,restPosR,a);rRot=Quaternion.Slerp(readyRot,restRotR,a);
+            }
+            if(handR){handR.localPosition=rPos;handR.localRotation=rRot;}
+            // 弹到脑袋瓜瞬间的弹性晃动与闭眼吃痛表情
+            float bonk=0f,wobble=0f,sideWob=0f;
+            if(u>=0.32f&&u<0.64f){
+                float t=(u-0.32f)/0.32f;
+                float d=Mathf.Exp(-t*4.5f);
+                bonk=d;wobble=d*Mathf.Sin(t*Mathf.PI*3.0f);sideWob=d*Mathf.Sin(t*Mathf.PI*2.4f);
+            }else if(u>=0.64f&&u<=1f){
+                float t=(u-0.64f)/0.36f;
+                float d=Mathf.Exp(-t*4.2f);
+                bonk=d*1.12f;wobble=d*1.12f*Mathf.Sin(t*Mathf.PI*3.2f);sideWob=-d*Mathf.Sin(t*Mathf.PI*2.6f);
+            }
+            if(bodyPivot){
+                bodyPivot.localRotation=Quaternion.Euler(20f*wobble,0f,10f*sideWob);
+                bodyPivot.localScale=new Vector3(1f+.09f*bonk,1f-.11f*bonk,1f+.07f*bonk);
+            }
+            Students.SetNaiwaPose(meshRenderer,bonk>0.01f?3f:0f,wobble,bonk,sideWob);
         }
     }
 }
