@@ -2,7 +2,7 @@ import * as T from 'three';
 import {createAudio} from './bath/audio.js';
 import {createRoom, lights, mid, tilt} from './bath/room.js';
 import {createFrog} from './bath/frog.js';
-import {laughDuration} from './bath/yellow/laugh.js';
+import {laughDuration} from './bath/laughTiming.js';
 import {createDog} from './bath/dog.js';
 import {createMouse} from './bath/mouse.js';
 import {createToiletries} from './bath/toiletries.js';

@@ -82,8 +82,10 @@ function bind(geometry,limbs,sides) {
         p.z+=.304*swing-.041*reach*hold*(1-1.1*fold)-.30*reach*hold*Math.max(0,spread-.10);
       } else if(laugh) {
         // Bend the knees outwards while the soles stay planted.
-        const knee=smoothstep(base.y,.32,.83)*(1-smoothstep(base.y,.86,1.27));
-        p.x+=Math.sign(base.x)*knee*(laugh.crouch*.54+(laugh.knees??0));
+        const knee=laugh.stance
+          ? smoothstep(base.y,.27,.71)*(1-smoothstep(base.y,.71,1.23))
+          : smoothstep(base.y,.32,.83)*(1-smoothstep(base.y,.86,1.27));
+        p.x+=Math.sign(base.x)*knee*(laugh.knees??(laugh.crouch*.54));
         p.z+=knee*laugh.crouch*.71;
       }
       p.toArray(position.array,index);
@@ -148,8 +150,8 @@ export function createFrog(makeCoat,sampleLaugh) {
     torso.rotation.x=-.024-.048*response-.086*faceWet;
     torso.rotation.y=.032*Math.sin(t*1.8)+.07*side*response;
     if(laugh) {
-      torso.rotation.x+=laugh.waist??(.52*laugh.pitch);
-      torso.rotation.y+=laugh.twist??(.155*laugh.sway-.345*laugh.hold);
+      torso.rotation.x+=(laugh.waist??(.52*laugh.pitch));
+      torso.rotation.y+=(laugh.twist??(.155*laugh.sway-.345*laugh.hold));
       torso.rotation.z+=.065*laugh.sway;
       torso.scale.y-=.032*laugh.fold+.012*laugh.beat;
     }
