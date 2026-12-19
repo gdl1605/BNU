@@ -427,18 +427,7 @@ namespace Bnu
             g.AddComponent<MeshRenderer>().sharedMaterial=Paint(color);
             return g;
         }
-        void PathLamp(float x,float z){
-            var dark=new Color(.13f,.14f,.17f);
-            Part(PrimitiveType.Cylinder,P(x,z)+Vector3.up*1.88f,new Vector3(.115f,1.88f,.115f),dark);
-            Part(PrimitiveType.Cylinder,P(x,z)+Vector3.up*4.09f,new Vector3(.66f,.061f,.66f),dark);
-            var lamp=Part(PrimitiveType.Cylinder,P(x,z)+Vector3.up*3.86f,new Vector3(.43f,.19f,.43f),Color.white);
-            if(!lantern){lantern=new Material(solidShader);lantern.SetColor("_EmissionColor",new Color(2.5f,1.37f,.47f));assets.Add(lantern);}
-            lamp.GetComponent<Renderer>().sharedMaterial=lantern;
-        }
-        Material lantern;
         void Decorate(){
-            for(int z=6;z<122;z+=28){PathLamp(-23,z);PathLamp(23,z);}
-            for(int x=-717;x<-190;x+=30){PathLamp(x,79);PathLamp(x,206);}
             for(int i=0;i<Doors.Length;i++){
                 Color c=i==5?new Color(.98f,.51f,.12f):new Color(.08f,.7f,.61f);
                 Part(PrimitiveType.Cylinder,Doors[i]+Vector3.up*.14f,new Vector3(3,.06f,3),c);

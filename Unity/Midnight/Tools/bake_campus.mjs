@@ -7,6 +7,7 @@
 //   175     : turf.jpg world-space lawn
 //   208     : gravel.jpg world-space road/gravel
 //   240     : botanical foliage (soft wrap lighting)
+//   252     : real campus streetlamp diffusers & shades (emissive night glow)
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -15,6 +16,7 @@ const args = process.argv.slice(2);
 const campusDir = args[0] || 'D:/BNU校园共建/BNU-midnight-git/campus/v2';
 const outFile = args[1] || 'D:/BNU游戏/Assets/StreamingAssets/BNUCampus/campus.bnu';
 const meshoptPath = args[2] || 'D:/BNU校园共建/BNU-Unity-Share/node_modules/meshoptimizer/meshopt_decoder.mjs';
+const overrideDir = args[3] || '';
 
 (async () => {
 const { MeshoptDecoder } = await import(pathToFileURL(meshoptPath).href);
@@ -52,6 +54,7 @@ function materialTag(m) {
   const rough = pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 0.75;
   const metal = pbr.metallicFactor !== undefined ? pbr.metallicFactor : 0.0;
   const mn = m.name || '';
+  if (/透光板|磨砂镜|灯罩/i.test(mn)) return 252;
   if ((ext.transmission || 0) > 0.05 || /玻璃|窗玻|馆玻|glaz|glass/i.test(mn)) return 96;
   if (metal >= 0.4 || rough <= 0.22 || /铜|bronze|古金|金箔|金属.*铎/i.test(mn)) return 80;
   return Math.max(0, Math.min(55, Math.round((1 - rough) * 55)));
@@ -77,7 +80,8 @@ function mulQuat(a, b) {
 let totalMeshes = 0, totalVerts = 0, totalTris = 0;
 
 for (const name of LAYERS) {
-  const glbPath = path.join(campusDir, name + '.glb');
+  const ovPath = overrideDir ? path.join(overrideDir, name + '.glb') : '';
+  const glbPath = (ovPath && fs.existsSync(ovPath)) ? ovPath : path.join(campusDir, name + '.glb');
   if (!fs.existsSync(glbPath)) { console.log('SKIP missing:', name); continue; }
   const file = fs.readFileSync(glbPath);
   const len = file.readUInt32LE(12);

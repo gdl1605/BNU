@@ -1,7 +1,7 @@
 {
   "version": 2,
   "totalMeshes": 710,
-  "totalBytes": 40251333,
+  "totalBytes": 40247610,
   "coreChunks": 16,
   "coreBytes": 24251665,
   "chunks": [
@@ -33,8 +33,8 @@
     {"file":"chunk_25.bnuc","meshes":17,"bytes":1131826,"verts":269786,"core":false},
     {"file":"chunk_26.bnuc","meshes":14,"bytes":862833,"verts":402535,"core":false},
     {"file":"chunk_27.bnuc","meshes":4,"bytes":965777,"verts":341187,"core":false},
-    {"file":"chunk_28.bnuc","meshes":47,"bytes":780631,"verts":569231,"core":false},
-    {"file":"chunk_29.bnuc","meshes":56,"bytes":751326,"verts":554199,"core":false},
-    {"file":"chunk_30.bnuc","meshes":31,"bytes":290261,"verts":275406,"core":false}
+    {"file":"chunk_28.bnuc","meshes":47,"bytes":778448,"verts":567985,"core":false},
+    {"file":"chunk_29.bnuc","meshes":56,"bytes":750045,"verts":553289,"core":false},
+    {"file":"chunk_30.bnuc","meshes":31,"bytes":290002,"verts":275406,"core":false}
   ]
 }

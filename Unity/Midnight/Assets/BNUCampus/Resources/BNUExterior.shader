@@ -138,7 +138,10 @@ Shader "Campus/Exteriors" {
     half3 directLight = _LightColor0.rgb * (ndotl * shadow);
 
     half3 lit;
-    if (tag >= 225.0h) {
+    if (tag >= 248.0h) {
+     // Real GitHub campus streetlamp diffusers & shades glowing warmly at night
+     lit = albedo * 0.45h + half3(1.95h, 1.24h, 0.52h);
+    } else if (tag >= 225.0h) {
      // Botanical foliage: directional sunlight + warm leaf subsurface transmission + shaded inner core
      half wrap = saturate((dot(n, L) + 0.25h) / 1.25h) * (0.18h + 0.82h * shadow);
      half backTrans = pow(saturate(dot(V, -L)), 3.0h) * (0.25h + 0.75h * shadow) * 0.34h;
@@ -179,16 +182,10 @@ Shader "Campus/Exteriors" {
       float hash=frac(sin(dot(bay,float2(12.9,72.7)))*1153.5);
       lit += half3(1.0,.59,.245)*smoothstep(.48,.56,hash)*(.18+.5*hash);
     }
-    // Local pools of warm light beneath campus lamps and at the entry plaza.
-    float2 road=i.worldPos.xz;
-    float2 rel=float2(abs(abs(road.x)-23.0),abs(frac((road.y+8.)/28.)-.5)*28.);
-    float2 lane=float2(abs(frac((road.x+12.)/30.)-.5)*30.,min(abs(road.y-79.),abs(road.y-206.)));
-    float dist2=min(dot(rel,rel),dot(lane,lane));
-    float pool=saturate(1.-dist2/89.)*saturate(1.-abs(i.worldPos.y)*.19);
+    // Subtle moonlit surface readability across campus plazas and roads (no fake mid-road lamp pools).
     half surface=saturate(abs(n.y)*2.-.65)*saturate(1.-abs(i.worldPos.y)*.48);
     half grain=dot(gravelDet,half3(.3,.6,.1));
-    lit+=half3(.032,.046,.072)*surface*(.8+grain);
-    lit+=(albedo+surface*.14)*half3(1.0,.55,.21)*pool*pool*.82;
+    lit+=half3(.045,.060,.090)*surface*(.82+grain);
     // Subtle sun-tinted aerial perspective haze at far distances
     half haze = saturate(1.0h - exp(-camDist * 0.0014h));
     half sunScatter = pow(saturate(dot(-V, L)), 6.0h) * 0.22h;
