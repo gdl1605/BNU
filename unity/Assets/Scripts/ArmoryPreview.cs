@@ -35,7 +35,7 @@ namespace Jingshi
         {
             if(!portrait)
             {
-                portrait=new RenderTexture(820,960,24){name="战备检视"};
+                portrait=new RenderTexture(1176,886,24){name="战备检视"};
                 portrait.Create();
                 var go=new GameObject("战备展示相机");
                 portraitCamera=go.AddComponent<Camera>();
@@ -73,15 +73,15 @@ namespace Jingshi
                 portraitBody.FullBody(portraitModel.transform,role);
                 var mount=new GameObject("配装").transform;
                 mount.SetParent(portraitModel.transform,false);
-                mount.localPosition=new Vector3(.34f,-.111f,-.307f);
-                mount.localRotation=Quaternion.Euler(-10,-91,0);
-                mount.localScale=Vector3.one*.77f;
+                mount.localPosition=OperatorRig.PreviewMount;
+                mount.localRotation=OperatorRig.PreviewTilt;
+                mount.localScale=Vector3.one*OperatorRig.PreviewSize;
                 portraitWeapon=new OperatorRig();
                 portraitWeapon.Build(mount,weapon,role,false,tier);
                 var pedestal=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 pedestal.name="装备展示台";
                 pedestal.transform.SetParent(portraitModel.transform,false);
-                pedestal.transform.localPosition=new Vector3(0,-1.37f,0);
+                pedestal.transform.localPosition=new Vector3(0,-1.354f,0);
                 pedestal.transform.localScale=new Vector3(1.04f,.027f,.83f);
                 pedestal.GetComponent<Collider>().enabled=false;
                 pedestalFinish=new Material(Resources.Load<Shader>("Field"));
@@ -116,11 +116,12 @@ namespace Jingshi
             var role=Array.Find(rules.operators,o=>o.id==profile.operatorId);
             var weapon=Array.Find(rules.guns,g=>g.id==profile.gun);
             PreparePortrait(role,weapon);
-            portraitModel.transform.rotation=Quaternion.Euler(portraitPitch,portraitYaw,0);
+            float drift=portraitDragging?0:Mathf.Sin(Time.unscaledTime*.55f)*(inspectWeapon?1.8f:1.0f);
+            portraitModel.transform.rotation=Quaternion.Euler(portraitPitch,portraitYaw+drift,0);
             // The operator rotates around the torso. A vertical pivot keeps its boots within the frame.
             if(!inspectWeapon) portraitModel.transform.position=new Vector3(0,-30,0)+new Vector3(0,-.39f,0)-portraitModel.transform.rotation*new Vector3(0,-.39f,0);
             else portraitModel.transform.position=new Vector3(0,-30,0);
-            var center=new Vector3(0,-30+(inspectWeapon?0:-.39f),0);
+            var center=new Vector3(0,-30+(inspectWeapon?0:-.39f+Mathf.Max(0,1-portraitZoom)*.96f),0);
             portraitCamera.transform.position=center+Vector3.back*3;
             portraitCamera.transform.rotation=Quaternion.identity;
             portraitCamera.orthographicSize=(inspectWeapon?Mathf.Max(.24f,framing*.84f/(rect.width/rect.height)):1.07f)*portraitZoom;

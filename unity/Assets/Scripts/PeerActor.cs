@@ -17,7 +17,7 @@ namespace Jingshi
             if(opponent==null)return;
             peerRound=opponent;
             peerRoot=Group(root,"对手回收员");
-            peerActor=new RivalActor(peerRoot,opponent.Role.id=="rock");
+            peerActor=new RivalActor(peerRoot,opponent.Role.id=="rock",opponent.Role);
             peerActor.PeerLivery();
             peerFeet=peerLastFeet=new Vector3(opponent.Eye.x,opponent.Height,opponent.Eye.z);
             peerLastAmmo=opponent.Ammo;
@@ -56,6 +56,7 @@ namespace Jingshi
             float reload=o.Reload>0?1-Mathf.Clamp01(o.Reload/o.ReloadSeconds):0;
             float cut=o.CutTime>0?1-Mathf.Clamp01(o.CutTime/o.CutDuration):0;
             peerActor.PeerDetails(eye,o.Yaw,o.Pitch,crouch,reload,o.Sliding?1:0,o.Blade,cut,searching);
+            peerActor.PeerBlade(o.Blade,cut);
             if(o.Ammo<peerLastAmmo && o.Recoil>.05f && !o.Blade)peerFlashTime=.055f;
             peerLastAmmo=o.Ammo;
             peerFlashTime=Mathf.Max(0,peerFlashTime-dt);
@@ -70,6 +71,7 @@ namespace Jingshi
 
         void ReleasePeer()
         {
+            peerActor?.ReleasePeerLivery();
             peerActor?.Dispose();peerActor=null;peerRound=null;
             if(peerRoot)Object.Destroy(peerRoot.gameObject);
             peerRoot=null;peerFlash=null;
@@ -79,32 +81,39 @@ namespace Jingshi
 
     public sealed partial class RivalActor
     {
-        // All generated meshes belong to this actor. Recolour cloth and plates while preserving eyes, gloves and polished hardware.
+        Transform peerIdentification;
+        Material peerIdentificationCloth;
+
+        // Small physical cloth tabs identify the opponent while preserving the model's original palette.
         public void PeerLivery()
         {
-            foreach(var filter in root.GetComponentsInChildren<MeshFilter>())
-            {
-                var mesh=filter.sharedMesh;
-                if(!mesh || !mesh.isReadable)continue;
-                var colors=mesh.colors;
-                for(int i=0;i<colors.Length;i++)
-                {
-                    var c=colors[i];
-                    float value=Mathf.Max(c.r,Mathf.Max(c.g,c.b));
-                    if(c.a<.25f && value>.19f && value<.72f)
-                    {
-                        float luminance=c.r*.30f+c.g*.59f+c.b*.11f;
-                        c.r=Mathf.Clamp01(.10f+luminance*1.68f);
-                        c.g=.025f+luminance*.54f;c.b=.019f+luminance*.28f;
-                        colors[i]=c;
-                    }
-                    else if(c.a>=.25f && c.a<.50f && value>.25f && Mathf.Abs(c.r-c.g)<.11f)
-                    {
-                        c.r=Mathf.Min(.66f,c.r*1.43f);c.g*=.62f;c.b*=.47f;colors[i]=c;
-                    }
-                }
-                mesh.colors=colors;
-            }
+            if(peerIdentification)return;
+            peerIdentification=Joint(pelvis,"对手识别织带",Vector3.zero);
+            peerIdentificationCloth=new Material(Resources.Load<Shader>("Field"));
+            peerIdentificationCloth.color=new Color(.54f,.285f,.16f,1);
+            peerIdentificationCloth.SetFloat("_Mode",0);
+            PeerClothTab(new Vector3(.047f,.393f,.197f),new Vector3(.091f,.026f,.0035f));
+            PeerClothTab(new Vector3(0,.373f,-.248f),new Vector3(.108f,.027f,.0035f));
+        }
+
+        void PeerClothTab(Vector3 position,Vector3 dimensions)
+        {
+            var patch=GameObject.CreatePrimitive(PrimitiveType.Cube);
+            patch.name="暖橙识别贴布";
+            patch.transform.SetParent(peerIdentification,false);
+            patch.transform.localPosition=position;
+            patch.transform.localScale=dimensions;
+            var collider=patch.GetComponent<Collider>();
+            if(collider){collider.enabled=false;Object.Destroy(collider);}
+            var renderer=patch.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial=peerIdentificationCloth;
+            renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        public void ReleasePeerLivery()
+        {
+            if(peerIdentification)Object.Destroy(peerIdentification.gameObject);
+            if(peerIdentificationCloth)Object.Destroy(peerIdentificationCloth);
         }
 
         public void PeerDetails(Vector3 eye,float yaw,float pitch,float stance,float reload,float slide,bool blade,float cut,float searching)
