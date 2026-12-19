@@ -14,6 +14,7 @@
 | 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `#55.1` | 2026-12-19 15:19 | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
 | 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `#51.1` | 2026-12-19 15:16 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `#68.1` | 2026-12-19 16:22 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
+| 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `#67.1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 
 <!-- /bnu:online-projects -->
 
