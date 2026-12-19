@@ -292,11 +292,11 @@ namespace Bnu
                 handL.localRotation=restRotL;
             }
             Vector3 restPosR=new Vector3(.085f,.02f,hzB);
-            Vector3 readyPos=new Vector3(.078f,headY,-.115f);
+            Vector3 readyPos=new Vector3(.068f,headY+.018f,-.095f);
             Quaternion readyRot=Quaternion.Euler(-34f,-14f,18f);
-            Vector3 cockPos=new Vector3(.098f,headY+.016f,-.160f);
+            Vector3 cockPos=new Vector3(.088f,headY+.034f,-.140f);
             Quaternion cockRot=Quaternion.Euler(-62f,-10f,26f);
-            Vector3 strikePos=new Vector3(.018f,headY-.006f,-.026f);
+            Vector3 strikePos=new Vector3(.010f,headY-.004f,-.018f);
             Quaternion strikeRot=Quaternion.Euler(52f,-24f,8f);
             Vector3 rPos=restPosR;
             Quaternion rRot=restRotR;
