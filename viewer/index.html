@@ -16,28 +16,21 @@
   </head>
   <body>
     <header>
-      <div class="identity">
-        <span class="mark">⚄</span>
-        <div>
-          <h1>京师大富翁</h1>
-          <span>BNU · CAMPUS DICE</span>
-        </div>
-      </div>
-      <div id="meta">北京师范大学 · 海淀校园</div>
-      <nav>
-        <button id="sound" aria-label="切换音效">音效 开</button><button id="help">玩法</button
-        ><button id="home" hidden>退出</button>
-      </nav>
+      <div class="identity" id="brand"></div>
+      <div id="meta" aria-live="polite">北京师范大学 · 海淀校区</div>
+      <nav id="tools" aria-label="游戏菜单"></nav>
     </header>
     <main>
-      <section id="map">
-        <div id="board"></div>
-        <button id="zoom" title="切换地图大小">放大地图</button>
+      <section id="map" aria-label="校园棋盘">
+        <div id="view" tabindex="0" aria-label="放大后可滑动棋盘">
+          <div id="board"></div>
+        </div>
+        <div id="map-tools"></div>
         <div id="bubble" hidden></div>
       </section>
       <aside id="panel" aria-live="polite"></aside>
     </main>
-    <dialog id="detail"></dialog>
+    <dialog id="detail" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" hidden></div>
     <script type="module" src="__ENTRY__"></script>
   </body>

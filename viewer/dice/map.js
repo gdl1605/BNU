@@ -1,223 +1,248 @@
-import { sites, colors } from './game.js'
 import places from '../../reference/v2/places.json' with { type: 'json' }
-const loc = Object.fromEntries(places.map(([id, name, x, y, w, h]) => [id, { name, x, y, w, h }]))
-const group = (x, y, content, k = 1) =>
-  '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' + content + '</g>'
-const rect = (x, y, w, h, c, r = 0, extra = '') =>
-  '<rect x="' +
-  x +
-  '" y="' +
-  y +
-  '" width="' +
-  w +
-  '" height="' +
-  h +
-  '" rx="' +
-  r +
-  '" fill="' +
-  c +
-  '" ' +
-  extra +
-  '/>'
-const path = (d, c, s = 'none', w = 1) =>
-  '<path d="' + d + '" fill="' + c + '" stroke="' + s + '" stroke-width="' + w + '"/>'
-const circle = (x, y, r, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + c + '"/>'
-const label = (x, y, t, c, size = 16) =>
-  '<text text-anchor="middle" x="' +
-  x +
-  '" y="' +
-  y +
-  '" font-size="' +
-  size +
-  '" fill="' +
-  c +
-  '" font-weight="800">' +
-  t +
-  '</text>'
-function tree(x, y, k, n) {
-  const [dark, light] = [
-    ['#419b76', '#7ecd80'],
-    ['#399379', '#61b781'],
-    ['#94ac4d', '#dddc66'],
-    ['#d68450', '#ffb76d'],
-  ][n]
+import { sites, isDorm, colors, steps, offset, destination, purchaseCost } from './game.js'
+import { districtColors, district } from './board.js'
+import { miniature, group, rect, path, circle, text } from './buildings.js'
+import { face } from './avatars.js'
+
+const layers = [
+  ['#2e835d', '#5cb675', '#97db86'],
+  ['#30766b', '#55a47c', '#7bc488'],
+  ['#a97b32', '#e8ad39', '#ffe175'],
+  ['#be6443', '#e68a54', '#ffc178'],
+]
+function tree(palette) {
+  const [dark, mid, light] = palette
+  return (
+    '<ellipse cx="6" rx="13" ry="4" fill="#326c4a3d"/>' +
+    rect(-2, -18, 4, 18, '#896443', 1) +
+    circle(0, -18, 12, dark) +
+    circle(-2, -23, 11, mid) +
+    circle(-4, -26, 8, light) +
+    circle(1, -22, 5, mid) +
+    path('M-9-25l3-3m7-2 2 2', 'none', '#fffac7aa', 1.9)
+  )
+}
+const defs = `<defs>
+  <linearGradient id="lawn" x1="0" y1="0" x2=".18" y2="1"><stop stop-color="#c2df92"/><stop offset="1" stop-color="#9ed68f"/></linearGradient>
+  <pattern id="grass" width="67" height="56" patternUnits="userSpaceOnUse">
+    <path d="M12 17l3 4 4-5M44 41l2 3 3-4" fill="none" stroke="#599c62" stroke-width="2" opacity=".36"/>
+    <circle cx="36" cy="9" r="1.5" fill="#e1f4b3"/><circle cx="57" cy="38" r="1.5" fill="#e1f4b3"/>
+  </pattern>
+  ${layers.map((p, i) => '<g id="tree' + i + '">' + tree(p) + '</g>').join('')}
+  <g id="flowers">${circle(0, 0, 5, '#7bb975') + circle(-3, -3, 2.4, '#fffed2') + circle(4, 1, 2.6, '#ffe063') + circle(5, -4, 2.2, '#fffed2')}</g>
+  <g id="bench">${rect(-13, -5, 26, 10, '#915a38', 2) + rect(-13, -8, 26, 7, '#ecac62', 2) + rect(-11, 4, 3, 4, '#795433') + rect(8, 4, 3, 4, '#795433')}</g>
+</defs>`
+function landscape() {
+  let seed = 461
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  let art = rect(0, 0, 1280, 864, 'url(#lawn)') + rect(0, 0, 1280, 864, 'url(#grass)')
+  for (const [id, , x, y, w, h] of places) {
+    const u = 973 + x * 1.25,
+      v = 758 - y * 1.13
+    if (id.startsWith('road')) {
+      art += rect(
+        u - w * 0.625,
+        v - h * 0.565,
+        Math.max(w * 1.25, 5),
+        Math.max(h * 1.13, 5),
+        '#f1ecc0',
+        2,
+        'opacity=".86"',
+      )
+    }
+  }
+  for (const [id, , x, y, w, h] of places) {
+    if (!id.startsWith('wing') || y > 689) continue
+    const u = 973 + x * 1.25 - w * 0.55,
+      v = 758 - y * 1.13 - h * 0.51
+    art +=
+      rect(u + 2, v + 3, w * 1.1, h * 1.02, '#6d965a', 3, 'opacity=".25"') +
+      rect(u, v, w * 1.1, h * 1.02, '#e4ce92', 3, 'opacity=".77"')
+  }
+  // A second track, a planted courtyard and a small garden break up the street grid.
+  art += group(
+    417,
+    232,
+    rect(-60, -43, 120, 86, '#da8964', 40) +
+      rect(-53, -36, 106, 72, 'none', 30, 'stroke="#fff4cc" stroke-width="2"') +
+      rect(-46, -29, 92, 58, '#7bb878', 27) +
+      rect(-32, -24, 64, 48, 'none', 2, 'stroke="white" stroke-width="1.5"') +
+      '<circle cx="0" cy="0" r="11" fill="none" stroke="white" stroke-width="1.6"/>' +
+      path('M0-24v48', 'none', 'white', 1.5),
+    0.85,
+  )
+  art += group(
+    732,
+    130,
+    rect(-53, -36, 106, 72, '#87bd75', 15) +
+      rect(-40, -27, 80, 54, '#f0d59b', 13) +
+      rect(-28, -19, 56, 38, '#8ac680', 12) +
+      circle(0, 0, 12, '#faf1bc') +
+      circle(0, 0, 9, '#75c8bb'),
+  )
+  art += group(
+    848,
+    72,
+    rect(-105, -22, 210, 47, '#467958', 14) +
+      rect(-105, -26, 210, 46, '#fff1c0', 13, 'stroke="#896238" stroke-width="2"') +
+      text(0, 5, '北京师范大学', '#355745', 24),
+  )
+  for (let i = 0; i < 1150; i++) {
+    const x = Math.floor(r() * 1280),
+      y = Math.floor(r() * 886),
+      inner = x > 35 && x < 1242 && y > 38 && y < 835
+    if (inner && r() > 0.48) continue
+    if (
+      sites.some(
+        (s) => Math.abs(x - s.x) < (isDorm(sites.indexOf(s)) ? 52 : 68) && y > s.y - 80 && y < s.y + 45,
+      )
+    )
+      continue
+    if ((x > 720 && x < 1075 && y < 112) || (x > 355 && x < 472 && y > 192 && y < 277)) continue
+    const sprite =
+      r() < 0.13
+        ? 'flowers'
+        : r() < 0.03
+          ? 'bench'
+          : 'tree' + (r() < 0.65 ? Math.floor(r() * 2) : 2 + Math.floor(r() * 2))
+    art += `<use href="#${sprite}" transform="translate(${x} ${y}) scale(${(0.53 + r() * 0.78).toFixed(2)})"/>`
+  }
+  return art
+}
+
+function walkways() {
+  let base = '',
+    chevrons = ''
+  sites.forEach((s, i) => {
+    const b = sites[(i + 1) % sites.length]
+    const angle = (Math.atan2(b.y - s.y, b.x - s.x) * 180) / Math.PI
+    const d = `M${s.x} ${s.y} L${b.x} ${b.y}`
+    base +=
+      path(d, 'none', '#84654366', 35) + path(d, 'none', '#eccb8b', 31) + path(d, 'none', '#fff3ce', 24)
+    const k = Math.abs(s.x - b.x) < 50 ? (b.y < s.y ? 0.67 : 0.34) : 0.5
+    chevrons += group(
+      s.x + (b.x - s.x) * k,
+      s.y + (b.y - s.y) * k,
+      `<g transform="rotate(${angle})">${path('M-6 -5L0 0L-6 5M1-5L7 0L1 5', 'none', '#c5a469', 3)}</g>`,
+    )
+  })
+  return base + chevrons
+}
+function stop(s, i) {
+  const dorm = isDorm(i),
+    width = s.name.length * 19 + 26,
+    zoneColor = dorm ? districtColors[s.zone] : '#34574d'
+  const tile =
+    `<ellipse rx="${dorm ? 48 : 62}" ry="12" cy="-8" fill="#41613945"/>` +
+    group(0, -11, miniature(s), dorm ? 0.81 : s.kind === 'library' ? 1.04 : 0.94) +
+    rect(-width / 2, 0, width, 33, '#765632', 10) +
+    rect(
+      -width / 2,
+      -4,
+      width,
+      33,
+      dorm ? '#fff4d1' : i ? '#fffdf1' : '#ffcd4a',
+      10,
+      'stroke="' + zoneColor + '" stroke-width="2" class="nameplate"',
+    ) +
+    text(0, 19, s.name, '#303a2e', 19) +
+    `<g id="lot${i}" class="lot"></g><g id="hint${i}" class="spot-hint"></g>`
+  return `<g class="stop ${dorm ? 'dorm' : 'place'}" role="button" tabindex="0" aria-label="${s.name}" data-site="${i}" transform="translate(${s.x} ${s.y})"><title>${s.name} · ${dorm ? '宿舍地产' : s.title}</title>${tile}</g>`
+}
+
+export function board() {
+  return `<svg viewBox="0 0 1280 864" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="北京师范大学海淀校园，36 站环线" stroke-linejoin="round" stroke-linecap="round">
+  ${defs}<g aria-hidden="true" pointer-events="none">${landscape()}${walkways()}</g>
+  <g id="district-lines" pointer-events="none"></g>
+  ${sites.map(stop).join('')}
+  <g id="pawns"></g></svg>`
+}
+function badge(label, color, x, y, size = 15) {
+  const w = Math.max(46, label.length * (size * 0.88) + 16)
   return group(
     x,
     y,
-    '<ellipse rx="12" ry="5" cx="4" fill="#38694b33"/>' +
-      rect(-2, -13, 4, 14, '#8b704e') +
-      circle(0, -16, 11, dark) +
-      circle(-2, -20, 10, light) +
-      circle(-5, -24, 3, '#ffffff57'),
-    k,
+    rect(-w / 2, -14, w, 26, color, 10, 'stroke="#fff8de" stroke-width="2"') +
+      text(0, 4, label, 'white', size),
   )
 }
-function building(s) {
-  if (s.kind === 'track')
-    return (
-      rect(-59, -71, 118, 61, '#cc7156', 31) +
-      rect(-54, -66, 108, 51, 'none', 26, 'stroke="white" stroke-width="1.4"') +
-      rect(-47, -59, 94, 37, '#68bb77', 19, 'stroke="white" stroke-width="2"') +
-      rect(-30, -56, 60, 31, 'none', 1, 'stroke="white"') +
-      circle(0, -41, 9, '#ffffff66')
-    )
-  if (s.kind === 'bell')
-    return (
-      rect(-58, -29, 116, 22, '#c5a77b', 7) +
-      rect(-58, -33, 116, 21, '#ffe0ab', 7) +
-      path('M-16-25 L-12-57 Q0-76 12-57 L16-25Z', '#e5a236', '#91602b', 3) +
-      rect(-21, -31, 42, 9, '#ffcd4c', 3) +
-      rect(-3, -71, 6, 10, '#a26a34') +
-      path('M-41-16 V-80 H41 V-16 M-48-73 H48', 'none', '#a43f2f', 7) +
-      path('M-53-78 L-41-88 H41 L53-78 Q0-72-53-78', '#304c5a')
-    )
-  const big = s.kind === 'library',
-    roof = ['red', 'hall', 'dorm', 'art', 'food', 'library'].includes(s.kind) ? '#c9583e' : '#426c81'
-  const w = big ? 125 : s.kind === 'gym' ? 108 : 87,
-    h = big ? 62 : s.kind === 'food' ? 29 : 43
-  let art =
-    path('M0 0 l17 -10 v-' + h + ' l-17 10Z', '#b48664') +
-    rect(-w, -h, w, h, s.kind === 'red' ? '#e9a374' : '#ffdda5', 2)
-  art +=
-    path('M-' + (w + 5) + ' -' + h + ' l17 -17 h' + (w + 5) + ' l5 17Z', roof) +
-    path('M0 -' + h + ' l-5 -17 l24 6 l-14 11Z', '#975042') +
-    rect(-w - 5, -h, w + 10, 4, '#ffefc3', 2)
-  for (let y = -h + 9; y < -5; y += 15)
-    for (let x = -w + 6; x < -8; x += 14)
-      art +=
-        rect(x, y, 8, 10, '#fff2cf', 1) +
-        rect(x + 1, y, 6, 8, '#46667a', 1) +
-        rect(x + 1, y + 1, 6, 3, '#8dcadb')
-  art += rect(-w / 2 - 8, -16, 16, 16, '#4b5259') + rect(-w / 2 - 12, -17, 24, 4, '#fff1cb')
-  if (big || s.kind === 'hall') {
-    art += rect(-w / 2 - 23, -h - 7, 46, h + 7, '#f8d59c')
-    for (let j = -2; j < 3; j++) art += rect(-w / 2 + j * 9 - 3, -h + 5, 6, h - 4, '#fff1cf')
-    art +=
-      path('M-' + (w / 2 + 30) + ' -' + (h - 5) + ' l30 -20 l30 20Z', '#ac4330') +
-      circle(-w / 2, -h - 3, 6, '#ffe5a6') +
-      rect(-w / 2, -h - 41, 2, 28, '#665644') +
-      path('M-' + (w / 2 - 2) + ' -' + (h + 41) + ' l22 5 -22 7Z', '#e84939')
-  }
-  if (s.kind === 'lab')
-    art += rect(-w + 15, -h - 28, 11, 15, '#f3dcad') + rect(-w + 12, -h - 30, 17, 5, '#57778a')
-  return group(w / 2 - 6, -14, art)
-}
-export function board() {
-  let seed = 126,
-    rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  let out =
-    '<svg viewBox="0 0 1080 710" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="海淀校园环游棋盘" stroke-linejoin="round" stroke-linecap="round">'
-  out +=
-    '<defs><pattern id="grass" width="59" height="47" patternUnits="userSpaceOnUse"><path d="M10 18l3 4 3-6 M42 38l2 3 3-4" fill="none" stroke="#74b979" stroke-width="2" opacity=".5"/></pattern></defs>' +
-    rect(0, 0, 1080, 710, '#a9d88c') +
-    rect(0, 0, 1080, 710, 'url(#grass)')
-  const road =
-    'M-30 233H399 Q424 233 424 208 V-40 M-20 549H313 Q351 549 351 516 V198 M207 720 V-10 M600 -20 V240 H1088 M785 -20 V720 M-10 371 H1100 M888 0V720 M20 40 L980 706'
-  out += path(road, 'none', '#e9e5b0', 14) + path(road, 'none', '#fff7cf', 2)
-  // Project the reference campus blocks underneath the compressed game route.
-  for (const [id, , x, y, w, h] of places)
-    if (id.startsWith('wing') && y < 700) {
-      out += rect(
-        796 + x * 0.985 - w * 0.45,
-        611 - y * 0.82 - h * 0.36,
-        w * 0.9,
-        h * 0.72,
-        '#ebd5a1',
-        3,
-        'opacity=".76"',
-      )
-    }
-  out +=
-    rect(257, 246, 156, 117, '#de8564', 58) +
-    rect(267, 256, 136, 97, 'none', 54, 'stroke="#fff4d5" stroke-width="2"') +
-    rect(278, 267, 114, 75, '#7bbc73', 39) +
-    rect(295, 275, 80, 57, 'none', 0, 'stroke="white" stroke-width="2"') +
-    circle(335, 303, 13, '#fff5') +
-    path('M335 275v57', 'none', 'white', 2)
-  out += rect(658, 44, 244, 60, '#77ba79', 28) + rect(665, 51, 230, 46, '#88ca8f', 21)
-  out += label(780, 81, '北 京 师 范 大 学', '#337158', 21)
-  for (let i = 0; i < 570; i++) {
-    let x = Math.floor(rand() * 1080),
-      y = Math.floor(rand() * 720)
-    if (
-      sites.some((s) => Math.hypot((x - s.x) * 0.9, y - s.y + 23) < 69) ||
-      (x > 240 && x < 420 && y > 230 && y < 367) ||
-      (x > 641 && x < 914 && y < 120)
-    )
-      continue
-    if (x > 48 && x < 1037 && y > 45 && y < 675 && rand() < 0.5) continue
-    out += tree(x, y, 0.52 + rand() * 0.67, Math.floor(rand() * 3.24))
-  }
-  const d = 'M' + sites.map((s) => s.x + ' ' + s.y).join(' L') + ' Z'
-  out +=
-    path(d, 'none', '#96775670', 33) + path(d, 'none', '#ffe7af', 28) + path(d, 'none', '#fff8dc', 20)
-  for (let i = 0; i < sites.length; i++) {
-    const a = sites[i],
-      b = sites[(i + 1) % sites.length]
-    const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-    out += group(
-      (a.x + b.x) / 2,
-      (a.y + b.y) / 2,
-      '<g transform="rotate(' + angle + ')">' + path('M-6-6 L3 0 -6 6', 'none', '#c59858', 4) + '</g>',
-    )
-  }
+export function refreshBoard(g, me = 0) {
+  const p = g?.players[g.turn],
+    pos = p?.pos,
+    phase = g?.phase,
+    link = g?.players[me] ? destination(g.players[me]) : -1
+  let lines = ''
   sites.forEach((s, i) => {
-    const w = s.name.length * 17 + 24
-    out +=
-      '<g class="stop" role="button" tabindex="0" aria-label="' +
-      s.name +
-      '" data-site="' +
-      i +
-      '"><title>' +
-      loc[s.id].name +
-      ' · ' +
-      s.title +
-      '</title>' +
-      group(
-        s.x,
-        s.y,
-        '<ellipse rx="58" ry="11" fill="#36493f38" cy="-9"/>' +
-          building(s) +
-          rect(-w / 2, 1, w, 31, '#93693e', 10) +
-          rect(-w / 2, -3, w, 31, i ? '#fffaf0' : '#ffce54', 10, 'stroke="#785637" stroke-width="2"') +
-          label(0, 19, s.name, '#3b3c32', 17) +
-          '<g id="lot' +
-          i +
-          '"></g>',
-      ) +
-      '</g>'
+    const b = g?.dorms[i],
+      dom = document.querySelector('[data-site="' + i + '"]'),
+      lot = document.getElementById('lot' + i)
+    const owner = b ? colors[g.players[b.owner].skin] : null
+    dom.style.setProperty('--owner', owner || '')
+    dom.classList.toggle('owned', !!b)
+    dom.classList.toggle('needs-fix', b?.condition === 0)
+    dom.classList.toggle('is-here', pos === i)
+    let mark = ''
+    if (phase === 'route' && offset(pos, steps(g)) === i) mark = '顺行'
+    if (phase === 'route' && offset(pos, -steps(g)) === i) mark = '逆行'
+    if (!mark && i === link) mark = '任务'
+    dom.classList.toggle('possible', !!mark)
+    const color = mark === '任务' ? '#935194' : mark === '逆行' ? '#286c97' : '#b33d29'
+    document.getElementById('hint' + i).innerHTML = mark ? badge(mark, color, 0, -83, 16) : ''
+    if (!isDorm(i)) return
+    if (!b) {
+      lot.innerHTML = g ? badge(String(purchaseCost(g, i)), '#3d6246', 36, -56, 15) : ''
+      return
+    }
+    lot.innerHTML = badge(
+      b.condition === 0 ? '停租' : '★'.repeat(b.level),
+      b.condition ? owner : '#883329',
+      34,
+      -57,
+      14,
+    )
+    if (b.condition > 0) {
+      const next = district(i).find(
+        (j) => j > i && g.dorms[j]?.owner === b.owner && g.dorms[j].condition > 0,
+      )
+      if (next != null)
+        lines += path(`M${s.x} ${s.y}L${sites[next].x} ${sites[next].y}`, 'none', owner, 8)
+    }
   })
-  return out + '<g id="pawns"></g></svg>'
+  document.getElementById('district-lines').innerHTML = lines
+  pieces(g)
 }
 export function pieces(g, pos) {
-  for (let i = 0; i < sites.length; i++) {
-    const c = g.clubs[i]
-    document.getElementById('lot' + i).innerHTML = c
-      ? group(
-          38,
-          -72,
-          rect(-17, -14, 34, 25, colors[c.owner], 8, 'stroke="white" stroke-width="2"') +
-            label(0, 5, '★'.repeat(c.level), 'white', 14),
-        )
-      : ''
+  const pawns = document.getElementById('pawns')
+  if (!g) {
+    pawns.innerHTML = ''
+    return
   }
-  document.getElementById('pawns').innerHTML = g.players
-    .map((p, i) => {
-      const at = pos?.i === i ? pos.pos : p.pos,
-        s = sites[at],
-        k = g.players.slice(0, i).filter((p) => p.pos === at).length
-      return group(
-        s.x - 27 + k * 21,
-        s.y - 12,
-        '<g class="' +
-          (g.turn === i ? 'bounce' : '') +
-          '">' +
-          path('M0 0Q-34-32-18-46Q0-61 18-46Q34-32 0 0', colors[i], '#fff', 3) +
-          circle(0, -32, 14, '#fff') +
-          label(0, -25, i + 1, colors[i], 19) +
-          '</g>',
-        i === g.turn ? 1.1 : 0.88,
+  const occupants = sites.map(() => [])
+  g.players.forEach((p, i) => occupants[pos?.i === i ? pos.pos : p.pos].push(i))
+  let active = '',
+    rest = ''
+  for (const [at, ids] of occupants.entries()) {
+    const s = sites[at]
+    ids.forEach((i, k) => {
+      const p = g.players[i],
+        lead = i === g.turn && g.phase !== 'end',
+        tint = colors[p.skin]
+      const x = s.x + (k - (ids.length - 1) / 2) * (ids.length === 4 ? 27 : 34),
+        y = s.y - 35 - (lead ? 8 : 0)
+      const size = ids.length > 2 ? (lead ? 0.87 : 0.72) : lead ? 1 : 0.84
+      const token = group(
+        x,
+        y,
+        `<g class="${lead ? 'bounce' : 'piece'}" color="${tint}">
+      <ellipse cx="0" cy="18" rx="20" ry="6" fill="#241e1744"/>
+      ${path('M-10 10L0 22L10 10', tint, 'white', 3)}${circle(0, -9, 28, '#fffaf0') + circle(0, -9, 25, tint) + circle(0, -9, 21, '#fff4cf')}
+      ${group(-22, -34, face(p.skin), 0.69)}
+      </g>`,
+        size,
       )
+      if (lead) active = token
+      else rest += token
     })
-    .join('')
+  }
+  pawns.innerHTML = rest + active
 }

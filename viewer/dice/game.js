@@ -1,330 +1,116 @@
-// A turn is a roll, a campus encounter, then an optional club decision.
-const rows = [
-  [
-    'landmark-006',
-    '京师广场',
-    819,
-    612,
-    'bell',
-    0,
-    '晚风里的木铎',
-    '社联在广场摆起了迎新摊。今晚想怎么开场？',
-    '帮忙迎新',
-    85,
-    1,
-    '领活动券',
-    0,
-    0,
-    1,
-  ],
-  [
-    'landmark-004',
-    '英东楼',
-    655,
-    643,
-    'red',
-    165,
-    '五分钟小讲台',
-    '小朋友问，月亮为什么跟着人走？教具箱里有个手电筒。',
-    '做远近演示',
-    -30,
-    3,
-    '整理讲义',
-    60,
-    1,
-  ],
-  [
-    'wing-015',
-    '学8楼',
-    396,
-    596,
-    'dorm',
-    105,
-    '楼下的快递',
-    '室友的快递堆到了门口。一楼的推车只剩一辆。',
-    '送上楼',
-    65,
-    1,
-    '借辆单车',
-    0,
-    0,
-    1,
-  ],
-  [
-    'wing-032',
-    '新乐群食堂',
-    134,
-    633,
-    'food',
-    120,
-    '最后一份糖醋里脊',
-    '午高峰排到了台阶上，窗口正在招人。',
-    '顶班一小时',
-    130,
-    0,
-    '请伙伴加餐',
-    -35,
-    3,
-  ],
-  [
-    'landmark-013',
-    '体育馆',
-    278,
-    467,
-    'gym',
-    145,
-    '决胜发球',
-    '羽毛球队差一个双打队员，裁判席也在招募。',
-    '上场搭档',
-    -20,
-    3,
-    '记录比分',
-    80,
-    1,
-  ],
-  [
-    'landmark-016',
-    '西田径场',
-    119,
-    327,
-    'track',
-    0,
-    '追上最后一棒',
-    '隔壁学院在弯道反超了半步。',
-    '冲刺交棒',
-    35,
-    2,
-    '借车去取水',
-    25,
-    0,
-    1,
-  ],
-  [
-    'wing-046',
-    '田家炳艺术楼',
-    108,
-    159,
-    'art',
-    185,
-    '画框外的秋天',
-    '画室收到了两张委托，天黑前只够完成一幅。',
-    '画校园油画',
-    -45,
-    4,
-    '接海报单',
-    120,
-    0,
-  ],
-  [
-    'wing-092',
-    '化学楼',
-    310,
-    108,
-    'lab',
-    175,
-    '溶液变成了蓝色',
-    '科普日的小观众围住了展台，想看颜色背后的秘密。',
-    '讲解指示剂',
-    -25,
-    3,
-    '给展台摄影',
-    85,
-    1,
-  ],
-  [
-    'wing-095',
-    '生地楼',
-    513,
-    105,
-    'lab',
-    155,
-    '走失的叶片',
-    '标本盒里有一片没贴标签的银杏叶。',
-    '做叶脉拓印',
-    -10,
-    3,
-    '带队认树',
-    105,
-    0,
-  ],
-  [
-    'landmark-022',
-    '科技楼',
-    503,
-    259,
-    'glass',
-    210,
-    '小车跑偏了',
-    '巡线车在最后一个弯道冲进了草坪，路演还有十分钟。',
-    '重写转弯程序',
-    -65,
-    4,
-    '修好备用车',
-    50,
-    0,
-    1,
-  ],
-  [
-    'landmark-020',
-    '京师学堂',
-    487,
-    400,
-    'hall',
-    185,
-    '校友的旧照片',
-    '老校友拿着一张泛黄的毕业照，正在找当年合影的位置。',
-    '陪他复拍',
-    0,
-    2,
-    '接活动跟拍',
-    115,
-    0,
-  ],
-  [
-    'wing-064',
-    '教七楼',
-    667,
-    328,
-    'red',
-    160,
-    '辩论赛临时换人',
-    '正方三辩堵在路上，主持人朝你晃了晃话筒。',
-    '上场反驳',
-    -20,
-    3,
-    '做计时员',
-    70,
-    1,
-  ],
-  [
-    'landmark-001',
-    '主楼与图书馆',
-    815,
-    201,
-    'library',
-    220,
-    '书缝里的借书卡',
-    '卡片背面是半首旧诗，落款只剩一个“秋”字。',
-    '查馆藏续诗',
-    -50,
-    4,
-    '做整理志愿者',
-    90,
-    1,
-  ],
-  [
-    'landmark-010',
-    '教四楼',
-    985,
-    313,
-    'glass',
-    150,
-    '课前小测',
-    '投影上写着：掷两枚普通骰子，点数之和最常见的是多少？',
-    '选 7',
-    65,
-    2,
-    '整理错题',
-    0,
-    1,
-    1,
-  ],
-  [
-    'landmark-012',
-    '教三楼',
-    974,
-    462,
-    'red',
-    165,
-    '外语角的来客',
-    '交换生想学一句地道的北京话，你能教会他吗？',
-    '排一段小品',
-    -25,
-    3,
-    '带路去食堂',
-    95,
-    0,
-  ],
-  [
-    'landmark-008',
-    '教二楼',
-    965,
-    600,
-    'red',
-    135,
-    '黑板上的数列',
-    '粉笔停在了 1、1、2、3、5 之后。下一个数字藏在前两项里。',
-    '写下 8',
-    55,
-    2,
-    '帮忙录课',
-    115,
-    0,
-  ],
-  [
-    'landmark-007',
-    '教十楼',
-    717,
-    515,
-    'glass',
-    180,
-    '纸桥承重赛',
-    '一张纸、两摞书，谁的桥能托起最多硬币？',
-    '折成瓦楞',
-    -40,
-    4,
-    '借车搬书',
-    15,
-    0,
-    1,
-  ],
-  [
-    'landmark-011',
-    '教九楼',
-    586,
-    528,
-    'red',
-    145,
-    '消失的结尾',
-    '文学课的最后一页被风卷走了，全班在等一个新结局。',
-    '即兴朗读',
-    0,
-    2,
-    '印制班刊',
-    115,
-    0,
-  ],
-]
-export const sites = rows.map(([id, name, x, y, kind, cost, title, story, a, m, s, b, n, t, bike]) => ({
-  id,
-  name,
-  x,
-  y,
-  kind,
-  cost,
-  title,
-  story,
-  options: [
-    { label: a, cash: m, star: s },
-    { label: b, cash: n, star: t, bike: bike || 0 },
-  ],
-}))
-export const colors = ['#e5513d', '#3278c4', '#8552b3', '#078b72']
+import { sites, isDorm, dormIndices, findSite, cards } from './board.js'
+import { lessonFor, acceptsPick, solved } from './lessons.js'
+import {
+  assets,
+  holdings,
+  connectionBonus,
+  operations,
+  applyOperation,
+  dues,
+  settleRound,
+} from './dorms.js'
+export { sites, cards, findSite, isDorm, dormIndices } from './board.js'
+export { assets, holdings, connectionBonus, dues } from './dorms.js'
+
+export const colors = ['#c64932', '#2466a9', '#8551a3', '#067457']
 export const names = ['小满', '阿柚', '木木', '星野']
-export function player(name, bot = false) {
-  return { name, bot, pos: 0, cash: 560, star: 0, bike: 1 }
+export const mascots = ['橘猫', '蓝鹊', '雪兔', '棕熊']
+export const periods = [6, 12, 20]
+export const score = (g, i) => g.players[i].cash + 35 * g.players[i].star + assets(g, i)
+export const cardKeys = Object.keys(cards)
+export function player(name, bot = false, skin = 0) {
+  return {
+    name,
+    bot,
+    skin,
+    pos: 0,
+    cash: 780,
+    star: 0,
+    bike: 1,
+    ticket: 1,
+    bus: 1,
+    waiver: 0,
+    repair: 0,
+    stamps: [],
+    distance: 0,
+    collected: 0,
+    quest: -1,
+    ride: false,
+    stories: 0,
+    purchases: 0,
+  }
+}
+export function freeSkin(players, preferred) {
+  const free = [0, 1, 2, 3].filter((i) => players.every((p) => p.skin !== i))
+  return free.includes(preferred) ? preferred : free[0]
+}
+export function game(players, limit = 12) {
+  if (!periods.includes(limit) || players.length < 2 || players.length > 4)
+    throw Error('请选择 2–4 位玩家和有效轮数')
+  const seats = []
+  for (const p of players) seats.push(player(p.name, p.bot, freeSkin(seats, p.skin)))
+  return {
+    version: 2,
+    match: Math.floor(Math.random() * 2147483647),
+    players: seats,
+    turn: 0,
+    round: 1,
+    limit,
+    seq: 0,
+    phase: 'roll',
+    log: ['新学期 · 从京师广场出发'],
+    dorms: {},
+    conditions: sites.map((s) => s.condition ?? 0),
+    visits: sites.map(() => 0),
+    die: 0,
+    mode: 'roll',
+    move: null,
+    variant: 0,
+    picks: [],
+    memoryShown: false,
+    managed: false,
+    meet: null,
+    result: null,
+  }
 }
 const int = (v, lo, hi) => Number.isSafeInteger(v) && v >= lo && v <= hi
+const index = (i) => int(i, 0, sites.length - 1)
 const validPlayer = (p) =>
   p &&
   typeof p.name === 'string' &&
+  p.name.length > 0 &&
   p.name.length <= 12 &&
   typeof p.bot === 'boolean' &&
-  int(p.pos, 0, sites.length - 1) &&
+  int(p.skin, 0, 3) &&
+  index(p.pos) &&
   int(p.cash, 0, 100000) &&
   int(p.star, 0, 1000) &&
-  int(p.bike, 0, 3)
-// Every WebRTC peer is remote input. Validate numbers and indices before rendering.
+  cardKeys.every((k) => int(p[k], 0, 3)) &&
+  int(p.distance, 0, 200) &&
+  int(p.collected, 0, 100000) &&
+  int(p.stories, 0, 20) &&
+  int(p.purchases, 0, 20) &&
+  typeof p.ride === 'boolean' &&
+  (p.quest === -1 ? !p.ride : index(p.quest) && !!sites[p.quest].follow) &&
+  Array.isArray(p.stamps) &&
+  p.stamps.length <= sites.length &&
+  new Set(p.stamps).size === p.stamps.length &&
+  p.stamps.every((k) => index(k) && !isDorm(k))
+const phases = [
+  'roll',
+  'route',
+  'meet',
+  'meetReport',
+  'lesson',
+  'report',
+  'estate',
+  'manage',
+  'rent',
+  'end',
+]
+const moves = ['roll', 'bike', 'ticket', 'bus', 'quest']
+// Verify all peer and saved data that can reach the UI. Names and log entries are
+// also escaped at the rendering boundary. The host accepts no state from a guest.
 export function validState(m) {
   if (
     !m ||
@@ -332,7 +118,7 @@ export function validState(m) {
     !int(m.roster.length, 1, 4) ||
     !m.roster.every(validPlayer) ||
     !int(m.my, 0, m.roster.length - 1) ||
-    ![6, 12, 20].includes(m.rounds)
+    !periods.includes(m.rounds)
   )
     return false
   const g = m.g,
@@ -340,145 +126,461 @@ export function validState(m) {
   if (g === null) return true
   if (
     !g ||
+    n < 2 ||
+    g.version !== 2 ||
+    !int(g.match, 0, 2147483647) ||
     !Array.isArray(g.players) ||
     g.players.length !== n ||
     !g.players.every(validPlayer) ||
+    new Set(g.players.map((p) => p.skin)).size !== n ||
     !int(g.turn, 0, n - 1) ||
-    !int(g.seq, 0, 3 * n * m.rounds) ||
+    !int(g.seq, 0, 1000000) ||
     g.limit !== m.rounds ||
     !int(g.round, 1, g.limit) ||
     !int(g.die, 0, 6) ||
-    !['roll', 'story', 'club', 'end'].includes(g.phase) ||
+    !moves.includes(g.mode) ||
+    !int(g.variant, 0, 65535) ||
+    !Array.isArray(g.picks) ||
+    g.picks.length > 6 ||
+    !phases.includes(g.phase) ||
+    typeof g.managed !== 'boolean' ||
+    typeof g.memoryShown !== 'boolean' ||
     !Array.isArray(g.log) ||
-    g.log.length > 12 ||
-    !g.log.every((s) => typeof s === 'string' && s.length <= 150) ||
-    !g.clubs ||
-    typeof g.clubs !== 'object' ||
-    Array.isArray(g.clubs)
+    g.log.length > 24 ||
+    !g.log.every((s) => typeof s === 'string' && s.length <= 200) ||
+    !g.dorms ||
+    typeof g.dorms !== 'object' ||
+    Array.isArray(g.dorms) ||
+    !Array.isArray(g.visits) ||
+    g.visits.length !== sites.length ||
+    !g.visits.every((v) => int(v, 0, 80)) ||
+    !Array.isArray(g.conditions) ||
+    g.conditions.length !== sites.length ||
+    !g.conditions.every((v) => int(v, 0, 3))
   )
     return false
   if (
     g.move &&
     (!int(g.move.seq, 1, g.seq) ||
       !int(g.move.i, 0, n - 1) ||
-      !int(g.move.steps, 1, 8) ||
-      !int(g.move.from, 0, sites.length - 1))
+      !int(g.move.steps, 0, 8) ||
+      !index(g.move.from) ||
+      !index(g.move.to) ||
+      ![-1, 0, 1].includes(g.move.dir) ||
+      !moves.includes(g.move.mode))
   )
     return false
-  return Object.entries(g.clubs).every(
-    ([key, c]) =>
-      String(+key) === key &&
-      int(+key, 0, sites.length - 1) &&
-      c &&
-      int(c.owner, 0, n - 1) &&
-      int(c.level, 1, 2),
-  )
-}
-export function game(players, limit = 12) {
-  return {
-    players: players.map((p) => player(p.name, p.bot)),
-    turn: 0,
-    round: 1,
-    limit,
-    seq: 0,
-    phase: 'roll',
-    clubs: {},
-    log: ['迎新日 · 从京师广场出发'],
-    die: 0,
-  }
-}
-export const price = (site, level = 0) => (level ? Math.round(site.cost * 0.6) : site.cost)
-export const rent = (site, level) => Math.round(site.cost * 0.42) * level
-export function score(g, i) {
-  const p = g.players[i]
-  return (
-    p.cash +
-    35 * p.star +
-    Object.entries(g.clubs).reduce(
-      (sum, [k, c]) =>
-        sum + (c.owner === i ? sites[k].cost + (c.level === 2 ? price(sites[k], 1) : 0) : 0),
-      0,
+  if (
+    !Object.entries(g.dorms).every(
+      ([key, b]) =>
+        String(+key) === key &&
+        index(+key) &&
+        isDorm(+key) &&
+        b &&
+        int(b.owner, 0, n - 1) &&
+        int(b.level, 1, 3) &&
+        int(b.condition, 0, 3),
     )
   )
+    return false
+  const pos = g.players[g.turn].pos,
+    b = g.dorms[pos]
+  if (g.phase === 'route' && (!g.die || ['bus', 'quest'].includes(g.mode))) return false
+  if (g.phase === 'estate' && (!isDorm(pos) || b)) return false
+  if (g.phase === 'manage' && b?.owner !== g.turn) return false
+  if (g.phase === 'rent' && (!b || b.owner === g.turn)) return false
+  if (g.phase === 'meet' || g.phase === 'meetReport') {
+    const e = g.meet
+    if (
+      !e ||
+      !int(e.other, 0, n - 1) ||
+      e.other === g.turn ||
+      g.players[e.other].pos !== pos ||
+      !int(e.a, 0, 6) ||
+      !int(e.b, 0, 6) ||
+      !int(e.delta, -60, 60) ||
+      !['team', 'duel', ''].includes(e.choice)
+    )
+      return false
+  }
+  if (g.phase === 'lesson' || g.phase === 'report') {
+    const q = currentLesson(g)
+    if (!q || g.picks.some((p, i) => !acceptsPick(q, g.picks.slice(0, i), p))) return false
+    if (g.phase === 'report') {
+      const r = g.result
+      if (
+        !r ||
+        typeof r.pass !== 'boolean' ||
+        typeof r.chain !== 'boolean' ||
+        typeof r.first !== 'boolean' ||
+        !int(r.cash, 0, 1000) ||
+        !int(r.star, 0, 6) ||
+        !Array.isArray(r.cards) ||
+        r.cards.length > 3 ||
+        !r.cards.every((k) => cardKeys.includes(k)) ||
+        r.pass !== solved(q, g.picks) ||
+        g.picks.length !== q.solution.length
+      )
+        return false
+    }
+  } else if (g.picks.length) return false
+  return true
+}
+
+export const active = (g) => g.players[g.turn]
+export const currentLesson = (g) => lessonFor(sites[active(g).pos].id, g.variant)
+export const destination = (p) => (p.quest < 0 ? -1 : findSite(sites[p.quest].follow))
+export const steps = (g) => g.die + (g.mode === 'bike' ? 2 : 0)
+export const offset = (from, delta) => (from + delta + sites.length) % sites.length
+export function routeTo(g, delta) {
+  const i = offset(active(g).pos, delta),
+    b = g.dorms[i]
+  return {
+    index: i,
+    site: sites[i],
+    fee: b && b.owner !== g.turn ? dues(g, i) : 0,
+    owner: b?.owner,
+    meet: g.players.findIndex((p, j) => j !== g.turn && p.pos === i),
+  }
+}
+export const festival = (g) =>
+  [
+    { title: '新生报到', text: '购入首栋宿舍，返 40 经费。' },
+    { title: '运动会', text: '体育馆和西田径场获胜额外 +80。' },
+    { title: '开放课堂', text: '完成教学楼挑战额外 +50。' },
+    { title: '修缮周', text: '修缮宿舍返还一半费用。' },
+  ][Math.floor((g.round - 1) / 3) % 4]
+function offerPrice(g, i) {
+  const discount = festival(g).title === '新生报到' && active(g).purchases === 0 ? 40 : 0
+  return sites[i].cost - discount
+}
+export const purchaseCost = (g, i) => offerPrice(g, i)
+export function bonusAt(g, i) {
+  const phase = festival(g).title
+  if (phase === '运动会' && ['gym', 'track'].includes(sites[i].kind)) return 80
+  if (phase === '开放课堂' && sites[i].name.startsWith('教')) return 50
+  return 0
 }
 export function options(g) {
-  const p = g.players[g.turn],
-    s = sites[p.pos],
-    c = g.clubs[p.pos]
-  if (g.phase === 'roll')
-    return [
-      { label: '掷骰子', key: 'roll' },
-      ...(p.bike ? [{ label: '骑车 · 多走 2 格', key: 'bike' }] : []),
-    ]
-  if (g.phase === 'story')
-    return s.options.map((o, i) => ({ ...o, key: 'story' + i, disabled: p.cash + o.cash < 0 }))
-  if (g.phase === 'club') {
-    const cost = price(s, c?.level)
-    return [
-      { label: c ? '扩建社团' : '创办社团', key: 'build', cash: -cost, disabled: p.cash < cost },
-      { key: 'pass', label: '保留经费' },
-    ]
+  const p = active(g),
+    s = sites[p.pos]
+  switch (g.phase) {
+    case 'roll':
+      return [
+        { label: '掷骰子', key: 'roll' },
+        ...(p.bike ? [{ label: '骑车 +2', key: 'bike' }] : []),
+        ...(p.ticket
+          ? Array.from({ length: 6 }, (_, i) => ({ key: 'step' + (i + 1), label: i + 1 + ' 步' }))
+          : []),
+        ...(p.bus
+          ? sites.flatMap((site, i) => (i === p.pos ? [] : [{ label: site.name, key: 'bus' + i }]))
+          : []),
+        ...(p.ride ? [{ key: 'quest', label: '任务专车 · ' + sites[destination(p)].name }] : []),
+        ...(g.managed ? [] : holdings(g, g.turn).flatMap((i) => operations(g, i))),
+      ]
+    case 'route':
+      return [
+        { key: 'forward', label: '顺行' },
+        { key: 'reverse', label: '逆行' },
+      ]
+    case 'meet':
+      return [
+        { key: 'team', label: '组队打卡' },
+        { key: 'duel', label: '掷骰对决' },
+      ]
+    case 'meetReport':
+      return [{ key: 'arrive', label: '进入' + s.name }]
+    case 'estate': {
+      const cost = offerPrice(g, p.pos)
+      return [
+        { key: 'buy', label: '购买' + s.name, cash: -cost, disabled: p.cash < cost },
+        { key: 'pass', label: '做一次楼层值班', cash: 36 },
+      ]
+    }
+    case 'manage':
+      return [...operations(g, p.pos), { key: 'done', label: '结束回合' }]
+    case 'rent': {
+      const fee = dues(g, p.pos)
+      return [
+        { key: 'pay', label: fee ? '支付租金' : '停租中 · 免费经过', cash: -Math.min(fee, p.cash) },
+        ...(p.waiver && fee ? [{ key: 'waive', label: '使用免租券' }] : []),
+      ]
+    }
+    case 'lesson': {
+      const q = currentLesson(g)
+      const skip = { key: 'skip', label: '这次旁听' }
+      if (q.kind === 'timing') {
+        return [...Array.from({ length: 101 }, (_, i) => ({ label: q.verb, key: 'hit' + i })), skip]
+      }
+      if (q.kind === 'memory' && !g.memoryShown) return [{ key: 'remember', label: '记住了' }, skip]
+      return [
+        ...q.choices.map((label, i) => ({
+          label,
+          key: 'pick' + i,
+          disabled: !acceptsPick(q, g.picks, i),
+        })),
+        { label: '撤销', key: 'undo', disabled: !g.picks.length },
+        { label: '提交', key: 'submit', disabled: g.picks.length !== q.solution.length },
+        skip,
+      ]
+    }
+    case 'report':
+      return [{ key: 'continue', label: '结束回合' }]
+    default:
+      return []
   }
-  return []
 }
+
 function add(g, line) {
   g.log.unshift(line)
-  g.log.length = Math.min(12, g.log.length)
+  g.log.length = Math.min(24, g.log.length)
 }
-function next(g) {
+function finish(g) {
+  g.picks = []
+  g.result = null
+  g.meet = null
+  g.memoryShown = false
+  g.managed = false
   g.turn = (g.turn + 1) % g.players.length
-  if (g.turn === 0 && g.round === g.limit) {
-    g.phase = 'end'
-    return
+  if (g.turn === 0) {
+    settleRound(g, add)
+    if (g.round === g.limit) {
+      g.phase = 'end'
+      return
+    }
+    g.round++
+    if (g.round % 3 === 1) add(g, festival(g).title + ' · ' + festival(g).text)
   }
-  if (g.turn === 0) g.round++
   g.phase = 'roll'
 }
-export function play(g, i, seq, key, random = Math.random) {
-  if (i !== g.turn || seq !== g.seq) return false
+function arrive(g) {
+  const p = active(g),
+    i = p.pos,
+    b = g.dorms[i],
+    s = sites[i]
+  g.meet = null
+  if (isDorm(i)) {
+    g.phase = !b ? 'estate' : b.owner === g.turn ? 'manage' : 'rent'
+    add(
+      g,
+      s.name +
+        ' · ' +
+        (!b
+          ? '宿舍挂牌出售'
+          : b.owner === g.turn
+            ? '回到自己的宿舍'
+            : b.condition
+              ? '来访收租'
+              : '维修停租'),
+    )
+  } else {
+    g.variant = ((g.match % 64000) + i * 19 + g.visits[i]++) % 65536
+    g.phase = 'lesson'
+    add(g, '特殊触发 · ' + s.name + '「' + currentLesson(g).title + '」')
+  }
+}
+function move(g, to, dir) {
+  const p = active(g),
+    from = p.pos,
+    count = dir ? steps(g) : 0
+  g.move = { seq: g.seq, from, to, i: g.turn, steps: count, mode: g.mode, dir }
+  p.pos = to
+  if (Math.floor((p.distance + count) / sites.length) > Math.floor(p.distance / sites.length)) {
+    p.cash += 180
+    add(g, p.name + ' 累计走完一圈，获得 180 经费')
+  }
+  p.distance += count
+  add(g, p.name + (dir ? ' 走了 ' + count + ' 格' : ' 乘车') + ' · ' + sites[to].name)
+  const other = g.players.findIndex((v, k) => k !== g.turn && v.pos === to)
+  if (other >= 0) {
+    g.meet = { other, a: 0, b: 0, delta: 0, choice: '' }
+    g.phase = 'meet'
+  } else arrive(g)
+}
+function meeting(g, key, rng) {
+  const e = g.meet,
+    p = active(g),
+    other = g.players[e.other]
+  e.choice = key
+  if (key === 'team') {
+    e.delta = 20
+    p.cash += 20
+    other.cash += 20
+    add(g, p.name + ' 与 ' + other.name + ' 组队打卡，各得 20 经费')
+  } else {
+    e.a = 1 + Math.floor(rng() * 6)
+    e.b = 1 + Math.floor(rng() * 6)
+    e.delta = e.a === e.b ? 0 : e.a > e.b ? Math.min(60, other.cash) : -Math.min(60, p.cash)
+    p.cash += e.delta
+    other.cash -= e.delta
+    add(
+      g,
+      p.name +
+        ' 与 ' +
+        other.name +
+        ' 比点 ' +
+        e.a +
+        ' 比 ' +
+        e.b +
+        ' · ' +
+        (e.delta > 0 ? '+' : '') +
+        e.delta +
+        ' 经费',
+    )
+  }
+  g.phase = 'meetReport'
+}
+function grade(g) {
+  const q = currentLesson(g),
+    p = active(g),
+    s = sites[p.pos],
+    pass = solved(q, g.picks)
+  const first = pass && !p.stamps.includes(p.pos),
+    chain = pass && p.pos === destination(p)
+  const reward = {
+    pass,
+    first,
+    chain,
+    cash: pass ? 42 + bonusAt(g, p.pos) + (chain ? 90 : 0) : 0,
+    star: pass ? 2 : 1,
+    cards: [],
+  }
+  function grant(k) {
+    if (p[k] < 3) {
+      p[k]++
+      reward.cards.push(k)
+    } else reward.cash += 25
+  }
+  if (pass) {
+    grant(s.card)
+    if (first) {
+      p.stamps.push(p.pos)
+      if (p.stamps.length % 3 === 0) grant('ticket')
+    }
+    if (chain) {
+      p.stories++
+      p.quest = -1
+      p.ride = false
+      grant('repair')
+      add(g, '跨楼任务完成 · ' + p.name + ' 额外获得 90 经费和维修奖励')
+    } else if (p.quest === -1 && s.follow) {
+      p.quest = p.pos
+      p.ride = true
+      add(g, '新线索 · ' + s.quest)
+    }
+  }
+  p.cash += reward.cash
+  p.star += reward.star
+  add(g, p.name + ' · ' + q.title + (pass ? '成功' : '练习') + '，' + effect(reward))
+  g.result = reward
+  g.phase = 'report'
+}
+function operate(g, o) {
+  const i = Number(o.key.match(/\d+$/)[0]),
+    p = active(g)
+  applyOperation(g, i, o)
+  const refund =
+    festival(g).title === '修缮周' && o.key.startsWith('fix') && o.cash ? Math.floor(-o.cash / 2) : 0
+  p.cash += refund
+  add(
+    g,
+    p.name + ' · ' + sites[i].name + ' ' + o.label + ' ' + effect(o) + (refund ? '，返 ' + refund : ''),
+  )
+  if (g.phase === 'manage') finish(g)
+  else g.managed = true
+}
+function visit(g, key) {
+  const p = active(g),
+    i = p.pos,
+    b = g.dorms[i],
+    owner = g.players[b.owner]
+  if (key === 'waive') {
+    p.waiver--
+    add(g, p.name + ' 使用免租券，省下 ' + dues(g, i) + ' 经费')
+  } else {
+    const pay = Math.min(p.cash, dues(g, i))
+    p.cash -= pay
+    owner.cash += pay
+    owner.collected += pay
+    if (pay) {
+      b.condition--
+      if (!b.condition) add(g, sites[i].name + ' 停租，等待房主修缮')
+      add(g, p.name + ' 向 ' + owner.name + ' 支付 ' + pay + ' 租金')
+    }
+  }
+  finish(g)
+}
+
+// Host-authoritative and revision-checked: clients send only a move, never a balance or score.
+export function play(g, i, seq, key, rng = Math.random) {
+  if (i !== g.turn || seq !== g.seq || typeof key !== 'string') return false
   const o = options(g).find((v) => v.key === key)
   if (!o || o.disabled) return false
-  const p = g.players[i]
+  const p = active(g)
   g.seq++
-  if (g.phase === 'roll') {
-    g.die = 1 + Math.floor(random() * 6)
-    const boost = key === 'bike' ? 2 : 0
-    if (boost) p.bike--
-    g.move = { seq: g.seq, from: p.pos, i, steps: g.die + boost }
-    p.pos += g.move.steps
-    if (p.pos >= sites.length) {
-      p.pos -= sites.length
-      p.cash += 180
-      add(g, p.name + ' 绕校一圈，经费 +180')
+  switch (g.phase) {
+    case 'roll':
+      if (key.startsWith('bus') || key === 'quest') {
+        const ride = key === 'quest'
+        const to = ride ? destination(p) : Number(key.slice(3))
+        if (ride) p.ride = false
+        else p.bus--
+        g.mode = ride ? 'quest' : 'bus'
+        g.die = 0
+        move(g, to, 0)
+      } else if (key === 'roll' || key === 'bike' || key.startsWith('step')) {
+        g.mode = key.startsWith('step') ? 'ticket' : key
+        if (g.mode !== 'roll') p[g.mode]--
+        g.die = g.mode === 'ticket' ? Number(key.slice(4)) : 1 + Math.floor(rng() * 6)
+        g.phase = 'route'
+      } else operate(g, o)
+      break
+    case 'route': {
+      const dir = key === 'forward' ? 1 : -1
+      move(g, offset(p.pos, steps(g) * dir), dir)
+      break
     }
-    const site = sites[p.pos],
-      c = g.clubs[p.pos]
-    let message = p.name + ' 掷出 ' + g.die + (boost ? ' + 2' : '') + ' · ' + site.name
-    if (c && c.owner !== i) {
-      const fee = Math.min(rent(site, c.level), p.cash)
-      p.cash -= fee
-      g.players[c.owner].cash += fee
-      message += '，付给 ' + g.players[c.owner].name + ' ' + fee
-    }
-    add(g, message)
-    g.phase = 'story'
-  } else if (g.phase === 'story') {
-    p.cash += o.cash
-    p.star += o.star
-    p.bike = Math.min(3, p.bike + (o.bike || 0))
-    add(g, p.name + ' · ' + o.label + ' ' + effect(o))
-    const c = g.clubs[p.pos],
-      s = sites[p.pos]
-    if (s.cost && (!c || (c.owner === i && c.level < 2)) && p.cash >= price(s, c?.level))
-      g.phase = 'club'
-    else next(g)
-  } else {
-    if (key === 'build') {
+    case 'meet':
+      meeting(g, key, rng)
+      break
+    case 'meetReport':
+      arrive(g)
+      break
+    case 'estate':
       p.cash += o.cash
-      g.clubs[p.pos] = { owner: i, level: g.clubs[p.pos] ? 2 : 1 }
-      add(g, p.name + ' 在' + sites[p.pos].name + o.label)
-    }
-    next(g)
+      if (key === 'buy') {
+        p.purchases++
+        g.dorms[p.pos] = { owner: g.turn, level: 1, condition: g.conditions[p.pos] }
+        add(g, p.name + ' 买下' + sites[p.pos].name + '，花费 ' + -o.cash + ' 经费')
+        g.phase = 'manage'
+      } else {
+        add(g, p.name + ' 楼层值班，获得 36 经费')
+        finish(g)
+      }
+      break
+    case 'manage':
+      if (key === 'done') finish(g)
+      else operate(g, o)
+      break
+    case 'rent':
+      visit(g, key)
+      break
+    case 'lesson':
+      if (key === 'skip') {
+        p.star++
+        add(g, p.name + ' 参与旁听，获得 1 学分')
+        finish(g)
+      } else if (key === 'remember') g.memoryShown = true
+      else if (key === 'undo') g.picks.pop()
+      else if (key === 'submit') grade(g)
+      else if (key.startsWith('hit')) {
+        g.picks.push(Number(key.slice(3)))
+        if (g.picks.length === 3) grade(g)
+      } else g.picks.push(Number(key.slice(4)))
+      break
+    case 'report':
+      finish(g)
+      break
   }
   return true
 }
@@ -486,17 +588,81 @@ export function effect(o) {
   return [
     o.cash ? (o.cash > 0 ? '+' : '') + o.cash + ' 经费' : '',
     o.star ? '+' + o.star + ' 学分' : '',
-    o.bike ? '+1 单车' : '',
+    ...(o.cards || []).map((k) => '+' + cards[k].name),
   ]
     .filter(Boolean)
     .join(' · ')
 }
+function routeValue(g, r) {
+  const i = r.index,
+    p = active(g)
+  if (r.fee) return p.waiver ? 5 : -r.fee
+  if (!isDorm(i)) return i === destination(p) ? 220 : p.stamps.includes(i) ? 90 : 110
+  if (r.owner === g.turn) return g.dorms[i].condition < 3 ? 85 : 35
+  if (r.owner != null || p.cash < offerPrice(g, i)) return 0
+  return (g.limit - g.round + 1) * 20 + connectionBonus(g, i, g.turn) * 2 + sites[i].condition * 4
+}
 export function auto(g) {
-  const choices = options(g).filter((o) => !o.disabled),
-    p = g.players[g.turn]
-  if (g.phase === 'roll') return choices.at(-1)?.key
-  if (g.phase === 'club') return choices[p.cash < 210 && g.round < g.limit ? 1 : 0]?.key
-  return choices.sort(
-    (a, b) => (b.star - a.star) * 35 + b.cash - a.cash + ((b.bike || 0) - (a.bike || 0)) * 30,
-  )[0]?.key
+  const p = active(g),
+    choices = options(g).filter((o) => !o.disabled)
+  switch (g.phase) {
+    case 'roll': {
+      if (!g.managed) {
+        const damaged = holdings(g, g.turn).find((i) => g.dorms[i].condition <= 1)
+        const option = choices.find((o) => o.key === 'fixCard' + damaged || o.key === 'fix' + damaged)
+        if (option) return option.key
+      }
+      if (p.ride && g.round % 2 === 0) return 'quest'
+      if (p.bus && g.round >= 3) {
+        const link = dormIndices.find(
+          (i) =>
+            !g.dorms[i] && connectionBonus(g, i, g.turn) > 0 && p.cash >= sites[i].cost && p.pos !== i,
+        )
+        if (link != null && g.round + 2 < g.limit) return 'bus' + link
+      }
+      if (p.ticket && g.round > 2) {
+        const best = [1, 2, 3, 4, 5, 6]
+          .map((n) => [n, Math.max(...[1, -1].map((dir) => routeValue(g, routeTo(g, n * dir))))])
+          .sort((a, b) => b[1] - a[1])[0]
+        if (best[1] > 115 || g.round === g.limit) return 'step' + best[0]
+      }
+      return p.bike && g.round % 3 === 0 ? 'bike' : 'roll'
+    }
+    case 'route':
+      return routeValue(g, routeTo(g, steps(g))) >= routeValue(g, routeTo(g, -steps(g)))
+        ? 'forward'
+        : 'reverse'
+    case 'meet':
+      return g.round % 2 ? 'team' : 'duel'
+    case 'meetReport':
+      return 'arrive'
+    case 'estate':
+      return choices.some((o) => o.key === 'buy') && (g.round < g.limit || g.conditions[p.pos] === 3)
+        ? 'buy'
+        : 'pass'
+    case 'manage':
+      return (
+        choices.find(
+          (o) =>
+            o.key.startsWith('fix') ||
+            (o.key.startsWith('upgrade') && p.cash > 330 && g.round < g.limit),
+        )?.key || 'done'
+      )
+    case 'rent':
+      return choices.at(-1).key
+    case 'report':
+      return 'continue'
+    case 'lesson': {
+      const q = currentLesson(g)
+      if (q.kind === 'timing') return 'hit' + (g.variant % 6 === 0 ? 1 : q.targets[g.picks.length])
+      if (q.kind === 'memory' && !g.memoryShown) return 'remember'
+      if (g.picks.length === q.solution.length) return 'submit'
+      const correct = 'pick' + q.solution[g.picks.length]
+      // Continue legally even if an absent human already selected unexpected tiles.
+      const tiles = choices.filter((o) => o.key.startsWith('pick'))
+      if (g.variant % 5 === 0 && g.picks.length === 0)
+        return tiles.find((o) => o.key !== correct)?.key || correct
+      return tiles.find((o) => o.key === correct)?.key || tiles[0]?.key || 'skip'
+    }
+  }
 }
