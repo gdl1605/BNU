@@ -7,11 +7,11 @@ const script=[
  ['老校长 · 临别寄语','办学的成绩，写在榜单上，也写在学生每天走的路上。往后，这所学校就交给你了。','接手校园']
 ]
 
-export function playIntro(map,done,{first=0,last=3}={}){
+export function playIntro(map,done,{first=0,last=3,progress=()=>{}}={}){
  const root=document.createElement('section')
  root.id='handover'
  root.setAttribute('aria-label','上任交接')
- root.innerHTML='<div class="scene-place">'+icon('school',18)+' 北京师范大学　·　海淀校园</div><button data-scene="skip">跳过剧情 '+icon('next',15)+'</button><div class="scene-caption"><div aria-live="polite"><b></b><p></p></div><button data-scene="next"></button></div>'
+ root.innerHTML='<div class="scene-place">'+icon('school',18)+' 北京师范大学　·　海淀校园</div><div class="scene-caption"><div aria-live="polite"><b></b><p></p></div><button data-scene="next"></button></div>'
  const game=document.getElementById('game')
  game.append(root);document.body.classList.add('in-story')
  const next=root.querySelector('[data-scene=next]')
@@ -19,6 +19,7 @@ export function playIntro(map,done,{first=0,last=3}={}){
  let i=first,closed=false
  map.scene('begin',still)
  function draw(){
+   progress(i)
    const [where,dialogue,action]=script[i]
    root.dataset.shot=String(i)
    root.querySelector('b').textContent=where
@@ -26,23 +27,22 @@ export function playIntro(map,done,{first=0,last=3}={}){
    next.innerHTML=action+icon('chev',17)
    map.scene('cue',i)
  }
- function finish(skipped){
+ function finish(){
    if(closed)return
    closed=true
    document.removeEventListener('keydown',keys,true)
    map.scene('stop');root.remove();document.body.classList.remove('in-story')
-   done(skipped)
+   done()
  }
- function step(){if(i===last)finish(false);else{i++;draw()}}
+ function step(){if(i===last)finish();else{i++;draw()}}
  function keys(e){
    if(e.repeat||e.altKey||e.ctrlKey||e.metaKey)return
-   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();finish(true)}
-   else if(e.key==='ArrowRight'||e.key==='Enter'&&document.activeElement!==root.querySelector('[data-scene=skip]')){
+   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation()}
+   else if(e.key==='ArrowRight'||e.key==='Enter'){
      e.stopImmediatePropagation();e.preventDefault();step()
    }
  }
  document.addEventListener('keydown',keys,true)
- root.querySelector('[data-scene=skip]').onclick=()=>finish(true)
  next.onclick=step
  draw();next.focus({preventScroll:true})
 }
