@@ -494,16 +494,13 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 #agenda button:hover{background:#ffffff20}
 #agenda .agenda-title{color:#ffe2a0;padding:7px 9px}
 .agenda-title strong{margin-left:auto;color:white;font-size:11px}
-.agenda-title svg:last-child{transform:rotate(90deg)}
+
 #agendaList{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:25px;padding:3px 5px 4px;border-top:1px solid #ffffff26}
 #agendaList p{font-size:9px;line-height:12px;text-align:center;margin:0;color:#d7e1ce}
 .todo i{width:7px;height:7px;border-radius:100%;background:#ff996c;margin-right:1px;display:grid;place-content:center;font-style:normal}
 .todo small{display:none;font-size:10px;margin-left:auto;color:#f8dda0;font-weight:normal}
 .todo.checked,.todo.checked small,.todo.checked i{color:#b7e2ca}.todo.checked i{background:transparent}
-#agenda.fold #agendaList,.walking #agenda:not(.unfold) #agendaList{display:none}
-#agenda.fold,.walking #agenda:not(.unfold){width:126px}
 .walking #agenda{top:78px;left:17px}
-.walking #agenda.unfold{min-width:154px}
 .pin .pin-task{position:absolute;top:-12px;right:-12px;padding:4px 6px;background:#a53f27;color:#fffbea;box-shadow:0 2px 4px #15292142;border-radius:10px;border:1px solid #ffdc9a;font-size:10px;font-weight:bold;line-height:1.1;animation:task-in .38s ease-out}
 @keyframes task-in{from{transform:translateY(5px);opacity:0}}
 .pin .pin-task:hover{background:#76311e;scale:1.09}
@@ -521,8 +518,6 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 @media(min-width:1750px){#agenda{top:267px}}
 @media(min-width:2240px){#agenda{top:295px}}
 @media(max-width:1020px),(max-height:610px){
- #agenda:not(.unfold) #agendaList{display:none}
- #agenda:not(.unfold){width:124px}
  #agenda{top:235px}
  .pin .pin-task{right:-8px;top:-11px;font-size:9px;padding:3px 5px}
 }
@@ -531,14 +526,13 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
  #agenda{top:178px;left:10px}
  .walking #agenda{top:108px;left:10px}
  #agenda .agenda-title{padding:8px;font-size:11px;gap:4px}
- #agenda .todo{padding:4px} #agendaList{grid-auto-rows:30px} #agenda:not(.unfold){width:112px}
+ #agenda .todo{padding:4px} #agendaList{grid-auto-rows:30px}
  .pin .pin-task{display:none}
 }
 @media(max-height:569px){
  #agenda,.walking #agenda{top:61px;left:8px;max-height:calc(100% - 119px);overflow:auto}
  .walking #agenda{top:102px;max-height:calc(100% - 142px)}
  #agenda .agenda-title{padding:7px}
- #agenda.unfold{z-index:11}
 }
 
 .timegate{display:flex;width:100%;text-align:left;justify-content:flex-start;gap:13px;margin-top:14px;border:1px solid #dfbe81;border-radius:13px;padding:13px 15px;color:#714121;background:linear-gradient(112deg,#f7e5c3,#fff8e3)}
@@ -658,6 +652,75 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
 #yearbook .rw-end p{color:#fff6de;font-size:13px;line-height:1.8;margin:10px auto 0;max-width:29em}
 .rw-end small{color:#efcf89;letter-spacing:2px}
 #yearbook a{color:#006e60}
+
+.on-title :is(#hud,#markers,#agenda,#notice,#drawer){display:none!important}
+#title-screen{position:absolute;inset:0;z-index:8;color:#fff9e7;isolation:isolate;user-select:none;background:linear-gradient(90deg,#082e2efc,#0a3535ef 18%,#0b3333b5 33%,#102f3421 61%,transparent 88%),linear-gradient(0deg,#0c292e65,transparent 20%);--gilt:#ffe09b;--start:clamp(40px,9vw,260px);--panel:clamp(310px,25vw,460px)}
+#title-screen[hidden]{display:none}
+.title-mast,.title-sound,.title-place,.motto,.title-links,.title-center nav button,.title-center nav button span{display:flex;align-items:center}
+.title-mast{position:absolute;top:5%;left:var(--start);gap:11px;font:700 19px/1.3 KaiTi,STKaiti,serif;letter-spacing:.18em}
+.title-mast .crest{width:39px;height:46px}
+.title-mast small{display:block;color:var(--gilt);font:9px Georgia,serif;letter-spacing:.08em;margin-top:4px}
+.title-sound,.title-place{position:absolute;right:3%;padding:10px 15px;border-radius:30px;color:#fff9e4;font-size:13px;background:#123834cd;gap:8px;border:1px solid #fff3c047;box-shadow:0 3px 10px #253d3226}
+.title-sound{top:5%}.title-sound:hover{background:#1d5d50}
+.title-place{bottom:4%;color:#fff3c8;font-size:12px;letter-spacing:.08em}
+.title-center{width:var(--panel);position:absolute;left:var(--start);top:53%;transform:translateY(-50%)}
+.title-center h1{font:700 clamp(62px,5.35vw,96px)/1.2 STKaiti,KaiTi,SimSun,serif;text-shadow:0 4px 16px #05221f99;margin:0;white-space:nowrap;letter-spacing:.055em;text-align:center}
+.motto{margin:12px auto clamp(22px,5.8vh,62px);font:clamp(16px,1.3vw,24px) KaiTi,serif;justify-content:center;letter-spacing:.19em;gap:12px;color:var(--gilt)}
+.motto:before,.motto:after{content:"";height:1px;background:linear-gradient(90deg,#ddc38900,#ddc389);flex:1}.motto:after{transform:rotate(180deg)}
+.title-center nav{display:grid;gap:clamp(8px,1.45vh,17px)}
+.title-center nav button{gap:15px;width:100%;min-height:clamp(48px,7.3vh,72px);border:1px solid #e2eac34f;background:#173d38d9;box-shadow:inset 0 1px #ffffff0a,0 3px 9px #031f2321;border-radius:12px;padding:5px 18px;font-weight:600;font-size:clamp(16px,1.25vw,22px);text-align:left;transition:background .18s,transform .18s}
+.title-center nav button span{flex:1;gap:6px;justify-content:space-between}
+.title-center nav button small{font-size:11px;font-weight:400;letter-spacing:0}
+.title-center nav button svg{color:var(--gilt);flex-shrink:0}
+.title-center nav button.primary{background:linear-gradient(107deg,#ffeab7,#f2c56e);color:#233b32;border-color:#ffedb3;box-shadow:inset 0 1px #fffbe1,0 3px 0 #ae783f,0 6px 12px #001e222a}
+.title-center nav button.primary svg{color:#544126}
+.title-center nav button:disabled{color:#bacabe;background:#112f2fbf;opacity:.77}
+.title-center nav button:disabled svg{color:#bdd0c0}
+.title-center nav button:disabled svg:last-child,.title-links svg:last-child{visibility:hidden}
+.title-center nav button:hover:enabled{background:#346958;transform:translateX(3px)}
+.title-center nav button.primary:hover{background:#ffe5a7}
+.title-links{gap:10px;margin-top:4px}
+.title-center .title-links button{flex:1 1 0;width:auto;min-width:0;font-size:14px;padding-inline:6px;min-height:40px;gap:7px;justify-content:center;background:#1338326e;border:0;box-shadow:none}
+.title-links svg:first-child{width:17px}.title-links svg:last-child{display:none}
+.title-center .title-links button span{flex:initial}
+#title-screen button:focus-visible{outline:3px solid #fff1af;outline-offset:3px}
+#agenda .agenda-title{display:flex;justify-content:flex-start;align-items:center;gap:6px;font-size:12px;font-weight:bold}
+@media(max-width:1020px){
+ #title-screen{--start:5vw}
+ #agenda{width:151px}#agenda .todo{font-size:11px;gap:3px;padding:2px}
+}
+@media(max-width:700px) and (min-height:541px){
+ #title-screen{--start:6vw;--panel:min(87vw,364px);background:linear-gradient(#062e30cd,transparent 33%,#0b363477 45%,#0c3433ef 78%,#0a3030)}
+ .title-mast{top:3%;font-size:15px}.title-mast small{font-size:7px}.title-mast .crest{width:29px;height:34px}
+ .title-place{display:none}.title-sound{top:3%;right:5vw;padding:8px 10px;font-size:11px}
+ .title-center{left:50%;transform:translateX(-50%);top:13%;bottom:max(3vh,env(safe-area-inset-bottom));display:flex;align-items:stretch;flex-direction:column}
+ .title-center h1{font-size:clamp(46px,7.7vh,69px);text-shadow:0 2px 5px #102e35,0 4px 16px #102e35}
+ .motto{width:86%;font-size:16px;text-shadow:0 1px 5px #153431;margin:6px auto 12px}
+ .title-center nav{margin-top:auto;gap:clamp(6px,1.2vh,12px)}.title-center nav button{min-height:clamp(43px,6.2vh,56px)}
+ #agenda,.walking #agenda{width:142px}
+}
+@media(max-height:680px) and (min-width:701px){.title-mast{top:2.5%}.title-center h1{font-size:52px}.motto{margin:6px auto 17px}}
+@media(max-height:540px){
+ #title-screen{--panel:min(46vw,280px);--start:5vw}
+ .title-center{top:50%;max-height:98vh;overflow:auto;padding:4px}
+ .title-mast{display:none}.title-center h1{font-size:clamp(29px,10vh,44px)}
+ .motto{margin:2px auto 9px;font-size:13px}.title-center nav{gap:6px}
+ .title-center nav button,.title-center .title-links button{min-height:clamp(32px,11vh,43px);font-size:13px;gap:6px;padding:4px 9px}
+ .title-center nav button small{font-size:9px}.title-center nav button svg{width:16px}.title-links{margin:0}
+ .title-sound,.title-place{font-size:10px;padding:7px}
+ #agenda,.walking #agenda{width:137px}#agendaList{grid-auto-rows:23px}#agenda .agenda-title{padding:4px 8px}
+ .walking #agenda{top:58px;left:65px}
+}
+
+@media(max-height:569px) and (max-width:700px){
+ body:not(.walking) #agenda{top:96px}
+}
+@media(max-height:569px) and (min-width:701px){
+ .walking #agenda{top:68px;left:9px}
+}
+@media(max-width:360px){
+ #title-screen .title-links button{font-size:12px;padding-inline:0}
+}
 </style>
 </head>
 <body>
@@ -671,5 +734,5 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
   <div id="notice" role="status"></div>
   <div id="loading" role="status" aria-live="polite"><strong>京师校长</strong><span id="progress">正在布置海淀校园…</span><div class="loadbar"></div><button id="retry" hidden>重新载入</button><a class="boot-retry" href="./">加载过久？点此重试</a></div>
 </main>
-<script type="module" src="assets/viewer-DAOCDU2E.js"></script>
+<script type="module" src="assets/viewer-KVK5Y5Q3.js"></script>
 </body></html>
