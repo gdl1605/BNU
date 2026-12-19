@@ -1,0 +1,109 @@
+// All money amounts are in 万元. Semester 0 is autumn, 1 is spring.
+export const TERMS=20
+export const dimensions=['科研实力','教学质量','师资力量','国际影响','毕业发展','学生满意度','校园环境']
+export const weights=[25,20,15,15,10,10,5]
+const base=[54,60,55,42,60,82,68]
+export const sites=[
+ // key, name, icon, colour, construction, upkeep, annualised benefits per semester, student capacity, stats, works, photo
+ ['hall','前主楼','school','jade',7400,180,1020,0,{2:4,3:1},['校友发展中心','师资发展中心','全球校友联络处'],'10'],
+ ['library','图书馆','book','blue',4800,230,0,0,{1:6,5:2},['扩建自习阅览区','数字文献中心','跨学科研究书库'],'04'],
+ ['science','科技楼','flask','violet',8900,460,650,0,{0:8,2:2},['开放共享实验室','建设交叉研究平台','组建重点实验室'],''],
+ ['academy','京师学堂','globe','violet',6400,260,120,0,{3:8,2:3},['举办京师国际论坛','设立访问学者中心','国际合作研究院'],'02'],
+ ['class','教学楼','cap','blue',5400,320,0,720,{1:4,4:4},['更新多媒体教室','建设微格教室','未来教师实训中心'],''],
+ ['stadium','东操场','ball','coral',3900,200,60,0,{5:4,6:3,3:2},['翻新田径跑道','夜间运动照明','大学生运动中心'],'07'],
+ ['home','学生宿舍','bed','coral',5300,260,0,960,{5:5,4:3},['改造学生公寓','增建研习空间','新建国际学生公寓'],''],
+ ['cafe','学生食堂','food','coral',3500,170,350,0,{5:4,1:2},['增设平价窗口','建设智慧餐厅','开设深夜食堂'],''],
+ ['park','牡丹园','flower','green',2800,120,0,0,{6:7,5:2,0:1},['修缮园林步道','增设植物观察站','共建植物研究基地'],'05'],
+ ['square','京师广场','flag','jade',4300,150,230,0,{4:5,3:3,6:2},['举办校友返校日','建设就业服务站','举办全球人才交流会'],'11']
+].map(([key,name,icon,color,cost,upkeep,income,students,stats,works,pic],id)=>({key,name,icon,color,cost,upkeep,income,students,stats,works,pic,id}))
+export const policies=[
+ {name:'均衡发展',money:0,stats:{},desc:'保持常规拨款，无额外收支'},
+ {name:'校企合作',money:1900,stats:{5:-3},desc:'获得企业赞助，部分场地改为商业活动使用'},
+ {name:'科研专项',money:-2100,stats:{0:2,2:1},desc:'补贴青年课题，吸引研究人才'},
+ {name:'教学专项',money:-1500,stats:{1:1,4:2,5:1},desc:'开设小班课，增加实习与指导机会'}
+]
+const rivals=['燕北大学','华清大学','江城大学','东海大学','之江大学','金陵大学','南方科技学院','海岳大学','云麓大学','津门大学','北辰大学','西京理工大学','浦江大学','岭南大学','东江大学','南华师范大学','华原大学','河西大学','宁州理工大学','青川大学']
+const rivalScore=[75,73,71.7,70.2,69,68,67.2,66.4,65.1,64.1,62.9,62.3,61.2,60.5,59.9,59.1,58.4,57.1,56,55.3]
+export const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
+export const money=n=>n.toLocaleString('zh-CN')+' 万'
+export const signed=n=>(n>0?'+':'')+n.toLocaleString('zh-CN')
+export const term=t=>(2026+Math.floor((t+1)/2))+' 年 · '+(t%2?'春季':'秋季')
+export const fmt=n=>n.toLocaleString('zh-CN')
+export const score=stats=>Math.round(stats.reduce((s,v,i)=>s+v*weights[i],0))/100
+export function rankings(points,year){
+  const rows=rivals.map((name,i)=>({name,points:Math.round((rivalScore[i]+year*(1.23+(i%4)*.04-i*.009)+(year?Math.sin(year*1.5+i*23)*.53:0))*100)/100}))
+  rows.push({name:'北京师范大学',self:true,points})
+  return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
+}
+export const rank=(p,y)=>rankings(p,y).find(r=>r.self).rank
+export const start=()=>({v:1,t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
+export const cost=(s,id)=>Math.round(sites[id].cost*[1,1.28,1.65][s.levels[id]-1]/10)*10
+export const price=s=>s.plan.reduce((a,id)=>a+cost(s,id),0)
+export const students=s=>24680+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
+export function project(s,id){
+  const b=sites[id],lvl=s.levels[id]
+  return {work:b.works[lvl-1],amount:cost(s,id),stats:b.stats}
+}
+export function forecast(s){
+  const levels=s.levels.slice(),stats=s.stats.slice(),policy=policies[s.policy]
+  function add(mod){for(const k in mod)stats[k]+=mod[k]}
+  for(const id of s.plan){levels[id]++;add(sites[id].stats)}
+  add(policy.stats)
+  stats.forEach((v,i)=>stats[i]=clamp(v,0,100))
+  const count=students({levels})
+  const upkeep=sites.reduce((v,b)=>v+(levels[b.id]-1)*b.upkeep,0)
+  const returns=sites.reduce((v,b)=>v+(levels[b.id]-1)*b.income,0)
+  const incoming={'常规拨款':11800+(18-s.rank)*120,'学宿费':Math.round(count*.30),'场馆与合作收入':returns}
+  const outgoing={'教职工薪酬':9400,'教学与服务':Math.round(count*.12),'校园运维':1700+upkeep}
+  if(policy.money>0)incoming[policy.name]=policy.money
+  if(policy.money<0)outgoing[policy.name]=-policy.money
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
+  const income=sum(incoming),expense=sum(outgoing),spent=price(s)
+  const change=income-expense-spent, cash=s.cash+change
+  const points=score(stats),year=Math.floor((s.t+1)/2)
+  const newRank=s.t%2?rank(points,year):s.rank
+  return {levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
+}
+export function lock(s,id){
+  if(s.t>=TERMS)return '任期已结束'
+  if(s.plan.includes(id))return ''
+  if(s.levels[id]>=4)return '已达最高等级'
+  if(s.plan.length>=2)return '本学期已安排两项建设'
+  if(cost(s,id)>s.cash-price(s))return '可用经费不足'
+  if(forecast({...s,plan:[...s.plan,id]}).cash<0)return '请预留学期运营费'
+  return ''
+}
+export function toggle(s,id){
+  if(!sites[id]||lock(s,id))return s
+  return {...s,plan:s.plan.includes(id)?s.plan.filter(i=>i!==id):[...s.plan,id]}
+}
+export function choose(s,i){
+  const next={...s,policy:i}
+  return policies[i]&&s.t<TERMS&&forecast(next).cash>=0?next:s
+}
+export function advance(s){
+  if(s.t>=TERMS)return s
+  const f=forecast(s)
+  if(f.cash<0)throw Error('本学期结余不足，请调整预算')
+  const entry={t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
+    oldRank:s.rank,rank:f.newRank,points:f.points,cash:f.cash,change:f.change,spent:f.spent,income:f.income,expense:f.expense,count:f.count}
+  return {v:1,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
+    rank:f.newRank,official:s.t%2?f.points:s.official}
+}
+// Replay decisions when restoring so an interrupted write cannot supply invalid balances.
+export function restore(data){
+  if(data?.v!==1||!Array.isArray(data.history)||data.t!==data.history.length||data.t>TERMS)throw Error('无法读取存档')
+  function apply(state,row){
+    if(!Array.isArray(row.plan)||row.plan.length>2||!Number.isInteger(row.policy))throw Error('存档格式错误')
+    for(const id of row.plan){
+      if(!Number.isInteger(id)||!sites[id]||state.plan.includes(id)||lock(state,id))throw Error('存档中的工程无效')
+      state=toggle(state,id)
+    }
+    const next=choose(state,row.policy)
+    if(next.policy!==row.policy)throw Error('存档中的预算无效')
+    return next
+  }
+  let s=start()
+  for(const h of data.history)s=advance(apply(s,{policy:h.policy,plan:h.plan.map(x=>x.id)}))
+  return apply(s,data)
+}
