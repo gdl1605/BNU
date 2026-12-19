@@ -1,3 +1,4 @@
+import {archive,oldCard,keepOld,kept} from './archive.mjs'
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
 import {ending,journalView,bindJournal} from './legacy.mjs'
 import {peopleChoose,peopleView} from './people.mjs'
@@ -94,7 +95,7 @@ try{
  sound=localStorage.getItem('bnu.audio')==='on'
 }catch{canSave=false}
 function save(){
- if(practice)return
+ if(practice||s.free)return
  try{localStorage.setItem(storeKey,JSON.stringify(s));canSave=true}
  catch{canSave=false;toast('浏览器未允许存档，请勿刷新或关闭页面')}
 }
@@ -132,9 +133,9 @@ function hud(){
  ${button('photo','','camera','切换观景模式','round shell')}${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
  <button class="quest" data-action="guide">
  <span class="mission">${i('flag',16)} ${final()?'任期目标':target(s).brief}${i('chev',16)}</span>
- <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):s.free?'建设理想大学':'带领北师大登顶'}</strong>
+ <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶'}</strong>
  <span class="track"><span style="width:${final()?100:(s.t%20)*5}%"></span></span>
- <span class="goal-foot"><span>${s.free?'自由经营 · '+year()+' 年':final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}${s.free?'':'/20'} 学期</span></span></button>
+ <span class="goal-foot"><span>${final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}/20 学期</span></span></button>
  <button class="walk-launch shell" data-action="walk" aria-label="校园漫步，进入第三人称">${i('walk',18)}校园漫步</button>
  <div class="controls">
   <button class="compass round shell" data-action="north" title="正北朝上" aria-label="正北朝上"><span id="north"><b>N</b><svg viewBox="0 0 26 32"><path fill="#dc5742" d="m13 0 9 17-9-4-9 4Z"/><path fill="#245650" d="m13 32 9-15-9 4-9-4Z"/></svg></span></button>
@@ -277,7 +278,7 @@ function league(){
    return jump?'<em class="'+(jump>0?'pos':'red')+'">'+(jump>0?'↑':'↓')+Math.abs(jump)+'</em>':'—'
  }
  const diff=(list[0].points-s.official).toFixed(2)
- show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?(s.free?'已登顶，可继续发展校园':'已登顶，保持到任期结束即可获胜'):'距本期榜首还有 '+diff+' 分'}</p></div>
+ show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
  <p class="score-note">${target(s).detail}</p>
  <div class="issues">${button('rivals','校际引才','users','校际引才')}${button('global','世界与学科榜','globe','世界与学科榜')}</div>
@@ -309,7 +310,7 @@ function routes(){
  show('办学方向','flag',final()?routeEpilogue(s):routeStatus(forecast(s).mission,true)+chooseView(s,forecast,locked),cta('history','校长日志','history','quiet')+cta('close','返回校园','check'),true)
 }
 function history(){
- show('校长日志','history',gate(s)+button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')+issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
+ show('校长日志','history',gate(s)+button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')+issueButtons()+journalView(s),cta('slots','游戏存档','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
  bindJournal(modal,s)
 }
 function next(){
@@ -331,7 +332,7 @@ function next(){
  ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
  ${row('预计结余',money(f.cash),'sum')}${row('综合分',score(s.stats).toFixed(2)+' → '+f.points.toFixed(2))}
  ${hint('确认后本期计划立即生效，进度自动保存，无法撤销。')}`,
- cta('close','返回调整','undo','quiet')+cta('confirm',!s.free&&s.t===19?'结束任期':'确认结算','next','sun'))
+ cta('close','返回调整','undo','quiet')+cta('confirm',s.t===19?'结束任期':'确认结算','next','sun'))
 }
 let finishFilm=null
 function handOn(first=false){
@@ -423,12 +424,12 @@ function report(){
 }
 function guide(){
  show('校长手册','book',`
- <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>${s.free?'自由经营，建设理想大学':'十年任期，争取全国第一'}</h2></div>
+ <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
  ${button('routes','办学方向 · '+missions[s.route][0],'flag','查看或调整办学方向','direction-link')}
  ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。进入「校园建设 → 新校区」后，每学期还可以在九个地块中自选一处增建场馆。')}
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。漫步时按住 Alt，点击附近教师的姓名即可交谈并签约，也可按互动键或点右下角的建筑名称安排升级。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
- ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。十年模式在第 20 学期结束时排名第一即获胜。设置中的「存档与模式」可选择自由经营，或在新存档中调整难度。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，在 1919 年五四运动时结算十八年校史。')}
+ ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。第 20 学期结束时排名第一即获胜。开新档时可选择经营难度和办学方向。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，在 1919 年五四运动时结算十八年校史。')}
  ${heading('flag','05　校务预警')}${hint('前两学期不触发新增惩罚。财务、宿舍、满意度和科研问题先提醒、再预警，连续三期未处理才扣分。结算前可以补救。教师留任按个人意愿判断，已有流失不会重复扣分。校长日志的成就馆可查看题名与近期函件。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击上方的「校园漫步」进入第三人称。移动鼠标即可环视，按住 Alt 操作界面，松开继续环视。手机用左侧摇杆移动，滑动画面转头。在顶部切换视角，齿轮中可调整按键和灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
@@ -443,7 +444,7 @@ function settings(){
  ${flat?button('retry','重新加载三维地图','reset','重试下载模型'):button('power',map.economy?'省电模式 · 已开启':'省电模式 · 已关闭','leaf','调整渲染精度和人群帧率')}
  ${button('labels',labels?'隐藏地标名称':'显示地标名称','labels','地标显示')}
  ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
- ${map.walk?.mode?'':button('slots','存档与模式','save','存档与模式')}
+ ${map.walk?.mode?'':button('slots','游戏存档','save','游戏存档')}
  ${map.walk?.mode||home?'':button('guide','校长手册','book','校长手册')}
  ${map.walk?.mode?'':button('practice','重温交接与教学','book','重温交接与教学（独立练习）')}
  ${home?'':button('mainMenu','返回主菜单','school','返回主菜单')}
@@ -467,7 +468,7 @@ function settings(){
  }
  modal.querySelector('article').scrollTop=y
 }
-let freshSlot=0,freshLevel=1,freshFree=false,freshRoute=0
+let freshSlot=0,freshLevel=1,freshRoute=0
 function saved(i){
  try{
    const text=localStorage.getItem(slotNames[i])
@@ -478,16 +479,16 @@ function slotMenu(){
  const cards=slotNames.map((_,i)=>{
    const game=i===slot&&!home?s:saved(i)
    return '<div class="savecard '+(i===slot&&game?'current':'')+'"><div><strong>档案 '+(i+1)+(i===slot&&game?(home?' · 上次游玩':' · 当前'):'')+'</strong><small>'+
-       (game?modes[game.difficulty]+' · '+(game.free?'自由经营':'十年任期')+' · 第 '+game.rank+' 名':game===false?'读取失败，原记录已保留':'空存档')+'</small>'+
+       (game?modes[game.difficulty]+' · '+(game.free?'历史档案 · 只读':'十年任期')+' · 第 '+game.rank+' 名':game===false?'读取失败，原记录已保留':'空存档')+'</small>'+
        (game?'<span>'+game.t+' 学期 · '+money(game.cash)+'</span>':'')+'</div><div>'+
-       (game&&(home||i!==slot)?'<button class="btn quiet" data-action="loadslot" data-id="'+i+'">继续</button>':'')+
+       (game&&(home||i!==slot)?'<button class="btn quiet" data-action="loadslot" data-id="'+i+'">'+(game.free?'回顾':'继续')+'</button>':'')+
        (!home&&!game&&game!==false?'<button class="btn quiet" data-action="clone" data-id="'+i+'">另存</button>':'')+
        '<button class="btn" data-action="newslot" data-id="'+i+'">新开局</button></div></div>'
  }).join('')
- show('存档与模式','save',hint(home?'选择档案继续，或在空位开启新游戏。':'每个档案独立自动保存。另存可复制当前进度，用于尝试另一条发展路线。')+cards+hint('只保存在此浏览器与站点。清除站点数据会移除存档。'),cta('close',home?'返回主菜单':'返回校园','check'))
+ show('游戏存档','save',hint(home?'选择档案继续，或在空位开启新游戏。':'每个档案独立自动保存。另存可复制当前进度，用于尝试另一条发展路线。')+cards+slotNames.map((_,i)=>oldCard(i)).join('')+hint('只保存在此浏览器与站点。清除站点数据会移除存档。'),cta('close',home?'返回主菜单':'返回校园','check'))
 }
 function drawTitle(){
- title.show({hasGame:hasSave,info:'档案 '+(slot+1)+' · '+(s.t?'已过 '+s.t+' 学期':'就任之初'),rewind:canRewind(s),sound,volume:prefs.volume})
+ title.show({hasGame:hasSave,archived:!!s.free,info:'档案 '+(slot+1)+' · '+(s.t?'已过 '+s.t+' 学期':'就任之初'),rewind:canRewind(s),sound,volume:prefs.volume})
 }
 function mainMenu(){
  if(modal.open)modal.close()
@@ -495,7 +496,7 @@ function mainMenu(){
  home=true;map.menu(true);drawTitle()
 }
 function about(){
- show('关于游戏','book','<div class="hero"><small>学为人师　行为世范</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一，或选择自由经营。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>校园为缩尺重排模型，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自 BNU 共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
+ show('关于游戏','book','<div class="hero"><small>学为人师　行为世范</small><h2>京师校长</h2></div><p>用十年时间带领学校争取全国第一。第六学期结束后，你也可以回到 1902 年，书写一段独立的十八年校史。</p><p>校园为缩尺重排模型，校务、人物与排名均为模拟内容。游戏在当前浏览器本地保存进度。</p><p>校园素材来自 BNU 共建项目和 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》</a>，经过简化、重排及重新着色。授权部分及改编模型遵循 <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</p>',cta('close','返回主菜单','undo'))
 }
 function enterGame(fresh){
  home=false;hasSave=true;title.hide();map.menu(false)
@@ -557,28 +558,30 @@ function opening(){
 }
 function activate(i,game,saveNew,fresh=false){
  if(!game||i<0||i>2)return
+ if(game.free)return archive(i,game,show,modal,cta)
  try{
    if(saveNew){
      if(game===s)localStorage.setItem(termKey(i,game),String(late?-1:seasonStarted))
+     keepOld(i,localStorage.getItem(slotNames[i]))
      localStorage.setItem(slotNames[i],JSON.stringify(game))
    }
    localStorage.setItem(keySlot,String(i))
  }catch{if(!fresh||canSave){show('未能保存','save',hint('请检查浏览器的可用空间。'),cta('close','返回'));return}}
  if(saveNew&&game===s&&i!==slot)copyBook(s,slot,i)
  nextLetter=false;slot=i;storeKey=slotNames[i];s=game;canSave=true
- enterGame(fresh);if(!fresh)toast('档案 '+(i+1)+' · '+modes[s.difficulty]+(s.free?' · 自由经营':' · 十年任期'))
+ enterGame(fresh);if(!fresh)toast('档案 '+(i+1)+' · '+modes[s.difficulty]+' · 十年任期')
 }
 function configure(){
  const option=(action,k,title,body,yes)=>'<button data-action="'+action+'" data-id="'+k+'" aria-pressed="'+yes+'"><b>'+title+'</b><small>'+body+'</small></button>'
- const taken=saved(freshSlot)!==null
- show('新开局 · 档案 '+(freshSlot+1),'school',heading('calendar','任期模式')+
- '<div class="mode-row">'+option('gametype',0,'十年任期','20 学期内争取全国第一',!freshFree)+option('gametype',1,'自由经营','不设学期上限，持续办学',freshFree)+'</div>'+
+ const previous=saved(freshSlot),taken=previous!==null
+ show('新开局 · 档案 '+(freshSlot+1),'school',
+ '<div class="mandate"><div><small>2026 秋　—　2036 春</small><b>十年任期</b><span>20 个学期，带领北师大登顶</span></div>'+crest+'</div>'+
  heading('chart','经营难度')+'<div class="mode-row levels">'+modes.map((v,j)=>option('difficulty',j,v,['2.8 亿起步，每学期补贴 1,000 万','2 亿起步，常规拨款','1.5 亿起步，每学期额外支出 900 万'][j],j===freshLevel)).join('')+'</div>'+
  heading('flag','办学方向')+
  '<div class="initial-route">'+missions.map(([name],k)=>'<button data-action="freshRoute" data-id="'+k+'" aria-pressed="'+(freshRoute===k)+'">'+name+'</button>').join('')+'</div>'+
  '<p id="route-description">'+missions[freshRoute][2]+'。达标当期获专项 '+missions[freshRoute][3]+' 万。每年秋季可调整。</p>'+
- (taken?'<p class="warning">档案 '+(freshSlot+1)+' 已有进度。确认覆盖后，原记录将无法恢复。</p>':hint('不影响其他存档，保留现有键位、声音和灵敏度。')),
- cta('slots','取消','undo','quiet')+cta('createSlot',taken?'确认覆盖并开局':'开始经营','next',taken?'danger':'sun'))
+ (previous?.free?hint('原有记录将保留在「旧档回顾」，可以随时查阅。'):taken?'<p class="warning">档案 '+(freshSlot+1)+' 已有进度。确认覆盖后，原记录将无法恢复。</p>':hint('不影响其他存档，保留现有键位、声音和灵敏度。')),
+ cta('slots','取消','undo','quiet')+cta('createSlot',previous?.free?'保留旧档并开局':taken?'确认覆盖并开局':'开始经营','next',taken?'danger':'sun'))
 }
 function resetGame(){
  show('重新开始任期','undo','<p>这会清除当前档案的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
@@ -663,7 +666,7 @@ function handle(action,id){
  case 'newGame':{
    const open=slotNames.findIndex((_,i)=>saved(i)===null)
    if(open<0){slotMenu();break}
-   freshSlot=Math.max(0,open);freshLevel=1;freshFree=false;freshRoute=0;configure();break
+   freshSlot=Math.max(0,open);freshLevel=1;freshRoute=0;configure();break
  }
  case 'loadGames':slotMenu();break
  case 'about':about();break
@@ -757,7 +760,7 @@ function handle(action,id){
  case 'slots':slotMenu();break
  case 'loadslot':activate(id,saved(id),false);break
  case 'clone':if(saved(id)===null)activate(id,s,true);else slotMenu();break
- case 'newslot':freshSlot=id;freshLevel=1;freshFree=false;freshRoute=0;configure();break
+ case 'newslot':freshSlot=id;freshLevel=1;freshRoute=0;configure();break
  case 'freshRoute':{
    const scroll=modal.querySelector('article').scrollTop
    freshRoute=id;configure();modal.querySelector('article').scrollTop=scroll;break
@@ -768,12 +771,12 @@ function handle(action,id){
    if(next!==s){s=next;save();hud();routes();receipt('年度方向 · '+missions[id][0],'春季将沿用这一选择','base','check')}
    break
  }
- case 'gametype':freshFree=id===1;configure();break
+ case 'archive':archive(id,kept(id),show,modal,cta);break
  case 'difficulty':freshLevel=id;configure();break
- case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,freshFree,freshRoute),true,true);break
+ case 'createSlot':activate(freshSlot,start(undefined,0,freshLevel,false,freshRoute),true,true);break
  case 'resetGame':resetGame();break
  case 'restart':
-   nextLetter=false;s=start(undefined,0,s.difficulty,s.free,s.route);save();modal.close();opening();break
+   nextLetter=false;s=start(undefined,0,s.difficulty,false,s.route);save();modal.close();opening();break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    soundBoard.mix(sound);soundBoard.cue('ok');title.audio(sound,prefs.volume);hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
@@ -803,6 +806,7 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
+ try{if(JSON.parse(e.newValue)?.free===true){location.reload();return}}catch{return}
  if(practice){try{practice.s=restore(JSON.parse(e.newValue));practice.hasSave=true}catch{}return}
  lesson?.stop()
  try{s=restore(JSON.parse(e.newValue));hasSave=true;if(home)drawTitle();finishFilm?.(true);if($('handover'))return;if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}

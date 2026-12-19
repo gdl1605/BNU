@@ -23,7 +23,7 @@ export function guideTerm({state,demo,map,onExit}){
  const s=state()
  const budget=(s.cash/10000).toLocaleString('zh-CN',{maximumFractionDigits:2})+' 亿元'
  if(s.t>0){onExit(false);return}
- step(0,'#hud .metric[data-action=rank]','先看全国排名。现在是第 '+s.rank+' 名。'+(s.free?'自由经营不限年数，我们先追上前一名。':'你有十年时间，目标是在任期结束时拿到第一。'))
+ step(0,'#hud .metric[data-action=rank]','先看全国排名。现在是第 '+s.rank+' 名。'+'你有十年时间，目标是在任期结束时拿到第一。')
  close(0,'每年春季末公布新榜。科研、教学等七项指标一起决定名次。先关掉榜单，我带你看账。')
  if(!s.policy){
    step(1,'#hud .metric[data-action=finance]','学校账上有 '+budget+'。点开可用经费，看看这一学期的收支。')
