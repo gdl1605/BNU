@@ -231,7 +231,7 @@ export function setupMap(select,ready){
    let dragged=false
    const distance=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
    canvas.onpointerdown=e=>{
-     if(walk?.mode)return
+     if(walk?.mode||document.body.classList.contains('guided'))return
      canvas.setPointerCapture(e.pointerId)
      pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,ox:e.clientX,oy:e.clientY})
      dragged=pointers.size>1
