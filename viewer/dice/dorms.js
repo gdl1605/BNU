@@ -1,5 +1,6 @@
 // Money is integral. A building with zero condition neither earns nor contributes
 // to a district. All calculations are shared by the preview, the host and the AI.
+import { extraIncome } from './commissions.js'
 import { sites, dormIndices, isDorm, district } from './board.js'
 export const maxCondition = 3,
   maxLevel = 3
@@ -49,7 +50,7 @@ export function dues(g, i) {
   return b ? Math.round((baseRent(i, b.level, b.condition) * (100 + connectionBonus(g, i))) / 100) : 0
 }
 export function income(g, i) {
-  return Math.round(dues(g, i) * 0.34)
+  return Math.round(dues(g, i) * 0.34) + extraIncome(g, i)
 }
 export function revenue(g, owner) {
   return holdings(g, owner).reduce((sum, i) => sum + income(g, i), 0)
@@ -104,7 +105,10 @@ export function settleRound(g, add) {
     const pay = revenue(g, owner)
     p.cash += pay
     p.collected += pay
-    if (pay) add(g, p.name + ' 的宿舍经营收入 +' + pay)
+    if (pay) {
+      const extra = holdings(g, owner).reduce((sum, i) => sum + extraIncome(g, i), 0)
+      add(g, p.name + ' 的宿舍经营收入 +' + pay + (extra ? '（含设施 +' + extra + '）' : ''))
+    }
   }
   // Four complete rounds between inspections. The last settlement never
   // damages an asset after the owner's last chance to repair it.

@@ -1,3 +1,6 @@
+import { dormFeature, travelStrip } from './album.js'
+import { guideFor, directionHint } from './guide.js'
+import { facilityStatus, facilityPay } from './commissions.js'
 import { icon, die } from './icons.js'
 import { avatar } from './avatars.js'
 import {
@@ -148,7 +151,7 @@ export function cardStrip(p) {
       .join('') || '<small>完成课堂挑战可以获得道具。</small>'
   }</div>`
 }
-export function routeChoice(g, dir) {
+export function routeChoice(g, dir, goal = null) {
   const r = routeTo(g, steps(g) * dir),
     s = r.site
   const dorm = isDorm(r.index)
@@ -172,9 +175,17 @@ export function routeChoice(g, dir) {
           ? '可用免租券'
           : '楼主 ' + esc(g.players[r.owner].name)
     : '+2 学分 · ' + cards[s.card].name
+  const cue = directionHint(g, goal, dir)
+  const paired = facilityStatus(g, g.turn, r.index)
+  const opens = dorm ? r.owner == null && paired.stamped : paired.owned && !paired.stamped
+  const foot = opens
+    ? (dorm ? g.conditions[r.index] : g.dorms[paired.dorm].condition)
+      ? (dorm ? '买下' : '通关') + '后每轮 +' + facilityPay
+      : '设施需修好宿舍后开放'
+    : detail
   return btn(
     dir === 1 ? 'forward' : 'reverse',
-    `<span class="way">${dir === 1 ? '顺行 →' : '← 逆行'}</span><strong>${s.name}</strong><small>${r.meet >= 0 ? '相遇 · ' : ''}${gain}</small><small>${detail}</small>`,
+    `<span class="way">${dir === 1 ? '顺行 →' : '← 逆行'}</span><strong>${s.name}</strong><small>${r.meet >= 0 ? '相遇 · ' : ''}${gain}</small><small>${foot}</small>${cue ? '<small class="goal-hint">' + icon('flag', 15) + cue + '</small>' : ''}`,
     'route-card ' +
       (dir === 1 ? 'clockwise ' : 'counterclockwise ') +
       (dorm ? 'residence' : 'classroom'),
@@ -184,7 +195,7 @@ export function logBook(g, all = false) {
   const rows = all ? g.log : g.log.slice(0, 2)
   return `<div class="log">${all ? '' : btn('log', '校园动态 ' + icon('history', 16), 'log-title')}${rows.map((s) => '<p>' + esc(s) + '</p>').join('')}</div>`
 }
-export function sidebar(g, mode, my, mine) {
+export function sidebar(g, mode, my, mine, goal = guideFor(g, g.turn)) {
   const p = active(g),
     i = g.turn,
     s = sites[p.pos],
@@ -201,17 +212,17 @@ export function sidebar(g, mode, my, mine) {
     <div class="travel-tools">${btn('bike', icon('bike') + '骑车 +2<small>×' + p.bike + '</small>', '', !p.bike)}
     ${btn('choose', icon('ticket') + '选点<small>×' + p.ticket + '</small>', '', !p.ticket)}
     ${btn('bus', icon('bus') + '校车<small>×' + p.bus + '</small>', '', !p.bus)}</div>
-    ${p.ride ? btn('quest', icon('flag') + '任务专车 · ' + sites[destination(p)].name, 'quest') : ''}`
+    ${travelStrip(g, goal)}`
   } else if (g.phase === 'route') {
     controls = `<div class="turn-head">${ownerName(p)}<span>${die(g.die, 26)}${g.mode === 'bike' ? '骑车 ' : ''}${steps(g)} 格 · 选方向</span></div>
-    <div class="row routes">${routeChoice(g, -1)}${routeChoice(g, 1)}</div>`
+    <div class="row routes">${routeChoice(g, -1, goal)}${routeChoice(g, 1, goal)}</div>`
   } else {
     controls = `<div class="turn-head">${ownerName(p)}<span>${s.name}</span></div>
    <h2>${phaseName[g.phase]}</h2>${btn('view-event', '继续操作', 'primary')}`
   }
   const owned = holdings(g, recipient)
   const broken = owned.filter((k) => g.dorms[k].condition < 2).length
-  return `<div class="score-head"><b>第 ${g.round} / ${g.limit} 轮</b>${btn('rules', event.title + icon('book', 15), 'link')}</div>
+  return `<div class="score-head"><b>第 ${g.round} / ${g.limit} 轮</b>${btn('album', icon('badge', 16) + '印章 ' + g.players[recipient].stamps.length, 'link open-album')}${btn('rules', event.title + icon('book', 15), 'link')}</div>
  ${roster(g.players, my, mode, g)}<div class="turn">${controls}</div>
  <div class="tools-row">${btn('player' + recipient, icon('home') + '我的宿舍 ' + owned.length + (broken ? ' <em>' + broken + ' 待修</em>' : ''), 'slim')}
  ${btn('bag', icon('backpack') + '背包与任务', 'slim')}</div>
@@ -246,6 +257,7 @@ export function finalScores(g, mode) {
   )}</div>
  ${ranks.map((p) => btn('player' + p.i, avatar(p.skin, 45) + '<span><strong>' + esc(p.name) + '　' + p.total + ' 分</strong><small>经费 ' + p.cash + ' · 宿舍 ' + assets(g, p.i) + ' · 学分 ' + p.star + '</small></span>', 'rank-row')).join('')}
  ${note('点击名字查看学期记录。总分 = 经费 + 宿舍估值 + 学分 × 35。')}
+ ${btn('album', icon('badge') + '查看校园印章册', 'slim')}
  ${mode === 'guest' ? note('等待房主开始下一局') : btn('again', '再来一局', 'primary') + ''}
  ${btn('quit', '返回首页')}</div>`
 }
@@ -276,6 +288,7 @@ export function propertyCard(g, i, allow = false) {
   ])}
   <div class="condition"><b>${health[h]}</b><span class="bars">${[1, 2, 3].map((n) => '<i class="' + (n <= h ? 'on' : '') + '"></i>').join('')}</span><small>耐久 ${h}/3</small></div>
   ${note(noteText)}
+  ${dormFeature(g, i, b.owner)}
     ${g.booked.includes(i) ? '<span class="tag earned">本轮已办夜校</span>' : ''}
   ${allow ? actions + btn('confirm' + i, '出售 · +' + sellPrice(g, i) + ' 经费', 'link danger') : ''}
  </section>`
@@ -311,10 +324,10 @@ export function districtLine(g, i) {
     })
     .join('')}</div>`
 }
-export function estateDetails(g, i) {
+export function estateDetails(g, i, who = g?.turn ?? 0) {
   const s = sites[i],
     condition = g?.conditions[i] ?? s.condition,
-    cost = g ? purchaseCost(g, i) : s.cost
+    cost = g ? purchaseCost(g, i, who) : s.cost
   return (
     intro(s, '宿舍地产 · ' + districtNames[s.zone], s.name + ' 挂牌出售', s.story, 'house') +
     stats([
@@ -324,6 +337,7 @@ export function estateDetails(g, i) {
       ['耐久', condition + '/3'],
     ]) +
     districtLine(g, i) +
+    dormFeature(g, i, who) +
     note('同组每多一栋在营宿舍，租金增加 25%，最多增加 50%。每轮另有经营收入。')
   )
 }

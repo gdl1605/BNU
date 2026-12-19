@@ -1,3 +1,12 @@
+import {
+  catalogPage,
+  stopList,
+  activityPreview,
+  travelActions,
+  albumPage,
+  pairPage,
+} from './dice/itinerary.js'
+import { guideFor, journey } from './dice/guide.js'
 import { areaPage, focusedMap, updateFocus } from './dice/routes.js'
 import { selectVenue } from './dice/workshop.js'
 import {
@@ -20,10 +29,8 @@ import {
   offset,
   destination,
   festival,
-  purchaseCost,
 } from './dice/game.js'
-import { health, sellPrice } from './dice/dorms.js'
-import { lessonFor } from './dice/lessons.js'
+import { sellPrice } from './dice/dorms.js'
 import { board, refreshBoard } from './dice/map.js'
 import { icon, die } from './dice/icons.js'
 import {
@@ -53,6 +60,13 @@ const $ = (id) => document.getElementById(id)
 const panel = $('panel'),
   dialog = $('detail'),
   settings = loadSettings()
+let marks = [],
+  catalog = null,
+  areaIndex = 0,
+  albumTab = 'schools',
+  pairIndex = 0,
+  reading = null,
+  returnTo = null
 let g = null,
   mode = 'home',
   seats = [],
@@ -68,6 +82,13 @@ let zoom = 1,
   detailed = false
 const mine = () => !!g && g.phase !== 'end' && !active(g).bot && (mode === 'local' || my === g.turn)
 const seat = () => (mode === 'local' ? g.turn : my)
+const plan = () => (g ? guideFor(g, seat(), marks[seat()]) : null)
+function clearArrived() {
+  if (g)
+    g.players.forEach((p, i) => {
+      if (marks[i] === p.pos) marks[i] = -1
+    })
+}
 const sound = (cue) => chime(cue, settings.sound)
 const eventOpen = () => dialog.open && dialog.dataset.view === 'event'
 const isEvent = () => g && !['roll', 'route', 'end'].includes(g.phase)
@@ -91,6 +112,7 @@ function header() {
 }
 function mapTools() {
   const route = g?.phase === 'route'
+  const target = route && mine() ? plan() : null
   const back = route ? '回到选路' : '简图'
   $('map-tools').innerHTML =
     btn(
@@ -105,10 +127,12 @@ function mapTools() {
       ? '完整校园 · 36 站'
       : route
         ? mine()
-          ? '点左右楼牌，直接出发'
+          ? target
+            ? '目标 · ' + sites[target.i].name
+            : '点左右楼牌，直接出发'
           : '正在选择路线'
         : g && g.phase !== 'end'
-          ? '当前位置 · ' + sites[active(g).pos].name
+          ? (mine() ? '当前位置 · ' : '我在 · ') + sites[g.players[seat()].pos].name
           : '点片区查看楼栋') +
     '</div>' +
     '<div class="map-btns">' +
@@ -130,8 +154,8 @@ function refreshMap() {
   $('focus-map').hidden = detailed
   if (detailed) {
     if (!$('board').firstChild) $('board').innerHTML = board()
-    refreshBoard(g, g ? seat() : 0)
-  } else updateFocus(g, g ? seat() : 0, mine())
+    refreshBoard(g, g ? seat() : 0, plan())
+  } else updateFocus(g, g ? seat() : 0, mine(), plan())
 }
 function mapMode(all) {
   detailed = all
@@ -154,19 +178,25 @@ function toast(message) {
 function dismiss() {
   stopMeter()
   trial = null
+  reading = null
   if (dialog.open) dialog.close()
 }
-function modal(html, view = 'info') {
+function modal(html, view = 'info', refresh = null) {
   stopMeter()
   const oldTop = dialog.scrollTop
   const focusAction = document.activeElement?.dataset?.action
   const matching = dialog.open && dialog.dataset.view === view
+  // Keep browsing while another player acts. Only read-only pages opt in.
+  const updating = matching && !!reading && reading.match === g?.match && !mine()
+  if (updating && reading.html === html) return
+  reading = refresh && g && !mine() && g.phase !== 'end' ? { match: g.match, refresh, html } : null
   dialog.dataset.view = view
   dialog.innerHTML = btn('close', icon('close', 21), 'close', false, 'aria-label="关闭"') + html
   const head = dialog.querySelector('h2') || dialog.querySelector('h3')
   if (head) head.id = 'dialog-title'
   if (!dialog.open) dialog.showModal()
-  const stable = matching && (view === 'catalog' || dialog.querySelector('.puzzle, .tiles'))
+  const stable =
+    updating || (matching && (view === 'catalog' || dialog.querySelector('.puzzle, .tiles')))
   if (stable && focusAction) {
     const same = [...dialog.querySelectorAll('button:enabled')].find(
       (button) => button.dataset.action === focusAction,
@@ -196,6 +226,9 @@ function showRules() {
       note(
         '点校园片区找楼，或用「全图 36 站」查看完整环线。掷骰后左边逆行、右边顺行，点一栋楼直接出发。',
       ) +
+      note(
+        '点「查楼」搜楼号或玩法，打开地点可以标记目标。每人只显示一处，抵达后标记自动消失。小绿旗是你的宿舍，星号表示设施开放，红旗提醒停租。',
+      ) +
       '<h3>掷骰、选方向</h3>' +
       note(
         '从京师广场领 780 经费出发。步行每次 1–6 格，骑车多走 2 格。选点券可以走 1–6 格。掷骰后可顺行或逆行。累计走满 36 格奖励 180 经费，乘车不计步。与同学相遇时可组队或比点。',
@@ -214,6 +247,10 @@ function showRules() {
       note(
         '教学楼落地直接开课。答对得学分、道具和印章，集 3 枚不同印章再得选点券。留意跨楼任务专车，成功续篇额外奖励 90 经费和维修奖励。',
       ) +
+      '<h3>印章能给宿舍加收入</h3>' +
+      note(
+        '18 枚印章各自对应一栋宿舍。楼主拿到对应印章，设施自动开放，每轮多收 12 经费。停租暂停加成，出售后印章归原玩家。点轮数旁的「印章」查配对。',
+      ) +
       '<h3>带着课程去宿舍开夜校</h3>' +
       note(
         '挑战成功后，可花 1 张本课道具到其他玩家的在营宿舍开夜校。讲师得 1 学分和 30 / 42 / 54 经费，楼主得半额场租，楼栋耐久 −1。费用由学校承担。每栋每轮限接一次，棋子留在原站。',
@@ -229,72 +266,95 @@ function showRules() {
       btn('motion', '减少动画 · ' + (settings.reduced ? '开' : '关'), 'slim') +
       '<small>地图改编自 Xiang-Sanshan 的 <a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">《风过木铎》v2</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 署名。位置与间距为棋盘玩法调整，剧情和楼宇交易均属虚构。</small>',
     'rules',
+    showRules,
   )
 }
 
-function showSite(i) {
+function showSite(i, updating = false) {
   const s = sites[i],
-    b = g?.dorms[i]
+    b = g?.dorms[i],
+    me = g ? seat() : 0
+  if (!s) return
+  const source = updating ? returnTo?.view : dialog.open ? dialog.dataset.view : ''
+  if (!updating)
+    returnTo =
+      source === 'catalog' || source === 'area' || source === 'pair'
+        ? { view: source, top: dialog.scrollTop }
+        : null
   const about = isDorm(i)
     ? b
       ? intro(s, '宿舍地产', s.name, '', 'house') +
         districtLine(g, i) +
         propertyCard(g, i, mine() && g.turn === b.owner && g.phase === 'roll' && !g.managed)
-      : estateDetails(g, i)
-    : intro(s, '特殊触发 · ' + s.name, lessonFor(s.id).title, s.story, 'special') +
-      note('完成奖励 · 42 经费、2 学分和 1 张' + cards[s.card].name + '。') +
-      (s.quest ? '<div class="mission">' + icon('flag', 20) + s.quest + '</div>' : '')
+      : estateDetails(g, i, me)
+    : activityPreview(g, me, i)
   let controls = ''
   if (!g && mode === 'home')
     controls = btn('try' + i, '试玩' + s.name, 'primary') + note('独立体验，不计入存档。')
-  if (mine() && g.phase === 'roll' && active(g).bus && active(g).pos !== i)
-    controls = btn('bus' + i, icon('bus') + '乘校车直达 · 消耗 1 张车票', 'primary')
+  if (g && g.phase !== 'end' && !(mode === 'local' && active(g).bot))
+    controls = travelActions(g, i, me, marks[me], mine())
   if (mine() && g.phase === 'route') {
     if (i === offset(active(g).pos, steps(g))) controls = btn('forward', '顺行前往', 'primary')
     if (i === offset(active(g).pos, -steps(g))) controls = btn('reverse', '逆行前往', 'primary')
   }
   if (mine() && isEvent() && i === active(g).pos) controls = btn('view-event', '继续本站事件', 'primary')
-  modal(about + controls, 'site')
+  if (returnTo)
+    controls += btn(
+      'site-back',
+      icon('rewind', 16) + { catalog: '返回查楼', area: '返回片区', pair: '返回配对' }[source],
+      'slim',
+    )
+  modal(about + controls, 'site', () => showSite(i, true))
 }
-function showDirectory(bus = false, tab = 'special') {
-  const p = g ? active(g) : null
-  const canRide = bus && mine() && g.phase === 'roll' && p.bus
-  const list = sites.map((s, i) => ({ ...s, i })).filter((s) => (s.kind === 'dorm') === (tab === 'dorm'))
-  if (tab === 'dorm') list.sort((a, b) => a.number - b.number)
-  modal(
-    label(bus ? '道具 · 校车票' : '地图索引', bus ? '选择校车目的地' : '查看校园站点') +
-      note(bus ? '点击目的地确认出发。本次直达消耗一张校车票。' : '点任意站点查看玩法和奖励。') +
-      '<div class="tabs">' +
-      ['special', 'dorm']
-        .map((t) =>
-          btn(
-            (bus ? 'busTab-' : 'tab-') + t,
-            t === 'special' ? '特殊事件 · 18' : '宿舍地产 · 18',
-            t === tab ? 'selected' : '',
-          ),
-        )
-        .join('') +
-      '</div>' +
-      '<div class="directory">' +
-      list
-        .map((s) => {
-          const b = g?.dorms[s.i]
-          const sub = isDorm(s.i)
-            ? b
-              ? esc(g.players[b.owner].name) + ' · ' + health[b.condition]
-              : '售价 ' + (g ? purchaseCost(g, s.i) : s.cost)
-            : lessonFor(s.id).title
-          return btn(
-            'site' + s.i,
-            `<strong>${s.name}</strong><small>${sub}</small>`,
-            'station',
-            !!canRide && s.i === p?.pos,
-          )
-        })
-        .join('') +
-      '</div>',
-    'catalog',
-  )
+function showDirectory(bus = false, tab = 'special', query = '') {
+  catalog = { bus: !!bus && mine() && g.phase === 'roll' && !!active(g).bus, tab, query }
+  modal(catalogPage(g, g ? seat() : 0, catalog), 'catalog', refreshStops)
+  dialog.scrollTop = 0
+}
+function refreshStops() {
+  const results = $('search-results')
+  const html = stopList(g, g ? seat() : 0, catalog.tab, catalog.query, catalog.bus)
+  if (results.innerHTML !== html) results.innerHTML = html
+}
+function showArea(index) {
+  areaIndex = index
+  modal(areaPage(g, index, g ? seat() : 0, plan()), 'area', () => showArea(index))
+}
+function showAlbum(tab = 'schools') {
+  if (!g) return
+  albumTab = tab
+  modal(albumPage(g, seat(), tab), 'album', () => showAlbum(tab))
+}
+function showPair(i) {
+  if (!g) return
+  pairIndex = i
+  modal(pairPage(g, seat(), i), 'pair', () => showPair(i))
+}
+function showProfile(i) {
+  const album = i === seat() ? btn('album-mine', icon('badge') + '查看我的宿舍设施', 'slim') : ''
+  modal(profilePage(g, i, mine()) + album, 'profile', () => showProfile(i))
+}
+function backToSource() {
+  const prev = returnTo
+  if (!prev) return dismiss()
+  if (prev.view === 'catalog') showDirectory(catalog.bus, catalog.tab, catalog.query)
+  if (prev.view === 'area') showArea(areaIndex)
+  if (prev.view === 'pair') showPair(pairIndex)
+  dialog.scrollTop = prev.top
+}
+function updateMark(index) {
+  if (!g || g.phase === 'end' || (busy && mine()) || requested) return
+  const who = seat()
+  marks[who] = index
+  persist()
+  dismiss()
+  if (!busy) {
+    mapTools()
+    refreshMap()
+    panel.innerHTML = sidebar(g, mode, my, mine(), plan())
+  }
+  if (index < 0) toast('已取消手动标记')
+  else toast('已标记' + sites[index].name + ' · 到达后自动取消')
 }
 function showBag() {
   const p = g.players[seat()]
@@ -319,7 +379,7 @@ function showBag() {
         )
         .join('') +
       note('同种道具最多 3 张。满额后每张折算 25 经费。') +
-      btn('player' + seat(), '查看已收集的印章', 'slim'),
+      btn('album', icon('badge') + '打开校园印章册', 'slim'),
   )
 }
 function trySite(i) {
@@ -363,6 +423,7 @@ function home() {
   mode = 'home'
   busy = false
   seats = []
+  marks = []
   requested = false
   const old = channel
   channel = null
@@ -374,7 +435,7 @@ function home() {
 }
 function persist() {
   if (!g) return
-  if (mode === 'solo' || mode === 'local') saveTable(mode, g)
+  if (mode === 'solo' || mode === 'local') saveTable(mode, g, marks)
 }
 function paint(changed = false) {
   clearTimeout(timer)
@@ -386,7 +447,8 @@ function paint(changed = false) {
     isEvent() &&
     ((g.phase === 'repair' && dialog.querySelector('.puzzle')) ||
       (g.phase === 'lesson' && dialog.querySelector('.prompt')))
-  if (dialog.open && !keepBoard) dismiss()
+  if (dialog.open && reading?.match === g.match && !mine() && g.phase !== 'end') reading.refresh()
+  else if (dialog.open && !keepBoard) dismiss()
   requested = false
   busy = true
   header()
@@ -397,7 +459,7 @@ function paint(changed = false) {
     refreshMap()
     if (mine() && g.phase === 'route' && !detailed && $('map').getBoundingClientRect().top < 0)
       $('map').scrollIntoView({ block: 'start', behavior: 'instant' })
-    panel.innerHTML = sidebar(g, mode, my, mine())
+    panel.innerHTML = sidebar(g, mode, my, mine(), plan())
     panel.scrollTop = 0
     if (g.phase === 'end') {
       sound('win')
@@ -432,6 +494,7 @@ function broadcast() {
 }
 function act(i, seq, key) {
   if (!g || !play(g, i, seq, key)) return
+  clearArrived()
   broadcast()
   persist()
   paint(true)
@@ -455,6 +518,7 @@ function start() {
   if (mode === 'host' && channel.pending && channel.pending.seat == null) channel.close(channel.pending)
   detailed = false
   setZoom(1)
+  marks = []
   g = game(seats, settings.rounds)
   persist()
   broadcast()
@@ -511,11 +575,13 @@ function network(host) {
         seats = msg.roster
         settings.rounds = msg.rounds
         if (msg.g && (!g || g.match !== msg.g.match)) {
+          marks = []
           detailed = false
           setZoom(1)
         }
         const changed = !!g && g.match === msg.g?.match && msg.g.seq !== g.seq
         g = msg.g
+        clearArrived()
         g ? paint(changed) : lobby()
       }
     },
@@ -621,7 +687,7 @@ async function command(key) {
     return
   }
   if (/^area\d+$/.test(key)) {
-    if (!busy) modal(areaPage(g, Number(key.slice(4))), 'area')
+    if (!busy) showArea(Number(key.slice(4)))
     return
   }
   if (key === 'go-forward' || key === 'go-reverse') {
@@ -638,6 +704,20 @@ async function command(key) {
   }
   if (key === 'rules') {
     showRules()
+    return
+  }
+  if (key === 'site-back') return backToSource()
+  if (key === 'album' || key === 'album-return') return showAlbum(key === 'album' ? 'schools' : albumTab)
+  if (/^album-(schools|other|mine)$/.test(key)) return showAlbum(key.slice(6))
+  if (/^pair\d+$/.test(key)) return showPair(+key.slice(4))
+  if (key === 'unmark') return updateMark(-1)
+  if (/^mark\d+$/.test(key)) return updateMark(+key.slice(4))
+  if (/^guided\d+$/.test(key) && mine() && g.phase === 'roll' && !busy && !requested) {
+    const i = +key.slice(6),
+      j = journey(active(g), i)
+    if (!j.ticket) return
+    marks[seat()] = i
+    doMove('step' + j.distance)
     return
   }
   if (key === 'directory') {
@@ -678,7 +758,7 @@ async function command(key) {
     return
   }
   if (/^player\d$/.test(key)) {
-    modal(profilePage(g, +key.slice(6), mine()), 'profile')
+    showProfile(+key.slice(6))
     return
   }
   if (key === 'bag') {
@@ -752,6 +832,7 @@ async function command(key) {
     setZoom(1)
     mode = save.mode
     g = save.g
+    marks = save.marks
     seats = g.players.map((p) => player(p.name, p.bot, p.skin))
     settings.rounds = g.limit
     paint()
@@ -811,6 +892,13 @@ async function command(key) {
   }
   doMove(key)
 }
+dialog.addEventListener('input', (e) => {
+  if (e.target.id !== 'search-stops' || !catalog) return
+  catalog.query = e.target.value
+  dialog.querySelector('.search-tabs').hidden = !!catalog.query.trim()
+  refreshStops()
+  dialog.scrollTop = 0
+})
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-action],[data-site]')
   if (!el) return
@@ -827,6 +915,7 @@ document.addEventListener('click', (e) => {
 })
 dialog.addEventListener('cancel', () => {
   trial = null
+  reading = null
   stopMeter()
 })
 window.addEventListener('pagehide', () => channel?.send({ type: 'leave' }))
