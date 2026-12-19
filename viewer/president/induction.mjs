@@ -53,8 +53,8 @@ export function guideTerm({state,demo,map,onExit}){
  }
  const roaming=!!map.walk
  if(roaming){
-   step(6,'#hud [data-action=walk]','跟我到校园里走走。点「校园漫游」，我们从京师广场出发。')
-   step(6,'#walkUI [data-view="1"]','拖动画面看四周，用方向键或摇杆走几步。再点「第一人称」，从自己的视角看看校园。')
+   step(6,'#hud [data-action=walk]','跟我到校园里走走。点上方的「校园漫步」，我们从京师广场出发。')
+   step(6,'#walkUI [data-view="1"]','先点「第一人称」。教学结束后，移动鼠标就能环视，按住 Alt 再点界面。手机直接滑动转头。')
    step(6,'#walkUI [data-view="0"]','靠近老师可以点名字交谈，走近建筑可以就地升级。点「俯瞰」回到管理地图。')
  }
  step(7,'#hud .turn [data-action=next]','计划排好了。点「下一学期」，先核对办学支出和期末结余。')

@@ -219,7 +219,7 @@ export function campusLife(world){
  const point={},sphere=new T.Sphere()
  const actors=[]
  let groups=[],lanes=paths,farTick=-1
- function update(t,season,day,plan=[],s,camera,frustum){
+ function update(t,season,day,plan=[],s,camera,frustum,moving=false){
    const night=day===2
    const key=season+'|'+day+'|'+plan.join()+'|'+(s?.levels[1]||1)+'|'+s?.t+'|'+s?.care+'|'+s?.history.at(-1)?.care
    if(stamp!==key){
@@ -230,7 +230,7 @@ export function campusLife(world){
    for(const b of batches)b.index=0
    let n=0,slot=0
    const perspective=camera.isPerspectiveCamera,eye=camera.position
-   const tick=Math.floor(t*8),reuse=farTick===tick
+   const tick=Math.floor(t*8),reuse=!moving&&farTick===tick
    farTick=tick
    function seen(x,z,r){
      sphere.center.set(x,1.6,z)

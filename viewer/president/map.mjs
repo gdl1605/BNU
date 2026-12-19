@@ -49,10 +49,12 @@ export function setupMap(select,ready){
    const active=!reduced.matches&&!$('modal').open
    const step=economy?90:touch.matches?60:42
    const walking=active&&now-tick>=step
-   if(walking){elapsed+=Math.min(125,now-tick)*.001;tick=now}
    // Keep movement responsive. Idle cameras need only the ambient animation cadence.
    const moving=roaming&&walk.inMotion(now)
    if(dirty||walking||moving&&now-lastDraw>=(economy?31:12)){
+     // Use a single continuous clock for locomotion and the surrounding
+     // people. Only the stationary view runs at the lower ambient cadence.
+     if(active){elapsed+=Math.min(95,now-tick)*.001;tick=now}
      adapt(now,moving&&!economy)
      lastDraw=now
      if(sceneOn)cinema.frame(now,w,h)
@@ -78,8 +80,8 @@ export function setupMap(select,ready){
      const lens=graduating?portrait:sceneOn?cinema.camera:walk?.mode?walk.camera:camera
      lens.updateMatrixWorld()
      const frame=cull(lens,w,season,renderer.shadowMap.needsUpdate)
-     if(walking||dirty||moving&&reduced.matches){
-       life.update(elapsed,season,phase,plan,campus,lens,frame)
+     if(walking||dirty||moving){
+       life.update(elapsed,season,phase,plan,campus,lens,frame,moving)
      }
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
      renderer.render(world,lens)
@@ -154,7 +156,8 @@ export function setupMap(select,ready){
      const compact=small&&h<570
      const top=small?(compact?133:202):(h<570?91:103)
      const bottom=small?(compact?60:133):20
-     const disabled=!labels||py<top||py>h-bottom||px<16||px>w-16
+     const underSwitch=Math.abs(px-ox)<(small?100:119)&&py<(small?151:top+49)
+     const disabled=!labels||underSwitch||py<top||py>h-bottom||px<16||px>w-16
      const cramped=placed.some(([lx,ly])=>Math.abs(px-lx)<(small?76:100)&&Math.abs(py-ly)<(small?30:38))
      if(!disabled&&!cramped)placed.push([px,py])
      el.classList.toggle('pip',cramped||((small&&zoom<1.18||px<55||px>w-55)&&i!==selected&&!plan.includes(i)))
@@ -350,7 +353,11 @@ const img=document.createElement('img');img.src=fallback;img.id='backup';canvas.
      $('modal').addEventListener('close',schedule)
      reduced.addEventListener('change',schedule)
      canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;resize()})
-     walk=campusWalk(world,canvas,paint,select);if(campus)walk.update(campus)
+     walk=campusWalk(world,canvas,viewChange=>{
+       if(viewChange)paint()
+       else{dirty=true;schedule()}
+     },select)
+     if(campus)walk.update(campus)
      if(!menu)flyover()
    }
    ready(staticMap)
