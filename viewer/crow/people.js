@@ -1,75 +1,18 @@
 import * as T from 'three'
-import { group, mesh, oval } from './model.js'
-import { parasol, bicycle, box } from './props.js'
+import { uniform } from './graphics/commute.js'
+import { oval } from './model.js'
+import { parasol, bicycle } from './props.js'
 import { facing } from './flight.js'
 const V = T.Vector3,
   rand = (a, b) => a + Math.random() * (b - a)
 const outfits = [0x235783, 0xe7d6b2, 0xc54a36, 0x397267, 0xffb62d, 0x864762, 0x33405a, 0xe7e5ec]
-function limb(parent, x, y, z, length, radius, color) {
-  const joint = group(parent, x, y, z)
-  const bone = mesh(
-    joint,
-    new T.CapsuleGeometry(radius, length - 2 * radius, 4, 9),
-    color,
-    0,
-    -length * 0.5,
-    0,
-  )
-  bone.scale.y = 1.09
-  return joint
-}
 function student(game, idx, mode, x, z, shield = false) {
-  const root = group(game.scene, x, 0, z)
-  const ride = mode === 'ride' || mode === 'special'
-  const skin = idx % 3 === 0 ? 0xcb8e67 : 0xecaf85,
-    top = mode === 'special' ? 0xff9417 : outfits[idx % outfits.length]
-  const pants = idx % 3 === 1 ? 0x54637c : 0x252936
-  const hip = group(root, 0, ride ? 0.94 : 0.88, 0)
-  const torso = group(hip)
-  const coat = mesh(torso, new T.CylinderGeometry(0.21, 0.174, 0.49, 14), top, 0, 0.274, 0)
-  coat.scale.z = 0.72
-  oval(torso, top, 0, 0.479, 0, 0.219, 0.092, 0.148)
-  oval(torso, pants, 0, 0.04, 0, 0.177, 0.101, 0.119)
-  const head = group(torso, 0, 0.598, 0)
-  oval(head, skin, 0, 0, 0, 0.073, 0.119, 0.069)
-  oval(head, skin, 0, 0.101, -0.024, 0.116, 0.152, 0.124)
-  oval(head, 0x241e22, 0, 0.164, 0.003, 0.127, 0.119, 0.138)
-  oval(head, 0x241e22, 0, 0.106, 0.057, 0.112, 0.128, 0.096)
-  if (idx % 2 === 1) oval(head, 0x211e24, 0, 0.037, 0.166, 0.067, 0.149, 0.059).rotation.x = 0.36
-  if (ride) oval(head, mode === 'special' ? 0xffa816 : 0xe9e8db, 0, 0.222, 0.003, 0.145, 0.101, 0.172)
-  const arms = [],
-    legs = []
-  for (const s of [-1, 1]) {
-    oval(head, 0x2f2220, s * 0.047, 0.106, -0.138, 0.011, 0.009, 0.009)
-    oval(head, skin, s * 0.111, 0.092, -0.012, 0.019, 0.033, 0.02)
-    const thigh = limb(hip, 0.094 * s, 0, 0, 0.444, 0.086, pants)
-    const shin = limb(thigh, 0, -0.404, 0, 0.414, 0.073, pants)
-    oval(shin, idx % 3 === 0 ? 0x332d29 : 0xfaf3e8, 0, -0.398, -0.044, 0.074, 0.063, 0.139)
-    legs.push({ thigh, shin })
-    const arm = limb(torso, s * 0.213, 0.462, 0, 0.306, 0.075, top)
-    arm.rotation.z = 0.1 * s
-    const fore = limb(arm, 0, -0.263, 0, 0.259, 0.055, idx % 2 ? top : skin)
-    oval(fore, skin, 0, -0.26, 0, 0.048, 0.074, 0.047)
-    arms.push({ arm, fore })
-  }
-  const pack =
-    mode === 'special'
-      ? box(torso, 0xfb8d19, 0, 0.285, 0.275, 0.47, 0.426, 0.36)
-      : box(torso, idx % 2 ? 0x393642 : 0x605447, 0, 0.302, 0.18, 0.296, 0.375, 0.16)
-  box(
-    pack,
-    mode === 'special' ? 0x22212a : 0xb69768,
-    0,
-    0.035,
-    mode === 'special' ? 0.182 : 0.082,
-    0.244,
-    0.035,
-    0.008,
-  )
+  const top=mode==='special'?0xe49328:outfits[idx%outfits.length]
+  const {root,ride,hip,torso,head,arms,legs}=uniform(game,idx,mode,x,z,top)
   const food = oval(arms[1].fore, 0xfdd284, 0, -0.3, 0, 0.081, 0.062, 0.071)
   const umbrella = parasol(root, [0x2c8f9a, 0xf15833, 0xd69b22, 0x74469c][idx % 4])
   umbrella.position.set(-0.18, 1.86, -0.22)
-  if (ride) bicycle(root, game.world)
+  if (ride) bicycle(root,game.world,mode==='special'?'02 electric':idx%3?'01 hire':'03 town')
   const h = ride ? 1.72 : 1.745
   root.scale.setScalar(ride ? 1 : rand(0.94, 1.045))
   const a = {
@@ -130,9 +73,9 @@ function student(game, idx, mode, x, z, shield = false) {
           { arm, fore } = arms[j]
         thigh.rotation.x = ride ? 1.19 + u * 0.32 : u * (panic ? 0.91 : 0.55) + 0.07
         shin.rotation.x = ride ? -1.52 + side * Math.cos(this.phase) * 0.45 : -0.13 - Math.max(0, -u) * 0.57
-        arm.rotation.x = ride ? 1.26 : -u * 0.47
-        fore.rotation.x = ride ? 0.34 : 0.21 + (panic ? 0.9 : 0)
-        arm.rotation.z = side * 0.11
+        arm.rotation.x = ride ? .31 : -u * 0.47
+        fore.rotation.x = ride ? 1.56 : 0.21 + (panic ? 0.9 : 0)
+        arm.rotation.z = ride ? side*.04-.052 : side * 0.11
         if (shock || this.state === 'chase') {
           arm.rotation.z = side * (2.38 + Math.sin(this.phase * 2) * 0.49)
           fore.rotation.x = 0.39
@@ -153,6 +96,9 @@ function student(game, idx, mode, x, z, shield = false) {
       }
     },
   }
+  if (mode==='talk') a.yaw=idx===5?-Math.PI*.5:Math.PI*.5
+  if (ride&&!a.mobile) a.yaw=idx%4===0?-.68:.8
+  root.rotation.y=a.yaw
   a.animate(0)
   game.actors.push(a)
   return a
@@ -181,8 +127,8 @@ export function population(game, places) {
   bag.spawn('paper', -2.35, 3.2, actors[0])
   for (const [x, z] of [
     [-4, 2],
-    [6, 3],
-    [-6.6, -3],
+    [13.83, 16.98],
+    [-13.84, 17.1],
   ]) {
     bag.spawn('cycle', x, z)
     bag.spawn('can', x + 0.7, z)

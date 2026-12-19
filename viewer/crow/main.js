@@ -1,5 +1,9 @@
 import places from '../../reference/v2/places.json'
 import * as T from 'three'
+import { SunLight } from 'three/addons/lights/SunLight.js'
+import { crowdShadows, flightShadow, pavementContact } from './graphics/contact.js'
+import { crowdBatches,localShadows } from './graphics/distance.js'
+import {campusItems} from './graphics/plaza.js'
 import { loadCampus } from './world.js'
 import { crow } from './model.js'
 import { bombard } from './drops.js'
@@ -11,7 +15,8 @@ import { journal, variables } from './theme.js'
 import { vehicle } from './vehicle.js'
 import { competition } from './race.js'
 import { menu, settings } from './menu.js'
-import { bird, action, fly, cameraFollow } from './flight.js'
+import { bird, fly, cameraFollow } from './flight.js'
+import { controls } from './controls.js'
 
 const boot = document.querySelector('#boot'),
   canvas = document.querySelector('#view')
@@ -25,6 +30,7 @@ async function start() {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
+    reversedDepthBuffer: true,
     alpha: true,
     powerPreference: 'high-performance',
   })
@@ -33,20 +39,28 @@ async function start() {
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.87
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(55, 1, 0.034, 370)
-  const sun = new T.DirectionalLight(0xffe2bf, 2.3)
+    camera = new T.PerspectiveCamera(55, 1, 0.034, 1400)
+  const sun = new SunLight(0xffecd3, 3.13)
+  sun.position.set(-0.78, 1, 0.453)
   sun.castShadow = true
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, bottom: -20, top: 20, near: 1, far: 105 })
-  sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.set(1536,1536)
-  sun.shadow.normalBias=.022
-  sun.shadow.bias=-.00028
-  scene.add(sun, sun.target, new T.HemisphereLight(0xd5e6ff, 0xc5b49a, 1.03))
+  sun.shadow.camera.far = 168
+  sun.shadow.normalBias = 0.022
+  sun.shadow.bias = -0.000098
+  sun.shadow.radius = 1.13
+  scene.add(sun, new T.HemisphereLight(0xd6e9ff, 0xc0aa88, 0.55))
   renderer.shadowMap.autoUpdate = false
-  const world = await loadCampus(scene, (name, t) => {
-    boot.querySelector('span').textContent = '飞往京师广场　·　' + name
-    boot.querySelector('i').style.width = 100 * t + '%'
-  })
+  const prefs=settings()
+  const world = await loadCampus(
+    scene,
+    (name, t) => {
+      boot.querySelector('span').textContent = '正在载入' + name
+      boot.querySelector('i').style.width = 100 * t + '%'
+    },
+    renderer,
+    prefs.quality,
+  )
+  boot.querySelector('span').textContent = '正在准备角色与画面…'
+  boot.querySelector('i').style.width = '96%'
   const b = bird(),
     model = crow(scene),
     keys = new Set()
@@ -65,11 +79,14 @@ async function start() {
     actors: [],
     sound: effects.sound,
     sun,
-    settings: settings(),
+    settings: prefs,
   }
   variables()
   journal(game)
-  game.skin = localStorage.getItem('bnu.skin') === 'classic' ? 'classic' : 'winter'
+  game.skin = 'winter'
+  try {
+    if(localStorage.getItem('bnu.skin')==='classic')game.skin='classic'
+  } catch {}
   game.quality = game.settings.quality
   effects.setVolume(game.settings.volume / 100)
   model.setSkin(game.skin)
@@ -81,80 +98,40 @@ async function start() {
   bag.spawn('can', -6, 2)
   bag.spawn('umbrella', 4, 1)
   bag.spawn('twig', -5, 6)
-
   const people = population(game, places)
+  campusItems(game)
+  const updateShadows = crowdShadows(game)
+  const updateFlightShadow = flightShadow(game)
+  const drawPeople=crowdBatches(game)
   game.vehicle = vehicle(game)
+  const contact=pavementContact(game)
+  const shadowProps=localShadows(game)
   game.race = competition(game)
   const overlay = hud(game, places)
+  let frozen = false
   function resize() {
+    frozen = false
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
+    const shadowSize = game.quality < 0.7 ? 896 : game.quality < 0.9 ? 1152 : 1536
+    sun.shadow.camera.far = game.quality < 0.7 ? 96 : game.quality < 0.9 ? 119 : 146
+    sun.shadow.mapSize.set(shadowSize, shadowSize)
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35, 1650 / innerWidth) * Math.sqrt(game.quality))
     renderer.setSize(innerWidth, innerHeight, false)
   }
   resize()
-  game.adjustQuality = (q) => {
+  game.adjustQuality = (q, textureChange=false) => {
     game.quality = q
     resize()
+    if(textureChange) return world.textureQuality(q)
   }
   const ui = menu(game, effects)
   game.ui = ui
   window.addEventListener('resize', resize)
-  window.addEventListener('keydown', (e) => {
-    if (e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
-    effects.unlock()
-    if (ui.key(e.code)) {
-      if (e.code === 'Space' || e.code === 'Enter') e.preventDefault()
-      return
-    }
-    if (e.code === 'KeyP' || e.code === 'KeyH') {
-      game.paused = !game.paused
-      keys.clear()
-      return
-    }
-    if (game.paused) return
-    keys.add(e.code)
-    if (e.code === 'KeyB' && game.race.near) {
-      game.race.start()
-      return
-    }
-    if (game.race.count > 0) return
-    if (e.code === 'KeyG') game.vehicle.toggle()
-    if (b.driving && !['KeyR', 'KeyX', 'KeyE', 'KeyQ'].includes(e.code)) return
-    if (e.code === 'KeyR') game.sound('caw')
-    action(b, e.code, world)
-    if (e.code === 'KeyQ') bombs.drop()
-    if (e.code === 'KeyE') bag.use()
-    if (e.code === 'KeyX') bag.eat()
-  })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
-  window.addEventListener('blur', () => {
-    keys.clear()
-    game.aimMode = false
-  })
+  game.controls = controls(game,effects)
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      keys.clear()
-      game.aimMode = false
-      effects.tick(b, true)
-    } else last = performance.now()
-  })
-  canvas.oncontextmenu = (e) => e.preventDefault()
-  canvas.onmousedown = (e) => {
-    effects.unlock()
-    if (e.button === 2 && game.page === 'play') game.aimMode = true
-  }
-  window.addEventListener('mouseup', (e) => {
-    if (e.button === 2) game.aimMode = false
-  })
-  canvas.onclick = () => {
-    if (game.page === 'play') canvas.requestPointerLock?.()?.catch(() => {})
-  }
-  window.addEventListener('mousemove', (e) => {
-    if (game.page !== 'play' || b.driving || game.paused || (!document.pointerLockElement && !e.buttons))
-      return
-    b.look -= e.movementX * 0.003 * game.settings.mouse
-    b.pitch = T.MathUtils.clamp(b.pitch - e.movementY * 0.003 * game.settings.mouse, -1.48, 0.78)
+    if (document.hidden) effects.tick(b, true)
+    else last = performance.now()
   })
   let last = performance.now(),
     update = 0,
@@ -181,6 +158,7 @@ async function start() {
     }
   }
   function render(dt) {
+    updateFlightShadow(dt, game.t, game.page === 'play')
     if (game.page !== 'play') {
       effects.tick(b, false, true)
       ui.view.draw(dt)
@@ -189,18 +167,32 @@ async function start() {
       return
     }
     model.pose(b, dt, game.t)
+    bag.align()
     game.race.pose(dt)
     if (b.driving) game.vehicle.follow(camera)
     else cameraFollow(b, camera, model, world, game.aimMode)
+    // Avoid Z fighting between the millimetre-spaced inlays when flying.
+    const near = b.first || !model.root.visible ? .034 : b.p.y>30 ? .22 : b.p.y>12 ? .096 : .034
+    if(camera.near!==near){
+      camera.near=near
+      camera.updateProjectionMatrix()
+    }
     effects.tick(b, game.paused)
-    if (game.t - shadow > 1 / 26) {
+    camera.updateMatrixWorld()
+    world.cull(camera)
+    drawPeople()
+    world.wind.value = game.t
+    world.birdPoint.value.copy(b.p)
+    if (game.t - shadow > 1 / (game.quality < 0.7 ? 15 : game.quality < 0.9 ? 20 : 24)) {
       shadow = game.t
-      sun.target.position.copy(b.p)
-      sun.position.copy(b.p).add(new T.Vector3(-31,40,23))
+      updateShadows()
+      shadowProps()
+      contact()
       renderer.shadowMap.needsUpdate = true
     }
     renderer.render(scene, camera)
     overlay()
+    game.controls.draw()
   }
   function frame(now) {
     if (document.hidden) {
@@ -224,16 +216,28 @@ async function start() {
       }
     }
     last = now
+    // Keep the last campus frame behind the guide, redrawing only on resize.
+    const freeze = game.paused && game.controls.guideOpen
+    if (freeze && frozen) {
+      requestAnimationFrame(frame)
+      return
+    }
+    frozen = freeze
     for (let left = dt; left > 0; left -= 1 / 90) tick(Math.min(1 / 90, left))
     render(game.paused ? 0 : dt)
     requestAnimationFrame(frame)
   }
   render(0.01)
   boot.remove()
-  if (location.hostname==='127.0.0.1' && new URLSearchParams(location.search).has('test')) window.game = Object.assign(game, { tick, render })
+  if (location.hostname === '127.0.0.1' && new URLSearchParams(location.search).has('test')) window.game = Object.assign(game, { tick, render,drawPeople,updateShadows })
   requestAnimationFrame(frame)
 }
 start().catch((err) => {
   console.error(err)
-  boot.querySelector('span').textContent = err.message
+  boot.querySelector('span').textContent = /webgl/i.test(err.message)
+    ? '无法启动 3D 画面，请开启浏览器硬件加速后重试。'
+    : '校园资源未能载入，请检查游戏服务后重试。'
+  const retry=boot.querySelector('button')
+  retry.hidden=false
+  retry.onclick=()=>location.reload()
 })

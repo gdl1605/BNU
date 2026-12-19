@@ -93,6 +93,10 @@ export function fly(b, keys, world, dt) {
     dir.copy(b.goal).sub(b.p)
     dir.y = 0
     dir.multiplyScalar(5).clampLength(0, 3.8)
+    if(Number.isFinite(b.goal.bearing)){
+      const d=b.goal.bearing-b.yaw
+      b.yaw+=Math.atan2(Math.sin(d),Math.cos(d))*(1-Math.exp(-6*dt))
+    }
   }
   const response = b.air ? (b.land ? 10 : moving ? 3.5 : 4.8) / (1 + m) : 17
   for (const a of ['x', 'z']) b.v[a] = M.damp(b.v[a], dir[a], response, dt)
@@ -110,11 +114,21 @@ export function fly(b, keys, world, dt) {
                 ? 0.04
                 : -f.glide
               : 0
-    if (!b.hop || climb) b.v.y = M.damp(b.v.y, vy, 4.7, dt)
+    const liningUp=Number.isFinite(b.goal?.bearing) && Math.hypot(b.p.x-b.goal.x,b.p.z-b.goal.z)>.085 &&
+      b.p.y-b.goal.y<.39
+    if (!b.hop || climb) b.v.y = M.damp(b.v.y, liningUp ? .06 : vy, liningUp ? 17 : 4.7, dt)
     if (b.hop && !climb) b.land = true
   }
   const step = b.v.clone().multiplyScalar(dt)
   const foot = b.p
+  if(b.land && !moving && Number.isFinite(b.goal?.bearing) &&
+      Math.hypot(foot.x-b.goal.x,foot.z-b.goal.z)<.033){
+    // Settle over the chosen branch before lowering the feet. Do not let
+    // residual glide carry the toes across a narrow bough.
+    step.x=step.z=b.v.x=b.v.z=0
+    foot.x=b.goal.x
+    foot.z=b.goal.z
+  }
   // Sweep in substeps. The lateral whiskers keep shoulders off corners.
   const horizontal = new V(step.x, 0, step.z),
     len = horizontal.length()
@@ -125,7 +139,7 @@ export function fly(b, keys, world, dt) {
       const hit = world.hit(
         foot.clone().addScaledVector(up, 0.185).addScaledVector(side, dx),
         horizontal,
-        len + 0.21,
+        len + (Number.isFinite(b.goal?.bearing)?.106:.21),
       )
       if (!hit || hit.normal.y > 0.7) continue
       hit.normal.y = 0
@@ -146,7 +160,28 @@ export function fly(b, keys, world, dt) {
       b.v.y = 0
     }
   }
-  const floor = world.floor(foot, b.air ? 0.055 : 0.16, Math.max(0.26, -step.y + 0.04))
+  // A resting bird must keep the same twig. A walking step can otherwise
+  // pull the toes up to a crossing branch above the contact point.
+  const onBough=b.perched&&!b.air&&!moving
+  let floor = world.floor(foot,onBough?.014:b.air?.055:.16,onBough?.044:Math.max(.26,-step.y+.04))
+  // A fine branch may fall between the feet. Probe the grip span only during
+  // an intentional descent, then settle on the real branch, not its bounding box.
+  if (b.land && !moving && step.y < 0 && foot.y > 0.4 && (!floor || floor.normal.y < 0.25)) {
+    for (const [x, z] of [
+      [0.043, 0],
+      [-0.043, 0],
+      [0, 0.043],
+      [0, -0.043],
+    ]) {
+      const support = world.floor(new V(foot.x + x, foot.y, foot.z + z), 0.025, -step.y + 0.007)
+      if (!support?.part.wood || support.normal.y < 0.48) continue
+      floor = support
+      foot.x = support.point.x
+      foot.z = support.point.z
+      b.v.x = b.v.z = 0
+      break
+    }
+  }
   if (
     floor &&
     floor.normal.y > 0.25 &&
@@ -154,6 +189,7 @@ export function fly(b, keys, world, dt) {
   ) {
     foot.y = floor.point.y + 0.006
     b.perched = !!floor.part?.wood || floor.part?.name?.includes('路灯') || false
+    if(b.perched && b.land && !moving)b.v.x=b.v.z=0
     b.v.y = 0
     b.air = b.land = false
     b.goal = null

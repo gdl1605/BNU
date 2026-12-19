@@ -14,6 +14,8 @@ export const types = {
   ball: { name: '篮球', mass: 0.63, radius: 0.138, elasticity: 0.76 },
   umbrella: { name: '雨伞', mass: 0.52, radius: 0.48, drag: 1.2, base: 0.61 },
   cycle: { name: '自行车', mass: 13, radius: 0.47, base: 0, fixed: true },
+  takeaway: { name:'外卖袋',mass:.32,radius:.14,base:.14,restore:2,drag:.31 },
+  notebook: { name:'课堂笔记',mass:.18,radius:.116,base:.016,drag:.11 },
 }
 export function box(parent, c, x, y, z, w, h, l) {
   return mesh(parent, new T.BoxGeometry(w, h, l), c, x, y, z)
@@ -52,15 +54,19 @@ export function parasol(parent, color = 0xe55a31) {
   )
   return o
 }
-export function bicycle(parent, world) {
-  const prototype = world.parts.find((p) => p.name.includes('row_b • 01 hire'))
+export function bicycle(parent, world, style = '01 hire') {
+  const prototype = world.parts.find((p) => p.name.includes('row_b • '+style))
   const bike = mesh(parent, prototype.g, world.mat)
   bike.rotation.x = -Math.PI / 2
   return bike
 }
-function prop(scene, id, world) {
+function prop(scene, id, world, style) {
   const o = group(scene)
   switch (id) {
+    case 'takeaway':
+    case 'notebook':
+      mesh(o,world.templates.get(id),world.mat)
+      break
     case 'bun':
       oval(o, 0xffdfa3, 0, -0.017, 0, 0.106, 0.073, 0.106)
       for (let i = 0; i < 10; i++) {
@@ -127,7 +133,7 @@ function prop(scene, id, world) {
       parasol(o, 0x3b83a8)
       break
     case 'cycle':
-      bicycle(o, world)
+      bicycle(o, world, style)
       break
   }
   return o
@@ -136,10 +142,35 @@ function prop(scene, id, world) {
 export function inventory(game) {
   const { scene, b, world, model } = game
   const items = []
+  const point=new V(),scale=new V(),rotation=new T.Quaternion(),tilt=new T.Euler()
+  // The bag follows the beak by the front handle. Let it tip forward while
+  // resting on a seat or the paving, and hang freely in flight. The bird's
+  // animated neck continues to move independently of the rigid item.
+  function align(){
+    const item=b.held
+    if(item?.id!=='takeaway'&&item?.id!=='notebook')return
+    const grip=model.grip, obj=item.o
+    grip.updateWorldMatrix(true,false)
+    grip.matrixWorld.decompose(point,rotation,scale)
+    const bag=item.id==='takeaway'
+    let height=point.y-b.p.y
+    if(b.air){
+      const below=world.floor(b.p,.018,.41)
+      height=below?point.y-below.point.y:1
+    }
+    // Support function of the paper bag around the handle. The lower fold
+    // is 33.6 cm below it and the widest corner projects 5 cm forward.
+    const pitch=bag?Math.min(1.57,.148+Math.acos(T.MathUtils.clamp((height-.009)/.341,0,1))):0
+    tilt.set(height>.36&&bag?Math.sin((game.t||0)*4)*.047:pitch,b.yaw,0,'YXZ')
+    obj.quaternion.setFromEuler(tilt).premultiply(rotation.invert())
+    obj.scale.set(1/scale.x,1/scale.y,1/scale.z)
+    obj.position.set(0,bag?-.2:-.015,bag?-.027:-.086)
+    obj.position.multiply(obj.scale).applyQuaternion(obj.quaternion)
+  }
   let candidate = null
-  function spawn(id, x, z, owner) {
+  function spawn(id, x, z, owner, style) {
     const cfg = types[id],
-      o = prop(scene, id, world)
+      o = prop(scene, id, world, style)
     const p = o.position
     p.set(x, 0, z)
     const item = {
@@ -181,6 +212,7 @@ export function inventory(game) {
     if (b.held) {
       const i = b.held
       scene.attach(i.o)
+      if(i.id==='takeaway'||i.id==='notebook')i.o.scale.setScalar(1)
       i.v.copy(b.v).addScaledVector(facing(b.yaw), 1.55)
       i.v.y += 0.37
       i.asleep = false
@@ -191,7 +223,9 @@ export function inventory(game) {
       const i = candidate
       b.held = i
       model.grip.add(i.o)
-      i.p.set(0, -i.radius * 0.55, -i.radius * 0.68)
+      if(i.id==='takeaway')i.p.set(0,-.198,-.026)
+      else if(i.id==='notebook')i.p.set(0,-.018,-.086)
+      else i.p.set(0, -i.radius * 0.55, -i.radius * 0.68)
       i.o.rotation.set(0, 0, i.id === 'umbrella' ? 1.4 : 0)
       if (i.owned) {
         i.owner?.chase(i)
@@ -239,6 +273,7 @@ export function inventory(game) {
   }
   function reset(i) {
     scene.add(i.o)
+    i.o.scale.setScalar(1)
     i.p.copy(i.home)
     i.o.rotation.set(0, 0, 0)
     i.v.set(0, 0, 0)
@@ -249,6 +284,7 @@ export function inventory(game) {
   function tick(dt) {
     scan()
     for (const i of items) {
+      if(i!==b.held)i.o.visible=i.p.distanceToSquared(b.p)<(i.fixed?46:29)**2
       if (i === b.held) continue
       if (i.timer) {
         i.timer -= dt
@@ -336,6 +372,7 @@ export function inventory(game) {
     }
   }
   return {
+    align,
     spawn,
     items,
     use,

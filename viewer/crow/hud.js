@@ -5,24 +5,7 @@ const { paper, gold, ink, pine, red } = colors
 const bright = '#ead19c',
   radians = Math.PI * 2
 const clamp = (x) => Math.min(1, Math.max(0, x))
-const help = [
-  ['鼠标', '观察 · 单击锁定'],
-  ['右键', '俯视瞄准'],
-  ['WASD', '移动 · 松开减速'],
-  ['空格', '小跳 · 按住爬升'],
-  ['Shift / C', '加速 · 俯冲'],
-  ['F', '降落或就近栖息'],
-  ['Q', '投放鸟屎'],
-  ['E / X', '叼取或释放 · 进食'],
-  ['R / V', '鸣叫 · 切换视角'],
-  ['G', '抢车 · 下车'],
-  ['驾车', 'W 加速 · S 刹车或倒车'],
-  ['转向', 'A / D · Shift 漂移'],
-  ['空格', '骑行时腾跃'],
-  ['B', '进入广场赛事'],
-  ['J / M', '捣乱手册 · 主菜单'],
-  ['Esc', '释放鼠标'],
-]
+// Interactive action prompts and the pause panel live in controls.js.
 export function hud(game, places) {
   const canvas = document.querySelector('#hud'),
     c = canvas.getContext('2d')
@@ -43,7 +26,6 @@ export function hud(game, places) {
     drive = 0,
     lastCombo = 0,
     lastTime = 0,
-    landing = null,
     nextScan = 0
   const ammo = Array(rules.capacity).fill(1),
     feathers = []
@@ -336,15 +318,10 @@ export function hud(game, places) {
         icon('star', x, y - 21, 10, paper)
       }
     }
-    if (b.driving) return
-    if (game.race?.near && !game.race.active) return prompt('B　参加鸟屎轰炸大赛')
-    if (game.vehicle?.near) return prompt('G　抢夺电瓶车')
-    if (b.held) return prompt('E　放下' + b.held.name + (b.held.restore ? '　　X　食用' : ''))
-    if (item) return prompt('E　叼取' + item.name)
     if (game.t > nextScan) {
       nextScan = game.t + 0.21
       const h = b.air && game.world.floor(b.p, 0.14, 5)
-      landing = h?.part?.wood
+      game.landing = h?.part?.wood
         ? '树枝'
         : h?.part?.name?.includes('路灯')
           ? '灯头'
@@ -352,9 +329,6 @@ export function hud(game, places) {
             ? '高处'
             : null
     }
-    if (b.air && landing && !b.land) return prompt('F　降落至' + landing)
-    if (!b.ammo) return prompt('寻找地图上的绿色食物标记', H - 75, '#d2ebbb')
-    if (game.t < 6 && !game.race?.active && !game.aimMode) prompt('右键俯视　 Q 投放　 H 指南', H - 58)
   }
   function extras(dt) {
     const { chaos, stamp, race, vehicle } = game
@@ -376,7 +350,8 @@ export function hud(game, places) {
     }
     if (stamp && game.t - stamp.time < 3.2) {
       c.save()
-      if (drive > 0.05) c.translate(0, -175)
+      // Leave space for the speedometer and the pause button.
+      c.translate(0, b.driving || drive > 0.05 ? -212 : -36)
       wash(W - 321, H - 104, 330, 54)
       icon('feather', W - 257, H - 78, 30, bright)
       text('手册已记录', W - 220, H - 88, 12, bright)
@@ -411,7 +386,6 @@ export function hud(game, places) {
       text('KM/H', 0, 29, 12, bright, 'center')
       text(vehicle.status, 0, 58, 16, paper, 'center', serif)
       c.restore()
-      prompt('Shift 漂移　 空格 腾跃　 G 下车')
     }
     if (race?.active) {
       const r = race.player,
@@ -469,25 +443,5 @@ export function hud(game, places) {
     focus()
     hint()
     extras(dt)
-    if (game.paused) {
-      c.fillStyle = '#17201dcc'
-      c.fillRect(0, 0, W, H)
-      text('校园漫游  ·  操作指南', W / 2, H / 2 - 202, 34, bright, 'center', serif)
-      help.forEach(([k, v], i) => {
-        const x = W / 2 - 285 + Math.floor(i / 8) * 319,
-          y = H / 2 - 133 + (i % 8) * 37
-        text(k, x, y, 17, bright)
-        text(v, x + 85, y, 16)
-      })
-      text('H  /  P    继续游戏　　 M    主菜单', W / 2, H / 2 + 199, 16, paper, 'center')
-      text(
-        '校园原作   Xiang-Sanshan   ·   风过木铎 v2.0.0   ·   CC BY 4.0   ·   游戏版网格简化与光照调整',
-        W / 2,
-        H - 37,
-        13,
-        gold,
-        'center',
-      )
-    }
   }
 }

@@ -259,8 +259,6 @@ export function exhibit(game) {
       backCam.updateProjectionMatrix()
       backCam.position.set(10 + sin(t * 0.095) * 1.8, 8.65 + cos(t * 0.18) * 0.33, 18)
       backCam.lookAt(-7, 11, -88)
-      game.sun.position.set(-35, 56, 24)
-      game.sun.target.position.set(0, 0, 0)
       renderer.shadowMap.needsUpdate = true
       renderer.render(scene, backCam)
       if (backdrop.width !== renderer.domElement.width || backdrop.height !== renderer.domElement.height) {

@@ -586,8 +586,8 @@
         39.2889998476021
       ]
     ],
-    "triangles": 203426,
-    "sourceTriangles": 203426,
+    "triangles": 358674,
+    "sourceTriangles": 358674,
     "materials": 58,
     "textures": []
   },
@@ -606,8 +606,8 @@
         99.12999725341797
       ]
     ],
-    "triangles": 602880,
-    "sourceTriangles": 602880,
+    "triangles": 652848,
+    "sourceTriangles": 602928,
     "materials": 70,
     "textures": []
   },
@@ -666,8 +666,8 @@
         45.970001220703125
       ]
     ],
-    "triangles": 215740,
-    "sourceTriangles": 215740,
+    "triangles": 276700,
+    "sourceTriangles": 215788,
     "materials": 43,
     "textures": []
   },
@@ -686,8 +686,8 @@
         64.8125228881836
       ]
     ],
-    "triangles": 671322,
-    "sourceTriangles": 671322,
+    "triangles": 935370,
+    "sourceTriangles": 671370,
     "materials": 96,
     "textures": []
   },
@@ -728,8 +728,8 @@
         64.52071380615234
       ]
     ],
-    "triangles": 327030,
-    "sourceTriangles": 327030,
+    "triangles": 7025206,
+    "sourceTriangles": 327914,
     "materials": 30,
     "textures": []
   },
@@ -748,8 +748,8 @@
         50.33406448364258
       ]
     ],
-    "triangles": 100188,
-    "sourceTriangles": 100188,
+    "triangles": 2210980,
+    "sourceTriangles": 101072,
     "materials": 30,
     "textures": []
   },
@@ -768,8 +768,8 @@
         63.71580505371094
       ]
     ],
-    "triangles": 100458,
-    "sourceTriangles": 100458,
+    "triangles": 1298866,
+    "sourceTriangles": 101342,
     "materials": 41,
     "textures": []
   },
@@ -868,8 +868,8 @@
         22.164436123697563
       ]
     ],
-    "triangles": 5245268,
-    "sourceTriangles": 3132,
+    "triangles": 43019870,
+    "sourceTriangles": 36531,
     "materials": 27,
     "textures": [
       "Botany • Venation"
@@ -972,8 +972,8 @@
         2.0285830505957847
       ]
     ],
-    "triangles": 639802,
-    "sourceTriangles": 848,
+    "triangles": 1898404,
+    "sourceTriangles": 5236,
     "materials": 7,
     "textures": [
       "Botany • Venation"
@@ -994,8 +994,8 @@
         15.033135968804771
       ]
     ],
-    "triangles": 128426,
-    "sourceTriangles": 23961,
+    "triangles": 895339,
+    "sourceTriangles": 186660,
     "materials": 27,
     "textures": [
       "Botany • Venation"
@@ -1016,8 +1016,8 @@
         15.866926585335152
       ]
     ],
-    "triangles": 1102421,
-    "sourceTriangles": 16412,
+    "triangles": 6685677,
+    "sourceTriangles": 147257,
     "materials": 47,
     "textures": [
       "Botany • Venation"
@@ -1102,5 +1102,110 @@
     "sourceTriangles": 183085,
     "materials": 25,
     "textures": []
+  },
+  {
+    "id": "v2/crow-furniture",
+    "name": "乌鸦 · 京师广场设施",
+    "bounds": [
+      [
+        -61,
+        -23,
+        0
+      ],
+      [
+        61,
+        89,
+        3
+      ]
+    ],
+    "triangles": 196094,
+    "sourceTriangles": 51014,
+    "materials": 0,
+    "textures": []
+  },
+  {
+    "id": "v2/crow-maps-common",
+    "name": "乌鸦 · 场景通用材质与天空",
+    "library": [
+      "autumn.webp",
+      "blades.webp",
+      "ginkgo.webp",
+      "hall-ao.png",
+      "jingshi-sky.hdr",
+      "needles.webp",
+      "pine-nr.jpg",
+      "pine.webp",
+      "plane.webp",
+      "repairs.webp",
+      "sophora.webp",
+      "undergrowth.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "autumn.webp",
+      "blades.webp",
+      "ginkgo.webp",
+      "hall-ao.png",
+      "jingshi-sky.hdr",
+      "needles.webp",
+      "pine-nr.jpg",
+      "pine.webp",
+      "plane.webp",
+      "repairs.webp",
+      "sophora.webp",
+      "undergrowth.webp"
+    ]
+  },
+  {
+    "id": "v2/crow-maps-1k",
+    "name": "乌鸦 · 轻量材质",
+    "library": [
+      "bark-1k.webp",
+      "bark-nr-1k.jpg",
+      "granite-1k.webp",
+      "granite-nr-1k.jpg",
+      "grass-1k.webp",
+      "town-1k.webp",
+      "town-nr-1k.jpg"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "bark-1k.webp",
+      "bark-nr-1k.jpg",
+      "granite-1k.webp",
+      "granite-nr-1k.jpg",
+      "grass-1k.webp",
+      "town-1k.webp",
+      "town-nr-1k.jpg"
+    ]
+  },
+  {
+    "id": "v2/crow-maps-2k",
+    "name": "乌鸦 · 精细材质",
+    "library": [
+      "bark-nr.jpg",
+      "bark.webp",
+      "granite-nr.jpg",
+      "granite.webp",
+      "grass.webp",
+      "town-nr.jpg",
+      "town.webp"
+    ],
+    "triangles": 0,
+    "sourceTriangles": 0,
+    "materials": 0,
+    "textures": [
+      "bark-nr.jpg",
+      "bark.webp",
+      "granite-nr.jpg",
+      "granite.webp",
+      "grass.webp",
+      "town-nr.jpg",
+      "town.webp"
+    ]
   }
 ]
