@@ -1,0 +1,302 @@
+import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {setupMap} from './map.mjs'
+import {icon as i,token,crest} from './art.mjs'
+const $=id=>document.getElementById(id)
+const modal=$('modal'),drawer=$('drawer'),storeKey='bnu.president.v1'
+let s=start(),selected=-1,sound=false,labels=true,canSave=true,ctx,delay,flat=false
+const final=()=>s.t>=TERMS
+const available=()=>s.cash-price(s)
+const bill=n=>Math.abs(n)>=10000&&n%100===0?(n/10000).toFixed(2)+' 亿':money(n)
+const digit=n=>Number(n.toFixed(2))
+const delta=n=>n?'<em class="'+(n<0?'red':'pos')+'">'+signed(n)+'</em>':''
+const close='<button class="x" aria-label="关闭" data-action="close">'+i('close',21)+'</button>'
+const year=()=>Math.min(10,Math.floor(s.t/2)+1)
+const period=()=>final()?'任期结束':term(s.t)
+const button=(a,label,icon,title,extra='')=>'<button type="button" data-action="'+a+'" class="'+extra+'" title="'+title+'" aria-label="'+title+'">'+i(icon,22)+label+'</button>'
+const badge=(b,n=18)=>'<span class="badge '+b.color+'">'+i(b.icon,n)+'</span>'
+const row=(a,b,c='')=>'<div class="row '+c+'"><span>'+a+'</span><strong>'+b+'</strong></div>'
+const heading=(icon,title)=>'<h3>'+i(icon,18)+title+'</h3>'
+const kpi=(a,b,c='')=>'<div class="kpi"><small>'+a+'</small><b>'+b+'</b>'+c+'</div>'
+const cta=(a,text,icon='arrow',extra='')=>'<button class="btn '+extra+'" data-action="'+a+'">'+text+i(icon,19)+'</button>'
+const hint=text=>'<p class="hint">'+text+'</p>'
+const chips=stats=>Object.entries(stats).map(([k,v])=>'<span class="chip '+(v<0?'loss':'')+'">'+dimensions[k]+' '+signed(v)+'</span>').join('')
+function toast(message){
+ clearTimeout(delay)
+ $('notice').textContent=message;$('notice').classList.add('show')
+ delay=setTimeout(()=>$('notice').classList.remove('show'),2800)
+}
+try{
+ const data=localStorage.getItem(storeKey)
+ if(data)s=restore(JSON.parse(data))
+ sound=localStorage.getItem('bnu.audio')==='on'
+}catch{canSave=false}
+function save(){
+ try{localStorage.setItem(storeKey,JSON.stringify(s));canSave=true}
+ catch{canSave=false;toast('浏览器未允许存档，请勿刷新或关闭页面')}
+}
+function chime(kind='tap'){
+ if(!sound)return
+ try{
+ ctx??=new AudioContext()
+ if(ctx.state==='suspended')ctx.resume()
+ const notes=kind==='next'?[392,493.88,587.33,783.99]:kind==='ok'?[523.25,659.25]:[482]
+ notes.forEach((f,j)=>{
+   const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+j*.095
+   osc.type='sine';osc.frequency.value=f
+   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.085,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+.31)
+   osc.connect(g).connect(ctx.destination);osc.start(t);osc.stop(t+.32)
+ })
+ }catch{}
+}
+const map=setupMap(select,staticMap=>{
+ flat=staticMap;$('loading').hidden=true
+ if(!canSave)toast('存档不可用，本局已从新任期开始')
+ else if(flat)toast('已切换至固定视角，建筑与经营功能可正常使用')
+})
+function hud(){
+ const f=forecast(s),count=s.plan.length
+ const metric=(name,val,ic,action)=>`<button class="metric" data-action="${action}" aria-label="${name} ${val}">${token(ic)}<span><small>${name}</small><b>${val}</b></span></button>`
+ $('hud').innerHTML=`
+ <button class="brand shell" data-action="guide" title="校长手册">${crest}<span><b>京师校长</b><small>北京师范大学</small></span></button>
+ <div class="belt shell">
+ ${metric('可用经费',bill(available()),'money','finance')}
+ ${metric('在校学生',fmt(students(s)),'cap','stats')}
+ ${metric('学生满意度',s.stats[5]+'%','smile','stats')}
+ ${metric('全国排名','第 '+s.rank+' 名','trophy','rank')}</div>
+ <div class="tools">${button('sound','',sound?'sound':'mute',sound?'关闭音效':'开启音效','round shell')}${button('settings','','gear','游戏设置','round shell')}</div>
+ <button class="quest" data-action="guide">
+ <span class="mission">${i('flag',16)} 任期目标${i('chev',16)}</span>
+ <strong>${final()?(s.rank===1?'全国第一，功成身退':'任期届满，查看成绩'):'带领北师大登顶全国'}</strong>
+ <span class="track"><span style="width:${final()?100:s.t*5}%"></span></span>
+ <span class="goal-foot"><span>${final()?'任期完成':'任期第 '+year()+' / 10 年'}</span><span>${s.t}/20 学期</span></span></button>
+ <div class="controls">
+  <button class="compass round shell" data-action="north" title="正北朝上" aria-label="正北朝上"><span id="north"><b>N</b><svg viewBox="0 0 26 32"><path fill="#dc5742" d="m13 0 9 17-9-4-9 4Z"/><path fill="#245650" d="m13 32 9-15-9 4-9-4Z"/></svg></span></button>
+  <div class="stack shell">${button('plus','','plus','放大')}${button('minus','','minus','缩小')}</div>
+  <div class="stack shell">${button('turn','','turn','旋转地图')}${button('flat','','flat','切换俯视')}${button('labels','','labels',labels?'隐藏地标':'显示地标',labels?'':'off')}${button('reset','','reset','回到全校视角')}</div>
+ </div>
+ <nav class="dock shell">
+ ${button('sites','校园建设'+(count?'<sup>'+count+'</sup>':''),'build','校园建设')}
+ ${button('finance','财务处','wallet','财务处')}
+ ${button('rank','高校排名','trophy','高校排名')}
+ ${button('history','校长日志','history','校长日志')}</nav>
+ <div class="turn shell"><button class="season" data-action="history">${token((Math.min(s.t,19)%2)?'spring':'fall')}<span><b>${period()}</b><small>${final()?'十年任期已完成':'本学期建设　'+count+' / 2'}</small></span></button>
+ <button data-action="${final()?'report':'next'}" class="next">${final()?'任期总结':'下一学期'}${i('next',21)}</button></div>
+ ${!final()&&count?'<button data-action="sites" class="queue">'+i('build',16)+s.plan.map(n=>sites[n].name).join(' · ')+'　已预留 '+money(f.spent)+i('chev',14)+'</button>':''}
+ ${!canSave?'<span class="no-save">未自动保存</span>':''}`
+ $('markers').innerHTML=sites.map(b=>{
+   const id=b.id,inPlan=s.plan.includes(id)
+   return `<button data-action="select" data-id="${id}" class="pin ${b.color} ${inPlan?'pending':''} ${id===selected?'chosen':''}" title="${b.name} · Lv.${s.levels[id]}" aria-label="${b.name} 等级${s.levels[id]}"><span>${i(inPlan?'build':b.icon,17)}<b>${b.name}</b>${inPlan?'<em>筹建</em>':s.levels[id]>1?'<em>Lv.'+s.levels[id]+'</em>':''}</span><u></u></button>`
+ }).join('')
+ document.body.classList.toggle('spring',!final()&&s.t%2===1)
+ map.update(s,selected)
+}
+function select(id){
+ $('notice').classList.remove('show')
+ if(modal.open)modal.close()
+ if(id<0){hideDrawer();return}
+ selected=id
+ const b=sites[id],l=s.levels[id],planned=s.plan.includes(id),blocked=lock(s,id)
+ const p=project(s,id),benefit=b.income+Math.round(b.students*.18)-b.upkeep
+ const body=l===4||final()?'<div class="finish">'+i('trophy',26)+'<b>'+(l===4?'已达最高等级':'任期结束')+'</b></div>':
+ `<div class="upgrade">
+   <small>下一项建设　 Lv.${l} → Lv.${l+1}</small>
+   <h2>${p.work}</h2>
+   <div class="chips">${chips(b.stats)}${b.students?'<span class="chip">在校学生 +'+b.students+'</span>':''}</div>
+   ${row('建设费用',money(p.amount))}
+   ${row('每学期维护费',money(b.upkeep))}
+   ${b.income?row('每学期新增收入',money(b.income)):''}
+   ${b.students?row('学宿费及教学净增','约 '+money(Math.round(b.students*.18))):''}
+   ${row('每学期净收益',signed(benefit)+' 万','sum')}
+ </div>
+ ${planned?'<p class="chosen-info">'+i('check',18)+'已预留经费，学期末建成</p>':hint('本学期末生效，指标上限为 100。')}
+ <button class="btn wide ${planned?'quiet':''}" data-action="toggle" data-id="${id}" ${blocked?'disabled':''}>${planned?i('undo')+'撤销建设计划':blocked||i('build')+'安排建设　'+money(p.amount)}</button>`
+ drawer.innerHTML=`<section><header class="building-head ${b.pic?'photo':''}" ${b.pic?'style="background-image:linear-gradient(0deg,#0d302fe6,transparent 98%),var(--shot-'+Number(b.pic)+',none)"':''}>
+ ${close}<h2>${badge(b,20)}${b.name}<small>Lv.${l}</small></h2></header>
+ <div class="inside">
+ ${body}
+ <button data-action="sites" class="text-btn">${i('school',16)}全部建筑 · ${s.plan.length}/2 项已安排${i('chev',15)}</button>
+ </div></section>`
+ drawer.hidden=false
+ drawer.scrollTop=0
+ document.body.classList.add('inspecting')
+ hud();map.focus(id)
+}
+function hideDrawer(){
+ if(selected<0)return
+ selected=-1;drawer.hidden=true
+ document.body.classList.remove('inspecting');hud()
+}
+function show(title,icon,html,foot='',wide=false){
+ hideDrawer()
+ modal.className=wide?'large':''
+ modal.innerHTML=`<header><h2 id="mtitle">${i(icon,23)}${title}</h2>${close}</header><article>${html}</article>${foot?'<footer>'+foot+'</footer>':''}`
+ if(!modal.open)modal.showModal()
+ modal.querySelector('article').scrollTop=0
+}
+function list(){
+
+ const cards=sites.map(b=>{
+   const n=b.id,queued=s.plan.includes(n),l=s.levels[n],p=project(s,n)
+   return `<button data-action="select" data-id="${n}" class="site ${queued?'picked':''}">
+     ${badge(b,21)}<span><b>${b.name} <small>Lv.${l}</small></b><small>${l===4?'满级':final()?'任期结束':p.work}</small></span>
+     <strong>${queued?'已安排':l<4&&!final()?money(p.amount):''}</strong>${i('chev',16)}</button>`
+ }).join('')
+ show('校园建设','build',`<div class="summary">${kpi('本学期已安排',s.plan.length+' / 2 项')}${kpi('可用经费',money(available()))}${kpi('建设预留',money(price(s)))}</div><div class="sites">${cards}</div>`,hint(final()?'任期届满，可查看各建筑等级。':'点击建筑查看效果或撤销计划。建设费用在本学期末扣除。')+cta(final()?'report':'next',final()?'查看总结':'学期结算'),true)
+}
+function finance(scroll=0){
+
+ const f=forecast(s)
+ const entries=o=>Object.entries(o).map(([k,v])=>row(k,money(v))).join('')
+ const ledger=final()?s.history.at(-1):f
+ show('财务处','wallet',`
+ <div class="summary">${kpi(final()?'期末结余':'期初资金',money(s.cash))}${kpi('建设支出',money(ledger.spent))}${kpi(final()?'最后一期净收支':'预计期末余额',final()?signed(ledger.change)+' 万':money(f.cash))}</div>
+ ${final()?hint('任期已结束。可在校长日志回顾每一学期的收支。'):`
+ <div class="accounts"><div>${heading('wallet','本期收入')}${entries(f.incoming)}${row('收入合计',money(f.income),'sum')}</div>
+ <div>${heading('chart','本期支出')}${entries(f.outgoing)}${row('校园建设',money(f.spent))}${row('支出合计',money(f.expense+f.spent),'sum')}</div></div>
+ ${heading('flag','本学期预算方针')}
+ <div class="policy">${policies.map((p,k)=>`<button data-action="policy" data-id="${k}" aria-pressed="${k===s.policy}" class="${s.policy===k?'picked':''}" ${choose(s,k).policy===k?'':'disabled'}>
+ <span><b>${p.name}</b><strong class="${p.money<0?'red':'pos'}">${signed(p.money)} 万</strong></span>
+ <small>${p.desc}</small><div class="chips">${chips(p.stats)}</div></button>`).join('')}</div>
+ ${hint('选择后自动保存，仅影响本学期。每提升一名，下学期常规拨款增加 120 万。')}`}`,
+ final()?cta('history','校长日志'):row('本期净收支',signed(f.change)+' 万')+cta('close','完成','check'),true)
+ modal.querySelector('article').scrollTop=scroll
+}
+function stats(){
+ const f=forecast(s)
+ show('办学指标','chart',`<div class="summary">${kpi('综合分',score(s.stats))}${kpi('在校学生',fmt(students(s)),delta(f.count-students(s)))}${kpi('满意度',s.stats[5]+'%',delta(f.stats[5]-s.stats[5]))}</div>
+ ${heading('chart','七项排名指标')}
+ <div class="statbars">${dimensions.map((name,j)=>`<div><label>${name}<small>权重 ${weights[j]}%</small></label><div><span style="width:${s.stats[j]}%"></span></div><strong>${s.stats[j]}${delta(f.stats[j]-s.stats[j])}</strong></div>`).join('')}</div>
+ ${hint('综合分为各项指标的加权平均。彩色数字为本学期预计变化，春季学期末按综合分更新全国排名。')}`,row('预计综合分',f.points.toFixed(2))+cta('rank','高校排名'))
+}
+function league(){
+ const years=Math.floor(s.t/2)
+ const list=rankings(s.official,years)
+ const diff=(list[0].points-s.official).toFixed(2)
+ show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
+ <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
+ <div class="ranks"><div class="thead"><span>名次</span><span>学校</span><span>综合分</span></div>
+ ${list.map(r=>`<div class="${r.self?'own':''}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':''}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
+ hint('游戏虚构榜单，每年春季学期结束后更新。')+cta('stats','评分详情'))
+}
+function history(){
+ const log=s.history.slice().reverse().map(h=>`<div class="log">
+   <div><b>${term(h.t)}</b><small>${policies[h.policy].name}</small><strong>全国第 ${h.rank} 名</strong></div>
+   <p>${h.plan.map(p=>sites[p.id].name+' · '+p.work).join('，')||'本学期未安排建设'}</p>
+   <small>综合分 ${h.points.toFixed(2)}　净收支 ${signed(h.change)} 万　期末 ${money(h.cash)}</small></div>`).join('')
+ show('校长日志','history',`
+ <div class="summary">${kpi('已完成学期',s.t+' / 20')}${kpi('建成项目',s.levels.reduce((a,v)=>a+v-1,0)+' 项')}${kpi('最高排名','第 '+Math.min(18,...s.history.map(x=>x.rank))+' 名')}</div>
+ ${log}<div class="log"><div><b>2026 年 · 上任</b><strong>全国第 18 名</strong></div>
+ <p>从前主楼接过校长聘书。任期十年，起始经费 2 亿元。</p></div>`,
+ hint(canSave?'已自动保存在本机当前浏览器':'当前浏览器未允许存档')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')))
+}
+function next(){
+ if(final())return report()
+ const f=forecast(s)
+ const projects=s.plan.map(n=>row(sites[n].name+' · '+project(s,n).work,money(project(s,n).amount))).join('')
+ show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新全国排名':'下学期末更新排名'}</em></div>
+ ${heading('build','本期建设　'+s.plan.length+'/2')}
+ ${projects||'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>'}
+ ${row('预算方针',policies[s.policy].name)}
+ ${heading('wallet','经费结算')}
+ ${row('期初经费',money(s.cash))}${row('运营收支',signed(f.income-f.expense)+' 万')}${row('建设投入',money(f.spent))}
+ ${row('预计结余',money(f.cash),'sum')}${row('综合分',score(s.stats).toFixed(2)+' → '+f.points.toFixed(2))}
+ ${hint('确认后本期计划立即生效，进度自动保存，无法撤销。')}`,
+ cta('close','返回调整','undo','quiet')+cta('confirm',s.t===19?'结束任期':'确认结算','next','sun'))
+}
+function report(){
+ const h=s.history.at(-1)
+ if(!h)return history()
+ const done=final(),diff=h.oldRank-h.rank
+ const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'新榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
+ show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
+ <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+s.levels.reduce((a,v)=>a+v-1,0)+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
+ <div class="summary">${kpi('综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
+ ${heading('build',done?'最后一学期':'本期成果')}
+ ${h.plan.map(p=>row(sites[p.id].name,p.work)).join('')||hint('本期没有新建项目。')}
+ <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
+ ${row('学期净收支',signed(h.change)+' 万','sum')}
+ ${done&&s.rank>1?hint('未达成全国第一的任期目标。可以回看校长日志，或重新规划下一段十年。'):''}`,
+ cta(done?'history':'stats',done?'校长日志':'办学指标','chart','quiet')+cta(done?'resetGame':'close',done?'再来一局':'进入'+term(s.t).replaceAll(' ','')))
+}
+function guide(){
+ show('校长手册','book',`
+ <div class="hero"><small>北京师范大学 · 海淀校园</small><h2>十年任期，争取全国第一</h2></div>
+ ${heading('school','01　安排建设')}${hint('点击地图上的建筑或「校园建设」，安排最多两项工程。经费会先预留，结算前可随时撤销。每栋楼最多升至 4 级。')}
+ ${heading('wallet','02　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
+ ${heading('trophy','03　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。第 20 学期结束时排名第一即获胜。')}
+ ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击顶部数字查看详情。按 Esc 关闭面板。')}
+ `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
+}
+function settings(){
+ show('游戏设置','gear',`
+ <div class="prefs">
+ ${button('sound',sound?'关闭操作音效':'开启操作音效',sound?'sound':'mute','切换音效')}
+ ${button('labels',labels?'隐藏地标名称':'显示地标名称','labels','地标显示')}
+ ${document.fullscreenEnabled?button('screen',document.fullscreenElement?'退出全屏':'全屏显示','expand','全屏切换'):''}
+ ${button('guide','校长手册','book','校长手册')}
+ ${button('resetGame','重新开始任期','undo','重新开始任期','red')}
+ </div>
+ ${hint(canSave?'当前使用本机浏览器自动存档。请用同一浏览器和地址访问，清除站点数据会删除进度。':'当前浏览器不支持自动存档。')}
+ <details><summary>关于游戏与模型来源</summary>
+ <p>《京师校长》· 校园经营游戏。校园经过缩尺和重新布局，院校排名、经费及各项数值均为模拟设定。</p>
+ <p>前主楼、京师学堂、科技楼和部分配图基于 Xiang-Sanshan 的<a target="_blank" rel="noopener" href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0">《风过木铎》v2.0.0</a> 与 BNU 校园共建项目，已简化、重排、重新着色。原作可授权部分及对应改编模型遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。其他权利见原作许可。引擎 Three.js。</p></details>`)
+}
+function resetGame(){
+ show('重新开始任期','undo','<p>这会清除本局的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
+}
+function handle(action,id){
+ const listed=modal.open
+ if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
+ switch(action){
+ case 'select': select(id);break
+ case 'close': if(listed)modal.close();else hideDrawer();break
+ case 'toggle':{
+   const remove=s.plan.includes(id)
+   const changed=toggle(s,id)
+   if(s===changed){toast(lock(s,id));return}
+   s=changed;save();hideDrawer();map.control('reset')
+   toast(sites[id].name+(remove?'已撤销建设计划':'已列入本学期建设计划'))
+   break
+ }
+ case 'sites':list();break
+ case 'guide':guide();break
+ case 'finance':finance();break
+ case 'stats':stats();break
+ case 'history':history();break
+ case 'rank':league();break
+ case 'settings':settings();break
+ case 'next':next();break
+ case 'report':report();break
+ case 'policy':
+   s=choose(s,id);save();hud();finance(modal.querySelector('article').scrollTop);break
+ case 'confirm':
+   if(!listed||final())return
+   s=advance(s);save();hud();map.control('reset');report();break
+ case 'resetGame':resetGame();break
+ case 'restart':
+   s=start();save();modal.close();hud();map.control('reset');toast('新任期开始，欢迎回到京师！');break
+ case 'sound':
+   sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
+   chime('ok');hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
+ case 'screen':
+   (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).then(settings).catch(()=>toast('浏览器暂不支持全屏'));break
+ case 'labels':
+   labels=map.control(action);hud();if(listed)settings();break
+ default:map.control(action)
+ }
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-action]')
+ if(b&&!b.disabled)handle(b.dataset.action,Number(b.dataset.id))
+ if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
+})
+document.addEventListener('keydown',e=>{
+ if(modal.open)return
+ if(e.key==='Escape')hideDrawer()
+ else if(['=','+','-','0'].includes(e.key)&&!e.ctrlKey&&!e.metaKey)map.control(e.key==='0'?'reset':e.key==='-'?'minus':'plus')
+})
+window.addEventListener('storage',e=>{
+ if(e.key!==storeKey||!e.newValue)return
+ try{s=restore(JSON.parse(e.newValue));if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
+})
+hud()
