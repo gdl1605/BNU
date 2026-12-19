@@ -116,22 +116,114 @@ aside{font:16px var(--kai);margin-top:3vh;color:#deb99e}
 #tape small{display:block;color:#aaa99c;font-size:14px;padding-top:6px}
 #panel #done:last-child{margin-bottom:4px}
 @media(max-width:700px),(max-height:610px){#modal:has(#tape){background:#030709dc;padding-left:5vw}#tape p{font-size:14px;margin:10px 0}#tape blockquote{font-size:16px;margin:14px 0}#tape h2{margin:6px 0}}
+/* Night II */
+#menu .kicker{font-size:clamp(14px,1.43vw,22px);letter-spacing:.27em}
+#startPanel button#nightTwo small{font:11px var(--mono);letter-spacing:.08em;color:#a8e7db;border:1px solid #789e96a3;padding:3px 6px}
+#startPanel #direct,#startPanel #book,#startPanel #help{font-size:clamp(15px,1.27vw,21px);height:clamp(31px,5.25vh,53px);letter-spacing:.18em}
+#startPanel #direct{margin-top:1.4vh}
+#startPanel #nightTwo{color:#dbcab0}
+#startPanel nav{margin-top:4.6vh;width:clamp(310px,31vw,498px)}
+#panel .dormTape h2{color:#dbe7dc}
+#tape .cold{color:#a6d4ce;font:14px/2 var(--mono);letter-spacing:.04em}
+.dorm #hud .top #count{color:#f3b795}
+.dorm #notice{bottom:27%;left:4%;max-width:28%;font-size:16px}
+.dorm #goal{width:min(52%,634px);color:#f2e2bd;font-size:clamp(16px,1.62vw,23px)}
+.dorm #goal:after{content:'';display:block;margin:6px auto 0;width:64px;height:1px;background:#d5c5a2a6}
+.dorm #caption{bottom:10.5%;font-size:17px;padding:4px 18px;line-height:1.5;color:#efe5d6}
+.dorm #bindings{color:#b4c4bc}
+#echoDeck{position:absolute;inset:0;pointer-events:none}
+#echoRoute{position:absolute;left:50%;transform:translateX(-50%);top:13.7%;color:#bbd8d5;font:14px var(--mono);letter-spacing:.1em;white-space:nowrap}
+#echoRoute.urgent{color:#ff957c}
+#echoRooms{display:flex;gap:34px;position:absolute;bottom:18.7%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#echoRooms>div{font:13px var(--mono);color:#a1beb9;background:linear-gradient(0deg,#041312d9,transparent);padding:9px 11px 8px;display:flex;align-items:center;gap:9px;border-bottom:1px solid #94a5a17a;transition:background-color .15s}
+#echoRooms span{display:inline-block;text-shadow:1px 1px 2px #000}
+#echoRooms b{font-weight:normal;color:#f4dbb2}
+#echoRooms>div.focused{color:#ebf0da;border-color:#f8e1b5;background:linear-gradient(0deg,#63412ac9,transparent)}
+#echoRooms>div.heard{background-color:#abddc36b;box-shadow:inset 0 -2px #effbc5}
+#echoReadout{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);font:23px var(--kai);letter-spacing:.15em;color:#f2c7a3;background:linear-gradient(90deg,transparent,#110d09c4 20%,#110d09c4 80%,transparent);padding:12px 35px;white-space:nowrap}
+.dorm [data-phase="pass"] #goal,.dorm [data-phase="run"] #goal{color:#ffc2ab}
+#touchListen{position:absolute;right:4%;bottom:29%;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+@media(max-width:800px){
+ #startPanel nav{width:min(84vw,328px)}
+ .dorm #goal{width:88%;top:16%;font-size:17px}
+ #echoRoute{top:22%;font-size:12px}
+ .dorm #notice{max-width:60%;bottom:39%;font-size:13px}
+ #echoRooms{gap:8px;bottom:22%}
+ #echoRooms>div{font-size:11px;padding:6px;gap:6px}
+ .dorm #caption{bottom:15%;font-size:15px}
+ .dorm #warning{font-size:11px}
+}
+@media(pointer:coarse) and (max-width:800px){
+ #echoRooms{bottom:42%}
+ .dorm #caption{bottom:36%;font-size:14px;max-width:88vw;padding:0 12px}
+ #touchListen{bottom:24%;right:4%}
+ .dorm #notice{max-width:62%;bottom:26%}
+ #echoReadout{bottom:46%;font-size:18px}
+}
+@media(max-height:550px){
+ #startPanel nav{margin-top:1vh}#startPanel #direct{margin-top:.2vh}
+ #startPanel #direct,#startPanel #book,#startPanel #help,#startPanel #play,#startPanel #nightTwo{height:9.7vh;min-height:22px;font-size:15px}
+ #startPanel h1{font-size:min(13vh,13.6vw)}#startPanel .kicker{margin:1vh 0;font-size:12px}
+ .dorm #goal{top:4%;width:52%;font-size:14px}
+ #echoRoute{top:16%}
+ .dorm #caption{bottom:9%;font-size:13px}
+ #echoRooms,#echoReadout{bottom:20%;gap:8px;font-size:15px}
+ #touchListen{bottom:35%;grid-template-columns:1fr 1fr}
+ .dorm #notice{max-width:36%;bottom:42%;font-size:12px}
+ .dorm #touch button{padding:6px 7px}
+}
+#rewind{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 48% 50%,#102426eb,#030608fc 78%);pointer-events:auto;z-index:4}
+#rewind:before{position:absolute;content:'';inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0e0d4a 0px,transparent 2px 5px)}
+#rewind>div{width:min(81vw,550px);position:relative;padding:25px 0;border-block:1px solid #b5b89c4a}
+#rewind h2{font:clamp(25px,5vh,43px) var(--kai);letter-spacing:.19em;color:#f4ead2;margin:2vh 0 1.6vh}
+#rewind p{font-size:clamp(14px,2vh,17px);color:#d1d2c5;line-height:1.9;margin:1vh auto}
+#rewind p:last-of-type{color:#dca686;font-size:clamp(13px,1.8vh,16px)}
+#rewind button{margin:2.5vh 0 0;padding:10px 0;letter-spacing:.2em;color:#f2e1c4;border-bottom:1px solid #ba836c}
+#rewind .tap,.mobile #rewind .keys{display:none}.mobile #rewind .tap{display:inline}
+#flashPhoto{position:absolute;inset:0;background:radial-gradient(#d0eee05a,#91ddd151 30%,#042421);pointer-events:none}
+#phoneKeys #shutter{border-color:#d8b18c;color:#f3d4b5}
+[data-shot="ready"] #phoneKeys #shutter{background:#cae5c5;color:#12221b;border-color:#f1ffed;text-shadow:none}
+.bubble .evidence{display:block;transition:none;overflow-anchor:none;margin-top:5px;padding:5px;background:#dbd5bf;color:#19231f;text-align:center;font:10px/1.7 var(--mono);width:min(129px,54vw);letter-spacing:0}
+.bubble .evidence img{display:block;width:100%;margin-bottom:4px;aspect-ratio:536/730}
+.bubble .evidence[aria-expanded="true"]{width:min(100%,52vh);cursor:zoom-out}
+.bubble .evidence[aria-expanded="false"]{cursor:zoom-in}
+.mobile.phoneUp #hud .bottom{display:none}
+@media(max-height:540px){
+ .mobile #hud .bottom{bottom:2.5%}
+ .mobile #position{display:none}
+ .mobile #pad,.mobile #items{bottom:10%}
+ .mobile #clock{font-size:10px}
+ .mobile #hud #bar{height:3px;margin-top:0}
+}
+@media(max-width:620px){
+ .dorm [data-near="yes"][data-phase="seek"] #echoRoute{display:none}
+ .dorm [data-phase="answer"] #echoRoute{display:none}
+ .dorm [data-phase="open"] #echoRoute{display:none}
+ .mobile #phoneKeys button{min-width:44px}
+}
+.dorm [data-phase="rewind"] #touch,.dorm [data-phase="open"] :is(#pad,#mobileTorch,[data-code="ShiftLeft"]),.dorm [data-phase="answer"] :is(#pad,#mobileTorch,[data-code="ShiftLeft"]){display:none}
+.dorm [data-phase="open"] #goal:after{display:none}#panel:has(.evidence){overflow-anchor:none}
+.dorm [data-phase="open"] #echoRoute{top:13%}
+.dorm [data-page="camera"] #goal{visibility:hidden}
+.dorm [data-page="camera"] #bindings{color:#d9e3ce}
+@media(max-height:560px){#rewind>div{padding:10px 0}#rewind p{line-height:1.55}#rewind button{padding:5px 0}}
 </style>
 <body><svg style="position:absolute;width:0;height:0"><filter id="distress" x="-10%" width="120%" y="-20%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".022 .49" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
 <div class="full" id="loading">正在读取失联录像……</div><div class="full" id="air"><b class="corner tl"></b><b class="corner tr"></b><b class="corner bl"></b><b class="corner br"></b></div>
 <div id="menu" class="full">
 <div class="top"><div class="cam"><span class="rec">REC</span><span>海淀校区　/　京师广场</span></div><button id="sound">声音　开</button></div>
 <div id="startPanel">
-<div class="tape"><i></i>失联录像　<span>NO.  0 3</span></div>
-<h1>京师异闻录</h1><div class="kicker">第一夜　木铎无声</div>
+<div class="tape"><i></i>京师档案　<span>NO.  0 3</span></div>
+<h1>京师异闻录</h1><div class="kicker">失联录像　/　双夜篇</div>
 <nav>
-<button id="play"><b>01</b>开始夜巡</button>
-<button id="direct"><b>02</b>跳过序章与练习</button>
-<button id="book"><b>03</b>异闻图鉴<small id="tally"></small></button>
-<button id="help"><b>04</b>操作与设置</button>
+<button id="play"><b>01</b>第一夜　木铎无声</button>
+<button id="nightTwo"><b>02</b>第二夜　四楼回声<small id="secondCount">新章</small></button>
+<button id="direct"><b>03</b>第一夜 · 跳过练习</button>
+<button id="book"><b>04</b>异闻图鉴<small id="tally"></small></button>
+<button id="help"><b>05</b>操作与设置</button>
 </nav></div>
-<div class="receiver"><small>414　/　未接来电</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><em>00:13</em>　牛牛</div>
-<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 0.5</button></div></div>
+<div class="receiver"><small>412　/　未接来电</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><em>00:13</em>　牛牛</div>
+<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 0.6</button></div></div>
 <div id="shock" class="full" hidden></div>
 <div id="splat" hidden><svg viewBox="0 0 200 200"><path fill="#b9b59a" d="M97 82Q84 56 63 62T78 81L24 64 70 88Q38 97 69 101T97 143L104 103Q127 133 126 104L175 115 128 91Q155 50 114 78L130 9 102 74Z"/><path fill="#534e36" d="M85 83Q90 72 110 84T96 102Q73 90 85 83Z"/><g fill="#d6d4bb"><circle cx="49" cy="128" r="7"/><circle cx="154" cy="49" r="4"/><circle cx="98" cy="168" r="5"/><circle cx="23" cy="62" r="4"/></g></svg></div>
 <div id="hud" class="full" hidden><div class="top"><div><div id="count"></div><div id="streak"></div><div id="miss"></div></div>
@@ -139,10 +231,24 @@ aside{font:16px var(--kai);margin-top:3vh;color:#deb99e}
 <div id="goal"></div><div id="aim"></div><div id="target0" class="guide"></div><div id="target1" class="guide"></div>
 <div class="bottom"><div><div class="cam" id="position">CAM 03</div><div id="bar"><div id="stamina"></div></div></div><span class="cam" id="clock"></span></div>
 <div id="caption"></div><div id="bindings"></div>
-<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older">↑</button><button id="newer">↓</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
+<div id="echoDeck" hidden>
+ <div id="echoRoute"></div>
+ <div id="echoRooms"><div id="listen0"><span id="roomNo0"></span><b id="sound0"></b></div><div id="listen1"><span id="roomNo1"></span><b id="sound1"></b></div></div>
+ <div id="echoReadout"></div>
+</div>
+<div id="rewind" hidden><div>
+ <span class="cam"><span class="rec">REW</span>CAM 03　/　00:14</span>
+ <h2>又是楼梯口。</h2>
+ <p>三段录音都在。监控里，两个穿着我衣服的人一前一后，堵住了去 412 的路。</p>
+ <p>牛牛　「用手机把它们拍下来。快点，查寝的就在你后面。」</p>
+ <p><span class="keys">Shift + W 跑　　M 举手机　　空格 对准　　E 拍下</span><span class="tap">靠近分身，点「拍照」举起手机，点「对准」再按「快门」。</span></p>
+ <button id="resumeChase"><span class="keys">[ E ]　</span>跑回 412　→</button>
+</div></div>
+<div id="flashPhoto" hidden></div>
+<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older">↑</button><button id="newer">↓</button><button id="frameTarget" hidden>对准</button><button id="shutter" hidden>快门</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="touchListen" hidden><button id="touch1">左门</button><button id="touch2">右门</button><button id="touch3">回应</button><button id="touchAhead">对准</button></div><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
 <div id="items"><button id="mobileTorch">手电</button><button id="mobilePhone">手机</button><button data-code="ShiftLeft">跑</button><button id="mobilePause">暂停</button></div></div></div>
 <div id="cut" class="full" hidden></div><div id="modal" class="full" hidden><article id="panel"></article></div>
-<script type="module" src="assets/viewer-RY6UUUHM.js"></script></body></html>
+<script type="module" src="assets/viewer-REHDJOZS.js"></script></body></html>
 
 <!--
 The MIT License
