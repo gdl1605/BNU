@@ -98,16 +98,16 @@ namespace Bnu {
     void BikeHud(){
         if(me.ride>=0){
             var bike=Map.bikes[me.ride];
-            SideCard(width/2-138,490,276,33,Gold);
-            Center(493,(bike.electric?"电动车":"自行车")+"    W S 加减速    F 下车",15,White);
+
+            Center(612,(bike.electric?"电动车":"自行车")+"    W S 加减速    F 下车",15,White);
             return;
         }
         int id=me.Nearest(Map);
-        if(id>=0){SideCard(width/2-120,490,240,33,Gold);Center(493,Map.bikes[id].electric?"F   骑电动车":"F   骑自行车",15,White);}
+        if(id>=0){Center(580,Map.bikes[id].electric?"F   骑电动车":"F   骑自行车",15,White);}
         for(int i=0;i<Map.bikes.Length;i+=6){
             for(int j=i;j<i+6;j++){
                 var k=Map.bikes[j];
-                if(k.rider<0&&Vector3.Distance(Position,k.pos)<48){Pin(k.pos+Vector3.up*1.8f,"停车点   F",Gold,80);break;}
+                if(k.rider<0&&Vector3.Distance(Position,k.pos)<48){Pin(k.pos+Vector3.up*1.8f,"停车点",Gold,80);break;}
             }
         }
     }

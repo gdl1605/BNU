@@ -53,7 +53,7 @@ static class Students {
             for(int i=0;i<n;i++){
                 float a=i*6.2831853f/n;
                 var pos=o+q*new Vector3(r.x+r.w*Mathf.Cos(a),r.y,r.z+r.d*Mathf.Sin(a));
-                if(!beast&&b==1)pos=Vector3.Scale(pos,new Vector3(.63f,.68f,.64f))+Vector3.up*.04f;
+                if(!beast&&b==1)pos=Vector3.Scale(pos,new Vector3(1.07f,1.08f,1.06f))+Vector3.up*.007f;
                 if(b==0)pos.y*=1.03f;
                 v.Add(origins[b]+pos);col.Add(tint);
                 float blend=beast?0:b>=2&&b<=3?Mathf.Clamp01((-pos.y-.337f)/.105f):b==6||b==7?Mathf.Clamp01((-pos.y-.235f)/.10f):0;
@@ -102,60 +102,48 @@ static class Students {
                 Oval(navy,s*.036f,-.332f,.20f,.135f,.14f,.15f);
             }
         }else{
-        const int cream=0xffedd0,ink=0x17162a,skin=0xffbe91,shoe=0x222828,brass=0xffbd55;
-        bool senior=role==ActorRole.Teacher||role==ActorRole.Assistant, student=role==ActorRole.Student, guard=role==ActorRole.Monitor, hero=role==ActorRole.PlayerAlly||role==ActorRole.PlayerEnemy;
-        int shell=hero?(role==ActorRole.PlayerEnemy?0x552628:0x42483e):student?0xe5a33d:guard?0xb52f37:senior?0x4c3851:0x644080;
-        int trim=role==ActorRole.PlayerEnemy?0xf84b36:hero?0x34aeae:student?0x2e526b:guard?0xffc74c:0xeb8660;
-        int hair=student?0x70383a:senior?0x493742:0x22213a;
-        int sleeves=guard?cream:hero?0x565944:shell;
+        const int cream=0xfff6df,ink=0x241d30,skin=0xffc498,shoe=0x293459;
+        bool senior=role==ActorRole.Teacher||role==ActorRole.Assistant;
+        bool student=role==ActorRole.Student,guard=role==ActorRole.Monitor;
+        bool ally=role==ActorRole.PlayerAlly,opponent=role==ActorRole.PlayerEnemy;
+        bool hero=ally||opponent;
+        int shell=ally?0x2656aa:opponent?0xc44039:student?0xffaa40:guard?0x188977:senior?0x8a5949:0x82529e;
+        int trim=guard?0xff5243:student?0x214170:cream;
+        int hair=student?0x783b27:opponent?0x502835:senior?0x433036:0x292037;
+        int sleeves=hero?cream:shell;
         b=0;
-        Form(shell,Vector3.zero,Vector3.zero,18,(-.087f,.183f,.119f,0,0),(-.015f,.21f,.145f,0,0),(.052f,.209f,.14f,0,0),(.14f,.182f,.132f,0,0),(.34f,.214f,.142f,0,0),(.41f,.233f,.118f,0,0),(.482f,.102f,.089f,0,0));
-        Band(ink,0,-.061f,0,.197f,.031f,.134f);
-        Band(trim,0,-.056f,0,.198f,.006f,.136f);
-        Band(skin,0,.496f,0,.079f,.082f,.077f);
-        // Padded hood, knit collar, varsity piping, press studs and a canvas satchel.
-        Oval(shell,0,.421f,-.093f,.194f,.084f,.148f);
-        Band(hero?ink:trim,0,.456f,0,.154f,.047f,.146f,6);
-        Band(hero?ink:trim,0,.5f,.014f,.138f,.035f,.122f,-7);
-        Band(ink,0,.174f,.14f,.012f,.213f,.009f);
-        for(int j=0;j<5;j++)Oval(brass,0,.017f+j*.079f,.149f,.008f,.008f,.004f);
-        Oval(trim,-.11f,.319f,.123f,.041f,.046f,.012f,0,0,-23);
-        Band(cream,-.11f,.32f,.136f,.007f,.025f,.005f,-28);
-        Band(cream,-.11f,.32f,.137f,.007f,.025f,.005f,28);
-        Band(0x673939,0,.205f,-.178f,.187f,.229f,.095f);
-        Band(0xb26139,0,.218f,-.197f,.178f,.184f,.096f);
-        Band(0x824137,0,.075f,-.263f,.141f,.081f,.061f);
-        Band(brass,0,.275f,-.298f,.032f,.024f,.008f);
+        // Loose college jacket with a ribbed hem, striped cuffs and sewn patch.
+        Form(shell,Vector3.zero,Vector3.zero,20,(-.088f,.187f,.13f,0,0),(-.049f,.218f,.152f,0,0),
+            (.05f,.213f,.154f,0,0),(.18f,.194f,.145f,0,0),(.34f,.218f,.151f,0,0),
+            (.41f,.222f,.124f,0,0),(.473f,.101f,.09f,0,0));
+        Band(shell,0,-.078f,0,.199f,.033f,.138f);
+        Band(cream,0,-.082f,0,.20f,.006f,.141f);
+        Band(skin,0,.485f,0,.079f,.071f,.077f);
+        Oval(shell,0,.418f,-.082f,.187f,.098f,.147f);
+        Band(cream,0,.445f,0,.153f,.034f,.142f,3);
+        Band(shell,0,.459f,0,.151f,.02f,.141f,3);
+        Band(cream,0,.185f,.15f,.006f,.219f,.006f);
+        for(int j=0;j<5;j++)Oval(cream,0,.01f+j*.076f,.155f,.01f,.01f,.006f);
+        // Varsity B and a pair of welt pockets.
+        Band(cream,-.123f,.308f,.14f,.009f,.043f,.008f);
+        for(int j=0;j<2;j++){
+            Oval(cream,-.102f,.287f+j*.04f,.14f,.026f,.023f,.009f);
+            Oval(shell,-.102f,.287f+j*.04f,.148f,.013f,.01f,.005f);
+        }
+        int canvas=hero?0xe29737:0x583746;
+        Band(canvas,0,.214f,-.187f,.202f,.232f,.102f);
+        Band(0xe6ba72,0,.253f,-.233f,.181f,.16f,.06f);
+        Band(canvas,0,.082f,-.268f,.161f,.082f,.062f);
+        Band(cream,0,.31f,-.297f,.042f,.024f,.009f);
         for(int s=-1;s<=1;s+=2){
-            Oval(0x7b4540,s*.158f,.301f,.092f,.024f,.189f,.023f,s*5,-14);
-            Band(brass,s*.159f,.288f,.123f,.024f,.01f,.012f);
-            Oval(ink,s*.117f,.059f,.12f,.012f,.069f,.009f,s*39);
+            Oval(canvas,s*.162f,.319f,.089f,.026f,.176f,.031f,s*7,-12);
+            Band(cream,s*.119f,.04f,.126f,.012f,.069f,.007f,s*39);
         }
-        if(senior||role==ActorRole.Warden){
-            Form(shell,Vector3.zero,Vector3.zero,16,(-.255f,.26f,.168f,0,-.012f),(-.1f,.229f,.157f,0,0),(.09f,.207f,.149f,0,0));
-            for(int s=-1;s<=1;s+=2){
-                Band(cream,s*.05f,.346f,.148f,.028f,.12f,.01f,-s*23);
-                Band(0x312640,s*.124f,-.069f,.137f,.055f,.017f,.013f,-s*12);
-            }
-            Band(0xb33938,0,.291f,.161f,.024f,.13f,.009f);
-        }
-        if(hero){
-            Band(0x252927,0,.247f,.064f,.205f,.165f,.106f);
-            for(int i=0;i<4;i++)Band(0x464a41,0,.391f-i*.043f,.17f,.168f,.011f,.009f);
-            for(int i=-1;i<=1;i+=2){
-                Band(0x282e2a,i*.131f,.333f,.139f,.031f,.143f,.037f,i*11);
-                Band(0x71664b,i*.132f,.323f,.17f,.032f,.029f,.027f);
-                Band(0x1b211e,i*.13f,.323f,.197f,.019f,.016f,.003f);
-                Band(0x383f3a,i*.151f,.072f,.137f,.06f,.075f,.046f);
-            }
-            Band(trim,-.053f,.335f,.186f,.046f,.018f,.007f);
-            Band(0xe3d9b8,.048f,.321f,.188f,.035f,.035f,.004f);
-            Band(0x34505b,.048f,.331f,.192f,.025f,.012f,.003f);
-            for(int i=-1;i<=1;i++) {
-                Band(0x151c1a,i*.069f,.158f,.179f,.036f,.082f,.025f);
-                Band(0x4a4d40,i*.069f,.15f,.189f,.03f,.067f,.022f);
-                Band(0x676952,i*.069f,.19f,.207f,.031f,.015f,.007f);
-            }
+        if(senior||guard){
+            // Student committee and teachers wear their passes on a lanyard.
+            for(int s=-1;s<=1;s+=2)Band(0xffb94d,s*.049f,.318f,.164f,.007f,.145f,.006f,-s*20);
+            Band(cream,0,.133f,.169f,.042f,.061f,.006f);
+            Band(0x224381,0,.162f,.177f,.036f,.013f,.003f);
         }
         b=1;
         Form(skin,Vector3.zero,Vector3.zero,24,(-.082f,.041f,.05f,0,.072f),(-.059f,.101f,.106f,0,.039f),(-.013f,.149f,.142f,0,.022f),(.045f,.168f,.153f,0,.013f),(.123f,.167f,.158f,0,.007f),(.205f,.138f,.129f,0,0),(.24f,.05f,.052f,0,0));
@@ -165,11 +153,11 @@ static class Students {
             Oval(skin,.164f*s,.022f,0,.033f,.044f,.028f);
             Oval(0xe27c67,.178f*s,.021f,.02f,.012f,.021f,.009f);
             Oval(hair,s*.155f,.117f,.056f,.035f,.106f,.068f,-s*6);
-            Oval(ink,s*.069f,.032f,.151f,.017f,.031f,.009f,0,0,s*25,12);
-            Oval(0x9a4933,s*.069f,.016f,.158f,.011f,.009f,.004f);
-            Oval(0xfff8e2,s*.069f-.004f,.045f,.16f,.005f,.007f,.004f);
-            Oval(hair,s*.071f,.082f,.155f,.034f,.007f,.006f,s*(guard?16:-6),0,s*24);
-            Oval(0xed886c,s*.1f,-.003f,.128f,.024f,.008f,.006f,0,0,s*32);
+            Oval(ink,s*.069f,.029f,.16f,.019f,.032f,.012f,0,0,s*25,12);
+            Oval(0x9a4933,s*.069f,.014f,.17f,.011f,.009f,.004f);
+            Oval(0xfff8e2,s*.069f-.004f,.042f,.17f,.006f,.008f,.004f);
+            Oval(hair,s*.071f,.082f,.163f,.034f,.007f,.006f,s*(guard?16:-6),0,s*24);
+            Oval(0xff8a7a,s*.101f,-.002f,.131f,.024f,.008f,.006f,0,0,s*32);
             if(senior||student){
                 for(int j=0;j<14;j++){float a=j*6.283185f/14;
                     Oval(ink,s*.07f+.049f*Mathf.Cos(a),.034f+.049f*Mathf.Sin(a),.172f,.0045f,.014f,.004f,j*360f/14);}
@@ -177,39 +165,19 @@ static class Students {
             }
         }
         Oval(0xed956b,0,.009f,.167f,.012f,.01f,.009f);
-        Oval(0x862e32,0,-.028f,.158f,.021f,.0045f,.005f,hero?8:0);
+        for(int s=-1;s<=1;s+=2)Oval(0x872c34,.012f*s,-.027f,.163f,.015f,.004f,.006f,s*18);
         // Swept fringe with tapered tips.
         for(int i=-3;i<=3;i++){
             float x=i*.043f,z=.157f-i*i*.0068f;
             Form(i%3==0?hair:hair+0x090608,new Vector3(x,.17f,z),new Vector3(0,0,i<2? -32:27),9,
-                (-.106f+.014f*(i%2),.002f,.003f,0,0),(-.041f,.035f,.03f,0,0),(.016f,.048f,.044f,0,-.017f),(.084f,.038f,.04f,0,-.068f),(.11f,.003f,.012f,0,-.112f));
+                (-.082f+.018f*(i%2),.002f,.003f,0,0),(-.041f,.035f,.03f,0,0),(.016f,.048f,.044f,0,-.017f),(.084f,.038f,.04f,0,-.068f),(.11f,.003f,.012f,0,-.112f));
         }
-        if(guard||role==ActorRole.Assistant){
-            Oval(shell,0,.241f,-.017f,.213f,.117f,.211f,-6,0,0,20);
-            Oval(ink,0,.211f,.171f,.18f,.019f,.124f,-5,7,0,18);
-            Oval(brass,0,.273f,.189f,.025f,.026f,.007f);
-        }else if(hero){
-            // Independent shell, rubber surround, polarized lens, rail mounts and respirator.
-            const int steel=0x354049,edge=0x171e25,glass=0x253a49;
-            Form(steel,Vector3.zero,Vector3.zero,20,(.083f,.207f,.209f,0,-.025f),(.174f,.224f,.226f,0,-.019f),(.243f,.206f,.211f,0,-.019f),(.313f,.145f,.15f,0,-.019f),(.343f,.052f,.05f,0,-.019f));
-            Band(edge,0,.166f,-.012f,.23f,.033f,.232f);
-            Band(0x505964,0,.21f,-.018f,.224f,.017f,.226f);
-            Band(edge,0,.05f,.004f,.224f,.112f,.245f);
-            Band(glass,0,.067f,.025f,.211f,.073f,.233f);
-            Band(0x936032,0,.11f,.029f,.207f,.022f,.237f);
-            Band(0xddac62,0,.112f,.03f,.204f,.005f,.239f);
-            Band(0x2a3236,0,-.044f,.087f,.143f,.079f,.136f);
-            for(int i=-1;i<=1;i+=2){
-                Band(edge,.205f*i,.012f,-.026f,.055f,.122f,.099f);
-                Band(steel,.239f*i,.012f,-.026f,.026f,.082f,.077f);
-                Band(0x0e161e,.104f*i,-.047f,.195f,.049f,.052f,.04f);
-                Band(steel,.105f*i,-.046f,.214f,.037f,.039f,.033f);
-                Band(0x192026,.093f*i,.25f,.168f,.025f,.044f,.02f,i*-25);
-            }
-            for(int i=0;i<3;i++)Band(edge,0,-.025f-i*.023f,.224f,.054f,.006f,.007f);
-            Band(0x15191b,0,.232f,.218f,.043f,.052f,.029f);
-            Band(0x667076,0,.235f,.249f,.022f,.021f,.006f);
-        }else if(student){
+        // The silhouettes read differently even without coloured team markers.
+        if(ally||guard){
+            Oval(hair,-.07f,.295f,-.035f,.025f,.078f,.026f,44,19);
+            Oval(hair,-.012f,.297f,-.025f,.021f,.065f,.022f,-31);
+            Oval(hair,.125f,.229f,-.029f,.072f,.129f,.091f,-47);
+        }else if(student||opponent){
             Oval(hair,.085f,.316f,-.11f,.084f,.084f,.075f);
             Oval(hair,.109f,.097f,-.217f,.067f,.223f,.076f,12,-18);
             Band(trim,.145f,-.048f,-.257f,.055f,.014f,.066f,12,-16);
@@ -220,25 +188,20 @@ static class Students {
             b=2+i;
             Form(shoe,Vector3.zero,Vector3.zero,12,(-.745f,.059f,.063f,0,0),(-.653f,.077f,.08f,0,-.011f),(-.526f,.075f,.089f,0,0),(-.396f,.084f,.09f,0,0),(-.337f,.09f,.102f,0,.011f),(-.144f,.101f,.11f,0,0),(.046f,.101f,.106f,0,0));
             Band(ink,0,-.709f,0,.072f,.04f,.074f);
-            if(hero){
-                Band(0x353932,s*.076f,-.206f,0,.054f,.097f,.089f);
-                Band(0x191e1b,s*.086f,-.153f,0,.054f,.017f,.091f);
-                Band(0x1a211f,0,-.387f,.063f,.078f,.08f,.048f);
-                Band(0x424743,0,-.381f,.088f,.066f,.061f,.034f);
-                Band(0x171916,0,-.656f,0,.078f,.082f,.08f);
-            }
-            Band(hero?ink:cream,0,-.797f,.047f,.083f,.033f,.149f);
-            Oval(shell,0,-.751f,.046f,.082f,.068f,.143f);
-            Band(hero?shoe:trim,0,-.758f,.095f,.074f,.009f,.056f);
-            for(int j=0;j<3;j++)Band(hero?0x57564e:cream,0,-.69f-j*.009f,.085f+j*.022f,.043f,.005f,.009f);
+            Band(cream,0,-.7f,0,.071f,.032f,.077f);
+            Band(shell,0,-.69f,0,.072f,.006f,.078f);
+            Oval(shell,0,-.764f,.044f,.084f,.076f,.155f);
+            Band(cream,0,-.813f,.053f,.089f,.035f,.156f);
+            Oval(cream,0,-.77f,.15f,.078f,.042f,.068f);
+            for(int j=0;j<3;j++)Band(cream,0,-.689f-j*.012f,.083f+j*.021f,.046f,.005f,.01f);
             b=6+i;
             Form(sleeves,Vector3.zero,Vector3.zero,12,(-.517f,.062f,.066f,0,0),(-.45f,.084f,.082f,0,0),(-.327f,.078f,.079f,0,0),(-.27f,.086f,.09f,0,0),(-.176f,.084f,.094f,0,0),(-.042f,.092f,.101f,0,0),(.025f,.071f,.079f,-s*.024f,0),(.053f,.027f,.041f,-s*.053f,0));
             Band(shell,0,-.506f,0,.068f,.035f,.069f);
-            Band(trim,0,-.5f,0,.07f,.009f,.071f);
-            Band(guard?0xe13226:trim,0,-.158f,0,.088f,.039f,.098f);
-            Band(cream,0,-.176f,0,.089f,.008f,.1f);
-            Oval(hero?ink:skin,0,-.585f,0,.052f,.078f,.064f);
-            Oval(hero?ink:skin,-s*.037f,-.574f,.049f,.022f,.042f,.027f,0,-27);
+            Band(cream,0,-.5f,0,.07f,.009f,.071f);
+            if(guard)Band(trim,0,-.158f,0,.089f,.049f,.099f);
+            if(guard)Band(cream,0,-.176f,0,.09f,.008f,.1f);
+            Oval(skin,0,-.585f,0,.052f,.078f,.064f);
+            Oval(skin,-s*.037f,-.574f,.049f,.022f,.042f,.027f,0,-27);
         }
         }
         var m=new Mesh{name="Campus / "+role};m.SetVertices(v);m.SetTriangles(f,0);m.SetColors(col);m.boneWeights=weights.ToArray();m.bindposes=bind;m.RecalculateNormals();m.RecalculateBounds();return m;
