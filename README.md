@@ -11,6 +11,8 @@
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `skydive` | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `tulips` | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
 | 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `president` | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
+| 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `horror` | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
+| 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `crow` | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
 
 <!-- /bnu:online-projects -->
 
