@@ -116,3 +116,94 @@ aside{font:16px var(--kai);margin-top:3vh;color:#deb99e}
 #tape small{display:block;color:#aaa99c;font-size:14px;padding-top:6px}
 #panel #done:last-child{margin-bottom:4px}
 @media(max-width:700px),(max-height:610px){#modal:has(#tape){background:#030709dc;padding-left:5vw}#tape p{font-size:14px;margin:10px 0}#tape blockquote{font-size:16px;margin:14px 0}#tape h2{margin:6px 0}}
+/* Night II */
+#menu .kicker{font-size:clamp(14px,1.43vw,22px);letter-spacing:.27em}
+#startPanel button#nightTwo small{font:11px var(--mono);letter-spacing:.08em;color:#a8e7db;border:1px solid #789e96a3;padding:3px 6px}
+#startPanel #direct,#startPanel #book,#startPanel #help{font-size:clamp(15px,1.27vw,21px);height:clamp(31px,5.25vh,53px);letter-spacing:.18em}
+#startPanel #direct{margin-top:1.4vh}
+#startPanel #nightTwo{color:#dbcab0}
+#startPanel nav{margin-top:4.6vh;width:clamp(310px,31vw,498px)}
+#panel .dormTape h2{color:#dbe7dc}
+#tape .cold{color:#a6d4ce;font:14px/2 var(--mono);letter-spacing:.04em}
+.dorm #hud .top #count{color:#f3b795}
+.dorm #notice{bottom:27%;left:4%;max-width:28%;font-size:16px}
+.dorm #goal{width:min(52%,634px);color:#f2e2bd;font-size:clamp(16px,1.62vw,23px)}
+.dorm #goal:after{content:'';display:block;margin:6px auto 0;width:64px;height:1px;background:#d5c5a2a6}
+.dorm #caption{bottom:10.5%;font-size:17px;padding:4px 18px;line-height:1.5;color:#efe5d6}
+.dorm #bindings{color:#b4c4bc}
+#echoDeck{position:absolute;inset:0;pointer-events:none}
+#echoRoute{position:absolute;left:50%;transform:translateX(-50%);top:13.7%;color:#bbd8d5;font:14px var(--mono);letter-spacing:.1em;white-space:nowrap}
+#echoRoute.urgent{color:#ff957c}
+#echoRooms{display:flex;gap:34px;position:absolute;bottom:18.7%;left:50%;transform:translateX(-50%);white-space:nowrap}
+#echoRooms>div{font:13px var(--mono);color:#a1beb9;background:linear-gradient(0deg,#041312d9,transparent);padding:9px 11px 8px;display:flex;align-items:center;gap:9px;border-bottom:1px solid #94a5a17a;transition:background-color .15s}
+#echoRooms span{display:inline-block;text-shadow:1px 1px 2px #000}
+#echoRooms b{font-weight:normal;color:#f4dbb2}
+#echoRooms>div.focused{color:#ebf0da;border-color:#f8e1b5;background:linear-gradient(0deg,#63412ac9,transparent)}
+#echoRooms>div.heard{background-color:#abddc36b;box-shadow:inset 0 -2px #effbc5}
+#echoReadout{position:absolute;bottom:21%;left:50%;transform:translateX(-50%);font:23px var(--kai);letter-spacing:.15em;color:#f2c7a3;background:linear-gradient(90deg,transparent,#110d09c4 20%,#110d09c4 80%,transparent);padding:12px 35px;white-space:nowrap}
+.dorm [data-phase="pass"] #goal,.dorm [data-phase="run"] #goal{color:#ffc2ab}
+#touchListen{position:absolute;right:4%;bottom:29%;display:grid;grid-template-columns:1fr 1fr;gap:5px}
+@media(max-width:800px){
+ #startPanel nav{width:min(84vw,328px)}
+ .dorm #goal{width:88%;top:16%;font-size:17px}
+ #echoRoute{top:22%;font-size:12px}
+ .dorm #notice{max-width:60%;bottom:39%;font-size:13px}
+ #echoRooms{gap:8px;bottom:22%}
+ #echoRooms>div{font-size:11px;padding:6px;gap:6px}
+ .dorm #caption{bottom:15%;font-size:15px}
+ .dorm #warning{font-size:11px}
+}
+@media(pointer:coarse) and (max-width:800px){
+ #echoRooms{bottom:42%}
+ .dorm #caption{bottom:36%;font-size:14px;max-width:88vw;padding:0 12px}
+ #touchListen{bottom:24%;right:4%}
+ .dorm #notice{max-width:62%;bottom:26%}
+ #echoReadout{bottom:46%;font-size:18px}
+}
+@media(max-height:550px){
+ #startPanel nav{margin-top:1vh}#startPanel #direct{margin-top:.2vh}
+ #startPanel #direct,#startPanel #book,#startPanel #help,#startPanel #play,#startPanel #nightTwo{height:9.7vh;min-height:22px;font-size:15px}
+ #startPanel h1{font-size:min(13vh,13.6vw)}#startPanel .kicker{margin:1vh 0;font-size:12px}
+ .dorm #goal{top:4%;width:52%;font-size:14px}
+ #echoRoute{top:16%}
+ .dorm #caption{bottom:9%;font-size:13px}
+ #echoRooms,#echoReadout{bottom:20%;gap:8px;font-size:15px}
+ #touchListen{bottom:35%;grid-template-columns:1fr 1fr}
+ .dorm #notice{max-width:36%;bottom:42%;font-size:12px}
+ .dorm #touch button{padding:6px 7px}
+}
+#rewind{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 48% 50%,#102426eb,#030608fc 78%);pointer-events:auto;z-index:4}
+#rewind:before{position:absolute;content:'';inset:0;pointer-events:none;background:repeating-linear-gradient(#0a0e0d4a 0px,transparent 2px 5px)}
+#rewind>div{width:min(81vw,550px);position:relative;padding:25px 0;border-block:1px solid #b5b89c4a}
+#rewind h2{font:clamp(25px,5vh,43px) var(--kai);letter-spacing:.19em;color:#f4ead2;margin:2vh 0 1.6vh}
+#rewind p{font-size:clamp(14px,2vh,17px);color:#d1d2c5;line-height:1.9;margin:1vh auto}
+#rewind p:last-of-type{color:#dca686;font-size:clamp(13px,1.8vh,16px)}
+#rewind button{margin:2.5vh 0 0;padding:10px 0;letter-spacing:.2em;color:#f2e1c4;border-bottom:1px solid #ba836c}
+#rewind .tap,.mobile #rewind .keys{display:none}.mobile #rewind .tap{display:inline}
+#flashPhoto{position:absolute;inset:0;background:radial-gradient(#d0eee05a,#91ddd151 30%,#042421);pointer-events:none}
+#phoneKeys #shutter{border-color:#d8b18c;color:#f3d4b5}
+[data-shot="ready"] #phoneKeys #shutter{background:#cae5c5;color:#12221b;border-color:#f1ffed;text-shadow:none}
+.bubble .evidence{display:block;transition:none;overflow-anchor:none;margin-top:5px;padding:5px;background:#dbd5bf;color:#19231f;text-align:center;font:10px/1.7 var(--mono);width:min(129px,54vw);letter-spacing:0}
+.bubble .evidence img{display:block;width:100%;margin-bottom:4px;aspect-ratio:536/730}
+.bubble .evidence[aria-expanded="true"]{width:min(100%,52vh);cursor:zoom-out}
+.bubble .evidence[aria-expanded="false"]{cursor:zoom-in}
+.mobile.phoneUp #hud .bottom{display:none}
+@media(max-height:540px){
+ .mobile #hud .bottom{bottom:2.5%}
+ .mobile #position{display:none}
+ .mobile #pad,.mobile #items{bottom:10%}
+ .mobile #clock{font-size:10px}
+ .mobile #hud #bar{height:3px;margin-top:0}
+}
+@media(max-width:620px){
+ .dorm [data-near="yes"][data-phase="seek"] #echoRoute{display:none}
+ .dorm [data-phase="answer"] #echoRoute{display:none}
+ .dorm [data-phase="open"] #echoRoute{display:none}
+ .mobile #phoneKeys button{min-width:44px}
+}
+.dorm [data-phase="rewind"] #touch,.dorm [data-phase="open"] :is(#pad,#mobileTorch,[data-code="ShiftLeft"]),.dorm [data-phase="answer"] :is(#pad,#mobileTorch,[data-code="ShiftLeft"]){display:none}
+.dorm [data-phase="open"] #goal:after{display:none}#panel:has(.evidence){overflow-anchor:none}
+.dorm [data-phase="open"] #echoRoute{top:13%}
+.dorm [data-page="camera"] #goal{visibility:hidden}
+.dorm [data-page="camera"] #bindings{color:#d9e3ce}
+@media(max-height:560px){#rewind>div{padding:10px 0}#rewind p{line-height:1.55}#rewind button{padding:5px 0}}

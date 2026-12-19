@@ -1,5 +1,6 @@
 import sceneData from './scene.json';
 import poses from './hands.json';
+import {fourthFloor} from './corridor.js';
 import {MeshoptDecoder as decoder} from 'meshoptimizer';
 import {plazaWalls} from './engine.js';
 import {atmosphere} from './beam.js';
@@ -192,7 +193,14 @@ function event(id){
  sky.material.uniforms.blood.value=id===5?1:0;
  crowd.forEach(e=>e.visible=id===6);
 }
+let dorm;
 function draw(t,menu,flashlight,state={},dt=.033){
+ if(state.dorm){
+  dorm??=fourthFloor(renderer,camera,tex,glowMap);
+  dorm(state.dorm,t,dt,!!flashlight&&!menu,menu);
+  if(!menu){if(state.jump>0)scare(t,state.jump);else renderHands(state,t,dt)}
+  return
+ }
  const vertical=innerWidth/innerHeight<.88;
  const level=menu?0:state.level||0,blackout=level>=3;
  const tint=blackout?.13:level===2?.44:level===1?.66:1;

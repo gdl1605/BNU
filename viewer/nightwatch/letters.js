@@ -64,7 +64,7 @@ export class Thread{
   const first=this.all.find(m=>m.type==='pin');
   this.add('我',id===0?'开门，是我。':id===1?'我到了。':'我出校门了。','05:47');
   this.add('牛牛',id===0?(g.level?'你手里怎么还拿着我的手机？':'我开门的时候，你还在上铺睡觉。'):id===1?'我没开门。你怎么进来的？':'别等我。上铺那个人刚下床。','05:47','warn');
-  if(id===1)this.add('系统','牛牛已将你移出 414。','05:48','warn');
+  if(id===1)this.add('系统','牛牛已将你移出 412。','05:48','warn');
   if(id===0&&!g.level)this.add('我','回来敲'+this.word+'下，我才开。',first.time,'fake');
   return this.all.at(-1).s
  }
@@ -76,13 +76,13 @@ export function drawThread(c,data){
  const txt=(s,x,y,sz,col='#e4e2d6',w=525)=>{c.fillStyle=col;c.font='bold '+sz+'px "Microsoft YaHei",sans-serif';c.fillText(s,x,y,w)};
  rect(0,0,640,1280,0,'#10191c');
  txt(data.time,40,53,30);txt('▥  '+data.percent+'%',482,53,26,'#aac2b9');
- txt('‹',43,145,59,'#a5b5b0');txt('牛牛',103,139,49);txt('414  /  下铺',265,136,26,'#8caaa4');
+ txt('‹',43,145,59,'#a5b5b0');txt('牛牛',103,139,49);txt('412  /  下铺',265,136,26,'#8caaa4');
  txt('•••',536,132,24);
- rect(26,186,588,84,10,'#253332');txt('置顶   00:12   敲'+word+'下才开门',47,239,31,'#edd6a5');
+ rect(26,186,588,84,10,'#253332');txt(data.pin||('置顶   00:12   敲'+word+'下才开门'),47,239,31,'#edd6a5');
  const end=history.length-offset;
- history.slice(Math.max(0,end-5),end).forEach(({who,s,time,type},i)=>{
+ history.slice(Math.max(0,end-5),end).forEach(({who,s,time,type,number},i)=>{
   const y=315+i*155,mine=who==='我',bad=type==='warn'||type==='fake',x=mine?143:103;
-  const mark=type==='edit'?'   已编辑':type==='fake'?'   其他设备':type==='photo'?'   附件  01':'';
+  const mark=type==='edit'?'   已编辑':type==='fake'?'   其他设备':type==='photo'?'   附件  0'+(number||1):'';
   txt(who+'    '+time+mark,x+4,y,24,bad?'#f6987c':'#9eb5b0');
   rect(x,y+19,413,91,16,mine?'#385951':bad?'#462e2a':'#253235');
   const chars=Array.from(s),split=chars.length>12;
@@ -91,6 +91,6 @@ export function drawThread(c,data){
  });
  rect(39,1101,560,2,0,'#40504c');
  txt(offset?'历史记录  ·  ↓ 查看新消息':'最近消息  ·  ↑ 查看更早',103,1160,29,'#b6c3bb');
- txt('会话 '+end+' / '+history.length+'        切换到夜巡  ›',78,1222,28,'#dfbc8c');
+ txt('会话 '+end+' / '+history.length+(data.pin?'        切换到录音  ›':'        切换到夜巡  ›'),78,1222,28,'#dfbc8c');
  rect(238,1254,164,6,3,'#8d9f9f')
 }

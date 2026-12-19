@@ -151,7 +151,7 @@ export async function viewmodel(renderer,bytes){
  let oldPage='';
  function page(data){
  const {heading,lines,tag,photo,time,percent}=data;
- const key=(data.history?'chat'+data.rev+'_'+data.offset:heading+lines.join('')+tag+time+percent)+(data.radar?Math.floor(performance.now()/160):'');
+ const key=data.film?'film'+data.frame+data.number+data.status:(data.history?'chat'+(data.pin||'')+data.rev+'_'+data.offset:heading+lines.join('')+tag+time+percent)+(data.radar?Math.floor(performance.now()/160):'');
  if(oldPage===key)return;oldPage=key;
  const c=ctx;
  if(data.history){drawThread(c,data);screen.needsUpdate=true;return}
@@ -159,6 +159,36 @@ export async function viewmodel(renderer,bytes){
  const text=(s,y,size,color='#d0dbcc',x=48,width=550)=>{c.font='bold '+size+'px "Microsoft YaHei", sans-serif';c.fillStyle=color;c.fillText(s,x,y,width)};
  text(time,63,32);text(percent+'%',63,29,'#ccdfcb',487);
  c.strokeStyle='#98ac99';c.lineWidth=3;c.strokeRect(562,39,39,21);c.fillStyle='#cfdabe';c.fillRect(566,43,Math.max(1,percent*.30),13);
+ if(data.film){
+  // The view is the rendered virtual corridor, sampled before the hand overlay.
+  const src=renderer.domElement,w=src.width,h=src.height;
+  const sh=Math.min(h*.86,w*1.33),sw=sh*536/730;
+  const col=data.ready?'#c8ffc4':'#ffb999';
+  text('●  REC     /     CAM  03',150,31,'#efa38b');
+  text('0'+data.number,154,42,col,513);
+  // Reuse a single live frame until the shutter saves it to this run's chat.
+  const plate=data.plate;
+  if(plate.width!==536){plate.width=536;plate.height=730}
+  const a=plate.getContext('2d');
+  a.drawImage(src,(w-sw)/2,(h-sh)/2,sw,sh,0,0,536,730);
+  a.save();a.globalCompositeOperation='screen';a.globalAlpha=.35;
+  a.drawImage(plate,0,0);a.restore();
+  c.drawImage(plate,52,207);
+  c.fillStyle='#61dfbc12';c.fillRect(52,207,536,730);
+  for(let y=207;y<937;y+=6){c.fillStyle='#02131024';c.fillRect(52,y,536,1)}
+  c.strokeStyle='#b4d1b586';c.lineWidth=2;c.strokeRect(52,207,536,730);
+  c.strokeStyle=col;c.lineWidth=5;
+  for(const dx of [-1,1])for(const dy of [-1,1]){
+   const x=320+dx*116,y=572+dy*122;
+   c.beginPath();c.moveTo(x-dx*35,y);c.lineTo(x,y);c.lineTo(x,y-dy*35);c.stroke()
+  }
+  text(data.distance+' m',900,30,col,84);
+  c.textAlign='center';text(data.status,1016,37,col,320);
+  c.strokeStyle=col;c.lineWidth=4;c.beginPath();c.arc(320,1126,50,0,Math.PI*2);c.stroke();
+  c.fillStyle=data.ready?col:'#abb8ae';c.beginPath();c.arc(320,1126,39,0,Math.PI*2);c.fill();
+  c.textAlign='left';c.fillStyle='#819588';c.fillRect(219,1240,202,6);
+  screen.needsUpdate=true;return
+ }
  text(tag,150,30,'#e7a688');
  text(heading,231,48,'#f2f2da');
  c.fillStyle='#94aa9f5c';c.fillRect(42,267,555,2);
@@ -176,7 +206,7 @@ export async function viewmodel(renderer,bytes){
  c.restore();c.fillStyle='#c5eed3';c.beginPath();c.moveTo(320,926);c.lineTo(303,972);c.lineTo(320,965);c.lineTo(337,972);c.fill();
  text('附近设备　'+Math.round(Math.hypot(px,pz))+' m',1101,26,'#ee947f',71);
  }
- text('夜巡    /    切换到聊天  ›',1202,29,'#9dafa7',160);
+ text(data.hasCamera?'录音    /    切换到相机  ›':tag.includes('宿舍')?'录音    /    切换到聊天  ›':'夜巡    /    切换到聊天  ›',1202,29,'#9dafa7',160);
  c.fillStyle='#819588';c.fillRect(219,1240,202,6);
  for(let i=0;i<3;i++){
  c.beginPath();c.moveTo(1,1201);c.lineTo(42+i*17,1101+i*24);c.lineTo(69+i*29,1088+i*36);c.lineTo(110+i*71,926+i*111);c.strokeStyle='#d5dedc52';c.lineWidth=1.5;c.stroke()
@@ -188,6 +218,7 @@ export async function viewmodel(renderer,bytes){
  return function renderHands(state,t,dt){
  const {phone,light,walking,running,sway,pace,lookX,lookY}=state;
  updateWatch(state.time);
+ if(phone&&!prevPhone)oldPage='';
  if(phone)page(phone);
  if(!prevPhone&&phone)unlock.play();
  if(prevLight!==undefined&&!phone&&state.switchOn!==prevLight)click.play();
