@@ -13,5 +13,10 @@
     "title": "Skydive 2048",
     "branch": "project/skydive",
     "owner": "gdl1605"
+  },
+  "tulips": {
+    "title": "郁见京师",
+    "branch": "project/tulips",
+    "owner": "coderLuckyM"
   }
 }
