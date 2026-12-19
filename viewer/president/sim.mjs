@@ -1,3 +1,4 @@
+import {academics,academicForecast,academicRestore} from './academics.mjs'
 // All money amounts are in 万元. Semester 0 is autumn, 1 is spring.
 export const TERMS=20
 export const dimensions=['科研实力','教学质量','师资力量','国际影响','毕业发展','学生满意度','校园环境']
@@ -36,10 +37,10 @@ export function rankings(points,year){
   return rows.sort((a,b)=>b.points-a.points).map((x,i)=>({...x,rank:i+1}))
 }
 export const rank=(p,y)=>rankings(p,y).find(r=>r.self).rank
-export const start=()=>({v:1,t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
+export const start=()=>({v:1,...academics(),t:0,cash:20000,stats:base.slice(),levels:sites.map(()=>1),plan:[],policy:0,history:[],rank:rank(score(base),0),official:score(base)})
 export const cost=(s,id)=>Math.round(sites[id].cost*[1,1.28,1.65][s.levels[id]-1]/10)*10
 export const price=s=>s.plan.reduce((a,id)=>a+cost(s,id),0)
-export const students=s=>24680+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
+export const students=s=>24680+(s.acad?.students||0)+sites.reduce((v,b)=>v+b.students*(s.levels[b.id]-1),0)
 export function project(s,id){
   const b=sites[id],lvl=s.levels[id]
   return {work:b.works[lvl-1],amount:cost(s,id),stats:b.stats}
@@ -49,20 +50,22 @@ export function forecast(s){
   function add(mod){for(const k in mod)stats[k]+=mod[k]}
   for(const id of s.plan){levels[id]++;add(sites[id].stats)}
   add(policy.stats)
+  const a=academicForecast(s);add(a.stats)
   stats.forEach((v,i)=>stats[i]=clamp(v,0,100))
-  const count=students({levels})
+  const count=students({levels,acad:a.acad})
   const upkeep=sites.reduce((v,b)=>v+(levels[b.id]-1)*b.upkeep,0)
   const returns=sites.reduce((v,b)=>v+(levels[b.id]-1)*b.income,0)
   const incoming={'常规拨款':11800+(18-s.rank)*120,'学宿费':Math.round(count*.30),'场馆与合作收入':returns}
   const outgoing={'教职工薪酬':9400,'教学与服务':Math.round(count*.12),'校园运维':1700+upkeep}
   if(policy.money>0)incoming[policy.name]=policy.money
   if(policy.money<0)outgoing[policy.name]=-policy.money
+  Object.assign(incoming,a.incoming);Object.assign(outgoing,a.outgoing)
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0)
   const income=sum(incoming),expense=sum(outgoing),spent=price(s)
   const change=income-expense-spent, cash=s.cash+change
   const points=score(stats),year=Math.floor((s.t+1)/2)
   const newRank=s.t%2?rank(points,year):s.rank
-  return {levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
+  return {acad:a.acad,academic:a.note,levels,stats,count,points,upkeep,incoming,outgoing,income,expense,spent,change,cash,newRank}
 }
 export function lock(s,id){
   if(s.t>=TERMS)return '任期已结束'
@@ -85,9 +88,9 @@ export function advance(s){
   if(s.t>=TERMS)return s
   const f=forecast(s)
   if(f.cash<0)throw Error('本学期结余不足，请调整预算')
-  const entry={t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
+  const entry={job:s.job,intake:s.intake,academic:f.academic,t:s.t,policy:s.policy,plan:s.plan.map(i=>({id:i,...project(s,i)})),stats:f.stats,before:s.stats,
     oldRank:s.rank,rank:f.newRank,points:f.points,cash:f.cash,change:f.change,spent:f.spent,income:f.income,expense:f.expense,count:f.count}
-  return {v:1,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
+  return {v:1,acad:f.acad,job:0,intake:0,t:s.t+1,levels:f.levels,stats:f.stats,cash:f.cash,plan:[],policy:0,history:[...s.history,entry],
     rank:f.newRank,official:s.t%2?f.points:s.official}
 }
 // Replay decisions when restoring so an interrupted write cannot supply invalid balances.
@@ -101,9 +104,9 @@ export function restore(data){
     }
     const next=choose(state,row.policy)
     if(next.policy!==row.policy)throw Error('存档中的预算无效')
-    return next
+    return academicRestore(next,row,forecast)
   }
   let s=start()
-  for(const h of data.history)s=advance(apply(s,{policy:h.policy,plan:h.plan.map(x=>x.id)}))
+  for(const h of data.history)s=advance(apply(s,{job:h.job,intake:h.intake,policy:h.policy,plan:h.plan.map(x=>x.id)}))
   return apply(s,data)
 }
