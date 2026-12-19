@@ -43,10 +43,11 @@ namespace Jingshi
             if(id=="alert") {if(now<nextAlertSound)return;nextAlertSound=now+.75f;}
             if(id=="tick" || id=="scan") {if(now<nextScanSound)return;nextScanSound=now+.065f;}
             string model=mode==ScreenMode.Arena?"duel":round!=null?round.Weapon.model:"pulse";
-            string key=id=="fire"?id+"/"+model:id;
+            int modTier=id=="fire" && round!=null && mode==ScreenMode.Action?Mathf.Clamp(round.ModTier,0,3):0;
+            string key=id=="fire"?id+"/"+model+"/mod"+modTier:id;
             if(!clips.TryGetValue(key,out var clip))
             {
-                clip=MakeSound(id,model);
+                clip=MakeSound(id,model,modTier);
                 clips.Add(key,clip);
             }
             speaker.spatialBlend=0;
@@ -54,14 +55,16 @@ namespace Jingshi
             speaker.PlayOneShot(clip,1);
         }
 
-        AudioClip MakeSound(string id,string model)
+        AudioClip MakeSound(string id,string model,int modTier=0)
         {
             bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR" || id=="hardL" || id=="hardR" || id=="metalL" || id=="metalR";
             float seconds=gun?(model=="sniper"?.48f:model=="scatter"?.37f:model=="rail"?.39f:.23f):
                 enemy?.24f:foot?(id=="metalL" || id=="metalR"?.28f:.19f):id=="slide"?.68f:id=="slideDry"?.56f:id=="grip"?.25f:id=="mantle"?.51f:id=="unlock"?.76f:id=="archive"?.57f:id=="archiveAlarm"?1.6f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
-                id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:.19f;
+                id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:id=="upgrade"?.54f:.19f;
+            bool suppressed=gun && modTier>=3;
+            if(suppressed) seconds*=.72f;
             var samples=new float[Mathf.CeilToInt(seconds*AudioRate)];
             var random=new System.Random((id+model).GetHashCode());
             float low=0,soft=0,last=0,air=0;
@@ -77,17 +80,19 @@ namespace Jingshi
                 {
                     bool longGun=model=="sniper" || model=="rail", buck=model=="scatter";
                     float bass=model=="smg"?135:model=="lmg"?78:longGun?57:buck?66:106;
-                    float body=Tone(bass,t)*Envelope(t,.0008f,longGun?14:26);
+                    float body=Tone(bass,t)*Envelope(t,suppressed?.0018f:.0008f,(longGun?14:26)+(suppressed?15:0));
                     float crack=(n*.62f+air*.17f)*Envelope(t,.00045f,longGun?155:220);
-                    float blast=low*Envelope(t,.0015f,longGun?12:buck?20:38);
-                    v=.20f*body+.24f*crack+.34f*blast;
-                    v+=Click(t,.009f,1800,.075f)+Click(t,.064f,2530,.035f);
-                    if(model=="rail") v+=Tone(1400-850*t,t)*Envelope(t,.002f,19)*.055f;
-                    if(model=="pulse" || model=="duel") v+=Tone(870-390*t,t)*Envelope(t,.001f,27)*.048f;
-                    if(model=="sniper") v+=Click(t,.158f,3150,.026f)+Click(t,.223f,1900,.015f);
+                    float blast=(suppressed?low*.43f+soft*.57f:low)*Envelope(t,.0015f,(longGun?12:buck?20:38)+(suppressed?23:0));
+                    // The fitted third-tier baffle keeps the action and low-pressure thump close and dry.
+                    v=(suppressed?.175f:.20f)*body+(suppressed?.037f:.24f)*crack+(suppressed?.145f:.34f)*blast;
+                    v+=Click(t,.009f,1800,suppressed?.047f:.075f)+Click(t,.064f,2530,suppressed?.024f:.035f);
+                    float mechanical=suppressed?.35f:1;
+                    if(model=="rail") v+=Tone(1400-850*t,t)*Envelope(t,.002f,19)*.055f*mechanical;
+                    if(model=="pulse" || model=="duel") v+=Tone(870-390*t,t)*Envelope(t,.001f,27)*.048f*mechanical;
+                    if(model=="sniper") v+=Click(t,.158f,3150,.026f)*mechanical+Click(t,.223f,1900,.015f)*mechanical;
                     // A small reflected report follows the direct transient.
                     float echo=t-.043f;
-                    if(echo>0)v+=(low*.15f+Tone(bass*.83f,echo)*.022f)*Envelope(echo,.006f,21);
+                    if(echo>0)v+=(low*.15f+Tone(bass*.83f,echo)*.022f)*Envelope(echo,.006f,suppressed?41:21)*(suppressed?.09f:1);
                 }
                 else if(enemy)
                     v=(Tone(228-510*t,t)*.055f+low*.15f+n*.045f)*Envelope(t,.001f,24);
@@ -137,6 +142,12 @@ namespace Jingshi
                         v+=Click(t,.065f,390,.025f)+Click(t,.123f,780,.020f);
                         if(t>.267f)v+=(Tone(105,t-.267f)*.062f+low*.21f)*Envelope(t-.267f,.002f,31);
                         if(t>.351f)v+=(Tone(123,t-.351f)*.041f+low*.15f)*Envelope(t-.351f,.002f,38);
+                        break;
+                    case "upgrade":
+                        // A fitted rail latch and two restrained confirmation notes mark the completed upgrade.
+                        v=Click(t,0,650,.065f)+Click(t,.052f,1160,.047f)+Click(t,.105f,420,.078f);
+                        v+=low*Envelope(t,.002f,41)*.13f;
+                        v+=Chime(t,.174f,880,.040f)+Chime(t,.274f,1174,.033f);
                         break;
                     case "unlock":
                         // Finger-sized dial ratchet, a short contact tone, then a released latch.

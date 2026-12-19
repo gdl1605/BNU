@@ -13,6 +13,7 @@ Shader "Jingshi/Field"
         fixed4 _Color;
         half _Mode;
         sampler2D _Water;
+        float4 _Water_TexelSize;
         float4x4 _WetVP;
         float hash(float2 q) {
             float3 p=frac(q.xyx*.1031);
@@ -43,11 +44,11 @@ Shader "Jingshi/Field"
             if (_Mode==1) {
                 float2 q=p.xz;
                 float2 uv=q*float2(.72,.88);
-                uv.x+=frac(floor(uv.y)*.5)*.5;
                 float2 footprint=max(fwidth(uv),.0001);
+                uv.x+=frac(floor(uv.y)*.5)*.5;
                 float2 edge=abs(frac(uv-.5)-.5);
-                float seam=1.-smoothstep(.0018,.0018+max(footprint.x,footprint.y)*.85,min(edge.x,edge.y));
-                seam*=1.-smoothstep(.13,.6,max(footprint.x,footprint.y));
+                float2 joint=(1.-smoothstep(.0018,.0018+footprint*.85,edge))*(1.-smoothstep(.13,.6,footprint));
+                float seam=max(joint.x,joint.y);
                 float n=noise(q*.19), veins=noise(q*2.35+noise(q*.17)*2.7);
                 float fine=1.-smoothstep(.008,.055,max(fwidth(q.x),fwidth(q.y)));
                 float grain=(noise(q*83.)-.5)*fine;
@@ -70,7 +71,9 @@ Shader "Jingshi/Field"
                 float3 V=normalize(_WorldSpaceCameraPos-p);
                 float2 grainNormal=float2(noise(q*8.7),noise(q*8.7+17.))-.5;
                 float2 waves=float2(noise(q*1.3+_Time.y*.10),noise(q*1.3+float2(13,7)-_Time.y*.09))-.5;
-                float2 perturb=lerp(grainNormal*.085,waves*.009,puddle);
+                float pixelSpan=max(metric.x,metric.y);
+                float2 perturb=lerp(grainNormal*.052*(1.-smoothstep(.025,.115,pixelSpan)),
+                                    waves*.007*(1.-smoothstep(.14,.6,pixelSpan)),puddle);
                 o.Normal=normalize(float3(perturb,1));
                 o.Specular=lerp(.34,.86,puddle)*(1.-garden*.85);
                 o.Gloss=(.13+.65*wet)*(1.-garden*.92);
@@ -84,7 +87,11 @@ Shader "Jingshi/Field"
                 float2 samplePoint=.5+.5*clip.xy/max(.001,clip.w);
                 float2 edgeDistance=min(samplePoint,1.-samplePoint);
                 float coverage=saturate(min(edgeDistance.x,edgeDistance.y)*18.);
-                float3 scene=tex2D(_Water,samplePoint+perturb*.47).rgb;
+                float2 uvWater=samplePoint+perturb*.42;
+                float2 tap=abs(_Water_TexelSize.xy)*lerp(1.10,.58,puddle);
+                float3 scene=(tex2D(_Water,uvWater+tap).rgb+tex2D(_Water,uvWater-tap).rgb+
+                              tex2D(_Water,uvWater+float2(tap.x,-tap.y)).rgb+
+                              tex2D(_Water,uvWater+float2(-tap.x,tap.y)).rgb)*.25;
                 float sparkle=(.17+.35*wet)*saturate(fresnel*2.+.31*puddle)*(1.-garden);
                 float3 water=lerp(reflectedSky,scene,coverage);
                 light=stone*float3(.21,.24,.28)+water*sparkle;

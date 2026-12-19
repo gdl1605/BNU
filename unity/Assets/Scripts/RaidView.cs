@@ -62,6 +62,8 @@ namespace Jingshi
             hands.transform.SetParent(camera.transform,false);
             gun=Group(hands.transform,r.Weapon.name);
             flash=GunModel(r);
+            BuildPlume(flash,r);
+            BuildBrass(field.transform,r);
             blade=Group(hands.transform,"折光");
             bladeRig.BuildBlade(blade,r.Role);
             foreach(var t in blade.GetComponentsInChildren<Transform>()) t.gameObject.layer=8;
@@ -78,7 +80,7 @@ namespace Jingshi
             tracer.sharedMaterial=Surface("#ffdc99",false);
             tracer.startWidth=.022f; tracer.endWidth=.009f; tracer.positionCount=2;
             tracer.enabled=false;
-            r.Beam=target=>tracer.SetPosition(1,target);
+            r.Beam=target=>{tracer.SetPosition(1,target);shots++;};
             Frame(r);
         }
 
@@ -193,18 +195,21 @@ namespace Jingshi
         readonly OperatorRig rig=new OperatorRig(),bladeRig=new OperatorRig();
         Transform GunModel(Round r)
         {
-            float reach=rig.Build(gun,r.Weapon,r.Role);
+            float reach=rig.Build(gun,r.Weapon,r.Role,true,r.ModTier);
             var optic=Part(gun,rig.EyePiece,
                 new Vector3(rig.EyeOpening.x,rig.EyeOpening.y,.008f),Ink,false,PrimitiveType.Sphere);
             lens=new Material(Resources.Load<Shader>("Lens"));
             lens.SetFloat("_Reflex",rig.Telescopic?0:1);
             optic.GetComponent<Renderer>().sharedMaterial=lens;
-            return Part(gun,new Vector3(0,0,reach+.115f),new Vector3(.08f,.08f,.17f),"#ffbf54",true,PrimitiveType.Sphere).transform;
+            var muzzle=Group(gun,"枪口");
+            muzzle.localPosition=new Vector3(0,.005f,reach+.016f);
+            return muzzle;
         }
 
         public float AimBlend=>zoom;
 
-        public void Frame(Round r)
+        int shots;
+        public void Frame(Round r,Command input=default)
         {
             float dt=Time.deltaTime;
             var move=r.Eye-previous;
@@ -231,15 +236,16 @@ namespace Jingshi
             gun.gameObject.SetActive(!r.Mantling && !r.Blade && !(rig.Telescopic && zoom>.81f));
             blade.gameObject.SetActive(!r.Mantling && r.Blade);
             sky.position=r.Eye;
-            camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-r.Recoil*.43f,0,lean));
+            float kick=r.Recoil*r.Stability;
+            camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-kick*.43f,0,lean));
             camera.fieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(.68f/Mathf.Lerp(1,r.Weapon.zoom,zoom))+r.DashFraction*13;
             float reload=Mathf.Sin(Mathf.PI*r.Reload/r.ReloadSeconds);
             rig.AnimateReload(r.Reload>0?1-r.Reload/r.ReloadSeconds:0);
             float breath=Mathf.Sin(r.Clock*1.85f)*.0024f;
             var inertia=new Vector3(.019f*swayX+.013f*step*sprint,breath+.017f*swayY-.025f*sprint,.02f*r.Stance);
             gun.localPosition=Vector3.Lerp(new Vector3(.292f+.011f*step,-.298f-.082f*reload-.09f*r.DashFraction+.012f*step-.029f*airborne,.37f)+inertia,
-                new Vector3(-rig.SightCenter.x,-rig.SightCenter.y,.265f-rig.EyePiece.z),zoom)-Vector3.forward*(Mathf.Lerp(.052f,.014f,zoom)*r.Recoil)-Vector3.up*(.37f*holster+.019f*landing*(1-zoom));
-            gun.localRotation=Quaternion.Euler(-Mathf.Lerp(4,.62f,zoom)*r.Recoil+7*reload+sprint*4,(-6-sprint*9)*(1-zoom),32*reload+lean*(1-zoom)*1.5f+sprint*10);
+                new Vector3(-rig.SightCenter.x,-rig.SightCenter.y,.265f-rig.EyePiece.z),zoom)-Vector3.forward*(Mathf.Lerp(.052f,.014f,zoom)*kick)-Vector3.up*(.37f*holster+.019f*landing*(1-zoom));
+            gun.localRotation=Quaternion.Euler(-Mathf.Lerp(4,.62f,zoom)*kick+7*reload+sprint*4,(-6-sprint*9)*(1-zoom),32*reload+lean*(1-zoom)*1.5f+sprint*10);
             if(r.Blade)
             {
                 float phase=1-Mathf.Clamp01(r.CutTime/r.CutDuration);
@@ -254,7 +260,12 @@ namespace Jingshi
             }
             while(bots.Count<r.Bots.Count) bots.Add(Drone(r.Bots[bots.Count]));
             AnimateSparks(dt);
-            flash.gameObject.SetActive(r.Recoil>.62f && !r.Aiming);
+            InspectFrame(r,dt,input.move.sqrMagnitude>0 || input.fire || input.aim || input.use || r.Mantling ||
+                !r.Grounded || r.CutTime>0 || r.DrawTime>0 || r.Reload>0 || r.SearchActive || r.Dash>0 || r.Sliding);
+            for(int n=0;n<shots;n++){FirePlume(r);Eject(r);}
+            shots=0;
+            UpdatePlume(dt);
+            UpdateBrass(dt);
             tracer.enabled=r.Recoil>.62f;
             if (tracer.enabled) tracer.SetPosition(0,flash.position);
             for(int i=0;i<r.Bots.Count;i++)
@@ -334,6 +345,7 @@ namespace Jingshi
         public void Dispose()
         {
             field.SetActive(false);
+            ReleasePlume();ReleaseBrass();
             DisposeClimb(); DisposeSlideSpray();
             DisposeArchiveLight();DisposeArchiveShell();
             DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();

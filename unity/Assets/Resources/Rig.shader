@@ -16,11 +16,32 @@ Shader "Jingshi/Rig"
    struct Vary { float4 p:SV_POSITION; float3 n:TEXCOORD0; float3 pos:TEXCOORD1; float3 local:TEXCOORD2; float4 c:COLOR; };
    float _Reload;
    Vary vert(Vertex i) {
-     float phase=sin(saturate(_Reload)*3.14159265);
-     i.p.xyz+=float3(.015,-.205,-.035)*phase*i.anim.x;
-     i.p.xyz+=float3(.045,-.105,-.082)*phase*i.anim.y;
+     float t=saturate(_Reload);
+     float3 materialPoint=i.p.xyz;
+     // Reach, draw, a held exchange, seating and re-grasp all use normalized reload progress.
+     // The sideward clearance move keeps the glove outside the receiver during both transitions.
+     float reach=smoothstep(.10,.22,t);
+     float draw=smoothstep(.22,.36,t);
+     float seat=smoothstep(.54,.73,t);
+     float3 magOffset=float3(.009,-.255,-.025)*draw*(1.-seat);
+     float3 clear=float3(-.095,-.055,-.025);
+     float3 grasp=float3(-.018,-.166,-.128);
+     float3 handOffset=lerp(clear*smoothstep(.0,.10,t),grasp,reach);
+     float returnToSide=smoothstep(.81,.93,t);
+     handOffset=lerp(handOffset,clear,returnToSide);
+     handOffset*=1.-smoothstep(.93,1.,t);
+     float seatTap=sin(saturate((t-.73)/.08)*3.14159265)*step(t,.81)*step(.73,t);
+     handOffset.y+=seatTap*.012;
+     float angle=1.18682*reach*(1.-returnToSide);
+     float sn=sin(angle),cs=cos(angle);
+     float3 pivot=float3(-.095,-.085,.60);
+     float3 rel=i.p.xyz-pivot;
+     float3 turned=float3(rel.x,rel.y*cs-rel.z*sn,rel.y*sn+rel.z*cs)+pivot;
+     float3 handNormal=float3(i.n.x,i.n.y*cs-i.n.z*sn,i.n.y*sn+i.n.z*cs);
+     i.p.xyz=lerp(i.p.xyz,turned+handOffset+magOffset,i.anim.y)+magOffset*i.anim.x;
+     float3 normal=normalize(lerp(i.n,handNormal,i.anim.y));
      Vary o; o.p=UnityObjectToClipPos(i.p); o.pos=mul(unity_ObjectToWorld,i.p).xyz;
-     o.n=UnityObjectToWorldNormal(i.n); o.c=i.c; o.local=i.p.xyz; return o;
+     o.n=UnityObjectToWorldNormal(normal); o.c=i.c; o.local=materialPoint; return o;
    }
    float grain(float3 p) {
      p=frac(p*.1031); p+=dot(p,p.yzx+33.33); return frac((p.x+p.y)*p.z);

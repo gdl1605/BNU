@@ -53,7 +53,8 @@ namespace Jingshi
         public readonly List<Item> Bag = new List<Item>();
         public readonly Operator Role;
         public readonly Gun Weapon;
-        public readonly int MaxHp, Capacity;
+        public readonly int MaxHp, Capacity, ModTier;
+        public float Stability => ModTier>=2?.75f:1f;
         public int Hp, Ammo, Reserve, Kits, Kills;
         public Vector3 Eye;
         public float Yaw, Pitch, TimeLeft, Progress, Reload, Recoil, Hurt, Steps;
@@ -81,7 +82,7 @@ namespace Jingshi
         public float DashFraction => Dash/rules.mobility.dashSeconds;
         public float ScanFraction => Scan/rules.mobility.scanSeconds;
         float cooldown;
-        public float ReloadSeconds => Weapon.reload * Role.reload;
+        public float ReloadSeconds => Weapon.reload * Role.reload * (ModTier>=1?.85f:1f);
         public Quaternion Facing => Quaternion.Euler(-Pitch, Yaw, 0);
         public int Value { get { int n=0; foreach (var a in Bag) n+=a.value; return n; } }
 
@@ -92,6 +93,7 @@ namespace Jingshi
             rules = data;
             Role = Array.Find(data.operators, o => o.id == profile.operatorId);
             Weapon = Array.Find(data.guns, g => g.id == profile.gun);
+            ModTier=profile.ModTier(Weapon.id);
             MaxHp = Hp = Role.hp + (profile.armor ? 30 : 0);
             Kits = Role.kits + (profile.med ? 2 : 0);
             Capacity = Role.slots + (profile.pack ? 3 : 0);
@@ -262,7 +264,7 @@ namespace Jingshi
                 }
                 if (i>0)
                 {
-                    var offset=UnityEngine.Random.insideUnitCircle*Weapon.spread;
+                    var offset=UnityEngine.Random.insideUnitCircle*(Weapon.spread*Stability);
                     direction=Facing*new Vector3(offset.x,offset.y,1).normalized;
                 }
                 var bot=Aim(direction,out float distance);
