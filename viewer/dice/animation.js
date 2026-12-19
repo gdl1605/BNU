@@ -1,0 +1,96 @@
+import { sites, offset } from './game.js'
+import { pieces } from './map.js'
+import { die } from './icons.js'
+import { chime } from './sound.js'
+
+const $ = (id) => document.getElementById(id)
+export const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+let frame = 0
+export function follow(i, behavior = 'smooth') {
+  const box = $('view')
+  if (box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1) return
+  const s = sites[i]
+  box.scrollTo({
+    left: (box.scrollWidth * s.x) / 1280 - box.clientWidth / 2,
+    top: (box.scrollHeight * s.y) / 864 - box.clientHeight / 2,
+    behavior: prefersReduced() ? 'instant' : behavior,
+  })
+}
+export function cancelMotion() {
+  cancelAnimationFrame(frame)
+  $('bubble').hidden = true
+}
+export function animate(g, settings, finish) {
+  cancelMotion()
+  const move = g.move?.seq === g.seq ? g.move : null
+  const roll = g.phase === 'route'
+  if (settings.reduced || prefersReduced() || (!move && !roll)) {
+    finish()
+    return
+  }
+  const bubble = $('bubble')
+  const duration = roll ? 610 : move.dir ? 145 * move.steps + 210 : 470
+  let last = -1
+  const start = performance.now()
+  if (roll || !move.dir) bubble.hidden = false
+  function draw(t) {
+    const time = Math.max(0, t - start)
+    if (time >= duration) {
+      bubble.hidden = true
+      if (move) follow(move.to)
+      finish()
+      return
+    }
+    if (roll) {
+      const next = time > duration - 160 ? g.die : 1 + (Math.floor(time / 72) % 6)
+      if (last !== next) {
+        bubble.innerHTML =
+          die(next, 82) +
+          '<strong>' +
+          (time > duration - 160 ? (g.mode === 'bike' ? g.die + ' + 2 格' : g.die + ' 格') : '') +
+          '</strong>'
+        chime(276 + next * 20, settings.sound)
+        last = next
+      }
+    } else if (move.dir) {
+      const n = Math.min(move.steps, Math.floor(time / 145))
+      if (n !== last) {
+        last = n
+        const pos = offset(move.from, n * move.dir)
+        pieces(g, { i: move.i, pos })
+        follow(pos)
+        chime(330 + 45 * n, settings.sound)
+      }
+    } else if (last < 0) {
+      bubble.innerHTML = '<strong>校车到站 · ' + sites[move.to].name + '</strong>'
+      pieces(g)
+      follow(move.to)
+      last = 1
+      chime('choose', settings.sound)
+    }
+    frame = requestAnimationFrame(draw)
+  }
+  frame = requestAnimationFrame(draw)
+}
+
+let meterFrame = 0,
+  meterValue = null
+export function stopMeter() {
+  cancelAnimationFrame(meterFrame)
+  meterValue = null
+}
+export function startMeter(reduced = false) {
+  stopMeter()
+  const el = $('needle')
+  if (!el) return
+  const start = performance.now()
+  const speed = reduced || prefersReduced() ? 2450 : 1250
+  function draw(now) {
+    if (!el.isConnected) return
+    meterValue = Math.round(100 * Math.abs((((now - start) / speed) % 2) - 1))
+    el.style.left = meterValue + '%'
+    meterFrame = requestAnimationFrame(draw)
+  }
+  draw(start)
+}
+export const hitPosition = () => meterValue
