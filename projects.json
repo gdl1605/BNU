@@ -14,6 +14,11 @@
     "branch": "project/skydive",
     "owner": "gdl1605"
   },
+  "tulips": {
+    "title": "郁见京师",
+    "branch": "project/tulips",
+    "owner": "coderLuckyM"
+  },
   "morning-rush": {
     "title": "早八！快跑",
     "branch": "project/morning-rush",
