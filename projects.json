@@ -13,5 +13,10 @@
     "title": "Skydive 2048",
     "branch": "project/skydive",
     "owner": "gdl1605"
+  },
+  "horror": {
+    "title": "京师异闻录",
+    "branch": "project/horror",
+    "owner": "khalil0222"
   }
 }
