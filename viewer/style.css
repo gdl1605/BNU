@@ -1006,3 +1006,50 @@ details{padding:8px 0;color:#637870;font-size:13px}summary{cursor:pointer}
  .closing-copy dl>div{display:flex;align-items:baseline;gap:4px}
  .closing-copy dd{font-size:13px}
 }
+
+/* Campus conversations share the same slim panel on the walk and at the desk. */
+.ac-card .ac-personality,.ps-card .talk-staff{display:flex;align-items:center;justify-content:flex-start;color:var(--ac,#236759);background:#eff4ed;border-radius:7px;min-height:32px;padding:5px 8px;font-size:12px;line-height:1.5;text-align:left;grid-column:1;grid-row:auto}
+#modal .ac-personality:hover,#modal .talk-staff:hover{color:#fff;background:var(--ac,#236759);filter:none}
+.voice{padding:0 0 12px}
+.voice-id{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.voice-id>svg{flex:none;width:60px;height:60px;border-radius:50%;border:1px solid #e1e6da;background:#fff}
+.voice-id>div{flex:1;min-width:0}
+#modal .voice-id h3{font-size:20px;font-weight:750;line-height:1.38;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:0 0 4px}
+.voice-id h3 span{color:var(--tone);border:1px solid color-mix(in srgb,var(--tone) 26%,white);padding:3px 8px;border-radius:18px;line-height:1.2;font:600 12px/1.35 system-ui}
+.voice-id small{font-size:13px;color:#596963}
+.voice-id em{color:#617873;font:500 12px/1.6 system-ui;text-align:right}
+.voice-letter{position:relative;background:linear-gradient(116deg,#f6f2e5,#faf7ef);border-radius:13px;padding:14px 18px 14px 39px;box-shadow:inset 0 0 0 1px #b5a77429}
+.voice-letter:before{content:'“';position:absolute;top:8px;left:9px;font:42px Georgia,serif;color:var(--tone);opacity:.73}
+#modal .voice-letter p{font:500 17px/1.7 KaiTi,STKaiti,serif;color:#263f37;margin:0;letter-spacing:.02em}
+.voice-letter small{display:block;color:var(--tone);font:600 13px/1.6 system-ui;border-top:1px solid #c1c7b28c;margin:10px 0 4px;padding-top:9px}
+.voice-questions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.voice-questions button,.another-voice{min-height:38px;font-size:13px;font-weight:600;color:var(--tone);background:#fff;border:1px solid #d2dfd8;padding:7px 13px;border-radius:11px}
+.voice-questions button[aria-pressed=true],.voice-questions button:hover{color:#fff;background:var(--tone);border-color:var(--tone)}
+.another-voice{width:100%;display:flex;justify-content:space-between;gap:6px;margin-top:10px;color:#215e50;border:0;background:#e9f2e9}
+.another-voice span{font-size:12px;color:#53776e}
+.another-voice:hover{background:#d8ebde}
+.contacts{margin:14px 0;border-radius:11px;background:#edf4ed;padding:0 13px}
+.contacts summary{font-size:14px;color:#195e50;cursor:pointer;padding:10px 0;font-weight:650}
+.contacts summary span{float:right;font-size:12px}
+.contacts div{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-bottom:12px}
+.contacts button{background:#fff;min-height:42px;text-align:left;font-size:14px;display:grid;grid-template-columns:auto 1fr 12px;padding:8px;gap:7px;justify-items:start;border-radius:8px}
+.contacts button small{color:#53736b;font-size:12px}
+.contacts button:hover{background:#fff8e5}
+@media(max-width:700px){
+ .ac-card .ac-personality{align-self:center}
+ .voice-id{gap:8px;flex-wrap:wrap;margin-bottom:9px}
+ .voice-id>svg{width:46px;height:46px}
+ .voice-id em{font-size:11px;max-width:76px}
+ #modal .voice-id h3{font-size:17px;gap:3px 6px}
+ .voice-id small{font-size:12px}
+ .voice-id h3 span{padding:2px 5px;font-size:11px}
+ .voice-letter{padding:11px 12px 12px 30px}
+ .voice-letter:before{font-size:32px;left:7px}
+ #modal .voice-letter p{font-size:16px;line-height:1.6}
+ .voice-questions{gap:7px;margin-top:9px}
+ .voice-questions button{padding:7px 9px;font-size:12px}
+ .contacts div{grid-template-columns:1fr}
+}
+@media(max-width:365px){
+ .voice-id em{width:100%;max-width:none;text-align:left;margin-left:54px}
+}

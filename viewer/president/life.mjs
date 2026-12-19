@@ -216,7 +216,7 @@ export function campusLife(world){
      }
    }
  }
- const point={},sphere=new T.Sphere()
+ const point={},sphere=new T.Sphere(),tag=new T.Vector3()
  const actors=[]
  let groups=[],lanes=paths,farTick=-1
  function update(t,season,day,plan=[],s,camera,frustum,moving=false){
@@ -228,7 +228,10 @@ export function campusLife(world){
    }
    recolor=key!==stamp;stamp=key
    for(const b of batches)b.index=0
-   let n=0,slot=0
+   let n=0,slot=0,lane=-1
+   const encounter=camera.userData.encounter
+   const listening=encounter?.ready
+   let best=56,student=-1,labelX=0,labelY=0
    const perspective=camera.isPerspectiveCamera,eye=camera.position
    const tick=Math.floor(t*8),reuse=!moving&&farTick===tick
    farTick=tick
@@ -243,13 +246,29 @@ export function campusLife(world){
      actors[slot++]=id
    }
    for(const path of lanes){
+     lane++
      const run=path.type==='run',bike=path.type==='bike'
+     // A library expansion or a change of class time must not reshuffle
+     // the identities, colours or walking phase on the following lanes.
+     if(lane>=paths.length)n=192+32*(lane-paths.length)
      for(let i=0;i<path.people;i++,n++){
        if(night&&n%3!==0||run&&day!==1&&n%2)continue
        const jitter=Math.sin(n*13.21)*.26
        const distance=path.speed*t+path.length*(i+.43+jitter)/path.people
        path.at(distance,point)
        if(!seen(point.x,point.z,3))continue
+       if(listening){
+         const dx=point.x-encounter.x,dz=point.z-encounter.z
+         const id=lane*32+i,previous=id===encounter.id
+         // Modest hysteresis stops the label bouncing between two walkers.
+         const dist=(dx*dx+dz*dz)*(previous?.65:1)
+         if(dist<best){
+           tag.set(point.x,path.ground+2.96,point.z).project(camera)
+           if(tag.z>0&&tag.z<1&&Math.abs(tag.x)<.87&&Math.abs(tag.y)<.72){
+             best=dist;student=id;labelX=tag.x;labelY=tag.y
+           }
+         }
+       }
        const far=perspective&&sphere.center.distanceToSquared(eye)>105*105
        draw(far?-n-1:n)
        // Reuse distant silhouettes for up to 125 ms only when the same
@@ -309,6 +328,7 @@ export function campusLife(world){
        }
      }
    }
+   if(listening)encounter.place(student,labelX,labelY)
    for(const g of groups)if(seen(g.x,g.z,13)){draw(g);atStop(g,t,season)}
    for(const id of plan)if(sites[id]){draw(sites[id]);crane(id,t,night)}
    actors.length=slot

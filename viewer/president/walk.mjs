@@ -56,6 +56,8 @@ export function campusWalk(world,canvas,refresh,select){
  <div class="walk-tip" role="status" hidden><span></span><b>左侧摇杆移动　·　滑动画面转头</b></div>`
  $('game').append(holder)
  const staff=mentors(world,holder),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ // Only this camera accepts passing students. Map overviews and films skip the lookup.
+ camera.userData.encounter=staff.encounter
  let campus=null
  function update(s){campus=s;staff.sync(s,mode);visit=-1}
  let mode=0,yaw=.19,pitch=.205,follow=.01,avatarYaw=0,clock=0,then=0,speed=0,arm=7.2,visit=-1
@@ -187,7 +189,7 @@ export function campusWalk(world,canvas,refresh,select){
    camera.rotation.set(mode===1?pitch:follow,-yaw,0,'YXZ')
    sky.position.copy(camera.position)
    sky.material.uniforms.phase.value=phase;sky.material.uniforms.horizon.value.copy(world.fog.color)
-   staff.frame(clock,p,camera,w,h,reduced.matches)
+   staff.frame(clock,p,camera,w,h,reduced.matches,speed>8)
    if(heading!==yaw){
      heading=yaw
      arrow.style.transform='rotate('+-yaw+'rad)'

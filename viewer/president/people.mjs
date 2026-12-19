@@ -1,3 +1,4 @@
+import {temperament} from './voices.mjs'
 // People and campus life. Money is in 万元. Academic payroll belongs to academics.mjs.
 // Each entry refers to the same permanent faculty id as its academic appointment.
 // Career age, team records and honors follow the person across reappointments.
@@ -328,7 +329,7 @@ const avatar=(letter,title,caption,noted=false)=>`<div class="ps-lead ${noted?'n
 function meter(title,value,after,unit='%',warn=false){
  return `<div class="ps-meter ${warn?'warn':''}"><span>${title}<b>${value}${unit}${value!==after?' → '+after+unit:''}</b></span><i><i style="width:${limit(value)}%"></i></i></div>`
 }
-export function peopleView(s,tab,forecast){
+export function peopleView(s,tab,forecast,contacts=''){
  if(!Number.isInteger(tab)||!names[tab])tab=0
  const p=current(s),done=ended(s),active=enabled(s)&&!done
  const price=id=>offer(s,p,id)
@@ -362,6 +363,7 @@ export function peopleView(s,tab,forecast){
        (after.reason==='退休'?'本期满 65 岁，荣休后可返聘。':'预计期末未续聘，可安排留任支持。')
      return card([supportId,fellowId],avatar(f.name[0],f.name+' '+career,caption,x.fellow)+
        '<div class="ps-quote">'+info+'</div>'+
+       '<button class="talk-staff" data-action="facultyNews" data-id="'+x.id+'">'+temperament(x.id)+' · 聊聊近况　›</button>'+
        meter('忠诚度',x.loyalty,after.loyalty,'',!next||x.loyalty<35)+
        '<small>'+disciplines[f.k]+' · 论文 '+x.papers+' 篇 · 薪酬 '+fmt(f.salary)+'/期</small>'+
        group(action(supportId,'留任'),action(fellowId,'荐为院士')))
@@ -389,7 +391,7 @@ export function peopleView(s,tab,forecast){
  function students(){
    const other=100-p.study-p.employment,latest=p.lastClass
    const report=latest?`<div class="ps-line"><div><b>${latest.year} 届 · ${latest.size.toLocaleString('zh-CN')} 人毕业</b><small>签约 ${latest.hired} 人　升学 ${latest.postgrad} 人　其他去向 ${latest.seeking} 人</small></div></div>`:''
-   return intro('已送别 '+p.graduates.toLocaleString('zh-CN')+' 名毕业生','春季统计毕业去向，学生服务每学期都可安排。',2)+
+   return intro('已送别 '+p.graduates.toLocaleString('zh-CN')+' 名毕业生','春季统计毕业去向，学生服务每学期都可安排。',2)+contacts+
     head('本届毕业去向估计','签约就业与升学分别统计')+
     `<div class="ps-cohort"><i style="width:${p.employment}%"></i><i style="width:${p.study}%"></i></div>
     <div class="ps-details"><b>签约就业 ${p.employment}%</b><b>升学 ${p.study}%</b><span>其他去向 ${other}%</span></div>`+report+

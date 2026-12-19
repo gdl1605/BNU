@@ -1,3 +1,4 @@
+import {teachers,temperament} from './voices.mjs'
 // All edits are plans. Only a settlement changes the faculty, cohorts and research record.
 // The replay log contains two small integer choices, never precomputed grants or stats.
 const fields=[
@@ -118,7 +119,7 @@ export function academicRestore(s,row,forecast){
 }
 
 // Portraits are original illustrations for fictional professors.
-function portrait(id,color){
+export function portrait(id,color){
  const glasses=[0,2,3,6,8].includes(id)
  const fringe=[1,2,4,6,7].includes(id)
  const hair=['#403433','#252f3e','#51382b','#2b2426','#525054','#433334','#252939','#593532','#474754'][id]
@@ -219,6 +220,7 @@ export function academicView(s,tab,forecast,compare){
      const id=available(s,k),p=faculty[id]
      return card(field,id+1,'签约 '+p.name,
        head(field,p.name,field.name+' · '+p.subject,portrait(id,field.color))+
+       '<button data-action="facultyVisit" data-id="'+id+'" class="ac-personality">'+temperament(id)+' · '+teachers[id].token+'　›</button>'+
        '<p>团队 '+staff.length+'/2　'+(members||'虚位以待')+'</p>'+gain(effects(p.gain)),
        stat('安家费',fmt(p.fee))+stat('每学期薪酬',fmt(p.salary))+stat('评审实力','+'+p.power+' 分'))
    }
@@ -273,5 +275,5 @@ export function meetView(s,id,forecast){
  const p=candidates(s).find(x=>!x.full&&x.id===id)
  if(!p)return null
  const state=s.job===id+1
- return {p,state,why:reason(s,id+1,s.intake,forecast),profile:'<div class="meet">'+portrait(id,p.field.color)+'<div><small>来访教师 · '+p.field.name+'</small><h2>'+p.name+'</h2>'+p.subject+'</div></div><p>「您好，校长。我想在这里开设一门关于'+p.subject+'的课，也希望和同事一起研究'+p.field.topic+'。」</p>'}
+ return {p,state,why:reason(s,id+1,s.intake,forecast)}
 }

@@ -1,7 +1,9 @@
 // Places where the player can stop and listen. Positions use campus metres.
 export function gather(s,season,phase){
  const groups=[],late=phase===2
- const add=(x,z,count,kind,title,line)=>groups.push({x,z,count,kind,title,line})
+ const add=(x,z,count,kind,title,line)=>groups.push({
+   x,z,count,kind,title,line,roster:x===82?'garden':x===-10?'dusk':kind
+ })
  const graduation=s.care===5||s.history.at(-1)?.care===5
  const seats=s.levels[1]-1
  if(graduation)add(0,44,9,'graduate','京师广场 · 毕业合影','老师，我在实习学校上了第一节课。下次回来，我想带自己的学生参观学堂。')
@@ -38,10 +40,4 @@ export function reply(h){
  const id=h.plan[0]?.id
  const msg=id!=null?(id===1&&!h.plan[0].work.includes('扩建')?'新的学习空间开放了。我们约好每周三在馆里做一次小组分享。':replies[id]):h.care===5?'拨穗时，老师对我说，下一次见面，就该喊你一声老师了。':h.care===4?'新社团有了第一批成员。下次开放日见！':h.stats[5]<70?'近期的住宿和学习条件还有些不便。希望您有空到宿舍听听大家的心声。':''
  return msg?'<details class="student-mail"><summary>师生来信 · '+(id!=null?h.plan[0].work:h.care===5?'毕业生手记':'校园近况')+'</summary><p>校长您好，'+msg+'</p><small>—— 一名京师学子</small></details>':''
-}
-export function colleague(s,p){
- const person=s.people.staff.find(x=>x.id===p.id)
- const k=Math.floor(p.id/3)
- const line=person?.loyalty<56?'最近课务有些重，想和同事们一起参加一次教师发展日。':s.acad.project?.k===k?'学生们正在校对数据，课题将在这学期末结题。':s.acad.levels[k]?'团队又有新进展，欢迎您来听下次的成果研讨。':'下一步，我想和同事们把'+p.field.name+'学科建起来，给学生多留一些实践机会。'
- return '<div class="hero"><small>'+p.field.name+' · '+p.subject+'</small><h2>'+p.name+'教授</h2></div><p class="old-letter">“'+line+'”</p><p class="hint">已任教 '+(person?.years||1)+' 学期　·　合作论文 '+(person?.papers||0)+' 篇</p>'
 }
