@@ -11,9 +11,13 @@ flat varying vec3 kind;
 const functions = `
 uniform sampler2D turfMap,flagMap,veinsMap,roots,weatherMap;
 uniform sampler2D stoneBase,stoneRelief,townBase,townRelief,hallAO,repairMap;
-uniform samplerCube courtyard;
+uniform samplerCube courtyard,previousProbe;
+uniform vec3 captureSite;
+uniform float probeMix,shadowEnd;
 uniform bool captured;
-${Object.entries(surface).map(([k,v])=>'const int S_'+k+'='+v+';').join('\n')}
+${Object.entries(surface)
+  .map(([k, v]) => 'const int S_' + k + '=' + v + ';')
+  .join('\n')}
 
 float randCell(vec2 q) {
   vec3 p=fract(vec3(q.xyx)*vec3(.1031,.103,.0973));
@@ -33,9 +37,9 @@ float joints(vec2 q,vec2 width) {
 
 // These are the same six elevations, roof, ground and doorway projections
 // used by art/occlusion.py. The atlas stores linear diffuse sky visibility.
-float buildingAO(vec3 p,vec3 axis){
+vec2 buildingLight(vec3 p,vec3 axis){
   float north=-p.z;
-  if (abs(p.x)>70. || north<77. || north>163. || p.y>42.) return 1.;
+  if (abs(p.x)>70. || north<77. || north>163. || p.y>42.) return vec2(1.);
   vec2 uv=vec2(-1.);
   float minValue=.3;
   if(p.y<.08 && axis.y>.75) {
@@ -56,9 +60,10 @@ float buildingAO(vec3 p,vec3 axis){
       uv=vec2(8.,north>148.?332.:8.)+vec2(p.x+46.,p.y)*10.;
     }
   }
-  if(uv.x<0.)return 1.;
-  float a=texture2D(hallAO,uv/2048.).r;
-  return mix(minValue,1.,pow(max(a,.001),1.55));
+  if(uv.x<0.)return vec2(1.);
+  vec3 light=texture2D(hallAO,uv/2048.).rgb;
+  float local=mix(minValue,1.,pow(max(light.r,.001),1.55));
+  return vec2(local*mix(.69,1.,light.b),light.g);
 }
 
 // Wrapped atlas pages, each with a 16 pixel gutter. Explicit gradients keep
@@ -84,7 +89,8 @@ const finish = `
   vec3 base=diffuseColor.rgb;
   float dist=length(vViewPosition);
   float nearFade=1.-smoothstep(30.,100.,dist);
-  float ao=buildingAO(site,a);
+  vec2 reception=buildingLight(site,a);
+  float ao=reception.x;
   float bevel=0.;
   vec3 grain,nr;
   if(type==S_flag)base*=texture2D(flagMap,st).rgb;
@@ -98,8 +104,9 @@ const finish = `
       float radius=length(site.xz);
       float segments=radius<3.4?32.:radius<5.4?48.:radius<8.?72.:96.;
       tile=vec2(atan(site.z,site.x)*segments*.15915494,radius*1.64);
+      if(radius<.72)tile=vec2(.5);
     }
-    float joint=flagstone ? 0. : joints(tile,ornament?vec2(.005,.006):paving?vec2(.006,.009):vec2(.0045,.007));
+    float joint=flagstone ? 0. : joints(tile,ornament?vec2(.006,.007):paving?vec2(.006,.009):vec2(.0045,.007));
     float seed=randCell(floor(tile));
     vec2 q=plane*(paving||ornament?.82:1.45);
     grain=texture2D(stoneBase,q).rgb;
@@ -107,10 +114,15 @@ const finish = `
     float variation=field(plane*.31)-.5;
     float wear=field(plane*1.06);
     float noise=dot(grain,vec3(.23,.59,.18))-.37;
-    float patina=(paving||ornament?.15:.089)*variation+(wear-.5)*.045;
+    float patina=(paving||ornament?.19:.089)*variation+(wear-.5)*.052;
     base*=max(.32,1.+noise*(paving||ornament?.99:.68)+patina);
     base*=1.+(seed-.5)*(paving?.24:ornament?.19:.118)*(flagstone?0.:.58+.42*nearFade);
     base*=mix(vec3(1.),vec3(.38,.355,.33),joint*.85);
+    if(paving||ornament) {
+      float seam=joint*smoothstep(.42,.66,wear+.06*noise);
+      base*=1.-.21*seam;
+      base+=vec3(.022,.009,-.009)*(seed-.5)*nearFade;
+    }
     if(!paving&&!ornament){
       float grime=1.-smoothstep(.0,1.75,site.y+variation*.52);
       base*=vec3(.944,.919,.89)*(.982-.17*grime);
@@ -224,16 +236,19 @@ const glazing = `
     vec3 eye=normalize(site-cameraPosition);
     vec3 ray=reflect(eye,faceW);
     float graze=pow(1.-abs(dot(eye,faceW)),4.);
-    vec3 origin=vec3(0.,9.,-76.);
-    vec3 extent=vec3(65.,37.,115.);
+    vec3 origin=captureSite;
+    vec3 extent=vec3(72.,max(92.,origin.y+8.),115.);
     vec3 delta=clamp(site-origin,-extent+.1,extent-.1);
     vec3 travel=(extent-sign(ray)*delta)/max(abs(ray),vec3(.0001));
     vec3 corrected=delta+ray*min(travel.x,min(travel.y,travel.z));
     if(ray.y<-.0001) corrected=delta+ray*min(min(travel.x,travel.z),max(.1,site.y)/-ray.y);
     bool roofLight=type==S_skylight;
-    float local=(1.-smoothstep(53.,90.,length(site.xz-origin.xz)))*step(.01,faceW.z);
+    float local=(1.-smoothstep(46.,86.,length(site.xz-origin.xz)))*smoothstep(-.1,.26,dot(faceW,normalize(origin-site+.01)));
+    local*=1.-smoothstep(22.,47.,abs(site.y-origin.y));
     vec3 viewRay=mix(ray,normalize(corrected),local);
-    vec3 reflected=textureLod(courtyard,viewRay,roofLight?2.5:1.).rgb;
+    vec3 reflected=textureLod(courtyard,viewRay,roofLight?2.2:.62).rgb;
+    if(probeMix<1.)reflected=mix(textureLod(previousProbe,ray,1.2).rgb,reflected,probeMix);
+    reflected=mix(reflected,vec3(dot(reflected,vec3(.22,.65,.13))),.12);
     vec3 tint=type==S_curtain?vec3(.48,.79,.84):vec3(.74,.89,.97);
     float glazing=type==S_curtain?.36:.28;
     float panel=randCell(floor(plane*(roofLight?vec2(.362,.366):vec2(.436,.61))));
@@ -245,26 +260,44 @@ const glazing = `
   }
 `
 
-export function terrain(probe,ground,load,low,wind={value:0}) {
-  const suffix=low?'-1k':''
-  const maps={
-    stoneBase:['granite'+suffix+'.webp',true],
-    stoneRelief:['granite-nr'+suffix+'.jpg',false],
-    townBase:['town'+suffix+'.webp',true],
-    townRelief:['town-nr'+suffix+'.jpg',false],
-    turfMap:['grass'+suffix+'.webp',true],
-    flagMap:['flag.png',true,4], veinsMap:['leaf.png',false,2],
-    hallAO:['hall-ao.png',false,4],repairMap:['repairs.webp',true,4]
+export function terrain(probe, ground, load, low, wind = { value: 0 }) {
+  const suffix = low ? '-1k' : ''
+  const maps = {
+    stoneBase: ['granite' + suffix + '.webp', true],
+    stoneRelief: ['granite-nr' + suffix + '.jpg', false],
+    townBase: ['town' + suffix + '.webp', true],
+    townRelief: ['town-nr' + suffix + '.jpg', false],
+    turfMap: ['grass' + suffix + '.webp', true],
+    flagMap: ['flag.png', true, 4],
+    veinsMap: ['leaf.png', false, 2],
+    hallAO: ['hall-ao.png', false, 4],
+    repairMap: ['repairs.webp', true, 4],
   }
-  const uniforms={courtyard:probe,captured:{value:false},roots:{value:ground},gust:wind}
-  let seed=201905
-  const weather=new T.DataTexture(Uint8Array.from({length:128*128},()=>
-    (seed=(Math.imul(1664525,seed)+1013904223)>>>0)>>>24),128,128,T.RedFormat)
-  weather.wrapS=weather.wrapT=T.RepeatWrapping
-  weather.magFilter=weather.minFilter=T.LinearFilter
-  weather.needsUpdate=true
-  uniforms.weatherMap={value:weather}
-  for(const [name,args] of Object.entries(maps))uniforms[name]={value:load(...args)}
+  const uniforms = {
+    courtyard: probe,
+    captured: { value: false },
+    roots: { value: ground },
+    gust: wind,
+    shadowEnd: { value: 0 },
+  }
+  uniforms.previousProbe = { value: null }
+  uniforms.probeMix = { value: 1 }
+  uniforms.captureSite = { value: new T.Vector3(0, 9, -76) }
+  let seed = 201905
+  const weather = new T.DataTexture(
+    Uint8Array.from(
+      { length: 128 * 128 },
+      () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) >>> 24,
+    ),
+    128,
+    128,
+    T.RedFormat,
+  )
+  weather.wrapS = weather.wrapT = T.RepeatWrapping
+  weather.magFilter = weather.minFilter = T.LinearFilter
+  weather.needsUpdate = true
+  uniforms.weatherMap = { value: weather }
+  for (const [name, args] of Object.entries(maps)) uniforms[name] = { value: load(...args) }
   function make(transparent) {
     const mat = new T.MeshStandardMaterial({
       side: T.DoubleSide,
@@ -305,34 +338,56 @@ export function terrain(probe,ground,load,low,wind={value:0}) {
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.08,kind.y);')
           .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=kind.z;')
           .replace('#include <normal_fragment_maps>', finish)
-          .replace('#include <aomap_fragment>',`
+          .replace(
+            '#include <aomap_fragment>',
+            `
               #include <aomap_fragment>
+              // Blend the static, sun-facing shadow outside the last cascade.
+              // Near the bird the live shadow remains authoritative.
+              float beyond=shadowEnd==0.?1.:smoothstep(.88*shadowEnd,shadowEnd,max(0.,vViewPosition.z));
+              float sunVisibility=mix(1.,.16+.84*reception.y,beyond);
+              reflectedLight.directDiffuse*=sunVisibility;
+              reflectedLight.directSpecular*=sunVisibility;
               reflectedLight.indirectDiffuse*=ao;
               reflectedLight.indirectSpecular*=mix(.35,1.,ao);
-          `)
+          `,
+          )
           .replace('#include <opaque_fragment>', glazing + '\n#include <opaque_fragment>')
     }
     return mat
   }
-  const inlay=make(false)
-  inlay.polygonOffset=true
-  inlay.polygonOffsetFactor=-1
-  inlay.polygonOffsetUnits=-3
-  return {solid:make(false),glass:make(true),distant:distant(uniforms),inlay,captured:uniforms.captured}
+  const inlay = make(false)
+  inlay.polygonOffset = true
+  inlay.polygonOffsetFactor = -1
+  inlay.polygonOffsetUnits = -3
+  return {
+    solid: make(false),
+    glass: make(true),
+    distant: distant(uniforms),
+    inlay,
+    captured: uniforms.captured,
+    previous: uniforms.previousProbe,
+    transition: uniforms.probeMix,
+    shadowEnd: uniforms.shadowEnd,
+    station: uniforms.captureSite,
+  }
 }
 
 // At 90 m a one-pixel stone joint projects to less than a tenth of a pixel.
 // Use the existing surfaces, baked colour and fog. Skip normal decoding,
 // high-frequency wear, contact and microfacet evaluation on distant blocks.
-function distant(uniforms){
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide})
-  mat.name='海淀 • 远处楼群'
-  mat.onBeforeCompile=s=>{
-    s.uniforms.courtyard=uniforms.courtyard
-    s.uniforms.captured=uniforms.captured
-    s.uniforms.weatherMap=uniforms.weatherMap
-    s.vertexShader='attribute vec2 surface; varying float pane; varying vec3 townPoint;\n#include <colorspace_pars_fragment>\n'+
-      s.vertexShader.replace('#include <begin_vertex>',`
+function distant(uniforms) {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, shadowSide: T.BackSide })
+  mat.name = '海淀 • 远处楼群'
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.courtyard = uniforms.courtyard
+    s.uniforms.captured = uniforms.captured
+    s.uniforms.weatherMap = uniforms.weatherMap
+    s.vertexShader =
+      'attribute vec2 surface; varying float pane; varying vec3 townPoint;\n#include <colorspace_pars_fragment>\n' +
+      s.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
         #include <begin_vertex>
         townPoint=position;
         #ifdef USE_INSTANCING
@@ -346,11 +401,16 @@ function distant(uniforms){
         if(id==${surface.trim})vColor.rgb*=.76;
         if(id==${surface.asphalt})vColor.rgb=vec3(.066,.069,.077);
         if(id==${surface.turf})vColor.rgb=vec3(.132,.207,.05);
-        if(id==${surface.granite})vColor.rgb*=.93;
+        if(id==${surface.granite})vColor.rgb*=vec3(.82,.79,.75);
+        if(id==${surface.wall})vColor.rgb*=vec3(.91,.885,.85);
         vColor.rgb*=mix(1.,.125,pane);
-      `)
-    s.fragmentShader='uniform samplerCube courtyard;uniform sampler2D weatherMap;uniform bool captured; varying float pane; varying vec3 townPoint;\n'+
-      s.fragmentShader.replace('#include <opaque_fragment>',`
+      `,
+      )
+    s.fragmentShader =
+      'uniform samplerCube courtyard;uniform sampler2D weatherMap;uniform bool captured; varying float pane; varying vec3 townPoint;\n' +
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
         vec3 wn=transpose(mat3(viewMatrix))*normal;
         vec2 plane=abs(wn.y)>.7?townPoint.xz:vec2(abs(wn.x)>abs(wn.z)?townPoint.z:townPoint.x,townPoint.y);
         float variation=texture2D(weatherMap,plane*.004).r;
@@ -361,7 +421,8 @@ function distant(uniforms){
           outgoingLight+=textureLod(courtyard,r,2.).rgb*vec3(.204,.254,.275);
         }
         #include <opaque_fragment>
-      `)
+      `,
+      )
   }
   return mat
 }
@@ -382,12 +443,55 @@ export function rootMap() {
       for (let i = Math.floor(u) - 18; i <= u + 18; i++) {
         const d = Math.hypot(i + 0.5 - u, j + 0.5 - v)
         const shade = Math.min(1, Math.exp(-d * d * 0.24) + 0.31 * Math.exp(-d * d * 0.043))
-        const id=(j*n+i)*2
-        bytes[id]=Math.max(bytes[id],Math.round(255*shade))
-        bytes[id+1]=Math.max(bytes[id+1],Math.round(255*Math.exp(-d*d*.014)))
+        const id = (j * n + i) * 2
+        bytes[id] = Math.max(bytes[id], Math.round(255 * shade))
+        bytes[id + 1] = Math.max(bytes[id + 1], Math.round(255 * Math.exp(-d * d * 0.014)))
       }
   }
-  return { texture, mark }
+  // Compute exposed lawn edges from the union of actual grass triangles.
+  // Using edges of individual faces would leave a bare diagonal in each quad.
+  function lawn(g) {
+    const a = g.attributes,
+      paint = new Uint8Array(n * n)
+    const x = (i) => (a.position.getX(i) + 128) * 4 - 0.5
+    const z = (i) => (a.position.getZ(i) + 176) * 4 - 0.5
+    for (let k = 0; k < g.index.count; k += 3) {
+      const i = g.index.getX(k),
+        j = g.index.getX(k + 1),
+        l = g.index.getX(k + 2)
+      if ((a.surface.getX(i) & 31) !== surface.turf || a.position.getY(i) < 0) continue
+      const ax = x(i),
+        az = z(i),
+        bx = x(j),
+        bz = z(j),
+        cx = x(l),
+        cz = z(l)
+      const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz)
+      if (Math.abs(det) < 0.01) continue
+      const x0 = Math.max(1, Math.ceil(Math.min(ax, bx, cx))),
+        x1 = Math.min(n - 2, Math.max(ax, bx, cx))
+      const y0 = Math.max(1, Math.ceil(Math.min(az, bz, cz))),
+        y1 = Math.min(n - 2, Math.max(az, bz, cz))
+      for (let y = y0; y <= y1; y++)
+        for (let u = x0; u <= x1; u++) {
+          const r = ((bz - cz) * (u - cx) + (cx - bx) * (y - cz)) / det
+          const s = ((cz - az) * (u - cx) + (ax - cx) * (y - cz)) / det
+          if (r >= -0.00001 && s >= -0.00001 && r + s <= 1.00001) paint[y * n + u] = 1
+        }
+    }
+    for (let i = n; i < n * n - n; i++) {
+      if (!paint[i] || (paint[i - 1] && paint[i + 1] && paint[i - n] && paint[i + n])) continue
+      const wear =
+        0.5 +
+        0.21 * Math.sin((i % n) * 0.39) +
+        0.16 * Math.sin(Math.floor(i / n) * 0.41) +
+        0.13 * Math.cos(i * 2.39)
+      bytes[i * 2] = Math.max(bytes[i * 2], 66 + 83 * wear)
+      bytes[i * 2 + 1] = Math.max(bytes[i * 2 + 1], 57 + 61 * wear)
+    }
+    texture.needsUpdate = true
+  }
+  return { texture, mark, lawn }
 }
 
 export function reflectPlaza(world, renderer) {
@@ -412,5 +516,6 @@ export function reflectPlaza(world, renderer) {
     if (flag) flag.visible = visible
   }
   world.probe.value = target.texture
+  world.materials.previous.value = target.texture
   world.materials.captured.value = true
 }

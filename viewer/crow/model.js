@@ -1,6 +1,10 @@
 import * as T from 'three'
 import { anatomy } from './character/anatomy.js'
 import { winter } from './character/winter.js'
+import { makeHat } from './character/hats.js'
+import { makeNeck, makeGlasses } from './character/trimmings.js'
+import { plumage } from './character/plumage.js'
+import { outfit, presetId, festive } from './wardrobe.js'
 const V = T.Vector3
 export function group(parent, x = 0, y = 0, z = 0) {
   const o = new T.Group()
@@ -40,6 +44,9 @@ export function crow(scene, { lite = false } = {}) {
   const { base, body, head, jaw, eyes, fan, feet, wings, root } = rig
   const { sin, cos, abs, atan2, min, max, hypot, PI } = Math
   const { damp, clamp } = T.MathUtils
+  const fitted = new Map()
+  const parts = { hat: [head, makeHat], glasses: [head, makeGlasses], neck: [body, makeNeck] }
+  rig.worn = {}
   let air = 0,
     drive = 0,
     phase = 0,
@@ -160,13 +167,34 @@ export function crow(scene, { lite = false } = {}) {
                     ? 'perch'
                     : 'idle'
     rig.dress?.tick(b, dt, t, air, flap, phase, lash)
+    for (const item of fitted.values()) {
+      if (item.root.visible) item.tick?.(b, dt, t, air, flap, phase, lash)
+    }
     root.updateMatrixWorld()
     first = false
   }
-  function setSkin(id) {
-    if (id === 'winter' && !rig.dress) rig.dress = winter(rig)
-    rig.skin = id
-    rig.dress?.show(id === 'winter')
+  function setSkin(value) {
+    const next = outfit(value)
+    if (rig.look?.plumage !== next.plumage) plumage(rig, next.plumage)
+    if (festive(next) && !rig.dress) rig.dress = winter(rig)
+    rig.dress?.show(next.hat === 'winter', next.neck === 'winter')
+    for (const [slot, [parent, make]] of Object.entries(parts)) {
+      const id = next[slot]
+      if (id === rig.look?.[slot]) continue
+      const previous = rig.worn[slot]
+      if (previous) previous.visible = false
+      let root = null
+      if (id === 'winter') root = slot === 'hat' ? rig.dress.hat : rig.dress.collar
+      else if (id !== 'none') {
+        const key = slot + '/' + id
+        if (!fitted.has(key)) fitted.set(key, make(parent, id))
+        root = fitted.get(key).root
+      }
+      if (root) root.visible = true
+      rig.worn[slot] = root
+    }
+    rig.look = next
+    rig.skin = presetId(next) || 'custom'
   }
   return Object.assign(rig, { pose, setSkin, skin: 'classic' })
 }

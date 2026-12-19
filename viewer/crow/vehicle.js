@@ -2,8 +2,11 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mesh, group, stroke, oval } from './model.js'
 import { facing, recoil } from './flight.js'
+import { batchRigid } from './graphics/rigid.js'
 const V = T.Vector3,
   { damp, clamp } = T.MathUtils
+const rideRadius = Math.hypot(3.17, 1.12)
+const ridePitch = -Math.atan2(1.12, 3.17)
 function scooter(scene) {
   const root = group(scene),
     frame = group(root),
@@ -14,7 +17,7 @@ function scooter(scene) {
     steel = new T.MeshStandardMaterial({ color: 0x94968d, metalness: 0.73, roughness: 0.33 })
   const leather = 0x4c3930
   function shell(o, c, x, y, z, w, h, d, r) {
-    return mesh(o, new RoundedBoxGeometry(w, h, d, 3, r), c, x, y, z)
+    return mesh(o, new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < 0.12 ? 1 : 3, r), c, x, y, z)
   }
   for (const f of [false, true]) {
     const wheel = group(f ? fork : frame, 0, 0.217, f ? 0 : 0.52)
@@ -118,6 +121,7 @@ function scooter(scene) {
     ],
     0.014,
   )
+  for (const group of [frame, fork, ...wheels]) batchRigid(group)
   return { root, frame, wheels, fork }
 }
 export function vehicle(game) {
@@ -152,7 +156,7 @@ export function vehicle(game) {
     b.perched = b.driving = state.mounted = true
     b.goal = null
     b.look = yaw
-    b.pitch = -0.2
+    b.pitch = ridePitch
     game.aimMode = false
     pose()
     game.chaos.add(13)
@@ -167,7 +171,6 @@ export function vehicle(game) {
     b.land = false
     b.v.y = 2.4
     b.bank = 0
-    b.look = yaw
     frame.rotation.z = 0
     v.set(0, 0, 0)
     steer = 0
@@ -192,8 +195,11 @@ export function vehicle(game) {
       speed =
         clamp(old + (gas > 0 ? 6.4 : gas < 0 ? (old > 0 ? -11 : -4) : 0) * dt, -3.8, 13.45) *
         Math.exp(-dt * (gas ? 0.064 : 1.05))
+    const previousYaw = yaw
     if (ground)
       yaw -= steer * Math.sign(speed) * Math.min(1, Math.abs(speed) / 2) * dt * (drift ? 2.47 : 1.58)
+    // Follow each turn while keeping the rider's chosen viewing offset.
+    b.look += yaw - previousYaw
     const dir = facing(yaw),
       side = facing(yaw - Math.PI / 2)
     if (ground) {
@@ -219,8 +225,13 @@ export function vehicle(game) {
     const length = path.length() * dt
     path.normalize()
     if (length)
-      for (const [height,side] of [[.27,0],[.75,0],[.403,-.217],[.403,.217]]) {
-        const h = world.hit(p.clone().add(new V(-path.z*side,height,path.x*side)),path,0.7+length)
+      for (const [height, side] of [
+        [0.27, 0],
+        [0.75, 0],
+        [0.403, -0.217],
+        [0.403, 0.217],
+      ]) {
+        const h = world.hit(p.clone().add(new V(-path.z * side, height, path.x * side)), path, 0.7 + length)
         if (!h || h.normal.y > 0.7) continue
         const impact = recoil(b, h.normal)
         v.reflect(h.normal).multiplyScalar(0.23)
@@ -263,19 +274,18 @@ export function vehicle(game) {
           : state.kmh < 0.7
             ? '驻车'
             : '骑行'
-    b.look = yaw
     pose()
   }
   function follow(camera) {
     const target = p.clone()
     target.y += 0.94
-    const offset = facing(yaw)
-      .multiplyScalar(-3.17)
-      .add(new V(0, 1.12, 0))
+    const horizontal = rideRadius * Math.cos(b.pitch)
+    const offset = facing(b.look).multiplyScalar(-horizontal)
+    offset.y = -rideRadius * Math.sin(b.pitch)
     const h = world.hit(target, offset.clone().normalize(), offset.length())
     if (h) offset.setLength(Math.max(0.28, h.dist - 0.09))
     camera.position.copy(target).add(offset)
-    camera.lookAt(target.addScaledVector(facing(yaw), 1.35))
+    camera.lookAt(target.addScaledVector(facing(b.look), (1.35 * horizontal) / 3.17))
     camera.updateMatrixWorld()
     game.model.root.visible = true
   }

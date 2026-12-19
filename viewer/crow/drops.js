@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { rules } from './rules.js'
 import { facing } from './flight.js'
+import { droppingModels } from './graphics/droppings.js'
 const V = T.Vector3,
   up = new V(0, 1, 0)
 const labels = {
@@ -98,56 +99,12 @@ export function score(s, kind) {
       s.points === base ? '初次作案' : s.combo === 3 ? '三连鸦杀' : s.combo === 5 ? '京师上空的传说' : null,
   }
 }
-function stain() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const ctx = c.getContext('2d')
-  for (let i = 0; i < 57; i++) {
-    const a = Math.random() * 6.28,
-      r = Math.random() * 55
-    ctx.fillStyle = i % 6 ? '#eeeada' : '#777762'
-    ctx.beginPath()
-    ctx.ellipse(
-      64 + r * Math.cos(a),
-      64 + r * Math.sin(a),
-      1 + 18 * (1 - r / 56) ** 2,
-      1 + 9 * (1 - r / 56) ** 2,
-      a,
-      0,
-      Math.PI * 2,
-    )
-    ctx.fill()
-  }
-  const map = new T.CanvasTexture(c)
-  map.colorSpace = T.SRGBColorSpace
-  return new T.MeshBasicMaterial({
-    map,
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-  })
-}
 export function bombard(game) {
   const { b, scene, world, actors } = game
   const state = { points: 0, combo: 0, remaining: 0 }
-  const shots = [],
-    marks = [],
-    spray = []
-  const shape = new T.IcosahedronGeometry(0.052, 1),
-    pos = shape.attributes.position
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      z = pos.getZ(i),
-      s = 0.81 + Math.sin(x * 91 + y * 48 + z * 28) * 0.16 - y * 4
-    pos.setXYZ(i, x * s, y * 1.44, z * s)
-  }
-  shape.computeVertexNormals()
-  const chalk = new T.MeshStandardMaterial({ color: 0xefeadd, roughness: 0.46 })
-  const decal = new T.PlaneGeometry(0.54, 0.54),
-    paint = stain()
+  const shots = []
+  const models = droppingModels(scene)
+  const marks = models.marks
   let cooldown = 0,
     refresh = 0
   function drop(source = b, entrant = game.race?.active ? game.race.player : null) {
@@ -161,21 +118,15 @@ export function bombard(game) {
     source.ammo--
     if (entrant) entrant.shots++
     if (local) cooldown = rules.delay
-    const o = new T.Mesh(shape, chalk)
-    scene.add(o)
-    const shot = launch(source)
-    o.position.copy(shot.p)
-    shots.push({ ...shot, o, entrant, local })
+    const shot = { ...launch(source), o: models.create(), entrant, local }
+    models.pose(shot)
+    shots.push(shot)
     if (local) game.sound('drop')
     return true
   }
   function splash(h, shot) {
     if (shot.local) game.sound('splat')
-    const mark = new T.Mesh(decal, paint)
-    mark.position.copy(h.point).addScaledVector(h.normal, 0.014)
-    mark.quaternion.setFromUnitVectors(new V(0, 0, 1), h.normal)
-    mark.rotateZ(Math.random() * 6.28)
-    scene.add(mark)
+    models.impact(h, shot)
     if (h.actor) {
       const a = h.actor
       if (shot.entrant && game.race.active) game.race.hit(shot.entrant, h)
@@ -188,33 +139,7 @@ export function bombard(game) {
         game.notify(award.title + '   +' + award.amount, award.badge)
         game.sound('score', state.combo)
       }
-      if (h.kind === 'umbrella') {
-        a.umbrella.attach(mark)
-        const r = Math.min(0.6, Math.hypot(mark.position.x, mark.position.z))
-        mark.position.y = 0.26 * Math.sqrt(1 - (r / 0.64) ** 2) + 0.008
-        mark.quaternion.setFromUnitVectors(
-          new V(0, 0, 1),
-          new V(mark.position.x, 0.95, mark.position.z).normalize(),
-        )
-      } else {
-        mark.scale.setScalar(0.55)
-        a.root.attach(mark)
-        mark.position.y = Math.min(a.height, mark.position.y)
-      }
       a.react(h.kind)
-    }
-    marks.push(mark)
-    if (marks.length > 45) marks.shift().removeFromParent()
-    for (let i = 0; i < 17; i++) {
-      const o = new T.Mesh(shape, chalk)
-      o.scale.setScalar(0.13 + Math.random() * 0.4)
-      o.position.copy(h.point)
-      const v = new V()
-        .randomDirection()
-        .multiplyScalar(1 + Math.random() * 2)
-        .addScaledVector(h.normal, 2.5)
-      scene.add(o)
-      spray.push({ o, v, age: 0 })
     }
   }
   function tick(dt) {
@@ -227,26 +152,19 @@ export function bombard(game) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i],
         h = advance(s, dt, world, actors)
-      s.o.position.copy(s.p)
+      models.pose(s)
       if (h || s.age > 8) {
         if (h) splash(h, s)
         scene.remove(s.o)
         shots.splice(i, 1)
       }
     }
-    for (let i = spray.length - 1; i >= 0; i--) {
-      const s = spray[i]
-      s.v.y -= rules.gravity * dt
-      s.o.position.addScaledVector(s.v, dt)
-      if ((s.age += dt) > 0.45) {
-        scene.remove(s.o)
-        spray.splice(i, 1)
-      }
-    }
+    models.tick(dt)
   }
   function clear() {
     for (const shot of shots) shot.o.removeFromParent()
     shots.length = 0
+    models.clear()
     cooldown = 0
   }
   return { state, drop, tick, shots, marks, clear }

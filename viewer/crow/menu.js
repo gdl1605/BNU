@@ -1,3 +1,6 @@
+import { closet } from './closet.js'
+import { lookName } from './wardrobe.js'
+import { cameraInput } from './camera-input.js'
 import * as T from 'three'
 import { svg, missions } from './theme.js'
 import { exhibit } from './exhibit.js'
@@ -53,12 +56,10 @@ export function settings() {
 export function menu(game, effects) {
   const host = document.getElementById('menus'),
     view = exhibit(game),
-    canvas = game.renderer.domElement
+    fitting = closet(game, view),
+    camera = cameraInput(game, view)
   let started = false,
     chosen = 0,
-    lastX,
-    lastY,
-    drag = false,
     previous = 'home'
   function saveSettings(message = '已自动保存到此浏览器') {
     try {
@@ -76,7 +77,7 @@ export function menu(game, effects) {
       host.replaceChildren()
       return
     }
-    const season = skin === 'winter' ? '冬青与初雪' : '墨羽常服'
+    const season = lookName(game.wardrobe.current)
     let body = ''
     const foot = (left, right = '') =>
       `<footer class="bottom"><div class="keys">${left}</div>${right}</footer>`
@@ -94,22 +95,10 @@ export function menu(game, effects) {
         )
     }
     if (page === 'closet') {
+      const resume = previous === 'play'
       body =
-        back +
-        `<section class="panel wardrobe">
-    <div class="kicker">羽 色 图 鉴</div><h2>乌鸦衣帽间</h2>
-    ${['classic', 'winter'].map((k, i) => `<button class="choice ${skin === k ? 'active' : ''}" data-skin="${k}">${svg('feather')}${i ? '圣诞限定' : '墨羽常服'}</button>`).join('')}
-    <div class="look">${Object.entries({ full: '全身', face: '眼喙', wing: '飞羽', feet: '脚爪' })
-      .map(([k, v]) => `<button data-focus="${k}" class="${view.focus === k ? 'chosen' : ''}">${v}</button>`)
-      .join('')}</div>
-    <button class="anim" data-to="motion">${svg('bird')}${view.fly ? '收翼栖息' : '展翅预览'}</button>
-    <button class="anim" data-to="caw">　鸣叫</button>
-    </section>
-    <div class="label">当前装扮<span>№ 0${skin === 'winter' ? 2 : 1}</span></div>` +
-        foot(
-          '<span>拖动旋转</span><span>滚轮缩放</span><span><kbd>空格</kbd>切换动作</span>',
-          `<button class="season" data-to="play">穿戴并进入校园　→</button>`,
-        )
+        (resume ? '<button class="back" data-to="back"><kbd>Esc</kbd>返回本局</button>' : back) +
+        fitting.markup(resume)
     }
     if (page === 'arena') {
       body =
@@ -161,7 +150,22 @@ export function menu(game, effects) {
       body =
         back +
         `<section class="panel"><div class="kicker">今天就飞到这里</div><h2>退出游戏？</h2><p class="desc">保留装扮、设置和手册记录，结束本局。</p>${action('quit', '退出游戏')}${action('home', '再逛一会')}</section>`
+    const active =
+      page === 'closet' &&
+      host.contains(document.activeElement) &&
+      document.activeElement.matches(':focus-visible')
+        ? document.activeElement
+        : null
+    const top = host.querySelector('.wardrobe')?.scrollTop
     host.innerHTML = '<div class="screen">' + body + '</div>'
+    if (page === 'closet') {
+      fitting.mount(host)
+      if (top) host.querySelector('.wardrobe').scrollTop = top
+      if (active) {
+        const [key, value] = Object.entries(active.dataset)[0] || []
+        if (key) host.querySelector(`[data-${key}="${value}"]`)?.focus({ preventScroll: true })
+      }
+    }
   }
   function open(page) {
     if (page === 'guide') return game.controls.show()
@@ -195,7 +199,8 @@ export function menu(game, effects) {
       location.replace('?closed')
       return
     }
-    if (page === 'book' || page === 'settings') previous = game.page
+    if (page === 'closet') fitting.reset()
+    if (page === 'book' || page === 'settings' || page === 'closet') previous = game.page || 'home'
     if (page === 'home' && started) chosen = 0
     game.controls?.clear()
     game.keys.clear()
@@ -208,7 +213,7 @@ export function menu(game, effects) {
       game.world.update(game.b.p, game.quality)
       portrait(game)
     } else {
-      document.exitPointerLock?.()
+      camera.release()
       game.world.update(new T.Vector3(0, 6, 9), game.quality)
       view.enter()
     }
@@ -233,7 +238,7 @@ export function menu(game, effects) {
     const btn = e.target.closest('button')
     if (!btn) return
     effects.unlock()
-    const { to, skin, focus, grade } = btn.dataset
+    const { to, focus, grade } = btn.dataset
     if (grade) {
       game.settings.quality = Number(grade)
       game.settings.auto = false
@@ -242,17 +247,8 @@ export function menu(game, effects) {
       saveSettings()
       host.querySelector('[data-grade="' + grade + '"]').focus({ preventScroll: true })
     }
-    if (to) open(to)
-    if (skin) {
-      game.skin = skin
-      game.model.setSkin(skin)
-      try {
-        localStorage.setItem('bnu.skin', skin)
-      } catch {}
-      game.sound('take')
-      draw()
-      if (e.detail === 0) host.querySelector('[data-skin="' + skin + '"]').focus({ preventScroll: true })
-    }
+    if (to) return open(to)
+    if (game.page === 'closet' && fitting.choose(btn)) return draw()
     if (focus) {
       view.focus = focus
       view.zoom = 1
@@ -286,25 +282,6 @@ export function menu(game, effects) {
     if (key === 'quality' || key === 'auto') game.adjustQuality(game.settings.quality, true)
     saveSettings()
   })
-  canvas.addEventListener('pointerdown', (e) => {
-    if (game.page !== 'closet') return
-    canvas.setPointerCapture(e.pointerId)
-    drag = true
-    lastX = e.clientX
-    lastY = e.clientY
-  })
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return
-    view.angle -= (e.clientX - lastX) * 0.013
-    view.pitch = T.MathUtils.clamp(view.pitch + (e.clientY - lastY) * 0.009, -0.37, 1.3)
-    lastX = e.clientX
-    lastY = e.clientY
-  })
-  canvas.onlostpointercapture = () => (drag = false)
-  canvas.onwheel = (e) => {
-    if (game.page === 'closet')
-      view.zoom = Math.max(0.69, Math.min(2.7, view.zoom * Math.exp(-e.deltaY * 0.001)))
-  }
   function key(code) {
     if (game.page === 'settings' && !['Escape', 'KeyM'].includes(code)) return false
     if (game.page === 'play') {
@@ -319,7 +296,7 @@ export function menu(game, effects) {
       return false
     }
     if (code === 'Escape' || code === 'KeyM' || (code === 'KeyJ' && game.page === 'book')) {
-      if ((game.page === 'book' || game.page === 'settings') && code !== 'KeyM') open('back')
+      if (['book', 'settings', 'closet'].includes(game.page) && code !== 'KeyM') open('back')
       else if (game.page !== 'home') open('home')
       else if (started) open('play')
     } else if (game.page === 'home') {
@@ -329,10 +306,11 @@ export function menu(game, effects) {
       }
       if (code === 'Enter' || code === 'Space') open(listing[chosen][0])
     } else if (game.page === 'closet' && code === 'Space') open('motion')
+    else if (game.page === 'closet' && code === 'Enter') open('play')
     else if (game.page === 'arena' && code === 'Enter') open('join')
     return true
   }
   game.finish = () => open('result')
-  open('home')
-  return { open, key, view }
+  open(location.hash === '#closet' ? 'closet' : 'home')
+  return { open, key, view, fitting, camera }
 }

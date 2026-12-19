@@ -1,4 +1,3 @@
-import * as T from 'three'
 import { action } from './flight.js'
 import { svg } from './theme.js'
 
@@ -29,7 +28,7 @@ const reference = [
     '移动与视角',
     [
       ['WASD / 方向键', '移动'],
-      ['左键拖动', '转动视角'],
+      ['移动鼠标', '环顾校园，骑行时独立观察'],
       ['单击画面', '锁定鼠标'],
       ['空格', '轻点小跳，按住起飞或爬升'],
       ['F', '降落或栖息，再按取消'],
@@ -114,7 +113,7 @@ function currentTip({ b, race, aimMode, t }, locked) {
   if (!b.ammo) return b.held?.restore ? '按 X 进食，补充储备' : '在小地图找绿色食物标记，靠近后按 E 叼起'
   if (aimMode) return '准星变金色时按 Q 投放'
   if (t >= 10 || race.active || b.held) return ''
-  return locked ? 'WASD 或方向键移动　按住右键俯视' : 'WASD 或方向键移动　拖动转向　单击画面锁定鼠标'
+  return locked ? 'WASD 或方向键移动　按住右键俯视' : 'WASD 或方向键移动　移动鼠标环顾　单击画面锁定鼠标'
 }
 
 export function controls(game, effects) {
@@ -138,6 +137,7 @@ export function controls(game, effects) {
     <p class="guide-tip"></p>
     <div class="guide-actions">
       <button data-guide="resume" autofocus></button>
+      <button data-guide="closet">乌鸦衣帽间</button>
       <button data-guide="settings">游戏设置</button>
       <button data-guide="book">捣乱手册 <kbd>J</kbd></button>
       <button data-guide="home">主菜单 <kbd>M</kbd></button>
@@ -290,13 +290,13 @@ export function controls(game, effects) {
     if (wasLocked && !locked && game.page === 'play' && !game.paused) show()
   })
   document.addEventListener('pointerlockerror', () => {
-    if (game.page === 'play' && !game.paused) game.notify('按住左键拖动，也可以转动视角')
+    if (game.page === 'play' && !game.paused) game.notify('移动鼠标仍可转动视角')
   })
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onmousedown = (e) => {
-    if (game.page !== 'play' || game.paused || b.driving) return
+    if (game.page !== 'play' || game.paused) return
     effects.unlock()
-    if (e.button === 2) {
+    if (e.button === 2 && !b.driving) {
       aiming = game.aimMode = true
       click = null
     } else if (e.button === 0 && !locked) click = { x: e.clientX, y: e.clientY, dragged: false }
@@ -306,19 +306,12 @@ export function controls(game, effects) {
     if (e.button === 0 && e.target !== canvas) click = null
   })
   canvas.onclick = () => {
-    if (click && !click.dragged && game.page === 'play' && !game.paused && !b.driving)
-      canvas.requestPointerLock?.()?.catch(() => {})
+    if (click && !click.dragged) ui.camera.capture()
     click = null
   }
   window.addEventListener('mousemove', (e) => {
-    if (game.page !== 'play' || b.driving || game.paused) return
-    if (!locked) {
-      if (!click || !(e.buttons & 1)) return
-      if (!click.dragged && Math.hypot(e.clientX - click.x, e.clientY - click.y) <= 4) return
-      click.dragged = true
-    }
-    b.look -= e.movementX * 0.003 * game.settings.mouse
-    b.pitch = T.MathUtils.clamp(b.pitch - e.movementY * 0.003 * game.settings.mouse, -1.48, 0.78)
+    if (!click || click.dragged || !(e.buttons & 1)) return
+    click.dragged = Math.hypot(e.clientX - click.x, e.clientY - click.y) > 4
   })
 
   // Capture long presses so moving off the button cannot leave lift or drift stuck.
@@ -372,6 +365,9 @@ export function controls(game, effects) {
     draw,
     clear,
     show,
+    get usingShortcut() {
+      return !!heldButton
+    },
     get guideOpen() {
       return panel.open
     },

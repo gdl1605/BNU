@@ -1,3 +1,4 @@
+import { festive } from './wardrobe.js'
 import { rules } from './rules.js'
 import { paths, colors, serif, sans, numerals, script } from './theme.js'
 import { Vector3, Box3 } from 'three'
@@ -92,7 +93,7 @@ export function hud(game, places) {
     if (game.portrait) c.drawImage(game.portrait, x - 38, y - 38, 76, 76)
     else icon('bird', x, y, 49, paper)
     c.restore()
-    if (game.skin === 'winter') {
+    if (festive(game.wardrobe.current)) {
       icon('leaf', x - 31, y + 24, 18, pine, -1.45)
       for (const [i, j] of [
         [-26, 29],
@@ -131,9 +132,14 @@ export function hud(game, places) {
     icon('feather', 338, 45, 21, paper, 0.2)
     for (let j = 0; j < ammo.length; j++) {
       ammo[j] += (Number(j < b.ammo) - ammo[j]) * (1 - Math.exp(-dt * 14))
+      c.globalAlpha = 1
       icon('drop', 182 + 23 * j, 80, 15, '#272c26b5', 0.24)
       c.globalAlpha = ammo[j]
-      icon('drop', 182 + 23 * j, 80, 18 + 3 * sinPulse(ammo[j]), paper, 0.24)
+      const size = 18 + 3 * sinPulse(ammo[j])
+      icon('drop', 182 + 23 * j, 80, size, paper, 0.24)
+      c.shadowBlur = 0
+      icon('dropInk', 182 + 23 * j, 80, size, '#171a1c', 0.24)
+      c.shadowBlur = 5
     }
     c.globalAlpha = 1
     text(b.ammo + ' / ' + rules.capacity, 300, 81, 19, bright, 'left', numerals, 'italic')

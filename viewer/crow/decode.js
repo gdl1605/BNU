@@ -25,12 +25,14 @@ export function parseGLB(buffer) {
 // Rebuild the game's packed geometry, including tree detail levels and perches.
 export async function decode(buffer) {
   const { data, base } = parseGLB(buffer)
-  const blocks = []
+  const blocks = [], surfaces = new Set()
   const groups = data.meshes.map(({ name, primitives: [{ attributes: a, indices }], extras }) => {
     const position = data.accessors[a.POSITION],
       index = data.accessors[indices]
     const trs = data.accessors[extras.transforms]
-    blocks.push(position.bufferView, data.accessors[a._NORMAL_TEX].bufferView, index.bufferView)
+    const surface = data.accessors[a._NORMAL_TEX].bufferView
+    surfaces.add(surface)
+    blocks.push(position.bufferView, surface, index.bufferView)
     if (trs) blocks.push(trs.bufferView)
     if (a.TEXCOORD_0 != null) blocks.push(data.accessors[a.TEXCOORD_0].bufferView)
     return [
@@ -43,6 +45,7 @@ export async function decode(buffer) {
       extras.level,
       extras.grips,
       index.componentType === 5123,
+      extras.bounds,
     ]
   })
   const json = new TextEncoder().encode(JSON.stringify(groups))
@@ -61,7 +64,26 @@ export async function decode(buffer) {
       length + 4 + view.byteOffset,
       length + 4 + view.byteOffset + view.byteLength,
     )
-    MeshoptDecoder.decodeGltfBuffer(target, count, byteStride, source, mode)
+    if (!surfaces.has(id)) {
+      MeshoptDecoder.decodeGltfBuffer(target, count, byteStride, source, mode)
+      continue
+    }
+    // Meshopt compresses both RGBA vertex attributes together. Unpack
+    // their channels once into the contiguous streams used by the game.
+    if (byteStride !== 8 || target.byteLength !== count * 8) throw Error('顶点材质数据不完整')
+    const packed = new Uint8Array(target.byteLength)
+    MeshoptDecoder.decodeGltfBuffer(packed, count, byteStride, source, mode)
+    for (let i = 0; i < count; i++) {
+      const p = i * 8, n = i * 3, c = n + count * 3, s = count * 6 + i * 2
+      target[n] = packed[p] ^ 128
+      target[n+1] = packed[p+1] ^ 128
+      target[n+2] = packed[p+2] ^ 128
+      target[c] = packed[p+4]
+      target[c+1] = packed[p+5]
+      target[c+2] = packed[p+6]
+      target[s] = packed[p+3]
+      target[s+1] = packed[p+7]
+    }
   }
   return output.buffer
 }

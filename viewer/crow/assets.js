@@ -47,10 +47,12 @@ export async function campusAssets() {
     groups.push({ ...layer, id: 'v2/' + key, name: layer.name.replace(/^乌鸦 · /, '') })
   }
   const images = new ImageLoader()
-  async function load(file, loader) {
-    if (Object.hasOwn(embedded, file)) return loader.loadAsync(embedded[file])
+  async function blob(file) {
     const layer = maps.get(file)
     if (!layer) throw Error('缺少材质 ' + file)
+    // Reflection stations stream independently. The live environment
+    // cache controls residency, so don't pin all 12 compressed libraries.
+    if (file.startsWith('reflection-')) return library(await bytes(layer)).get(file)
     // Texture names select 1K or 2K. Never download the other set until requested.
     if (!requests.has(layer)) {
       requests.set(
@@ -64,7 +66,11 @@ export async function campusAssets() {
       )
     }
     const map = await requests.get(layer)
-    const url = URL.createObjectURL(map.get(file))
+    return map.get(file)
+  }
+  async function load(file, loader) {
+    if (Object.hasOwn(embedded, file)) return loader.loadAsync(embedded[file])
+    const url = URL.createObjectURL(await blob(file))
     try {
       return await loader.loadAsync(url)
     } finally {
@@ -73,6 +79,7 @@ export async function campusAssets() {
   }
   return {
     groups,
+    blob,
     texture: (file) => load(file, images),
     sky: (loader) => load('jingshi-sky.hdr', loader),
     model: (id) => bytes(files.get(id)).then(decode),
