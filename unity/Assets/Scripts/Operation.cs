@@ -34,6 +34,7 @@ namespace Jingshi
         void MissionFrame(float dt)
         {
             Bloom=Mathf.Max(0,Bloom-dt*.91f);
+            if(Opponent!=null)return;
             if(!DropAnnounced && Clock>=rules.operation.dropAnnouncement)
             {
                 DropAnnounced=true;

@@ -4,9 +4,9 @@ using UnityEngine;
 
 namespace Jingshi
 {
-    public enum Outcome { Active, Extracted, Down, Timeout, Abandoned }
+    public enum Outcome { Active, Extracted, Down, Timeout, Abandoned, Victory, Outrun, Disconnected }
 
-    public struct Command
+    [Serializable] public struct Command
     {
         public Vector2 move;
         public bool run, aim, fire, use, crouch;
@@ -53,6 +53,10 @@ namespace Jingshi
         public readonly List<Item> Bag = new List<Item>();
         public readonly Operator Role;
         public readonly Gun Weapon;
+        public Round Opponent {get;private set;}
+        public Cache StartCache {get;private set;}
+        public int PeerDamage,PeerHits;
+        public bool PlayerProtected=>Opponent!=null && Clock<3;
         public readonly int MaxHp, Capacity, ModTier;
         public float Stability => ModTier>=2?.75f:1f;
         public int Hp, Ammo, Reserve, Kits, Kills;
@@ -86,9 +90,15 @@ namespace Jingshi
         public Quaternion Facing => Quaternion.Euler(-Pitch, Yaw, 0);
         public int Value { get { int n=0; foreach (var a in Bag) n+=a.value; return n; } }
 
-        public Round(FieldData field, Rules data, Profile profile, bool highRisk)
+        public Round(FieldData field, Rules data, Profile profile, bool highRisk, int seat=-1, Round shared=null)
         {
             map = field;
+            if(shared!=null)
+            {
+                Chests=shared.Chests;walls=shared.walls;overhead=shared.overhead;
+                Core=shared.Core;Archive=shared.Archive;Site=shared.Site;
+                Opponent=shared;shared.Opponent=this;
+            }
             guide=new CampusRoute(field,walls);
             rules = data;
             Role = Array.Find(data.operators, o => o.id == profile.operatorId);
@@ -100,12 +110,17 @@ namespace Jingshi
             Ammo = Weapon.size;
             Reserve = Ammo * Role.mags;
             HighRisk=highRisk;
-            Duration=TimeLeft=HighRisk?rules.operation.highRiskSeconds:rules.duration;
-            LandingZone=map.landingZones[UnityEngine.Random.Range(0,map.landingZones.Length)];
+            Duration=TimeLeft=seat>=0?180:HighRisk?rules.operation.highRiskSeconds:rules.duration;
+            LandingZone=shared!=null?shared.LandingZone:map.landingZones[UnityEngine.Random.Range(0,map.landingZones.Length)];
             DropPoint=LandingZone.position;
             Eye = map.spawn.position;
             Yaw = map.spawn.yaw * Mathf.Rad2Deg;
             Pitch = map.spawn.pitch * Mathf.Rad2Deg;
+            if(seat==1)
+            {
+                Eye.x=15;Eye.z=-28;
+                StartCache=Chests.Find(c=>c.id=="cache-02");return;
+            }
             foreach (var s in map.cover) walls.Add(new Bounds(s.Center, s.Size));
             Site=map.coreSites[UnityEngine.Random.Range(0,map.coreSites.Length)];
             foreach (var c in map.caches)
@@ -128,10 +143,11 @@ namespace Jingshi
                     walls.Add(new Bounds(new Vector3(20.3f*side,2.45f,j*17-24),new Vector3(.21f,4.9f,.21f)));
             foreach (float s in new[]{-1f,1f})
                 walls.Add(new Bounds(new Vector3(32.15f*s,.33f,-20.4f),new Vector3(.78f,.66f,1.44f)));
-            foreach (var p in map.patrols) AddDrone(p.position,p.type);
+            if(seat<0)foreach (var p in map.patrols) AddDrone(p.position,p.type);
             AddArchive();
             SpawnSurveyCases();
-            StartRivals();
+            if(seat<0)StartRivals();
+            else StartCache=Chests.Find(c=>c.id=="cache-01");
         }
 
         void Tell(string text) { Notice=text; NoticeTime=2.8f; }
@@ -210,6 +226,7 @@ namespace Jingshi
                     rival.jam=Mathf.Max(rival.jam,skill.jamSeconds*.58f);
             Bolts.RemoveAll(b=>FlatDistance(b.position,Eye)<skill.jamRadius);
             Sound?.Invoke("pulse");
+            if(Opponent!=null){Tell("已标记对手位置");return;}
             Tell("全域扫描   /   干扰 "+count+" 架   /   核心"+(HasCore?"已回收":"在"+Site.name));
         }
 
@@ -268,7 +285,8 @@ namespace Jingshi
                     direction=Facing*new Vector3(offset.x,offset.y,1).normalized;
                 }
                 var bot=Aim(direction,out float distance);
-                bool rivalHit=RivalShot(direction,ref distance,true,Weapon.damage);
+                bool rivalHit=Opponent!=null ? PlayerShot(direction,ref distance,true,Weapon.damage)
+                    : RivalShot(direction,ref distance,true,Weapon.damage);
                 if (i==0) Beam?.Invoke(Eye+direction*distance);
                 if(rivalHit)continue;
                 if (bot==null) {
@@ -386,7 +404,7 @@ namespace Jingshi
             float best=rules.searchRadius;
             foreach (var c in Chests)
             {
-                if (c.open || c.roof && !OnContainer || Mathf.Abs(c.position.y-Height)>1.25f) continue;
+                if (c.open || (Opponent!=null && Opponent.SearchCache==c) || c.roof && !OnContainer || Mathf.Abs(c.position.y-Height)>1.25f) continue;
                 float distance=FlatDistance(Eye,c.position);
                 if(distance>=best) continue;
                 if(c.archive && (!InArchive || Eye.x>c.position.x-.68f))continue;
@@ -407,7 +425,11 @@ namespace Jingshi
             }
             if (Near==null) return;
             Near.playerClaimed=true;
-            if(Near.archive && ArchiveOpening<1) TurnSafeDial(dt);
+            if(Near.archive && ArchiveOpening<1)
+            {
+                TurnSafeDial(dt);
+                if(Opponent!=null)Opponent.ArchiveOpening=ArchiveOpening;
+            }
             else Progress+=dt/(rules.searchSeconds*Role.search);
             if (Progress<1) return;
             Progress=0;
@@ -424,6 +446,7 @@ namespace Jingshi
 
         void CoreTaken(Cache cache)
         {
+            if(Opponent!=null){Tell("回声核心已入包");return;}
             foreach(var pos in Site.guards) AddDrone(pos,"hunter");
             Tell("核心入包   /   两架追击机已出动");
             Sound?.Invoke("alert");
@@ -460,7 +483,8 @@ namespace Jingshi
             else if (Blade) Melee(dt,input,front);
             else {
                 Target=Aim(front,out float distance);
-                if(RivalShot(front,ref distance,false,0))Target=null;
+                if(Opponent!=null)PlayerShot(front,ref distance,false,0);
+                else if(RivalShot(front,ref distance,false,0))Target=null;
                 if (input.fire && DrawTime<=0) Fire(front);
             }
             for (int i=Bolts.Count-1;i>=0;i--)

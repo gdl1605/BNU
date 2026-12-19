@@ -57,6 +57,7 @@ namespace Jingshi
             r.Impact=(point,n)=>Fragments(field.transform,point,Orange,n);
             foreach (var b in r.Bots) bots.Add(Drone(b));
             SetupRivalFx(field.transform);
+            if(r.Opponent!=null)BuildPeer(field.transform,r);
             foreach(var rival in r.Rivals)rivals.Add(new RivalActor(field.transform,rival.Heavy));
             hands=new GameObject("View model");
             hands.transform.SetParent(camera.transform,false);
@@ -339,13 +340,14 @@ namespace Jingshi
             }
             ClimbHands(r,dt);
             SlideSprayFrame(r,dt);
+            if(r.Opponent!=null)PosePeer(r,dt);
             ReflectPavement();
         }
 
         public void Dispose()
         {
             field.SetActive(false);
-            ReleasePlume();ReleaseBrass();
+            ReleasePeer();ReleasePlume();ReleaseBrass();
             DisposeClimb(); DisposeSlideSpray();
             DisposeArchiveLight();DisposeArchiveShell();
             DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();

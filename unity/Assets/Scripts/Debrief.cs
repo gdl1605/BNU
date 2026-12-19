@@ -57,8 +57,109 @@ namespace Jingshi
             Text(x+20,y+252,w-40,20,complete?"累计携物撤离 "+runs+" 次":"携物撤离 "+runs+" / "+goal+" 次   ·   还需 "+Mathf.Max(0,goal-runs)+" 次",13,muted);
         }
 
+        string DebriefPeerState(Outcome result)
+        {
+            switch(result)
+            {
+                case Outcome.Extracted:return "已撤离";
+                case Outcome.Victory:return "获胜";
+                case Outcome.Outrun:return "对手已撤离";
+                case Outcome.Down:return "已倒地";
+                case Outcome.Timeout:return "行动超时";
+                case Outcome.Disconnected:return "连接结束";
+                case Outcome.Abandoned:return "已离开";
+                default:return "行动中";
+            }
+        }
+
+        void DebriefPeerRow(float x,float y,Round player,bool local)
+        {
+            var state=player.Result;
+            bool won=state==Outcome.Extracted || state==Outcome.Victory;
+            bool lost=state==Outcome.Down || state==Outcome.Outrun;
+            Color tint=won?mint:lost?orange:muted;
+            Text(x+20,y+10,151,26,local?"你":"对手",17,white,true);
+            Text(x+20,y+39,151,24,player.Role.name+" · "+player.Role.role,13,muted);
+            Text(x+180,y+12,155,30,DebriefPeerState(state),16,tint);
+            Text(x+344,y+11,107,30,Mathf.Max(0,player.Hp).ToString(),21,white,true);
+            Fill(x+345,y+49,77,3,slate);
+            Fill(x+345,y+49,77*Mathf.Clamp01(player.Hp/(float)player.MaxHp),3,player.Hp>0?mint:orange);
+            Text(x+460,y+11,130,30,player.Value.ToString("N0"),21,gold,true);
+            Text(x+605,y+11,127,30,player.PeerDamage.ToString("N0"),21,white,true);
+            Text(x+744,y+11,89,30,player.PeerHits.ToString(),21,white,true);
+            Text(x+844,y+11,111,30,player.PrecisionHits.ToString(),21,white,true);
+        }
+
+        void DebriefPeer()
+        {
+            float x=(width-1040)*.5f,y=(height-608)*.5f;
+            var result=round.Result;
+            bool won=result==Outcome.Extracted || result==Outcome.Victory;
+            bool lost=result==Outcome.Outrun || result==Outcome.Down;
+            string title=won?"本局获胜":lost?"本局落败":result==Outcome.Timeout?"本局平局":"对战结束";
+            string reason=result==Outcome.Extracted?"你率先携物撤离":result==Outcome.Victory?"你击倒了对手":
+                result==Outcome.Outrun?"对手率先携物撤离":result==Outcome.Down?"你在本局倒地":
+                result==Outcome.Timeout?"行动时间结束":result==Outcome.Disconnected?"房间连接已结束":"本局已结束";
+            var status=won?mint:lost?orange:muted;
+            SurfaceBox(x,y,1040,608);
+            FrameLine(x+32,y+38,42,42,new Color(status.r,status.g,status.b,.32f));
+            if(won)
+            {
+                Stroke(x+43,y+59,x+51,y+67,2,status);
+                Stroke(x+51,y+67,x+64,y+50,2,status);
+            }
+            else if(lost)
+            {
+                Stroke(x+44,y+50,x+63,y+69,1.5f,status);
+                Stroke(x+63,y+50,x+44,y+69,1.5f,status);
+            }
+            else Stroke(x+44,y+59,x+63,y+59,1.5f,status);
+            Text(x+92,y+20,440,25,"好友约战 · 京师广场",14,muted);
+            Text(x+90,y+46,510,50,title,38,white,true);
+            Text(x+706,y+22,302,25,"本房比分  你 / 对手",14,muted,false,TextAnchor.MiddleRight);
+            Text(x+690,y+52,318,45,peerWins+" : "+peerLosses,34,won?gold:white,true,TextAnchor.MiddleRight);
+            Rule(x+32,y+119,976);
+            Text(x+33,y+134,800,27,reason,16,status);
+
+            float tx=x+32,ty=y+176;
+            SurfaceBox(tx,ty,976,224,true);
+            Text(tx+20,ty+10,151,24,"回收员",13,muted);
+            Text(tx+180,ty+10,155,24,"状态",13,muted);
+            Text(tx+344,ty+10,107,24,"生命",13,muted);
+            Text(tx+460,ty+10,130,24,"携带价值",13,muted);
+            Text(tx+605,ty+10,127,24,"造成伤害",13,muted);
+            Text(tx+744,ty+10,89,24,"命中",13,muted);
+            Text(tx+844,ty+10,111,24,"弱点",13,muted);
+            Rule(tx+20,ty+40,936);
+            DebriefPeerRow(tx,ty+51,round,true);
+            Rule(tx+20,ty+128,936);
+            DebriefPeerRow(tx,ty+139,round.Opponent,false);
+
+            Text(x+33,y+418,130,23,"本局用时",13,muted);
+            Text(x+133,y+414,180,31,Clock(round.Clock),23,white,true);
+            Text(x+365,y+419,643,24,"双方使用相同基础配装，比分与物资记录保存在当前房间。",13,muted,false,TextAnchor.MiddleRight);
+            SurfaceBox(x+32,y+466,976,60,true);
+            bool bothReady=peerRequested && peerOffered;
+            string ready=!peerConnected?"连接已结束":bothReady?"双方已准备":peerRequested?"你已准备":peerOffered?"对手已准备":"等待下一局";
+            string detail=!peerConnected?"离开房间后返回大厅。":bothReady?"正在开启下一局。":peerRequested?"等待对手准备。":peerOffered?"点击再来一局，即可再次对战。":"双方准备后，使用相同基础配装重新进场。";
+            Fill(x+52,y+485,4,22,peerConnected?(peerRequested||peerOffered?mint:muted):orange);
+            Text(x+68,y+474,268,25,ready,16,peerConnected?(peerRequested||peerOffered?mint:white):muted,true);
+            Text(x+344,y+481,642,27,detail,14,muted,false,TextAnchor.MiddleRight);
+            if(Button(x+542,y+551,180,42,"离开房间")) {QuitRoom();return;}
+            if(peerConnected && !peerRequested)
+            {
+                if(Button(x+742,y+551,266,42,"再来一局",true))RequestRematch();
+            }
+            else
+            {
+                FrameLine(x+742,y+551,266,42,new Color(muted.r,muted.g,muted.b,.24f));
+                Text(x+742,y+551,266,42,peerRequested && peerConnected?"已准备":"连接结束",16,muted,false,TextAnchor.MiddleCenter);
+            }
+        }
+
         void Debrief(float x,float y)
         {
+            if(round.Opponent!=null) {DebriefPeer();return;}
             x=(width-1040)*.5f;
             y=(height-608)*.5f;
             bool win=round.Result==Outcome.Extracted;

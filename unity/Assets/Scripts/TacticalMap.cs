@@ -36,7 +36,7 @@ namespace Jingshi
         void UpdateWaypoint()
         {
             if(waypoint!=null && ((waypoint.source!=null && (waypoint.source.open || waypoint.source.archive && !ArchiveAvailable || waypoint.source.core && round.HasCore)) ||
-               (waypoint.drop && !round.DropAvailable) || (waypoint.free && Range(waypoint.position)<=2))) waypoint=null;
+               (waypoint.drop && (round.Opponent!=null || !round.DropAvailable)) || (waypoint.free && Range(waypoint.position)<=2))) waypoint=null;
             guidedExit=null;guidedCache=null;
             if(waypoint!=null && !round.AtExit)
             {
@@ -61,7 +61,9 @@ namespace Jingshi
             else
             {
                 float nearest=float.MaxValue;
-                foreach(var c in round.Chests)
+                if(round.Opponent!=null && round.StartCache!=null && !round.StartCache.open)
+                    guidedCache=round.StartCache;
+                if(guidedCache==null)foreach(var c in round.Chests)
                 {
                     if(c.open || c.archive)continue;
                     float d=RangeTo(round.Eye,c.position);
@@ -77,7 +79,7 @@ namespace Jingshi
         {
             var choices=new System.Collections.Generic.List<Waypoint>();
             if(ArchiveAvailable) choices.Add(CasePin(round.Archive));
-            if(round.DropAvailable) choices.Add(DropPin());
+            if(round.Opponent==null && round.DropAvailable) choices.Add(DropPin());
             if(!round.HasCore) choices.Add(CasePin(round.Core));
             foreach(var e in field.exits) choices.Add(ExitPin(e));
             int next=waypoint==null?0:choices.FindIndex(p=>(waypoint.position-p.position).sqrMagnitude<.01f)+1;
@@ -104,7 +106,7 @@ namespace Jingshi
             }
             foreach(var e in field.exits)
                 if (RangeTo(p,e.position)<close) {waypoint=ExitPin(e);close=RangeTo(p,e.position);}
-            if(round.DropAvailable && RangeTo(p,round.DropPoint)<=close)waypoint=DropPin();
+            if(round.Opponent==null && round.DropAvailable && RangeTo(p,round.DropPoint)<=close)waypoint=DropPin();
             PlayTone("ping");
         }
 
@@ -169,6 +171,26 @@ namespace Jingshi
             else if(symbol==2)MapRing(p,6,tint,12);
             else RivalPersonIcon(p,10,tint);
             Text(x+24,y,106,23,title,13,muted);
+        }
+
+        void TmOpponent(bool large,System.Func<Vector3,Vector2> project)
+        {
+            var opponent=round.Opponent;
+            if(opponent==null || opponent.Result!=Outcome.Active || round.Scan<=0)return;
+            var p=project(opponent.Eye);
+            float size=large?14:8;
+            RivalPersonIcon(p,size,frontRed);
+            var forward=new Vector2(Mathf.Sin(opponent.Yaw*Mathf.Deg2Rad),-Mathf.Cos(opponent.Yaw*Mathf.Deg2Rad));
+            var side=new Vector2(-forward.y,forward.x);
+            var point=p+forward*size*1.12f;
+            MapLine(point-forward*size*.32f-side*size*.22f,point,large?1.8f:1.2f,orange);
+            MapLine(point-forward*size*.32f+side*size*.22f,point,large?1.8f:1.2f,orange);
+            if(large)
+            {
+                float x=Mathf.Clamp(p.x+13,width*.5f-493,width*.5f-69);
+                Fill(x,p.y-11,69,23,new Color(.05f,.07f,.075f,.88f));
+                Text(x+4,p.y-11,61,23,"对方玩家",13,frontRed);
+            }
         }
 
         void Radar(float left,float top,float pixels)
@@ -251,13 +273,13 @@ namespace Jingshi
                     Text(p.x-121,p.y-12,99,24,ArchiveAvailable?"档案馆密匣":"档案馆已回收",13,tint,false,TextAnchor.MiddleRight);
                 }
             }
-            if(round.DropAvailable && (large||round.Scan>0||waypoint!=null && waypoint.drop))
+            if(round.Opponent==null && round.DropAvailable && (large||round.Scan>0||waypoint!=null && waypoint.drop))
             {
                 var p=Pos(round.DropPoint);
                 MapRing(p,large?10:5,gold,16);TmCase(p,large?10:4,gold);
                 if(large)Text(p.x-29,p.y+12,80,21,round.DropIn>0?Mathf.CeilToInt(round.DropIn)+" 秒":"空投",13,gold);
             }
-            foreach(var b in round.Bots)
+            if(round.Opponent==null)foreach(var b in round.Bots)
                 if(b.hp>0 && (b.alert || round.Scan>0))
                 {
                     var p=Pos(b.position);float w=large?7:4;
@@ -271,7 +293,8 @@ namespace Jingshi
                 Fill(p.x-10,p.y-12,20,24,new Color(.05f,.09f,.085f,.95f));
                 Text(p.x-10,p.y-12,20,24,exit.id,large?18:14,mint,true,TextAnchor.MiddleCenter);
             }
-            RivalRadar(large,Pos,k);
+            if(round.Opponent==null)RivalRadar(large,Pos,k);
+            else TmOpponent(large,Pos);
             MapRing(player,large?12:7,new Color(white.r,white.g,white.b,.16f),24);
             TmArrow(player,round.Yaw,large?8:5,white);
             if(!large)
@@ -299,8 +322,8 @@ namespace Jingshi
         void TacticalMap()
         {
             float left=width*.5f-564,top=height*.5f-332;
-            Text(left,top,420,51,"行动地图",34,white,true);
-            Text(left+190,top+10,400,31,"京师广场    ·    "+Clock(round.TimeLeft),15,muted);
+            Text(left,top,420,51,round.Opponent!=null?"双人地图":"行动地图",34,white,true);
+            Text(left+190,top+10,650,31,(round.Opponent!=null?"先带货撤离或击倒对方获胜    ·    ":"京师广场    ·    ")+Clock(round.TimeLeft),15,muted);
             Keycap(left+1033,top+12,30,"M");
             Text(left+1075,top+9,55,29,"返回",14,muted);
             if(GUI.Button(new Rect(left+1027,top+4,103,42),GUIContent.none,GUIStyle.none))
@@ -313,7 +336,7 @@ namespace Jingshi
             TmLegend(mapX+23,mapY+mapH-43,"物资",orange,0);
             TmLegend(mapX+151,mapY+mapH-43,"密匣",gold,1);
             TmLegend(mapX+279,mapY+mapH-43,"撤离",mint,2);
-            TmLegend(mapX+407,mapY+mapH-43,"对手",frontRed,3);
+            TmLegend(mapX+407,mapY+mapH-43,round.Opponent!=null?"对方玩家":"对手",frontRed,3);
 
             float x=left+600,y=mapY,w=528;
             SurfaceBox(x,y,w,145);
@@ -322,8 +345,10 @@ namespace Jingshi
             Text(x+w-122,y+39,98,44,Range(round.Destination)+" 米",26,round.PathColor,true,TextAnchor.MiddleRight);
             var source=waypoint!=null?waypoint.source:guidedCache;
             string detail=source!=null && source.archive?"西门进入密匣，北门前往撤离区":round.Returning?"在绿色灯圈内按住 E 四秒":"靠近物资箱，按住 E 开始搜索";
+            if(round.Opponent!=null && round.Clock<3)
+                detail="开局保护  "+Mathf.CeilToInt(3-round.Clock)+" 秒    ·    搜集物资准备行动";
             Text(x+23,y+90,w-46,27,detail,15,muted);
-            Keycap(x+23,y+119,24,"T");Text(x+56,y+115,237,27,"切换追踪",13,muted);
+            Keycap(x+23,y+119,24,"T");Text(x+56,y+115,290,27,round.Opponent!=null?"切换追踪    ·    F 扫描对方":"切换追踪",13,muted);
             if(waypoint!=null)
             {
                 var clear=new Rect(x+w-145,y+114,123,26);
@@ -361,7 +386,7 @@ namespace Jingshi
             if(round.Bag.Count>0)
             {
                 var selected=round.Bag[tmSelected];
-                string origin=selected.airdrop?"来自空投":round.Archive!=null && selected==round.Archive.loot?"校史手稿":selected==round.Core.loot?"回声核心":"回收物资";
+                string origin=selected.airdrop?"来自空投":round.Archive!=null && selected==round.Archive.loot?"校史手稿":round.Core!=null && selected==round.Core.loot?"回声核心":"回收物资";
                 Text(x+23,by+265,265,27,origin,14,muted);
                 Text(x+w-196,by+263,172,29,"价值  "+selected.value,17,gold,true,TextAnchor.MiddleRight);
             }
