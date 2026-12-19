@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "151b6bc776ddf04b0f5f88e0acdd3f38d2dab33c",
+  "commit": "4fea6c909c8b43abcd24146e8cc3b6ef8460fc74",
   "project": "main",
   "projects": {
     "horror": {
@@ -6244,8 +6244,12 @@
     "midnight": {
       "title": "午夜之前",
       "path": "p/midnight/"
+    },
+    "naiwa-bath": {
+      "title": "奶蛙洗澡 · 泡泡浴场",
+      "path": "p/naiwa-bath/"
     }
   },
-  "run": 102,
+  "run": 114,
   "attempt": 1
 }
