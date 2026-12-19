@@ -18,7 +18,7 @@
   --ink: #1d4036;
   --quiet: #526a60;
   --grass: #a7d98d;
-  --paper: #fffcef;
+  --paper: #fffaeb;
   --line: #d6dac2;
   --accent: #ffcf52;
   --gap: clamp(12px, 1.25vw, 28px);
@@ -29,7 +29,7 @@
   box-sizing: border-box;
 }
 body {
-  background: radial-gradient(ellipse at 8% 0%, #286657, transparent 48%), var(--fir);
+  background: radial-gradient(ellipse at 14% 0%, #8b3529, transparent 66%), #482128;
   color: var(--ink);
   margin: 0;
   font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -233,6 +233,10 @@ header {
   gap: 13px;
   flex-shrink: 0;
 }
+.identity .ginkgo {
+  transform: rotate(-17deg);
+  filter: drop-shadow(0 3px 0 #461b20);
+}
 .identity .dice-face {
   transform: rotate(-13deg);
   filter: drop-shadow(0 2px 1px #0e302c);
@@ -289,13 +293,13 @@ aside {
   position: relative;
 }
 #map {
-  background: #aedb90;
+  background: linear-gradient(#f1d99b, #d6c58a);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   box-shadow:
-    0 0 0 3px #b7d58b,
-    inset 0 0 0 1px #bbdf98;
+    0 0 0 3px #d89a49,
+    inset 0 0 0 1px #e9bd61;
 }
 #view {
   min-height: 0;
@@ -387,8 +391,8 @@ aside {
 }
 #map-tools {
   flex: none;
-  background: #f7f5d7;
-  border-top: 1px solid #8dad6e;
+  background: #fff1cd;
+  border-top: 1px solid #ba8c52;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -396,7 +400,7 @@ aside {
   gap: 5px;
 }
 #map-tools .glass {
-  background: #235848;
+  background: #733327;
   font-size: 0.85rem;
   min-height: 34px;
   padding: 6px 11px;
@@ -417,8 +421,8 @@ aside {
   border-radius: 4px;
 }
 .map-key .key-activity {
-  border-color: #1a644e;
-  background: #fffef4;
+  border-color: #112f36;
+  background: #1c5059;
   transform: rotate(45deg);
   margin-left: 13px;
 }
@@ -496,7 +500,7 @@ dialog > * {
 }
 .eyebrow {
   font-size: 0.9rem;
-  color: #287451;
+  color: #953e29;
   font-weight: 800;
   letter-spacing: 0.025em;
   margin-bottom: 4px;
@@ -812,7 +816,7 @@ dialog .row {
   color: #854d20;
 }
 .scene-head.special {
-  background: linear-gradient(150deg, #d8efd8, #a9dcc0);
+  background: linear-gradient(150deg, #d6edef, #a4cdd0);
 }
 .scene-head.success {
   background: linear-gradient(115deg, #ffea91, #fcd368);
@@ -1678,6 +1682,303 @@ dialog .row {
     gap: 8px;
   }
 }
+
+/* The classroom changes to a dark tabletop for the optional night activities. */
+button.night-invite {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: #204554;
+  color: #fff5cc;
+  border-color: #163e47;
+  box-shadow: 0 3px 0 #092f37;
+  text-align: left;
+  gap: 6px;
+}
+button.night-invite span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+button.night-invite small {
+  color: #bceacf;
+  font-weight: 600;
+}
+button.night-invite:not(:disabled):hover {
+  background: #285e6a;
+}
+.venue {
+  gap: 14px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.venue span {
+  display: grid;
+  gap: 2px;
+}
+.venue small {
+  font-weight: 550;
+}
+.venue b + small {
+  color: #1e7254;
+}
+.night-scene {
+  background: radial-gradient(ellipse at 48% 100%, #63888d 0%, #254e60 48%, #192e46 100%);
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  min-height: 152px;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+}
+.night-scene:after {
+  content: '';
+  border-radius: 50%;
+  position: absolute;
+  z-index: -1;
+  background: #275341;
+  inset: 78% -20% -50%;
+  border-top: 4px solid #548a68;
+}
+.night-scene div:not(.moon) {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 5%;
+  padding: 0 12px 13px;
+}
+.night-scene > span {
+  position: absolute;
+  top: 10%;
+  left: 7%;
+  color: #fbebaa;
+  letter-spacing: 0.3em;
+}
+.night-scene .moon {
+  position: absolute;
+  right: 10%;
+  top: 9%;
+  height: 35px;
+  width: 35px;
+  border-radius: 50%;
+  box-shadow: 0 0 35px #ffec8b6e;
+  background: #ffef9d;
+  z-index: -1;
+}
+.bill-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #e4e5ca;
+  background: #f1f4df;
+}
+.repair-intro {
+  min-height: 3em;
+  font-weight: 650;
+}
+.puzzle {
+  background: linear-gradient(150deg, #315864, #183b40);
+  box-shadow:
+    0 3px 0 #fbda92,
+    inset 0 1px 5px #122e37;
+  padding: 14px 16px 20px;
+  border-radius: 18px;
+  color: white;
+}
+.circuit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 12px;
+  gap: 10px;
+  font-size: 0.91rem;
+}
+.circuit-head span {
+  color: #ffdf8d;
+  font-weight: 750;
+}
+.wire-field {
+  display: grid;
+  grid-template-columns: 1fr min(58vw, 238px, 34dvh) 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  align-items: center;
+  justify-items: center;
+}
+.power,
+.light {
+  color: #86a6aa;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.power {
+  grid-column: 1;
+  color: #ffde68;
+}
+.light {
+  grid-column: 3;
+}
+.power:after,
+.light:before {
+  content: '';
+  height: 8px;
+  width: calc(50% - 16px);
+  background: currentColor;
+  position: absolute;
+}
+.power:after {
+  right: 0;
+}
+.light:before {
+  left: 0;
+}
+.wires {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  width: 100%;
+}
+button.wire {
+  padding: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  color: #94b6b4;
+  background: #416e73;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px #93c8c325;
+  opacity: 1;
+}
+button.wire svg {
+  width: 100%;
+  height: 100%;
+}
+button.wire.live {
+  color: #ffe775;
+  background: #46796f;
+}
+button.wire:not(:disabled):hover {
+  background: #54848a;
+}
+.puzzle.solved .light,
+.puzzle.solved .wire.live {
+  color: #ffe978;
+  filter: drop-shadow(0 0 5px #ffd34370);
+}
+.puzzle.solved .circuit-head b {
+  color: #bdffc9;
+}
+@media (max-width: 480px) {
+  .puzzle {
+    padding: 11px 8px 13px;
+  }
+  .circuit-head {
+    margin: 0 7px 10px;
+  }
+  .venue {
+    gap: 6px;
+    padding: 9px 6px;
+  }
+  .venue svg {
+    width: 58px;
+    height: auto;
+  }
+  .venue small {
+    font-size: 0.77rem;
+  }
+  .night-scene div:not(.moon) {
+    gap: 2%;
+  }
+  .night-scene div:not(.moon) > svg {
+    max-width: 50%;
+  }
+  .night-scene div:not(.moon) > svg.avatar {
+    max-width: 22%;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  dialog[open]:has(.puzzle) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    max-width: 96vw;
+    width: 670px;
+    gap: 9px;
+    padding: 16px 20px;
+    align-content: center;
+  }
+  dialog[open]:has(.puzzle) .scene-head {
+    margin: -16px -20px 0 0;
+    min-height: 65px;
+    padding: 10px 40px 10px 15px;
+  }
+  dialog[open]:has(.puzzle) .scene-head svg {
+    display: none;
+  }
+  dialog[open]:has(.puzzle) .scene-head h2 {
+    font-size: 1.16rem;
+  }
+  dialog[open]:has(.puzzle) .puzzle {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    align-self: center;
+  }
+  dialog[open]:has(.puzzle) .wire-field {
+    grid-template-columns: 1fr min(33vw, 54dvh) 1fr;
+  }
+  dialog[open]:has(.puzzle) .repair-intro {
+    font-size: 0.86rem;
+    min-height: 0;
+  }
+  dialog[open]:has(.puzzle) .subtle {
+    font-size: 0.79rem;
+  }
+  dialog[open]:has(.puzzle) button.choice {
+    min-height: 41px;
+    padding: 8px;
+  }
+  dialog[open]:has(.puzzle) button.link {
+    font-size: 0.84rem;
+  }
+}
+
+aside {
+  background: radial-gradient(ellipse at 85% 0%, #ffebb9, transparent 38%), var(--paper);
+  border: 2px solid #ebc686;
+}
+#board.routing .stop:not(.possible):not(.is-here):not(:focus-visible):not(:hover) {
+  opacity: 0.63;
+}
+#board.routing .stop.possible {
+  filter: drop-shadow(0px 0px 8px #fffbea) drop-shadow(0px 2px 4px #854013);
+}
+#board .stop {
+  transition: opacity 0.22s;
+}
+.route-card.classroom {
+  background: #d9eced;
+  border-color: #96b9bf;
+}
+.route-card.residence {
+  background: #ffedbe;
+  border-color: #d5a055;
+}
+@media (max-width: 640px) {
+  .identity .ginkgo {
+    width: 35px;
+    height: 34px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -1705,6 +2006,6 @@ dialog .row {
     </main>
     <dialog id="detail" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" hidden></div>
-    <script type="module" src="assets/viewer-7LGND5UD.js"></script>
+    <script type="module" src="assets/viewer-ZBKKSQDX.js"></script>
   </body>
 </html>
