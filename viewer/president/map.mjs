@@ -5,6 +5,7 @@ import {campusWalk} from './walk.mjs'
 import {campusLife} from './life.mjs'
 import {setupLight} from './light.mjs'
 import fallback from './fallback.mjs'
+import {nationalFlag} from './national-flag.mjs'
 import * as T from 'three'
 import {landscape,lots,construction,graduationBanner} from './world.mjs'
 import {clamp} from './sim.mjs'
@@ -13,7 +14,7 @@ const TAU=2*Math.PI, V=T.Vector3
 const base={x:0,z:12,zoom:1,a:.40,p:.68}
 export function setupMap(select,ready){
  const canvas=$('map'),markers=$('markers')
- let cull,campus,walk,weather,renderer,light,world,camera,staticMap=false
+ let cull,campus,walk,weather,renderer,light,world,camera,flag,staticMap=false
  let w=1,h=1,unit=1,target={...base},pose={...base},moving=0,hov=-1,selected=-1,labels=true
  let plan=[],levels=[],season=0,phase=0,upgrade,previousLevels='',life,climate,lastClimate=-1
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -84,6 +85,7 @@ export function setupMap(select,ready){
        life.update(elapsed,season,phase,plan,campus,lens,frame,moving)
      }
      weather?.update(lens,elapsed,season,phase,'auto',reduced.matches)
+     flag(elapsed,phase,season,reduced.matches)
      renderer.render(world,lens)
      dirty=false
    }
@@ -329,7 +331,8 @@ export function setupMap(select,ready){
      Object.assign(light.shadow.camera,{left:-292,right:292,top:284,bottom:-284,near:10,far:849})
      light.shadow.normalBias=.17;light.shadow.bias=-.00007;light.shadow.radius=2.5
      world.add(light)
-     const deferred=await landscape(world)
+     const [deferred,cloth]=await Promise.all([landscape(world),nationalFlag(world)])
+     flag=cloth
      decorate();upgrade=construction(world)
      cull=visibility(world)
      climate=setupLight(world,light)

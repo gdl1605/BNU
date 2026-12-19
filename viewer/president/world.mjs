@@ -1,4 +1,5 @@
 import {landmarks} from './assets.mjs'
+import {flagstaff} from './national-flag.mjs'
 import * as T from 'three'
 // The management map is a miniature, restaged around the central plaza.
 export const lots=[
@@ -180,12 +181,7 @@ export async function landscape(world){
  form('pine','#926531',0,4.8,70,5.5,5,5.5);cyl('#ddb659',0,2.8,70,2.85,.52)
  for(const s of [-1,1])box('#785735',s*3.1,5.8,70,.57,7.2,.86)
  box('#9d7034',0,9.3,70,7.7,.77,1.2)
- function flag(x,z,h=14){
-   cyl('#f9ead0',x,h*.5,z,.18,h);orb('#dea237',x,h,z,.64)
-   box('#d93223',x+2.75,h-2.05,z,5.42,3.54,.15)
-   box('#ffdc37',x+.97,h-1.22,z+.11,.85,.78,.13)
- }
- flag(0,28,17)
+ flagstaff(box,cyl,orb)
  for(const x of [-13,13])for(const z of [51,89,100]){seat(x,z);lamp(x+2.8,z)}
  // Modern library
  pad(84,-43,57,78)
