@@ -14,6 +14,7 @@ import {playIntro} from './handover.mjs'
 import {titleScreen} from './title.mjs'
 import {advice,briefing,comparePlans,target,explain} from './adviser.mjs'
 import {panel,duties,pending,bubble} from './agenda.mjs'
+import {documentNote,hall,newly} from './correspondence.mjs'
 import {gather,reply,colleague} from './commons.mjs'
 import {academicChoose,academicView,meetView,resident} from './academics.mjs'
 import {setupMap} from './map.mjs'
@@ -296,7 +297,7 @@ function annual(){
  show('京师年报','press',annualView(s),cta('history','校长日志','history','quiet')+cta('medals','成就馆','medal'),true)
 }
 function medals(){
- show('校长成就馆','medal',achievementsView(s),cta('history','校长日志','history','quiet')+cta('annual','京师年报','press'),true)
+ show('校长成就馆','medal',hall(s)+achievementsView(s),cta('history','校长日志','history','quiet')+cta('annual','京师年报','press'),true)
 }
 function history(){
  show('校长日志','history',gate(s)+issueButtons()+journalView(s),cta('slots','存档与模式','save','quiet')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')),true)
@@ -307,6 +308,7 @@ function next(){
  const f=forecast(s)
  const projects=s.plan.map(n=>row(sites[n].name+' · '+project(s,n).work,money(project(s,n).amount))).join('')
  show('确认学期计划','calendar',`<div class="topline"><b>${period()}</b><em>${s.t%2?'本期更新全国排名':'下学期末更新排名'}</em></div>
+ ${documentNote(f.dispatch,true,!lesson)}
  ${pending(duties(s))}
  ${heading('build','本期建设　'+s.plan.length+'/2')}
  ${projects||(s.plot?'':'<p class="warning">这学期还没有安排建设。可以保留经费，也可以返回校园选择建筑。</p>')}
@@ -378,7 +380,7 @@ function report(){
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
  <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+(s.land.length+s.levels.reduce((a,v)=>a+v-1,0))+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
  <div class="summary">${kpi('学期综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
- ${explain(s)}${reply(h)}
+ ${documentNote(h.dispatch,false,!done&&!lesson)}${explain(s)}${newly(s)}${reply(h)}
  ${s.t===6?gate(s):''}
  ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
@@ -401,6 +403,7 @@ function guide(){
  ${heading('cap','02　发展学术')}${hint('在学术发展中，每学期可引进一名教授、建设一个学科或申报一项课题。在校园漫游中可点击附近教师的姓名交谈并签约，也可按互动键或点右下角的建筑名称安排升级。教授每期领取薪酬，课题下一学期结题。秋季还能另选招生计划。')}
  ${heading('wallet','03　决定预算')}${hint('在财务处选择本学期的预算方针。新项目在当期结算时就会产生收益和维护费。想积攒经费时，可以不建设直接结算。')}
  ${heading('trophy','04　迎接新榜')}${hint('秋季、春季各一回合。每年春季末，你将和 20 所模拟高校按七项指标的加权总分竞争。每所学校会自主投入、取得突破或遭遇延期。从「师生」可组织校园庆典、支持教师和学生发展，邀请杰出校友返校。每学期还会收到一封校务来信，重大事件会在学期简报关闭后弹出，影响将延续到后续学期。选择处理方式能影响经费和排名指标。十年模式在第 20 学期结束时排名第一即获胜。设置中的「存档与模式」可选择自由经营，或在新存档中调整难度。完成第六学期后可在校长日志中进入独立的回溯模式，从 1902 年起办学，在 1919 年五四运动时结算十八年校史。')}
+ ${heading('flag','05　校务预警')}${hint('前两学期不触发新增惩罚。财务、宿舍、满意度和科研问题先提醒、再预警，连续三期未处理才扣分。结算前可以补救。教师留任按个人意愿判断，已有流失不会重复扣分。校长日志的成就馆可查看题名与近期函件。')}
  ${heading('flat','地图操作')}${hint('拖动地图平移，滚轮或双指缩放。右键拖动旋转，点击准星复位。点击「校园漫游」进入第三人称，在顶部选择第一人称或俯瞰。漫游中点齿轮可调键位和视角灵敏度。点击顶部数字查看详情。学期开学 60 秒后，春季自动入夏，秋季自动入冬。同一学期不能倒退。右上角太阳按钮可自由切换日间、落日和夜景。相机按钮可隐藏界面，按 Esc 或再次点击退出。按 Esc 关闭面板。')}
  `,cta('sites','查看建设项目','build','quiet')+cta('close','返回校园'))
 }

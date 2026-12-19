@@ -7,9 +7,12 @@ export function headline(s){
  const victory=s.t===20&&!s.free&&s.rank===1
  const record=awards.find(([cut])=>h.rank<=cut&&h.oldRank>cut&&!s.history.slice(0,-1).some(x=>x.rank<=cut))
  if(victory||record)return ['gold',victory?'十年校务纪念':record[1],'win']
+ if(h.dispatch?.stage===3)return ['risk','请留意校务通报','warn']
+ if(h.dispatch?.stage===4)return ['good','校务来信 · 问题已缓解','finish']
  if(h.rank>h.oldRank)return ['risk','排名回落 · 关注办学短板','warn']
  if(h.academic?.includes('结题'))return ['rare','科研专刊 · 课题结项','rare']
  if(h.oldRank>h.rank)return ['rare','全国排名 · 上升 '+(h.oldRank-h.rank)+' 名','rise']
+ if(h.dispatch?.story)return ['good',h.dispatch.story[0],h.dispatch.story[2]<0?'fund':'rare']
  if(h.plan.length||h.plot)return ['good','工程竣工 · 校园焕新','finish']
  if(h.job&&h.job<=9)return ['good','新教授到岗','finish']
  if(h.change>0)return ['base','经费结余增加','fund']
