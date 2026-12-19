@@ -6,23 +6,23 @@
 
 | 项目 | 正式网址 | 线上版本 | 最后发布时间（北京时间） | 归属分支（PR 目标） |
 |---|---|---|---|---|
-| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `v26` | 2026-12-19 17:32 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
+| 海淀校园 | [snapulse.cn/bnu/](https://snapulse.cn/bnu/) | `v29` | 2026-12-19 19:52 | [`main`](https://github.com/gdl1605/BNU/tree/main) |
 | 京师回收线 | [snapulse.cn/bnu/p/extraction/](https://snapulse.cn/bnu/p/extraction/) | `v11` | 2026-12-19 18:04 | [`project/extraction`](https://github.com/gdl1605/BNU/tree/project/extraction) |
 | Skydive 2048 | [snapulse.cn/bnu/p/skydive/](https://snapulse.cn/bnu/p/skydive/) | `v2` | 2026-12-19 14:20 | [`project/skydive`](https://github.com/gdl1605/BNU/tree/project/skydive) |
 | 郁见京师 | [snapulse.cn/bnu/p/tulips/](https://snapulse.cn/bnu/p/tulips/) | `v1` | 2026-12-19 15:11 | [`project/tulips`](https://github.com/gdl1605/BNU/tree/project/tulips) |
-| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `v19` | 2026-12-19 18:18 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
+| 京师校长 | [snapulse.cn/bnu/p/president/](https://snapulse.cn/bnu/p/president/) | `v26` | 2026-12-19 19:54 | [`project/president`](https://github.com/gdl1605/BNU/tree/project/president) |
 | 京师异闻录 | [snapulse.cn/bnu/p/horror/](https://snapulse.cn/bnu/p/horror/) | `v3` | 2026-12-19 17:31 | [`project/horror`](https://github.com/gdl1605/BNU/tree/project/horror) |
 | 模拟乌鸦：BNU | [snapulse.cn/bnu/p/crow/](https://snapulse.cn/bnu/p/crow/) | `v2` | 2026-12-19 16:45 | [`project/crow`](https://github.com/gdl1605/BNU/tree/project/crow) |
 | 早八！快跑 | [snapulse.cn/bnu/p/morning-rush/](https://snapulse.cn/bnu/p/morning-rush/) | `v2` | 2026-12-19 16:22 | [`project/morning-rush`](https://github.com/gdl1605/BNU/tree/project/morning-rush) |
 | 木铎防线 | [snapulse.cn/bnu/p/muduo-defense/](https://snapulse.cn/bnu/p/muduo-defense/) | `v1` | 2026-12-19 16:23 | [`project/muduo-defense`](https://github.com/gdl1605/BNU/tree/project/muduo-defense) |
 | 北师异闻录 · 第十三声铃 | [snapulse.cn/bnu/p/mist-tape/](https://snapulse.cn/bnu/p/mist-tape/) | `v2` | 2026-12-19 17:11 | [`project/mist-tape`](https://github.com/gdl1605/BNU/tree/project/mist-tape) |
-| 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `v2` | 2026-12-19 17:45 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
-| 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `v3` | 2026-12-19 17:58 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
+| 木铎疑声 | [snapulse.cn/bnu/p/muduo-echo/](https://snapulse.cn/bnu/p/muduo-echo/) | `v3` | 2026-12-19 18:32 | [`project/muduo-echo`](https://github.com/gdl1605/BNU/tree/project/muduo-echo) |
+| 京师大富翁 | [snapulse.cn/bnu/p/campus-dice/](https://snapulse.cn/bnu/p/campus-dice/) | `v5` | 2026-12-19 19:50 | [`project/campus-dice`](https://github.com/gdl1605/BNU/tree/project/campus-dice) |
 | 午夜之前 | [snapulse.cn/bnu/p/midnight/](https://snapulse.cn/bnu/p/midnight/) | `v1` | 2026-12-19 17:01 | [`project/midnight`](https://github.com/gdl1605/BNU/tree/project/midnight) |
-| 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v1` | 2026-12-19 17:33 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
+| 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v2` | 2026-12-19 19:50 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
 | 模拟山羊 · 四姑娘山 | [snapulse.cn/bnu/p/siguniang-goat/](https://snapulse.cn/bnu/p/siguniang-goat/) | `v1` | 2026-12-19 17:34 | [`project/siguniang-goat`](https://github.com/gdl1605/BNU/tree/project/siguniang-goat) |
-| 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v2` | 2026-12-19 18:03 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
-| 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v1` | 2026-12-19 18:21 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
+| 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v3` | 2026-12-19 18:50 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
+| 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v2` | 2026-12-19 19:44 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
 
 <!-- /bnu:online-projects -->
 

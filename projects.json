@@ -14,6 +14,11 @@
     "branch": "project/morning-rush",
     "owner": "RayZhang12345"
   },
+  "morning-rush-pk": {
+    "title": "早八！快跑 · 双人 PK",
+    "branch": "project/morning-rush-pk",
+    "owner": "gdl1605"
+  },
   "extraction": {
     "title": "京师回收线",
     "branch": "project/extraction",
@@ -84,9 +89,14 @@
     "branch": "project/night-bell",
     "owner": "gdl1605"
   },
-  "morning-rush-pk": {
-    "title": "早八！快跑 · 双人 PK",
-    "branch": "project/morning-rush-pk",
-    "owner": "gdl1605"
+  "jingshi-autumn": {
+    "title": "京师秋日",
+    "branch": "project/jingshi-autumn",
+    "owner": "coderLuckyM"
+  },
+  "chime-night": {
+    "title": "北师微恐怪谈",
+    "branch": "project/chime-night",
+    "owner": "mzh0110-ane"
   }
 }
