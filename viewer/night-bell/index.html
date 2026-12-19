@@ -20,11 +20,14 @@
   <h1><img alt="第十三声" src="__MARK__"></h1>
   <div class="en" lang="en">THE THIRTEENTH BELL</div>
   <p>整栋楼都熄了灯，只有三楼还在点名。<br>独自上楼，找齐两件证据，活着回来。</p>
+  <div class="actions">
   <button id="get" disabled>
     <svg width="21" height="21" viewBox="0 0 21 21" fill="currentColor" aria-hidden="true"><path d="M0 3 8.6 1.8v8H0zm10-1.4L21 0v9.8H10zM0 11h8.6v8L0 17.8zm10 0h11v10l-11-1.7z"/></svg>
     <strong>下载 Windows 版</strong>
     <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>
   </button>
+  <button id="watch" aria-haspopup="dialog"><svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="20" fill="#040a0b99" stroke="currentColor"/><path d="M17 13.5v15l12-7.5z" fill="currentColor"/></svg>实机演示 <span>01:14</span></button>
+  </div>
   <div id="status" role="status">64 位　·　__SIZE__　·　ZIP 解压即玩</div>
   <noscript>请启用 JavaScript 下载游戏。</noscript>
 </main>
@@ -41,6 +44,26 @@
   </section>
   <div class="weather">教二楼 <span>／</span> 雨夜<br><time>23:47</time></div>
 </footer>
+<dialog id="cinema" aria-labelledby="movie-title">
+  <div class="movie-heading">
+    <h2 id="movie-title">教二楼夜巡</h2>
+    <span>实机演示　/　01:14</span>
+    <button class="close" aria-label="关闭实机演示">×</button>
+  </div>
+  <div class="screen">
+    <video controls playsinline preload="none" poster="__TITLE__" aria-label="从大厅到提交撤离报告的完整调查"></video>
+    <div id="buffer"><span role="status"></span><button hidden>重新加载</button></div>
+  </div>
+  <nav id="chapters" aria-label="演示章节">
+    <button data-start="0">雨夜入楼</button>
+    <button data-start="4.54">301 点名册</button>
+    <button data-start="27.85">302 示波器</button>
+    <button data-start="41.3">证据研判</button>
+    <button data-start="44.7">铃响追猎</button>
+    <button data-start="53.8">柜中屏息</button>
+    <button data-start="64.8">撤离报告</button>
+  </nav>
+</dialog>
 <dialog id="guide">
   <button class="close" aria-label="关闭">×</button>
   <h2>第一次夜巡</h2>
