@@ -219,28 +219,28 @@ body.listing {display:block;background:#faf9f5;overflow:auto}
   .tour #notice {top:53px}
 }
 @media(max-height:560px){#locator{width:100px}#flight{right:72px;bottom:24px}}
-/* Only the loader is HTML. Unity owns the lobby, controls and game UI. */
+/* The loading screen and system controls use the browser’s native text rasterization. */
 body.in-game {display:block;overflow:hidden;background:#081117}
 body.in-game > :not(#raid) {display:none}
 #raid,#lobby,#field,#art {position:absolute;inset:0;width:100%;height:100%}
 #raid {overflow:hidden;color:#fffdf5;background:#081117;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;user-select:none;touch-action:none}
 #raid [hidden] {display:none!important}
 #raid #field {outline:none;background:#081117}
-#lobby {--orange:#ff8129;--k:min(1vw,1.77778vh);isolation:isolate;overflow:hidden;background:#081117}
+#lobby {--orange:#ffa052;--k:min(1vw,1.77778vh);isolation:isolate;overflow:hidden;background:#081117}
 #art {z-index:-2;object-fit:cover}
-#lobby::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(2,7,9,.94),rgba(2,7,9,.47) 33.33%,transparent 67%)}
-#lobby .identity,#lobby .hero {position:absolute;left:6.4%}
-#lobby .identity {top:4.35%;font-weight:700;font-size:max(14px,calc(var(--k)*1.65));white-space:pre}
-#lobby .hero {top:19.7%;width:min(87vw,max(390px,calc(var(--k)*42)))}
-#lobby .eyebrow {display:flex;align-items:center;gap:calc(var(--k)*1.15);font-weight:700;color:var(--orange);font-size:max(12px,calc(var(--k)*1.25))}
-#lobby .eyebrow::before {content:"";width:calc(var(--k)*2.5);height:2px;background:currentColor}
-#lobby h1 {font-size:max(36px,calc(var(--k)*6.28));font-weight:950;line-height:1.15;letter-spacing:-.035em;margin:calc(2.2 * var(--k)) 0 calc(1.2 * var(--k))}
-#lobby .mission {font-size:max(17px,calc(var(--k)*2.02));line-height:1.5}
-#lobby ol {padding:0;list-style:none;counter-reset:step;margin:calc(1.8 * var(--k)) 0 calc(2.3 * var(--k));line-height:2.3;font-size:max(13px,calc(var(--k)*1.42));font-weight:550}
-#lobby li::before {counter-increment:step;content:counter(step,decimal-leading-zero);display:inline-block;width:2.8em;font-weight:700;font-size:.8em}
-#lobby li:first-child::before {color:var(--orange)}
-#lobby li:nth-child(2) {color:#b8ced9}
-#lobby li:last-child {color:#5cffc7}
+#lobby::before {content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#020709f7,#03090d87 33.33%,#03090d06 67%)}
+#lobby .identity,#lobby .hero {position:absolute;left:6.7%}
+#lobby .identity {display:flex;align-items:center;gap:.74em;top:4.7%;font-size:max(15px,calc(var(--k)*1.64))}
+#lobby .identity i {width:.96em;height:1em;color:var(--orange);transform:skew(-20deg);background:linear-gradient(90deg,currentColor 20%,transparent 20% 39%,currentColor 39% 59%,transparent 59% 79%,currentColor 79%)}
+#lobby .identity span {font-size:.72em;line-height:1.2;padding-left:1em;color:#b5c4c9;border-left:1px solid #ffffff38}
+#lobby .hero {top:calc(50% - 16.56 * var(--k));width:min(87vw,max(390px,calc(var(--k)*42)))}
+#lobby .eyebrow {display:flex;align-items:center;gap:calc(var(--k)*1);font-weight:600;color:var(--orange);font-size:max(12px,calc(var(--k)*1.17))}
+#lobby .eyebrow::before {content:"";width:calc(var(--k)*1.95);height:2px;background:currentColor}
+#lobby h1 {font-size:max(36px,calc(var(--k)*5.86));font-weight:650;line-height:1.18;letter-spacing:0;margin:calc(1.25 * var(--k)) 0 calc(1.3 * var(--k))}
+#lobby .mission {font-size:max(17px,calc(var(--k)*1.8));font-weight:450;line-height:1.5}
+#lobby ol {padding:0;list-style:none;color:#b3c0c9;margin:calc(1.7 * var(--k)) 0 calc(3.3 * var(--k));line-height:2.26;font-size:max(13px,calc(var(--k)*1.25))}
+#lobby li::before {content:"";display:inline-block;margin-right:1.05em;width:.51em;height:.51em;border:1px solid var(--orange);transform:translate(10%,-18%) rotate(45deg)}
+#lobby li:last-child::before {border-color:#72e8bf}
 #load {width:min(100%,max(300px,calc(var(--k)*27)));font-size:max(13px,calc(var(--k)*1.17));font-weight:550}
 #load .readout {display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
 #load b {color:var(--orange)}
@@ -254,6 +254,100 @@ body.in-game > :not(#raid) {display:none}
   #lobby .hero {top:auto;bottom:12%;text-shadow:0 1px 6px #000}
   #lobby::before {background:linear-gradient(0deg,#020b11 0%,#04131ada 38%,transparent 84%)}
 }
+
+/* The field remains visible behind a two-column pause spread. */
+#field-panel {
+  --fp-ink:#f5f5ee; --fp-quiet:#b5c3ca; --fp-accent:#ffa155; --fp-rule:#cce3eb26;
+  position:absolute;inset:0;z-index:20;display:grid;place-items:center;outline:none;
+  padding:4vw;overflow:auto;isolation:isolate;touch-action:pan-y;color:var(--fp-ink);
+  background:linear-gradient(100deg,rgba(4,13,19,.91) 4%,rgba(7,18,24,.60) 52%,rgba(9,17,23,.40)),linear-gradient(0deg,#02090dc9,transparent 80%);
+  backdrop-filter:blur(9px) saturate(.76);-webkit-backdrop-filter:blur(9px) saturate(.76);
+  font:400 clamp(15px,1.18vw,21px)/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased; font-synthesis:none;
+}
+#field-panel svg {width:1.26em;height:1.26em;stroke-width:1.65;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#field-panel button {display:flex;align-items:center;justify-content:center;gap:.62em;white-space:nowrap;
+  background:transparent;text-shadow:none;line-height:1.3;font-weight:500;transition:background .16s,color .16s,transform .16s}
+#field-panel button:hover {color:white}
+#field-panel :focus-visible {outline:2px solid var(--fp-accent);outline-offset:4px}
+.fp-layout {width:min(80vw,66em);display:grid;grid-template-columns:36% 53%;justify-content:space-between;align-items:center;animation:fp-enter .2s ease-out}
+@keyframes fp-enter {from {opacity:0;transform:translateY(6px)} to{opacity:1;transform:none}}
+.fp-summary {min-width:0}
+.fp-location {display:flex;align-items:center;gap:.6em;color:var(--fp-quiet);font-size:.94em;letter-spacing:.06em;font-weight:500}
+.fp-location svg {color:var(--fp-accent)}
+.fp-location span:empty {height:1em;width:1px;background:#c1d1d259;margin:0 .24em}
+#fp-title {font-size:clamp(40px,4.7vw,88px);font-weight:600;letter-spacing:.046em;line-height:1.26;margin:.30em 0 .65em}
+.fp-stats {display:flex;font-variant-numeric:tabular-nums}
+.fp-stats>div {min-width:7.4em;display:flex;flex-direction:column;gap:.28em}
+.fp-stats>div+div {padding-left:2em;border-left:1px solid #b2ccda45}
+.fp-stats span,.fp-mark {color:var(--fp-quiet);font-size:.83em;letter-spacing:.08em}
+.fp-stats strong {font:500 1.70em/1.15 "DIN Alternate","Arial",sans-serif;font-variant-numeric:tabular-nums}
+.fp-mark {font-size:1.06em}
+.fp-actions {margin-top:3.85em;width:min(100%,17.4em)}
+#field-panel #fp-continue {width:100%;background:var(--fp-accent);color:#161915;border-radius:5px;
+  font-size:1.10em;font-weight:600;justify-content:flex-start;padding:0 1.18em;height:3.18em;gap:.84em;
+  box-shadow:0 .4em 2em #f8781212}
+#field-panel #fp-continue:hover {background:#ffbb82;transform:translateY(-1px)}
+#fp-continue kbd {margin-left:auto;color:#302415c9;border:1px solid #26150050;border-radius:4px;padding:.15em .52em;font:500 .72em/1.3 system-ui}
+#field-panel #fp-leave {color:#c1c8cb;margin-top:1.20em;font-size:.90em;gap:.8em;padding:.45em .25em}
+#field-panel #fp-leave:hover {color:#ff977a}
+.fp-config {position:relative;border:1px solid #d3e6ee26;box-shadow:0 2em 6em #0003;
+  border-radius:14px;padding:.4em 2.22em 0;min-width:0;
+  background:linear-gradient(120deg,rgba(21,37,46,.93),rgba(12,24,32,.95));backdrop-filter:blur(18px)}
+.fp-tabs {display:flex;gap:2.24em;border-bottom:1px solid var(--fp-rule)}
+#field-panel .fp-tabs button {position:relative;height:4.36em;color:#a8b8c0;font-size:1.02em;letter-spacing:.03em}
+#field-panel .fp-tabs button:hover,#field-panel .fp-tabs button[aria-selected=true] {color:var(--fp-ink)}
+.fp-tabs [aria-selected=true]:after {position:absolute;content:"";inset:auto 0 -1px;background:var(--fp-accent);height:2px}
+.fp-tabs [aria-selected=true] svg {color:var(--fp-accent)}
+#fp-controls {padding-top:1.68em}
+.fp-setting {margin-bottom:1.65em}
+.fp-setting-label,.fp-foot {display:flex;align-items:center;justify-content:space-between}
+.fp-setting-label label {letter-spacing:.02em;font-size:1em;font-weight:500}
+.fp-setting-label output {font:500 1.24em/1.3 "DIN Alternate",Arial,sans-serif;color:#ffb279;font-variant-numeric:tabular-nums}
+.fp-rail {display:grid;align-items:center;grid-template-columns:auto 1fr auto;gap:1.18em;margin-top:.74em}
+#field-panel .fp-rail button {width:1.98em;height:1.98em;background:#ffffff0a;border:1px solid #f3fafb2a;
+  border-radius:5px;color:#dbe2e3;touch-action:manipulation}
+#field-panel .fp-rail button:hover {background:#ffffff1d;color:white}
+.fp-rail button svg {width:.94em!important;height:.94em!important}
+#field-panel input[type=range] {width:100%;min-width:0;position:relative;appearance:none;-webkit-appearance:none;
+  background:transparent;cursor:pointer;touch-action:none;margin:0;height:2em;padding:0;accent-color:var(--fp-accent)}
+#field-panel input::-webkit-slider-runnable-track {height:4px;border-radius:4px;background:linear-gradient(to right,var(--fp-accent) var(--at),#44565e var(--at))}
+#field-panel input::-moz-range-track {height:4px;border-radius:4px;background:linear-gradient(to right,var(--fp-accent) var(--at),#44565e var(--at))}
+#field-panel input::-webkit-slider-thumb {-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#fff7e8;margin-top:-6px;box-shadow:0 0 0 3px #101d24,0 2px 8px #0007;transition:transform .13s}
+#field-panel input::-moz-range-thumb {width:16px;height:16px;border-radius:50%;background:#fff7e8;border:3px solid #101d24}
+#field-panel input:active::-webkit-slider-thumb {transform:scale(1.2)}
+.fp-foot {margin-top:2.02em;padding:1.44em 0 1.65em;border-top:1px solid var(--fp-rule)}
+#fp-sound {font-size:.96em}
+#fp-sound i {background:#43525b;border-radius:2em;width:2.35em;padding:.17em;display:block;transition:background .16s;margin-left:.35em}
+#fp-sound i:after {display:block;content:"";height:1.02em;width:1.02em;border-radius:50%;background:#fff;transition:transform .14s}
+#fp-sound[aria-checked=true] i {background:var(--fp-accent)}
+#fp-sound[aria-checked=true] i:after {transform:translateX(.99em);background:#172229}
+#fp-reset {color:var(--fp-quiet);font-size:.86em;padding:.36em 0}
+.fp-bindings {display:grid;grid-template-columns:1fr 1fr;gap:.6em 1.5em;padding:1.64em 0 1.75em;font-size:.875em}
+.fp-bindings div {display:flex;align-items:center;gap:.88em;white-space:nowrap}
+.fp-bindings kbd {display:inline-grid;place-items:center;height:2em;width:4.1em;color:#ffbd8a;
+  font:500 .9em/1 system-ui,sans-serif;border:1px solid var(--fp-rule);background:#ffffff06;border-radius:4px}
+#fp-credit {position:absolute;left:50%;bottom:4vh;transform:translateX(-50%);color:#b0bec5;white-space:nowrap;font-size:.76em}
+#fp-credit a {margin-left:1.6em;text-decoration:none;color:var(--fp-ink)}
+#fp-credit a:hover {color:var(--fp-accent)}
+@media(max-width:1030px) {
+  .fp-layout {width:90vw;grid-template-columns:35% 59%}
+  .fp-config {padding-inline:1.5em}
+}
+@media(max-width:735px) {
+  #field-panel {place-items:start center;padding:1.8em 4vw 1em}
+  .fp-layout {grid-template-columns:1fr;gap:1.7em;max-width:34em}
+  #fp-title {font-size:2.6em;margin-bottom:.4em}
+  .fp-actions {margin-top:1.3em;display:flex;align-items:center;width:100%;gap:1.5em}
+  #field-panel #fp-continue {max-width:16em;height:2.9em}
+  #field-panel #fp-leave {margin:0}
+  .fp-config {padding-inline:1.25em}
+  .fp-tabs {gap:1.5em}
+  .fp-bindings {font-size:.8em;column-gap:.4em}
+  .fp-bindings div {gap:.42em}
+  #fp-credit {white-space:normal;position:static;transform:none;margin-top:2em}
+}
+@media(prefers-reduced-motion:reduce) {.fp-layout {animation:none}}
 </style>
 </head>
 <body>
@@ -343,30 +437,98 @@ body.in-game > :not(#raid) {display:none}
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
   <section id="raid" hidden aria-label="京师回收线">
-  <script id="raid-resources" type="application/json">{"map":"assets/b9f0f37d3d2c774265618b53.glb","cover":"assets/be3169cf9fccb69c288e3cda.jpg","player":{"loader":"assets/0631d0eb8d4452379248346b.js","streams":{"data":["assets/7a9fb104c378554c39647792.js","assets/674d73797f655e2a3dd1512c.js","assets/7ea9914a550e3e085d2e9e5e.js","assets/4553164a475d677c3d29ed3c.js","assets/aa28bc0695bccbcbfc6851b4.js"],"framework":["assets/1f1d60b70777802a52cc8d2b.js"],"code":["assets/29d41340e5c54e1a6fe0dbba.js","assets/897c4fb9dc720af6464e03c2.js","assets/0d5668f972014069622f0850.js","assets/540e8357cf6ea02b8c248ef8.js","assets/d74b3327af514a493768b712.js","assets/c58c574c0d363c9b359e0841.js","assets/6470a5922a1ea2477e57f187.js","assets/626661fa80b92c0e086c968c.js"]},"bytes":8813916},"gallery":"assets/viewer-4ZOQKTNJ.js"}</script>
+  <script id="raid-resources" type="application/json">{"map":"assets/b9f0f37d3d2c774265618b53.glb","cover":"assets/be3169cf9fccb69c288e3cda.jpg","player":{"loader":"assets/f1d5007beea026479716eeb5.js","streams":{"data":["assets/79c689c32dd7985f0324fce7.js","assets/76c9b345eaf5997dacdc8f41.js","assets/ab5ee12aeb5f4b96eb5c6161.js","assets/8bd12f33ce56a59e74bb690c.js","assets/f905a33594cba07766ea89d2.js","assets/9102869f6a93e8671c2f8970.js"],"framework":["assets/0aabbd4dfb1fd76363f1d1de.js"],"code":["assets/0db3d4304f248de4277e1999.js","assets/0b8e43a305861231c0479ecf.js","assets/b74774a7abced299a8c2826f.js","assets/ed82a91929f89fa3a7836746.js","assets/25be81cfa21b0bf474b88eaf.js","assets/e5f308622bb5f82f03105352.js","assets/672009394279fb5b3a06069e.js","assets/cfccfcffaa74d44e233ef8f6.js"]},"bytes":8987595},"gallery":"assets/viewer-4ZOQKTNJ.js"}</script>
   <canvas id="field" tabindex="0" aria-label="京师广场与木铎竞技场"></canvas>
   <div id="lobby" class="booting">
     <img id="art" alt="">
-    <div class="identity"><strong>BNU</strong>  /  平行校园</div>
+    <div class="identity"><i></i><strong>BNU</strong><span>平行校园</span></div>
     <div class="hero">
-      <div class="eyebrow">09　战地改装</div>
+      <div class="eyebrow">京师广场　 /　 标准行动　 ·　 04:00</div>
       <h1>京师回收线</h1>
-      <strong class="mission">搜到物资，活着撤离。</strong>
+      <strong class="mission">搜集物资，活着撤离。</strong>
       <ol>
-        <li>沿橙色箭头找箱，按住 E 搜索</li>
-        <li>左键迎击，或绕开对手</li>
-        <li>沿绿色箭头进圈，按住 E 4 秒</li>
+        <li>沿橙色指引找箱，按住 E 搜索</li>
+        <li>抵达绿色撤离区，按住 E 四秒</li>
       </ol>
       <div id="load" role="status">
         <div class="readout"><span>正在连接京师广场</span><b>0%</b></div>
         <div class="meter"></div>
-        <small>电脑键鼠操作</small>
+        <small>键盘与鼠标　 /　 第 10 版</small>
       </div>
       <button id="deploy" hidden>重新进入</button>
     </div>
   </div>
+  <div id="field-panel" role="dialog" aria-modal="true" aria-labelledby="fp-title" hidden>
+    <div class="fp-layout">
+      <div class="fp-summary">
+        <div class="fp-location">
+          <svg viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2.2"/></svg>
+          京师广场<span></span><span id="fp-mode">标准行动</span>
+        </div>
+        <h2 id="fp-title">行动暂停</h2>
+        <div class="fp-stats" id="fp-stats">
+          <div><span>剩余时间</span><strong id="fp-time"></strong></div>
+          <div><span>携带价值</span><strong id="fp-value"></strong></div>
+        </div>
+        <div class="fp-mark" id="fp-mark" hidden>京师回收线</div>
+        <div class="fp-actions">
+          <button type="button" id="fp-continue"><svg viewBox="0 0 24 24"><path d="M5 3.4 20 12 5 20.6Z" fill="currentColor" stroke="none"/></svg><span>继续行动</span><kbd>Esc</kbd></button>
+          <button type="button" id="fp-leave"><svg viewBox="0 0 24 24"><path d="M12 4H5v16h7m-1-8h10m-4-4 4 4-4 4"/></svg>放弃本局</button>
+        </div>
+      </div>
+      <div class="fp-config">
+        <div class="fp-tabs" role="tablist" aria-label="设置分类">
+          <button type="button" role="tab" aria-controls="fp-controls" aria-selected="true" id="fp-tab-controls"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg>操控设置</button>
+          <button type="button" role="tab" aria-controls="fp-guide" aria-selected="false" id="fp-tab-guide"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.1m3.8 0h.1m3.8 0h.1m3.8 0h.1M6 12h.1m3.8 0h.1m3.8 0h.1m3.8 0h.1M8 15h8"/></svg>按键指南</button>
+        </div>
+        <div id="fp-controls" role="tabpanel" aria-labelledby="fp-tab-controls">
+          <div class="fp-setting">
+            <div class="fp-setting-label"><label for="fp-look">常规灵敏度</label><output for="fp-look"></output></div>
+            <div class="fp-rail">
+              <button type="button" aria-label="降低常规灵敏度"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+              <input type="range" id="fp-look" min="10" max="300" step="1">
+              <button type="button" aria-label="提高常规灵敏度"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+            </div>
+          </div>
+          <div class="fp-setting">
+            <div class="fp-setting-label"><label for="fp-ads">开镜灵敏度</label><output for="fp-ads"></output></div>
+            <div class="fp-rail">
+              <button type="button" aria-label="降低开镜灵敏度"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+              <input type="range" id="fp-ads" min="10" max="300" step="1">
+              <button type="button" aria-label="提高开镜灵敏度"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+            </div>
+          </div>
+          <div class="fp-foot">
+            <button type="button" id="fp-sound" role="switch" aria-checked="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg>音效<i></i></button>
+            <button type="button" id="fp-reset"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11A8.25 8.25 0 1 1 6 17"/></svg>重置灵敏度</button>
+          </div>
+        </div>
+        <div id="fp-guide" role="tabpanel" aria-labelledby="fp-tab-guide" hidden>
+          <div class="fp-bindings">
+            <div><kbd>WASD</kbd>移动</div>
+            <div><kbd>鼠标</kbd>转向</div>
+            <div><kbd>Shift</kbd>冲刺</div>
+            <div><kbd>空格</kbd>跳跃 / 攀爬</div>
+            <div><kbd>X</kbd>蹲伏 / 滑铲</div>
+            <div><kbd>C</kbd>闪避</div>
+            <div><kbd>左键</kbd>射击 / 横斩</div>
+            <div><kbd>右键</kbd>瞄准 / 重刺</div>
+            <div><kbd>1 / 3</kbd>切枪 / 切刀</div>
+            <div><kbd>I</kbd>检视武器</div>
+            <div><kbd>R</kbd>换弹</div>
+            <div><kbd>Q</kbd>治疗</div>
+            <div><kbd>E</kbd>长按搜箱 / 撤离</div>
+            <div><kbd>F</kbd>扫描</div>
+            <div><kbd>M</kbd>地图 / 背包</div>
+            <div><kbd>T</kbd>切换目标</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="fp-credit" hidden>校园模型改编自 Xiang-Sanshan<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">校园原作</a><a href="https://github.com/gdl1605/BNU/blob/project/extraction/docs/project/README.md" target="_blank" rel="noopener">CC BY 4.0 与修改记录</a></div>
+  </div>
 </section>
 
-  <script type="module" src="assets/de1de2cde52a43728ab08033.js"></script>
+  <script type="module" src="assets/546be2dcd7cfdece4517f154.js"></script>
 </body>
 </html>
