@@ -1,4 +1,5 @@
 import {start,sites,weights,policies,dimensions,TERMS,term,score,rankings,signed,money,fmt,project,students,price,lock,choose,forecast,advance,toggle,restore} from './sim.mjs'
+import {annualView,achievementsView,celebrate,fanfare} from './ceremony.mjs'
 import {eventFor,eventChoose,eventView} from './events.mjs'
 import {academicChoose,academicView} from './academics.mjs'
 import {setupMap} from './map.mjs'
@@ -206,13 +207,20 @@ function league(){
  show('全国高校排名','trophy',`<div class="scoreline">${token('trophy')}<div><small>${years?2026+years+' 年度榜单':'上任时榜单'} · 北京师范大学</small><h2>全国第 ${s.rank} 名</h2><p>${s.rank===1?'已登顶，保持到任期结束即可获胜':'距本期榜首还有 '+diff+' 分'}</p></div>
  <span><small>上榜综合分</small><b>${s.official.toFixed(2)}</b></span></div>
  <div class="ranks rivals"><div class="thead"><span>名次</span><span>高校动态</span><span>升降</span><span>综合分</span></div>
- ${list.map(r=>`<div class="${r.self?'own':''}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
+ ${list.map(r=>`<div class="${r.self?'own':''}" style="--jump:${Math.max(-3,Math.min(3,last.find(x=>x.name===r.name).rank-r.rank))}"><span><b>${r.rank}</b></span><span>${r.name}${r.self?'<em>本校</em>':'<small>'+r.news+'</small>'}</span><span>${movement(r)}</span><span>${r.points.toFixed(2)}</span></div>`).join('')}</div>`,
  hint('游戏虚构榜单，每年春季学期结束后更新。')+cta('stats','评分详情'))
 }
 function inbox(scroll=0){
  if(final())return history()
  show('校务来信','flag',eventView(s,forecast),row('预计结余',money(forecast(s).cash))+cta('close','返回校园','check'),true)
  modal.querySelector('article').scrollTop=scroll
+}
+const issueButtons=()=>'<div class="issues">'+button('annual','京师年报','press','查看最新年报')+button('medals','成就馆','medal','查看任期成就')+'</div>'
+function annual(){
+ show('京师年报','press',annualView(s),cta('history','校长日志','history','quiet')+cta('medals','成就馆','medal'),true)
+}
+function medals(){
+ show('校长成就馆','medal',achievementsView(s),cta('history','校长日志','history','quiet')+cta('annual','京师年报','press'),true)
 }
 function history(){
  const log=s.history.slice().reverse().map(h=>`<div class="log">
@@ -223,7 +231,7 @@ function history(){
    <small>综合分 ${h.points.toFixed(2)}　净收支 ${signed(h.change)} 万　期末 ${money(h.cash)}</small></div>`).join('')
  show('校长日志','history',`
  <div class="summary">${kpi('已完成学期',s.t+' / 20')}${kpi('建成项目',s.levels.reduce((a,v)=>a+v-1,0)+' 项')}${kpi('最高排名','第 '+Math.min(18,...s.history.map(x=>x.rank))+' 名')}</div>
- ${log}<div class="log"><div><b>2026 年 · 上任</b><strong>全国第 18 名</strong></div>
+ ${issueButtons()}${log}<div class="log"><div><b>2026 年 · 上任</b><strong>全国第 18 名</strong></div>
  <p>从前主楼接过校长聘书。任期十年，起始经费 2 亿元。</p></div>`,
  hint(canSave?'已自动保存在本机当前浏览器':'当前浏览器未允许存档')+(s.t?cta('report',final()?'任期总结':'上期简报'):cta('guide','校长手册')))
 }
@@ -243,14 +251,46 @@ function next(){
  ${hint('确认后本期计划立即生效，进度自动保存，无法撤销。')}`,
  cta('close','返回调整','undo','quiet')+cta('confirm',s.t===19?'结束任期':'确认结算','next','sun'))
 }
+let finishFilm=null
+function settle(){
+ s=advance(s);save();hud()
+ const h=s.history.at(-1),won=final()&&s.rank===1
+ const projects=h.plan.map(p=>sites[p.id].name+' · '+p.work)
+ const isNews=won||projects.length||h.academic
+ const finish=()=>{
+   report()
+   if(won||h.rank<h.oldRank||h.academic?.includes('结题')){
+     celebrate(modal,won)
+     if(sound&&ctx)fanfare(ctx,won)
+   }
+ }
+ if(!isNews||flat||matchMedia('(prefers-reduced-motion: reduce)').matches){map.control('reset');finish();return}
+ modal.close()
+ const film=document.createElement('div')
+ film.className='reveal'
+ film.innerHTML='<div class="headline"><small>'+i(won?'trophy':'press',19)+(won?'京师特刊 · 任期圆满':term(h.t)+'　京师快讯')+'</small><b>'+(won?'北京师范大学荣登全国第一':projects.join('　/　')||h.academic)+'</b></div><button data-action="skip">跳过 '+i('next',16)+'</button>'
+ document.body.classList.add('filming')
+ $('hud').inert=true;$('game').append(film)
+ map.highlight(won?0:h.plan[0]?.id??(h.academic?.includes('结题')?2:3))
+ film.querySelector('button').focus({preventScroll:true})
+ const party=setTimeout(()=>celebrate(film,won),570)
+ const end=setTimeout(()=>finishFilm?.(),won?2900:1950)
+ finishFilm=(quiet=false)=>{
+   clearTimeout(party);clearTimeout(end);finishFilm=null
+   film.remove();$('hud').inert=false;document.body.classList.remove('filming')
+   map.control('reset')
+   if(!quiet)finish()
+ }
+}
 function report(){
  const h=s.history.at(-1)
  if(!h)return history()
  const done=final(),diff=h.oldRank-h.rank
  const top=done?(s.rank===1?'任期圆满，问鼎全国！':'十年任满 · 全国第 '+s.rank+' 名'):h.t%2?'新榜公布 · 全国第 '+h.rank+' 名':'秋季学期顺利结束'
  show(done?'任期总结':'学期简报',done?'trophy':'calendar',`
- <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+s.levels.reduce((a,v)=>a+v-1,0)+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
+ <div class="ribbon">${done||h.t%2?token('trophy'):token('fall')}${diff?'<div class="ascend"><b>'+h.oldRank+'</b>'+i('arrow')+'<b>'+h.rank+'</b></div>':''}<small>${done?'2026 — 2036':term(h.t)}</small><h2>${top}</h2><p>${done?'上任时全国第 18 名，共完成 '+s.levels.reduce((a,v)=>a+v-1,0)+' 项建设':h.t%2?(diff?'较上期'+(diff>0?'提升 ':'下降 ')+Math.abs(diff)+' 名':'较上期排名不变'):'春季学期末将更新全国排名'}</p></div>
  <div class="summary">${kpi('综合分',h.points.toFixed(2),delta(digit(h.points-score(h.before))))}${kpi('在校学生',fmt(h.count))}${kpi('期末余额',money(h.cash))}</div>
+ ${h.t%2||done?issueButtons():''}
  ${heading('build',done?'最后一学期':'本期成果')}
  ${h.plan.map(p=>row(sites[p.id].name,p.work)).join('')||hint('本期没有新建项目。')}
  <div class="chips">${chips(Object.fromEntries(h.stats.map((v,k)=>[k,v-h.before[k]]).filter(([,v])=>v)))}</div>
@@ -288,6 +328,7 @@ function resetGame(){
  show('重新开始任期','undo','<p>这会清除本局的全部进度和校长日志，重新从 2026 年秋季开始。此操作无法撤销。</p>',cta('close','取消','close','quiet')+cta('restart','确认重开','undo','danger'))
 }
 function handle(action,id){
+ if(finishFilm){if(action==='skip')finishFilm();return}
  const listed=modal.open
  if(action!=='sound')chime(action==='confirm'?'next':action==='toggle'?'ok':'tap')
  switch(action){
@@ -319,6 +360,8 @@ function handle(action,id){
  }
  case 'finance':finance();break
  case 'stats':stats();break
+ case 'annual':annual();break
+ case 'medals':medals();break
  case 'history':history();break
  case 'rank':league();break
  case 'settings':settings();break
@@ -328,10 +371,10 @@ function handle(action,id){
    s=choose(s,id);save();hud();finance(modal.querySelector('article').scrollTop);break
  case 'confirm':
    if(!listed||final())return
-   s=advance(s);save();hud();map.control('reset');report();break
+   settle();break
  case 'resetGame':resetGame();break
  case 'restart':
-   s=start();save();modal.close();hud();map.control('reset');toast('新任期开始，欢迎回到京师！');break
+   s=start();save();modal.close();hud();map.control('reset');map.flyover();toast('新任期开始，欢迎回到京师！');break
  case 'sound':
    sound=!sound;try{localStorage.setItem('bnu.audio',sound?'on':'off')}catch{}
    chime('ok');hud();if(listed)settings();else toast(sound?'已开启音效':'已关闭音效');break
@@ -348,6 +391,7 @@ document.addEventListener('click',e=>{
  if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',e=>{
+ if(finishFilm){if(e.key==='Escape')finishFilm();return}
  if(document.body.classList.contains('scenic')){if(e.key==='Escape')document.body.classList.remove('scenic');return}
  if(modal.open)return
  if(e.key==='Escape')hideDrawer()
@@ -355,6 +399,6 @@ document.addEventListener('keydown',e=>{
 })
 window.addEventListener('storage',e=>{
  if(e.key!==storeKey||!e.newValue)return
- try{s=restore(JSON.parse(e.newValue));if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
+ try{s=restore(JSON.parse(e.newValue));finishFilm?.(true);if(modal.open)modal.close();hideDrawer();hud();toast('已同步其他窗口的进度')}catch{}
 })
 hud()
