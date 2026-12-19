@@ -30,7 +30,7 @@ window.backToCampus=()=>location.assign(new URL('../../',document.baseURI));
        const data=atob(await response.json()),out=new Uint8Array(data.length);
        for(let i=0;i<data.length;i++)out[i]=data.charCodeAt(i);
        received+=out.length;
-       progress(received/total*79,'载入三幕场景');
+       progress(received/total*79,'载入四幕场景');
        return out;
      }catch(e){if(attempt===2)throw new Error('网络中断，请检查连接后重试。');}
    }
@@ -62,7 +62,7 @@ window.backToCampus=()=>location.assign(new URL('../../',document.baseURI));
      const [frameworkUrl,codeUrl,dataUrl]=await Promise.all([
        unpack('framework','application/javascript'),unpack('wasm','application/wasm'),unpack('data','application/octet-stream')
      ]);
-     const cfg={dataUrl,codeUrl,frameworkUrl,companyName:'Chime Studio',productName:'木铎回声 · 第零节课',productVersion:'0.8',
+     const cfg={dataUrl,codeUrl,frameworkUrl,companyName:'Chime Studio',productName:'木铎回声 · 第零节课',productVersion:'0.11',
        devicePixelRatio:Math.min(1.5,window.devicePixelRatio,1600/Math.max(1,innerWidth)),
        showBanner:(message,type)=>{if(type==='error')fail(new Error('游戏启动失败，请检查浏览器 WebGL 设置。'));console.warn(message);}};
      await createUnityInstance(canvas,cfg,f=>progress(79+20*f,'准备京师广场'));
