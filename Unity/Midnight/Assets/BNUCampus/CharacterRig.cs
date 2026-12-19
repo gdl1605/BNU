@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Bnu
 {
-    public enum ActorRole { Monitor, Assistant, Teacher, Student, Warden, Beast, PlayerAlly, PlayerEnemy }
+    public enum ActorRole { Monitor, Assistant, Teacher, Student, Warden, Beast, PlayerAlly, PlayerEnemy, BeastPink, BeastDog, BeastMouse }
 
     public struct RigJoints
     {
@@ -41,8 +41,8 @@ namespace Bnu
 
         public static RigJoints BuildHuman(Campus map,Transform root,ActorRole role,Material glowMat=null)
             => Students.Make(root,role);
-        public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow)
-            => Students.Make(root,ActorRole.Beast);
+        public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow, ActorRole role = ActorRole.Beast)
+            => Students.Make(root, role);
         public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent)
         {
 
@@ -82,6 +82,55 @@ namespace Bnu
                 Cyl(map, held.transform, 0, 0.00f, 0, 0.027f, 0.032f, 0.027f, Yellow);
             }
             return held;
+        }
+
+        // First-person bicycle / e-bike handlebars with both student hands gripping the bar.
+        public static GameObject BuildRideRig(Campus map, bool electric, Transform camParent)
+        {
+            var rig = new GameObject(electric ? "RideEbike" : "RideBike");
+            rig.transform.SetParent(camParent, false);
+            var dark = new Color(.11f, .12f, .15f);
+            var alloy = new Color(.62f, .65f, .68f);
+            var gripCol = electric ? new Color(1f, .47f, .30f) : new Color(.22f, .76f, .94f);
+
+            // Central stem & main handlebar crossbar
+            Cyl(map, rig.transform, 0, -.09f, .02f, .032f, .11f, .032f, alloy, -12, 0, 0);
+            Cyl(map, rig.transform, 0, 0, 0, .024f, .30f, .024f, dark, 0, 0, 90);
+            if (electric)
+            {
+                // E-bike center meter console & glowing LED speed/battery bar
+                Box(map, rig.transform, 0, .030f, .020f, .125f, .032f, .068f, dark, -28, 0, 0);
+                Box(map, rig.transform, 0, .042f, .016f, .092f, .008f, .034f, new Color(.18f, .86f, .96f), -28, 0, 0);
+                Box(map, rig.transform, 0, .044f, .005f, .060f, .006f, .008f, Yellow, -28, 0, 0);
+            }
+            else
+            {
+                // Classic campus bicycle bell + front wire basket rim peeking ahead
+                Cyl(map, rig.transform, -.11f, .026f, .005f, .034f, .015f, .034f, alloy);
+                Box(map, rig.transform, 0, -.045f, .155f, .24f, .012f, .012f, dark);
+                Box(map, rig.transform, -.118f, -.045f, .095f, .012f, .012f, .12f, dark);
+                Box(map, rig.transform, .118f, -.045f, .095f, .012f, .012f, .12f, dark);
+            }
+
+            // Left & right grips, brake levers, and student hands with college jacket sleeves
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Cyl(map, rig.transform, s * .235f, 0, -.004f, .034f, .085f, .034f, gripCol, 0, s * 10, 90);
+                Box(map, rig.transform, s * .175f, -.006f, .036f, .082f, .009f, .012f, alloy, 0, s * 18, 0);
+
+                var hand = Pivot(s < 0 ? "HandL" : "HandR", rig.transform, s * .235f, .008f, -.018f);
+                hand.localRotation = Quaternion.Euler(78, s * -16, s * -10);
+                // Cream college jacket forearm + indigo ribbed cuff + cream stripe
+                Cyl(map, hand, s * .025f, -.22f, -.01f, .092f, .145f, .096f, Ivory);
+                Cyl(map, hand, s * .010f, -.088f, -.004f, .084f, .032f, .086f, Indigo);
+                Cyl(map, hand, s * .010f, -.089f, -.004f, .086f, .005f, .088f, Ivory);
+                // Palm + wrapped fingers + thumb gripping the handlebar
+                Sph(map, hand, 0, -.002f, .008f, .078f, .092f, .056f, Skin);
+                for (int i = 0; i < 4; i++)
+                    Sph(map, hand, s * (-.028f + i * .018f), .036f, .022f, .022f, .056f, .042f, Skin);
+                Sph(map, hand, -s * .038f, .018f, -.006f, .030f, .052f, .030f, Skin);
+            }
+            return rig;
         }
     }
 }

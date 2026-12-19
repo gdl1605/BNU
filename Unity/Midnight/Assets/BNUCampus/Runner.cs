@@ -102,11 +102,11 @@ namespace Bnu
             }
             if(ride<0)return false;
             var bike=map.bikes[ride];
-            float target=(bike.electric?15:10.5f)*Mathf.Clamp(input.z,-.24f,1);
-            float dv=(target>velocity?(bike.electric?8f:6f):13f)*dt;
+            float target=(bike.electric?9.8f:7.6f)*Mathf.Clamp(input.z,-.26f,1);
+            float dv=(target>velocity?(bike.electric?5.6f:4.4f):11.5f)*dt;
             velocity+=Mathf.Clamp(target-velocity,-dv,dv);
             float steer=Mathf.Repeat(yaw-bike.yaw+180,360)-180;
-            bike.yaw+=Mathf.Clamp(steer,-195*dt,195*dt);
+            bike.yaw+=Mathf.Clamp(steer,-155*dt,155*dt);
             var delta=Quaternion.Euler(0,bike.yaw,0)*Vector3.forward*(velocity*Mathf.Min(.15f,dt));
             var old=pos;pos=map.Slide(pos,delta);bike.pos=pos;
             if((pos-old).sqrMagnitude<delta.sqrMagnitude*.15f)velocity=0;

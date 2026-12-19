@@ -3,6 +3,7 @@
 //   0..55   : architectural matte/semi-gloss (smoothness = a / 55)
 //   80      : glossy / metallic architectural trim
 //   96      : transmissive window glass (Fresnel sky reflection + specular)
+//   112     : dormitory windows (brighter warm evening occupancy lighting)
 //   140     : stone.jpg world-space paving
 //   175     : turf.jpg world-space lawn
 //   208     : gravel.jpg world-space road/gravel
@@ -41,7 +42,7 @@ const TYPES = {
   5125: [4, 'getUint32'], 5126: [4, 'getFloat32']
 };
 
-function materialTag(m) {
+function materialTag(m, layerName, nodeName) {
   if (!m) return 10;
   const ext = m.extras || {};
   const imgs = ext.images || [];
@@ -55,7 +56,9 @@ function materialTag(m) {
   const metal = pbr.metallicFactor !== undefined ? pbr.metallicFactor : 0.0;
   const mn = m.name || '';
   if (/透光板|磨砂镜|灯罩/i.test(mn)) return 252;
-  if ((ext.transmission || 0) > 0.05 || /玻璃|窗玻|馆玻|glaz|glass/i.test(mn)) return 96;
+  const isDorm = layerName === 'homes' || layerName === 'south' || /学\d|宿舍|公寓|兰蕙|新松|励耘|留学生|专家/i.test(nodeName || '');
+  if (/窗后阴影/i.test(mn)) return isDorm ? 112 : 96;
+  if ((ext.transmission || 0) > 0.05 || /玻璃|窗玻|馆玻|glaz|glass/i.test(mn)) return isDorm ? 112 : 96;
   if (metal >= 0.4 || rough <= 0.22 || /铜|bronze|古金|金箔|金属.*铎/i.test(mn)) return 80;
   return Math.max(0, Math.min(55, Math.round((1 - rough) * 55)));
 }
@@ -124,7 +127,7 @@ for (const name of LAYERS) {
 
   let layerMeshes = 0, layerTris = 0;
 
-  function emitNode(meshDef, rot, scl, trn) {
+  function emitNode(meshDef, rot, scl, trn, nodeName) {
     const sx = scl[0], sy = scl[1], sz = scl[2];
     const tx = trn[0], ty = trn[1], tz = trn[2];
     let min = [1e6, 1e6, 1e6], max = [-1e6, -1e6, -1e6];
@@ -137,7 +140,7 @@ for (const name of LAYERS) {
       const m = d.materials ? d.materials[p.material] : null;
       const pbr = (m && m.pbrMetallicRoughness) ? m.pbrMetallicRoughness : {};
       const baseCol = pbr.baseColorFactor || [0.7, 0.7, 0.7];
-      const tag = materialTag(m);
+      const tag = materialTag(m, name, nodeName);
       const rgb = [0, 1, 2].map(ci => Math.round(255 * Math.pow(Math.min(1, Math.max(0, baseCol[ci])), 1 / 2.2)));
       const rgba = ((rgb[0]) | (rgb[1] << 8) | (rgb[2] << 16) | (tag << 24)) >>> 0;
 
@@ -199,7 +202,7 @@ for (const name of LAYERS) {
     const nTrn = n.translation || [0, 0, 0];
 
     if (!inst) {
-      emitNode(meshDef, nRot, nScl, nTrn);
+      emitNode(meshDef, nRot, nScl, nTrn, n.name || '');
     } else if (name === 'details' || name === 'life') {
       // Include lightweight instanced campus props (streetlamps, benches, signs) inside playable bounds
       let protoTris = 0;
@@ -232,7 +235,7 @@ for (const name of LAYERS) {
           const m = d.materials ? d.materials[p.material] : null;
           const pbr = (m && m.pbrMetallicRoughness) ? m.pbrMetallicRoughness : {};
           const baseCol = pbr.baseColorFactor || [0.7, 0.7, 0.7];
-          const tag = materialTag(m);
+          const tag = materialTag(m, name, n.name || '');
           const rgb = [0, 1, 2].map(ci => Math.round(255 * Math.pow(Math.min(1, Math.max(0, baseCol[ci])), 1 / 2.2)));
           const rgba = ((rgb[0]) | (rgb[1] << 8) | (rgb[2] << 16) | (tag << 24)) >>> 0;
 

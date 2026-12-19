@@ -1,9 +1,9 @@
 {
   "version": 2,
   "totalMeshes": 710,
-  "totalBytes": 40247610,
+  "totalBytes": 40247715,
   "coreChunks": 16,
-  "coreBytes": 24251665,
+  "coreBytes": 24251668,
   "chunks": [
     {"file":"chunk_00.bnuc","meshes":4,"bytes":111001,"verts":140064,"core":true},
     {"file":"chunk_01.bnuc","meshes":3,"bytes":406483,"verts":522380,"core":true},
@@ -19,22 +19,22 @@
     {"file":"chunk_11.bnuc","meshes":48,"bytes":495955,"verts":398848,"core":true},
     {"file":"chunk_12.bnuc","meshes":102,"bytes":985475,"verts":561784,"core":true},
     {"file":"chunk_13.bnuc","meshes":46,"bytes":2923325,"verts":513200,"core":true},
-    {"file":"chunk_14.bnuc","meshes":18,"bytes":3384264,"verts":559855,"core":true},
+    {"file":"chunk_14.bnuc","meshes":18,"bytes":3384267,"verts":559855,"core":true},
     {"file":"chunk_15.bnuc","meshes":10,"bytes":1004397,"verts":488049,"core":true},
-    {"file":"chunk_16.bnuc","meshes":23,"bytes":737345,"verts":443311,"core":false},
-    {"file":"chunk_17.bnuc","meshes":15,"bytes":854326,"verts":417228,"core":false},
+    {"file":"chunk_16.bnuc","meshes":23,"bytes":737344,"verts":443311,"core":false},
+    {"file":"chunk_17.bnuc","meshes":15,"bytes":854338,"verts":417228,"core":false},
     {"file":"chunk_18.bnuc","meshes":11,"bytes":226481,"verts":137132,"core":false},
     {"file":"chunk_19.bnuc","meshes":1,"bytes":961665,"verts":313046,"core":false},
-    {"file":"chunk_20.bnuc","meshes":20,"bytes":831115,"verts":303806,"core":false},
+    {"file":"chunk_20.bnuc","meshes":20,"bytes":831131,"verts":303806,"core":false},
     {"file":"chunk_21.bnuc","meshes":2,"bytes":3554853,"verts":407161,"core":false},
     {"file":"chunk_22.bnuc","meshes":5,"bytes":198117,"verts":30576,"core":false},
     {"file":"chunk_23.bnuc","meshes":1,"bytes":1891426,"verts":465142,"core":false},
     {"file":"chunk_24.bnuc","meshes":11,"bytes":1961686,"verts":380260,"core":false},
     {"file":"chunk_25.bnuc","meshes":17,"bytes":1131826,"verts":269786,"core":false},
-    {"file":"chunk_26.bnuc","meshes":14,"bytes":862833,"verts":402535,"core":false},
-    {"file":"chunk_27.bnuc","meshes":4,"bytes":965777,"verts":341187,"core":false},
-    {"file":"chunk_28.bnuc","meshes":47,"bytes":778448,"verts":567985,"core":false},
-    {"file":"chunk_29.bnuc","meshes":56,"bytes":750045,"verts":553289,"core":false},
-    {"file":"chunk_30.bnuc","meshes":31,"bytes":290002,"verts":275406,"core":false}
+    {"file":"chunk_26.bnuc","meshes":14,"bytes":862836,"verts":402535,"core":false},
+    {"file":"chunk_27.bnuc","meshes":4,"bytes":965780,"verts":341187,"core":false},
+    {"file":"chunk_28.bnuc","meshes":47,"bytes":778473,"verts":567985,"core":false},
+    {"file":"chunk_29.bnuc","meshes":56,"bytes":750066,"verts":553289,"core":false},
+    {"file":"chunk_30.bnuc","meshes":31,"bytes":290025,"verts":275406,"core":false}
   ]
 }

@@ -36,11 +36,13 @@ namespace Bnu
             }
             return eyes;
         }
+        static readonly ActorRole[] NightCast={ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
         Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor){
-            var g=new GameObject(beast?"灯鼓蛙":"校园行人");
+            var g=new GameObject(beast?"夜怪":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
-            var a=new Walker {id=++entityId,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
-            var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow()):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
+            int id=++entityId;
+            var a=new Walker {id=id,body=g,pos=pos,home=pos,phase=Random.Range(0,6.28f),birth=time,monster=beast};
+            var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[id%NightCast.Length]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
             a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
             a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
             a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;
