@@ -32,6 +32,7 @@
     {"id":"hunter","hp":128,"radius":1,"altitude":2.72,"interval":1.45,"speed":22,"damage":14,"pool":"chip"}
   ],
   "pools": [
+    {"id":"roof","kits":1,"magazines":1},
     {"id":"archive","kits":1,"magazines":1},
     {"id":"common","kits":0,"magazines":1},
     {"id":"rare","kits":1,"magazines":1},
@@ -39,6 +40,7 @@
     {"id":"echo","kits":0,"magazines":1}
   ],
   "items": [
+    {"id":"survey","name":"测绘芯片","value":680,"pool":"roof"},
     {"id":"chronicle","name":"京师手稿","value":1800,"pool":"archive"},
     {"id":"fiber","name":"光纤线束","value":180,"pool":"common"},
     {"id":"regulator","name":"稳压模块","value":240,"pool":"common"},
@@ -58,5 +60,5 @@
     {"id":"tech","name":"墨工","role":"工程师","trait":"背包 +2 格 · 换弹快 30%","hp":95,"move":1,"reload":0.7,"search":1,"kits":2,"slots":7,"heal":45,"mags":4,"color":"#ffcc5c"}
   ],
   "contract": {"id":"echo","name":"回声核心","value":2000,"bountyKills":3,"bounty":600},
-  "mobility": {"dashCooldown":3.2,"dashSpeed":24,"dashSeconds":0.22,"scanCooldown":16,"scanSeconds":5,"jamSeconds":2.8,"jamRadius":19}
+  "mobility": {"mantleSeconds":1,"mantleReach":1.42,"slideSeconds":0.68,"slideSpeed":12.3,"slideRecovery":0.9,"dashCooldown":3.2,"dashSpeed":24,"dashSeconds":0.22,"scanCooldown":16,"scanSeconds":5,"jamSeconds":2.8,"jamRadius":19}
 }

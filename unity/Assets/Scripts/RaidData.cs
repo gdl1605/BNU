@@ -39,6 +39,7 @@ namespace Jingshi
         public Marker spawn;
         public Marker[] caches, exits, patrols;
         public RivalStart[] rivals;
+        public string[] surveySites;
         public Solid[] cover;
         public CoreSite[] coreSites;
         public LandingZone[] landingZones;
@@ -106,6 +107,7 @@ namespace Jingshi
     }
     [Serializable] public class Mobility
     {
+        public float mantleSeconds,mantleReach,slideSeconds,slideSpeed,slideRecovery;
         public float dashCooldown,dashSpeed,dashSeconds,scanCooldown,scanSeconds,jamSeconds,jamRadius;
     }
 

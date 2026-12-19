@@ -12,7 +12,8 @@ namespace Jingshi
         readonly List<OperatorRig> props=new List<OperatorRig>();
         readonly List<GameObject> locators=new List<GameObject>();
         readonly List<Transform> eyes=new List<Transform>();
-        float lower;
+        float lower,surveyFocus;
+        Vector3 surveyPoint;
         Material lens;
         readonly List<GameObject> chests=new List<GameObject>();
         readonly List<RivalActor> rivals=new List<RivalActor>();
@@ -47,6 +48,8 @@ namespace Jingshi
             InstallVault(map.archive);
             BuildRescue(map,rules,field.transform);
             BuildEvacuation(field.transform);
+            BuildClimb(field.transform,r.Role);
+            BuildSlideSpray(field.transform);
             CreateWeather(field.transform);
             MakeTrail();
             previous=r.Eye;
@@ -110,6 +113,7 @@ namespace Jingshi
                     string color=index++%3==0?"#a94725":"#284555";
                     if (o.d>o.w) t.localRotation=Quaternion.Euler(0,90,0);
                     IndustrialCover(t,w,d,o.h,color);
+                    if(o.type=="container") RoofDetails(t,w,d,o.h);
                 }
                 else PlazaCover(t,o);
             }
@@ -144,6 +148,13 @@ namespace Jingshi
             Transform signal=Group(t,"物资信标");
             locators.Add(signal.gameObject);
             if(c.archive)return t.gameObject;
+            if(c.roof)
+            {
+                var kit=Prop("survey","kit",t);
+                if(kit!=null)kit.SurveyCase(t);
+                Part(signal,new Vector3(0,.40f,.09f),new Vector3(.22f,.008f,.021f),"#ffb13f",true);
+                return t.gameObject;
+            }
             if(c.rivalPack)
             {
                 var bag=Prop("rival","pack",t);
@@ -208,13 +219,17 @@ namespace Jingshi
             sprint=Mathf.MoveTowards(sprint,r.Sprinting?1:0,dt*6.5f);
             float lateral=Vector3.Dot(move,r.Facing*Vector3.right)/Mathf.Max(.0001f,dt);
             lean=Mathf.Lerp(lean,Mathf.Clamp(-lateral*.14f,-3.5f,3.5f),1-Mathf.Exp(-12*dt));
-            float step=move.sqrMagnitude>.000001f && r.Grounded?Mathf.Sin(r.Steps):0;
+            float step=move.sqrMagnitude>.000001f && r.Grounded && !r.Sliding?Mathf.Sin(r.Steps):0;
             float landing=Mathf.Sin(Mathf.PI*Mathf.Clamp01(r.Landing/.21f));
             float airborne=Mathf.Clamp(r.Vertical/8,-1,1);
-            lower=Mathf.MoveTowards(lower,r.SearchActive || r.TurningDial?1:0,dt*5);
+            bool survey=r.Near!=null && r.Near.roof && r.Progress>0;
+            if(survey)surveyPoint=r.Near.position+Vector3.up*.23f;
+            surveyFocus=Mathf.MoveTowards(surveyFocus,survey?1:0,dt*3.4f);
+            lower=Mathf.MoveTowards(lower,r.SearchActive || r.TurningDial || survey?1:0,dt*5);
             float holster=Mathf.Max(lower,Mathf.Clamp01(r.DrawTime/.22f));
-            gun.gameObject.SetActive(!r.Blade && !(rig.Telescopic && zoom>.81f));
-            blade.gameObject.SetActive(r.Blade);
+            if(r.Mantling)zoom=0;
+            gun.gameObject.SetActive(!r.Mantling && !r.Blade && !(rig.Telescopic && zoom>.81f));
+            blade.gameObject.SetActive(!r.Mantling && r.Blade);
             sky.position=r.Eye;
             camera.transform.SetPositionAndRotation(r.Eye+Vector3.up*(.019f*step-.055f*landing),r.Facing*Quaternion.Euler(-r.Recoil*.43f,0,lean));
             camera.fieldOfView=2*Mathf.Rad2Deg*Mathf.Atan(.68f/Mathf.Lerp(1,r.Weapon.zoom,zoom))+r.DashFraction*13;
@@ -258,7 +273,7 @@ namespace Jingshi
                 var other=r.Rivals[i];var actor=rivals[i];
                 bool present=other.mode!=RivalMode.Gone && other.down<1;
                 actor.Show(present);
-                if(present) actor.Pose(other.feet,other.yaw,other.gait,other.speed,other.crouch,other.aim,other.recoil,other.hit,other.down);
+                if(present) actor.Pose(other.feet,other.yaw,other.gait,other.speed,other.crouch,other.aim,other.recoil,other.hit,other.down,other.pitch);
                 RivalFrameFx(i,other,actor.Muzzle,dt);
             }
             while (chests.Count<r.Chests.Count) chests.Add(Chest(r.Chests[chests.Count]));
@@ -289,12 +304,37 @@ namespace Jingshi
             EvacuationFrame(r,dt,0);
             WeatherFrame(r,dt);
             ArchiveFrame(r,dt);
+            if(surveyFocus>0)
+            {
+                var look=Quaternion.LookRotation(surveyPoint-camera.transform.position);
+                camera.transform.rotation=Quaternion.Slerp(r.Facing,look,Mathf.SmoothStep(0,1,surveyFocus));
+            }
+            if(r.Mantling)
+            {
+                float phase=r.MantlePhase;
+                float weight=Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,.32f,phase))*
+                    (1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.64f,1,phase)));
+                float dip=Mathf.Lerp(18,43,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.35f,.70f,phase)));
+                var push=Quaternion.LookRotation(r.ClimbDir)*Quaternion.Euler(dip,0,-1.7f*Mathf.Sin(phase*6.28f));
+                camera.transform.rotation=Quaternion.Slerp(r.Facing,push,weight);
+            }
+            if(r.Sliding)
+            {
+                float glide=Mathf.Sin(r.SlidePhase*Mathf.PI);
+                camera.fieldOfView+=5*glide;
+                camera.transform.rotation*=Quaternion.Euler(0,0,-4f*glide);
+                gun.localPosition+=new Vector3(-.06f,-.054f,.032f)*glide;
+                gun.localRotation*=Quaternion.Euler(6*glide,5*glide,21*glide);
+            }
+            ClimbHands(r,dt);
+            SlideSprayFrame(r,dt);
             ReflectPavement();
         }
 
         public void Dispose()
         {
             field.SetActive(false);
+            DisposeClimb(); DisposeSlideSpray();
             DisposeArchiveLight();DisposeArchiveShell();
             DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
             hands.SetActive(false);

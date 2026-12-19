@@ -90,7 +90,7 @@ namespace Jingshi
             leg.lastAnkle=ankle;
         }
 
-        public void Pose(Vector3 feet,float yaw,float gait,float speed,float crouch,float aim,float recoil,float hit,float down)
+        public void Pose(Vector3 feet,float yaw,float gait,float speed,float crouch,float aim,float recoil,float hit,float down,float pitch=0)
         {
             float dt=Mathf.Clamp(Time.deltaTime,.001f,.05f);
             clock+=dt;
@@ -135,7 +135,15 @@ namespace Jingshi
             pelvis.localRotation=Quaternion.Euler(lean+hitBlend*5,-wave*4*movement*(1-aimBlend*.88f),-wave*1.8f*movement+shake);
             head.localRotation=Quaternion.Euler(-lean*.58f+crouchBlend*(1-aimBlend)*19,Mathf.Sin(clock*.63f)*2*(1-aimBlend)-wave*1.6f*movement,-shake*.45f);
             upper.localPosition=new Vector3(0,.48f-recoil*.012f,-Mathf.Clamp01(recoil)*.052f);
-            upper.localRotation=Quaternion.Euler(-lean*.72f+(1-aimBlend)*(crouchBlend*38+10)-recoil*9, wave*2.5f*movement*(1-aimBlend),shake*.48f);
+            upper.localRotation=Quaternion.Euler(-lean*.72f+(1-aimBlend)*(crouchBlend*38+10)-recoil*2.5f, wave*2.5f*movement*(1-aimBlend),shake*.48f);
+            // Once shouldered, place the barrel in world space. The pelvis can keep
+            // its run/crouch animation while the firing origin stays on the optical axis.
+            float shouldered=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.15f,.85f,aimBlend))*(1-fall);
+            var gunTurn=Rival.GunRotation(yaw,pitch,recoil);
+            var optical=Rival.GunOrigin(feet,yaw,pitch,crouch,recoil);
+            upper.position=Vector3.Lerp(upper.position,optical-gunTurn*Rival.OpticalPivot,shouldered);
+            upper.rotation=Quaternion.Slerp(upper.rotation,gunTurn,shouldered);
+            head.rotation=Quaternion.Slerp(head.rotation,Quaternion.Euler(-pitch*.82f,yaw,0),shouldered*.85f);
             // Quiet breath and shoulder settling keep the standing silhouette alive without foot sliding.
             head.localPosition=new Vector3(0,.55f+Mathf.Sin(clock*2.3f)*.003f*(1-fall),0);
             for(int i=0;i<2;i++)

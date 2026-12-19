@@ -56,9 +56,9 @@ namespace Jingshi
 
         AudioClip MakeSound(string id,string model)
         {
-            bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR" || id=="hardL" || id=="hardR";
+            bool gun=id=="fire", enemy=id=="shot", foot=id=="stepL" || id=="stepR" || id=="hardL" || id=="hardR" || id=="metalL" || id=="metalR";
             float seconds=gun?(model=="sniper"?.48f:model=="scatter"?.37f:model=="rail"?.39f:.23f):
-                enemy?.24f:foot?.19f:id=="unlock"?.76f:id=="archive"?.57f:id=="archiveAlarm"?1.6f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
+                enemy?.24f:foot?(id=="metalL" || id=="metalR"?.28f:.19f):id=="slide"?.68f:id=="slideDry"?.56f:id=="grip"?.25f:id=="mantle"?.51f:id=="unlock"?.76f:id=="archive"?.57f:id=="archiveAlarm"?1.6f:id=="rivalShot"?.29f:id=="rivalStep"?.21f:id=="rivalDown"?.48f:id=="rivalAlert"?.34f:id=="rain"?4f:id=="rotor"?2f:id=="lift"?1.8f:id=="lock"?.27f:
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
                 id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:.19f;
@@ -93,17 +93,51 @@ namespace Jingshi
                     v=(Tone(228-510*t,t)*.055f+low*.15f+n*.045f)*Envelope(t,.001f,24);
                 else if(foot)
                 {
-                    float pan=id=="stepL" || id=="hardL"?.98f:1.04f;
+                    float pan=id=="stepL" || id=="hardL" || id=="metalL"?.98f:1.04f;
                     bool inside=id=="hardL" || id=="hardR";
+                    bool metal=id=="metalL" || id=="metalR";
                     v=(Tone((inside?119:83)*pan,t)*.10f+low*(inside?.24f:.37f))*Envelope(t,.0015f,inside?47:36);
                     float age=t-.023f;
                     if(age>0)v+=(n*(inside?.010f:.025f)+soft*(inside?.08f:.33f))*Envelope(age,.011f,29);
                     v+=Click(t,.013f,(inside?680:440)*pan,inside?.025f:.015f);
                     if(inside)
                         v+=Click(t,.039f,1490*pan,.012f)+Click(t,.072f,930*pan,.007f);
+                    if(metal)
+                    {
+                        // A shallow steel panel rings under the boot; the sole keeps the transient soft.
+                        v*=.58f;
+                        v+=(Tone(153*pan,t)*.065f+Tone(327*pan,t)*.038f+Tone(581*pan,t)*.016f)*Envelope(t,.0018f,23);
+                        v+=Click(t,.022f,1180*pan,.027f)+low*Envelope(t,.002f,41)*.12f;
+                    }
                 }
                 else switch(id)
                 {
+                    case "slide":
+                        // Wet grit gives way to a broad water film, then shoes settle on the paving.
+                        float wetSkid=Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.65f));
+                        float wetGrain=.72f+.28f*Tone(38-24*t,t);
+                        v=(low*.28f+soft*.36f+n*.030f)*wetSkid*wetGrain;
+                        v+=(Tone(73,t)*.065f+low*.20f)*Envelope(t,.002f,35);
+                        v+=Click(t,.045f,390,.028f);
+                        break;
+                    case "slideDry":
+                        float drySkid=Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.53f));
+                        float dryFriction=.79f+.21f*Tone(69,t);
+                        v=(low*.20f+n*.020f+air*.013f)*drySkid*dryFriction;
+                        v+=Tone(165-75*t,t)*.028f*drySkid+Click(t,.019f,540,.030f);
+                        break;
+                    case "grip":
+                        v=(Tone(174,t)*.055f+low*.19f)*Envelope(t,.0013f,38);
+                        v+=Click(t,.009f,1140,.046f)+Click(t,.043f,489,.027f);
+                        if(t>.025f)v+=soft*Envelope(t-.025f,.014f,24)*.17f;
+                        break;
+                    case "mantle":
+                        // A short sleeve drag, harness movement, then both boot soles find support.
+                        v=(low*.16f+air*.007f)*Envelope(t,.035f,10);
+                        v+=Click(t,.065f,390,.025f)+Click(t,.123f,780,.020f);
+                        if(t>.267f)v+=(Tone(105,t-.267f)*.062f+low*.21f)*Envelope(t-.267f,.002f,31);
+                        if(t>.351f)v+=(Tone(123,t-.351f)*.041f+low*.15f)*Envelope(t-.351f,.002f,38);
+                        break;
                     case "unlock":
                         // Finger-sized dial ratchet, a short contact tone, then a released latch.
                         float dialPhase=t%.10f;
@@ -298,7 +332,8 @@ namespace Jingshi
             }
             var travel=round.Eye-lastHeardPosition;travel.y=0;
             lastHeardPosition=round.Eye;
-            if(audible && round.Grounded && !round.SearchActive && round.Dash<=0 && travel.magnitude<1.6f)
+            if((round.Mantling || round.Sliding) && footSpeaker!=null && footSpeaker.isPlaying)footSpeaker.Stop();
+            if(audible && round.Grounded && !round.SearchActive && !round.Mantling && !round.Sliding && round.Dash<=0 && travel.magnitude<1.6f)
             {
                 footDistance+=travel.magnitude;
                 float speed=travel.magnitude/Mathf.Max(.001f,Time.deltaTime);
@@ -307,7 +342,8 @@ namespace Jingshi
                 {
                     footDistance%=spacing;
                     bool left=++footSide%2==0;
-                    string key=round.InArchive?(left?"hardL":"hardR"):(left?"stepL":"stepR");
+                    string key=round.OnContainer?(left?"metalL":"metalR"):
+                        round.InArchive?(left?"hardL":"hardR"):(left?"stepL":"stepR");
                     if(!clips.TryGetValue(key,out var step)) {step=MakeSound(key,"");clips.Add(key,step);}
                     footSpeaker.pitch=.98f+.045f*Mathf.Sin(footSide*1.73f);
                     footSpeaker.PlayOneShot(step,round.Aiming?.57f:.84f);
