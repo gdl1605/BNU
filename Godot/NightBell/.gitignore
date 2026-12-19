@@ -1,0 +1,6 @@
+.godot/
+*.tmp
+*.log
+exports/
+captures/
+export_credentials.cfg

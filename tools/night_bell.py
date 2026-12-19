@@ -28,8 +28,11 @@ def build(preview):
         required = {'第十三声.exe', 'LICENSES.md', 'Godot-Notices.txt',
                     'OFL-MaShanZheng.txt', 'OFL-NotoSansSC.txt', 'OFL-NotoSerifSC.txt'}
         required.add('玩法说明.txt')
-        if set(archive.namelist()) != {'NightBell-Windows/' + f for f in required} or archive.testzip():
+        folder = 'NightBell-Coop/'
+        if set(archive.namelist()) - {folder} != {folder + f for f in required} or archive.testzip():
             raise ValueError('Windows ZIP 不完整')
+        if '联机夜巡' not in archive.read(folder + '玩法说明.txt').decode('utf-8-sig'):
+            raise ValueError('需要联机版 Windows ZIP')
     # Project hosting supports JS and JPEG. Use content-addressed string
     # literals for data, fetched only on request and never executed.
     def resource(path, label):
@@ -43,6 +46,7 @@ def build(preview):
                     sha256=digest.hexdigest(), chunks=chunks)
 
     download = resource(package, 'night-bell-zip')
+    download['name'] = 'NightBell-Coop-Windows-x64.zip'
     movie = resource(SOURCE / 'gameplay.mp4', 'night-bell-video')
     script = (SOURCE / 'download.js').read_text(encoding='utf-8')
     config = json.dumps(dict(release=download, movie=movie))
