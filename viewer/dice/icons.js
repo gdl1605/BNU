@@ -50,7 +50,7 @@ export const icon = (name, size = 19) =>
   lines[name] +
   '"/></svg>'
 const dots = [[], [4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]]
-export function die(n = 5, size = 32) {
+export function die(n = 5, size = 32, ink) {
   const pip = (i) =>
     '<circle cx="' +
     (8 + 8 * (i % 3)) +
@@ -59,7 +59,7 @@ export function die(n = 5, size = 32) {
     '" r="' +
     (n === 1 ? 4 : 2.35) +
     '" fill="' +
-    (n === 1 ? '#d85440' : '#244b40') +
+    (ink || (n === 1 ? '#d85440' : '#244b40')) +
     '"/>'
   return (
     '<svg class="dice-face" width="' +

@@ -1,5 +1,7 @@
+import { selectVenue } from './dice/workshop.js'
 import {
   game,
+  version,
   player,
   names,
   active,
@@ -70,7 +72,9 @@ const isEvent = () => g && !['roll', 'route', 'end'].includes(g.phase)
 const modeName = { host: '联机房主', guest: '联机对战', local: '同屏对战', solo: '单人练习' }
 const playerName = () => clean(settings.name || names[settings.skin])
 
-$('brand').innerHTML = die(5, 43) + '<div><h1>京师大富翁</h1><span>BNU · CAMPUS DICE</span></div>'
+$('brand').innerHTML =
+  '<svg class="ginkgo" viewBox="0 0 80 70" height="47" width="55" aria-hidden="true"><path d="M37 48Q10 42 2 25Q4 12 16 10Q19 2 34 4L39 23Q46 6 48 6Q63 7 74 23Q78 36 64 40Q51 44 37 48Z" fill="#f3b338"/><path d="M37 48Q20 33 13 15Q17 5 34 4L39 23L48 6Q63 8 69 18Q53 39 37 48" fill="#ffde78"/><path fill="none" stroke="#d7942a" stroke-width="1.7" d="M37 48Q21 21 24 9M38 46Q32 29 31 9M38 46Q49 31 54 12M39 46Q64 29 70 25M37 48Q10 27 8 21M38 46Q40 58 53 66"/><path d="M37 45Q42 63 54 65" fill="none" stroke="#ffd667" stroke-width="3"/></svg>' +
+  '<div><h1>京师大富翁</h1><span>BNU · 银杏季</span></div>'
 $('board').innerHTML = board()
 function header() {
   $('tools').innerHTML =
@@ -80,13 +84,13 @@ function header() {
   $('meta').textContent = g
     ? modeName[mode] + ' · ' + festival(g).title
     : mode === 'home'
-      ? '北京师范大学 · 海淀校区'
+      ? '北京师范大学 · 金秋海淀'
       : '好友对战 · 联机大厅'
 }
 function mapTools() {
   $('map-tools').innerHTML =
     btn('directory', icon('compass', 19) + '<span>地图索引</span>', 'glass') +
-    '<div class="map-key"><i class="key-dorm"></i>宿舍地产<i class="key-activity"></i>特殊事件</div>' +
+    '<div class="map-key"><i class="key-dorm"></i>宿舍地产<i class="key-activity"></i>课堂与活动</div>' +
     '<div class="map-btns">' +
     (g ? btn('center', icon('location'), 'glass', false, 'aria-label="定位棋子"') : '') +
     btn(
@@ -125,7 +129,7 @@ function modal(html, view = 'info') {
   const head = dialog.querySelector('h2') || dialog.querySelector('h3')
   if (head) head.id = 'dialog-title'
   if (!dialog.open) dialog.showModal()
-  dialog.scrollTop = matching && view === 'catalog' ? oldTop : 0
+  dialog.scrollTop = matching && (view === 'catalog' || dialog.querySelector('.puzzle')) ? oldTop : 0
 }
 function displayEvent(force = false) {
   if (!isEvent() || (!force && !mine())) return
@@ -134,6 +138,7 @@ function displayEvent(force = false) {
   if (mine()) {
     if ($('needle')) startMeter(settings.reduced)
     if (g.phase === 'report') sound(g.result.pass ? 'win' : 'miss')
+    if (g.phase === 'repair' && dialog.querySelector('.solved')) sound('win')
   }
 }
 function showRules() {
@@ -145,7 +150,7 @@ function showRules() {
         : '') +
       '<h3>掷骰、选方向</h3>' +
       note(
-        '从京师广场领 780 经费出发。掷出点数后可顺行或逆行。累计走满 36 格奖励 180 经费，乘车不计步。与同学相遇时可组队或比点。',
+        '从京师广场领 780 经费出发。步行每次 1–3 格，骑车多走 2 格。选点券可以走 1–6 格。掷骰后可顺行或逆行。累计走满 36 格奖励 180 经费，乘车不计步。与同学相遇时可组队或比点。',
       ) +
       '<h3>18 栋宿舍是地产</h3>' +
       note(
@@ -154,9 +159,16 @@ function showRules() {
       note(
         '付租来访及每 4 轮巡检会消耗耐久，归零后停租。掷骰前点「我的宿舍」可远程管理一次，修好后可建自习室和共享书吧。',
       ) +
+      note(
+        '耐久不足时，可以付费、用维修券或参加后勤免单挑战。选择亲手维修后，在 7 步内旋转线路接通楼灯即可免费修好。放弃也会用掉这次管理机会。',
+      ) +
       '<h3>18 处专属事件</h3>' +
       note(
         '教学楼落地直接开课。答对得学分、道具和印章，集 3 枚不同印章再得选点券。留意跨楼任务专车，成功续篇额外奖励 90 经费和维修奖励。',
+      ) +
+      '<h3>带着课程去宿舍开夜校</h3>' +
+      note(
+        '挑战成功后，可花 1 张本课道具到其他玩家的在营宿舍开夜校。讲师得 1 学分和 30 / 42 / 54 经费，楼主得半额场租，楼栋耐久 −1。费用由学校承担。每栋每轮限接一次，棋子留在原站。',
       ) +
       '<h3>谁是学期之星？</h3>' +
       note(
@@ -164,7 +176,7 @@ function showRules() {
       ) +
       '<h3>联机与保存</h3>' +
       note(
-        '联机时每人一条独立邀请，房主页面需保持打开。好友离开后电脑接管；严格网络环境可能无法直连。单人、同屏对局自动在本机保存最近一局。',
+        '联机时每人一条独立邀请，房主页面需保持打开。好友离开后电脑接管。严格网络环境可能无法直连。单人、同屏对局自动在本机保存最近一局。',
       ) +
       btn('motion', '减少动画 · ' + (settings.reduced ? '开' : '关'), 'slim') +
       '<small>地图改编自 Xiang-Sanshan 的 <a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">《风过木铎》v2</a>，按 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> 署名。位置与间距为棋盘玩法调整，剧情和楼宇交易均属虚构。</small>',
@@ -268,6 +280,11 @@ function trySite(i) {
     aim.players[0].pos = 2
     aim.players[1].pos = 3
   }
+  // In a standalone demo a class needs a real host for the optional night session.
+  if (!isDorm(i)) {
+    aim.dorms[35] = { owner: 1, level: 1, condition: 2 }
+    aim.dorms[34] = { owner: 1, level: 2, condition: 3 }
+  }
   play(aim, 0, 0, 'bus' + i)
   trial = aim
   renderTrial()
@@ -317,7 +334,8 @@ function paint(changed = false) {
   cancelMotion()
   if (!g) return
   const wasViewing = eventOpen()
-  if (dialog.open) dismiss()
+  const keepBoard = wasViewing && isEvent() && g.phase === 'repair' && dialog.querySelector('.puzzle')
+  if (dialog.open && !keepBoard) dismiss()
   requested = false
   busy = true
   header()
@@ -406,7 +424,7 @@ function network(host) {
       if (channel !== room) return
       if (host) {
         if (msg.type === 'hello' && link.seat == null && !g && seats.length < 4) {
-          if (msg.version !== 2) {
+          if (msg.version !== version) {
             room.close(link)
             toast('请让好友刷新至相同版本')
             return
@@ -432,6 +450,8 @@ function network(host) {
           room.close(link)
           return
         }
+        invite = ''
+        if (location.hash.startsWith('#join=')) history.replaceState(null, '', location.pathname)
         my = msg.my
         seats = msg.roster
         settings.rounds = msg.rounds
@@ -443,8 +463,7 @@ function network(host) {
     (link, open) => {
       if (channel !== room) return
       if (open) {
-        if (!host)
-          room.send({ type: 'hello', version: 2, name: playerName(), skin: settings.skin }, link)
+        if (!host) room.send({ type: 'hello', version, name: playerName(), skin: settings.skin }, link)
         return
       }
       if (!host) {
@@ -572,6 +591,15 @@ async function command(key) {
   }
   if (key === 'log') {
     modal(label('学期记录', '校园动态') + logBook(g, true))
+    return
+  }
+  if (key === 'venues') {
+    const state = trial || g
+    if (state?.phase === 'report' && (trial || mine())) modal(selectVenue(state), 'venues')
+    return
+  }
+  if (key === 'return-report') {
+    trial ? renderTrial() : displayEvent()
     return
   }
   if (key === 'view-event') {

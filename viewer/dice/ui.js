@@ -1,3 +1,4 @@
+import { lessonFor } from './lessons.js'
 import { icon, die } from './icons.js'
 import { avatar } from './avatars.js'
 import {
@@ -8,6 +9,7 @@ import {
   cards,
   cardKeys,
   mascots,
+  names,
   steps,
   routeTo,
   festival,
@@ -62,8 +64,8 @@ export const option = (o, primary = false) => {
     o.disabled,
   )
 }
-export const nicknameField = (name) =>
-  `<label class="field">你的昵称<input id="nick" autocomplete="nickname" maxlength="9" value="${esc(name)}" placeholder="小满" /></label>`
+export const nicknameField = (name, placeholder) =>
+  `<label class="field">你的昵称<input id="nick" autocomplete="nickname" maxlength="9" value="${esc(name)}" placeholder="${placeholder}" /></label>`
 
 export function startMenu(profile, save, invite) {
   const skins = mascots
@@ -80,10 +82,10 @@ export function startMenu(profile, save, invite) {
   const select = (id, values, choice) =>
     `<select id="${id}">${values.map(([n, t]) => `<option value="${n}" ${n === choice ? 'selected' : ''}>${t}</option>`).join('')}</select>`
   return `<div class="entry">
-  <div>${label(invite ? '收到一份邀请' : '新学期 · 海淀校区', invite ? '同学在等你' : '选一只校园搭子')}
-  ${note(invite ? '确认昵称和棋子，把回执发给房主。' : '去教学楼解锁事件，买下宿舍收租。')}</div>
+  <div>${label(invite ? '收到一份邀请' : '银杏季 · 北师大海淀校区', invite ? '同学在等你' : '选一只校园搭子')}
+  ${note(invite ? '确认昵称和棋子，把回执发给房主。' : '走进课堂解谜，买下宿舍，办一场银杏树下的夜校。')}</div>
   <div class="skins" role="group" aria-label="选择棋子">${skins}</div>
-  ${nicknameField(profile.name)}
+  ${nicknameField(profile.name, names[profile.skin])}
   ${
     invite
       ? btn('answer', icon('friends') + '接受好友邀请', 'primary') + btn('ignore', '自己开一局', 'link')
@@ -154,11 +156,11 @@ export function routeChoice(g, dir) {
     ? r.owner == null
       ? '可购买 · ' + purchaseCost(g, r.index)
       : r.owner === g.turn
-        ? '可修缮或升级'
+        ? '可管理'
         : r.fee
           ? '来访租金 ' + r.fee
           : '停租中'
-    : '特殊事件'
+    : lessonFor(s.id).title
   return btn(
     dir === 1 ? 'forward' : 'reverse',
     `<span class="way">${name} ${steps(g)} 格</span>${buildingPicture(s, 90)}<strong>${s.name}</strong><small>${r.meet >= 0 ? '相遇 · ' : ''}${action}</small>`,
@@ -181,7 +183,7 @@ export function sidebar(g, mode, my, mine) {
     controls = `<div class="standby"><strong>${esc(p.name)}${p.bot ? ' 正在行动' : ' 的回合'}</strong><p>${s.name} · ${phaseName[g.phase]}</p>${!['roll', 'route'].includes(g.phase) ? btn('view-event', '查看现场', 'slim') : ''}</div>`
   } else if (g.phase === 'roll') {
     controls = `<div class="turn-head">${ownerName(p)}<span>${icon('pin', 15)}${s.name}</span></div>
-    ${btn('roll', die(5, 34) + '掷骰子', 'primary big-roll')}
+    ${btn('roll', die(5, 34) + '掷骰子 · 1–3 格', 'primary big-roll')}
     ${g.round === 1 ? '<div class="subtle">掷骰后选方向，顺行上课，逆行买楼。</div>' : ''}
     <div class="travel-tools">${btn('bike', icon('bike') + '骑车 +2<small>×' + p.bike + '</small>', '', !p.bike)}
     ${btn('choose', icon('ticket') + '选点<small>×' + p.ticket + '</small>', '', !p.ticket)}
@@ -209,6 +211,7 @@ export const phaseName = {
   report: '挑战结算',
   estate: '宿舍出售',
   manage: '宿舍管理',
+  repair: '后勤免单挑战',
   rent: '宿舍来访',
   meet: '同学相遇',
   meetReport: '相遇结果',
@@ -243,7 +246,9 @@ export function propertyCard(g, i, allow = false) {
       ? '停租中，修好后恢复收入。'
       : h < 3
         ? repairReason(i, g.round) + '，修好可恢复满额租金。'
-        : '耐久完好，可投资设施提高租金。'
+        : b.level === 3
+          ? '已建成共享书吧，可接待夜校。'
+          : '耐久完好，可投资设施提高租金。'
   const actions = operations(g, i)
     .filter((o) => !o.key.startsWith('sell'))
     .map((o, j) => option(o, j === 0 && !o.disabled))
@@ -258,6 +263,7 @@ export function propertyCard(g, i, allow = false) {
   ])}
   <div class="condition"><b>${health[h]}</b><span class="bars">${[1, 2, 3].map((n) => '<i class="' + (n <= h ? 'on' : '') + '"></i>').join('')}</span><small>耐久 ${h}/3</small></div>
   ${note(noteText)}
+    ${g.booked.includes(i) ? '<span class="tag earned">本轮已办夜校</span>' : ''}
   ${allow ? actions + btn('confirm' + i, '出售 · +' + sellPrice(g, i) + ' 经费', 'link danger') : ''}
  </section>`
 }
@@ -272,7 +278,7 @@ export function profilePage(g, i, canManage) {
    ['宿舍估值', assets(g, i)],
    ['每轮收入', revenue(g, i)],
  ])}
- <div class="subtle">已收租及经营收入 ${p.collected} · 跨楼任务 ${p.stories} 次 · 已走 ${p.distance} 格</div>
+ <div class="subtle">已收租及经营收入 ${p.collected} · 跨楼任务 ${p.stories} 次 · 夜校 ${p.nights} 场 · 已走 ${p.distance} 格</div>
  ${cardStrip(p)}
  <div><h3>宿舍地产 · ${own.length} 栋</h3>
  ${note(!own.length ? '落在待售宿舍即可购买。相邻同组宿舍会增加租金。' : allowed ? '掷骰前可远程修缮、升级或出售一栋宿舍。' : g.managed && i === g.turn ? '本回合已经远程管理过一次。' : '轮到自己时，可在掷骰前远程管理一次。')}</div>

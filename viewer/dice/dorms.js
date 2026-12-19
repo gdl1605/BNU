@@ -70,6 +70,7 @@ export function operations(g, i) {
       disabled: p.cash < cost,
       icon: 'repair',
     })
+    options.push({ key: 'rewire' + i, label: '亲手维修', icon: 'sun', sub: '点亮楼灯可免单' })
   }
   if (b.level < maxLevel) {
     const cost = upgradePrice(i, b.level)

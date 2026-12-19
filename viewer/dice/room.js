@@ -103,7 +103,11 @@ export class Room {
     this.pending = link
     bind(link.pc.createDataChannel('campus-dice'))
     return (
-      location.href.split('#')[0] + '#join=' + (await this.gather(link, await link.pc.createOffer()))
+      (location.protocol === 'file:'
+        ? 'https://snapulse.cn/bnu/p/campus-dice/'
+        : location.origin + location.pathname) +
+      '#join=' +
+      (await this.gather(link, await link.pc.createOffer()))
     )
   }
   async answer(code) {

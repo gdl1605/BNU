@@ -1,4 +1,6 @@
 import { sites, isDorm, dormIndices, findSite, cards } from './board.js'
+import { circuit, maxTaps } from './pipes.js'
+import { bookVenue, venues, venueFee, stipend } from './practice.js'
 import { lessonFor, acceptsPick, solved } from './lessons.js'
 import {
   assets,
@@ -6,12 +8,14 @@ import {
   connectionBonus,
   operations,
   applyOperation,
+  repairPrice,
   dues,
   settleRound,
 } from './dorms.js'
 export { sites, cards, findSite, isDorm, dormIndices } from './board.js'
 export { assets, holdings, connectionBonus, dues } from './dorms.js'
 
+export const version = 3
 export const colors = ['#c64932', '#2466a9', '#8551a3', '#067457']
 export const names = ['小满', '阿柚', '木木', '星野']
 export const mascots = ['橘猫', '蓝鹊', '雪兔', '棕熊']
@@ -37,6 +41,7 @@ export function player(name, bot = false, skin = 0) {
     quest: -1,
     ride: false,
     stories: 0,
+    nights: 0,
     purchases: 0,
   }
 }
@@ -50,7 +55,9 @@ export function game(players, limit = 12) {
   const seats = []
   for (const p of players) seats.push(player(p.name, p.bot, freeSkin(seats, p.skin)))
   return {
-    version: 2,
+    version,
+    work: null,
+    booked: [],
     match: Math.floor(Math.random() * 2147483647),
     players: seats,
     turn: 0,
@@ -89,6 +96,7 @@ const validPlayer = (p) =>
   int(p.distance, 0, 200) &&
   int(p.collected, 0, 100000) &&
   int(p.stories, 0, 20) &&
+  int(p.nights, 0, 20) &&
   int(p.purchases, 0, 20) &&
   typeof p.ride === 'boolean' &&
   (p.quest === -1 ? !p.ride : index(p.quest) && !!sites[p.quest].follow) &&
@@ -105,6 +113,7 @@ const phases = [
   'report',
   'estate',
   'manage',
+  'repair',
   'rent',
   'end',
 ]
@@ -127,7 +136,11 @@ export function validState(m) {
   if (
     !g ||
     n < 2 ||
-    g.version !== 2 ||
+    g.version !== version ||
+    !Array.isArray(g.booked) ||
+    g.booked.length > n ||
+    new Set(g.booked).size !== g.booked.length ||
+    !g.booked.every((i) => index(i) && isDorm(i)) ||
     !int(g.match, 0, 2147483647) ||
     !Array.isArray(g.players) ||
     g.players.length !== n ||
@@ -188,6 +201,22 @@ export function validState(m) {
   if (g.phase === 'route' && (!g.die || ['bus', 'quest'].includes(g.mode))) return false
   if (g.phase === 'estate' && (!isDorm(pos) || b)) return false
   if (g.phase === 'manage' && b?.owner !== g.turn) return false
+  if (g.phase === 'repair') {
+    const w = g.work
+    if (
+      !w ||
+      !index(w.i) ||
+      !isDorm(w.i) ||
+      g.dorms[w.i]?.owner !== g.turn ||
+      g.dorms[w.i].condition === 3 ||
+      !['roll', 'manage'].includes(w.back) ||
+      (w.back === 'manage' ? w.i !== pos : g.managed) ||
+      !Array.isArray(w.taps) ||
+      w.taps.length > maxTaps ||
+      !w.taps.every((k) => int(k, 0, 8))
+    )
+      return false
+  } else if (g.work != null) return false
   if (g.phase === 'rent' && (!b || b.owner === g.turn)) return false
   if (g.phase === 'meet' || g.phase === 'meetReport') {
     const e = g.meet
@@ -208,6 +237,22 @@ export function validState(m) {
     if (!q || g.picks.some((p, i) => !acceptsPick(q, g.picks.slice(0, i), p))) return false
     if (g.phase === 'report') {
       const r = g.result
+      if (r?.venue) {
+        const v = r.venue,
+          lot = g.dorms[v.i]
+        if (
+          !r.pass ||
+          !index(v.i) ||
+          !isDorm(v.i) ||
+          !lot ||
+          lot.owner === g.turn ||
+          !g.booked.includes(v.i) ||
+          lot.condition > 2 ||
+          !int(v.rent, 1, 200) ||
+          !active(g).nights
+        )
+          return false
+      }
       if (
         !r ||
         typeof r.pass !== 'boolean' ||
@@ -299,6 +344,16 @@ export function options(g) {
     }
     case 'manage':
       return [...operations(g, p.pos), { key: 'done', label: '结束回合' }]
+    case 'repair': {
+      const { left, lit } = circuit(g)
+      if (lit) return [{ key: 'restore', label: '免费修至完好', icon: 'repair' }]
+      const cost = repairPrice(g, g.work.i)
+      return [
+        ...(left ? Array.from({ length: 9 }, (_, i) => ({ key: 'rotate' + i, label: '旋转' })) : []),
+        { key: 'outsource', label: '请后勤修好', cash: -cost, disabled: p.cash < cost },
+        { key: 'abandon', label: '暂不修缮' },
+      ]
+    }
     case 'rent': {
       const fee = dues(g, p.pos)
       return [
@@ -325,7 +380,10 @@ export function options(g) {
       ]
     }
     case 'report':
-      return [{ key: 'continue', label: '结束回合' }]
+      return [
+        { key: 'continue', label: '结束回合' },
+        ...venues(g).map((i) => ({ key: 'book' + i, label: sites[i].name })),
+      ]
     default:
       return []
   }
@@ -349,6 +407,7 @@ function finish(g) {
       return
     }
     g.round++
+    g.booked = []
     if (g.round % 3 === 1) add(g, festival(g).title + ' · ' + festival(g).text)
   }
   g.phase = 'roll'
@@ -475,9 +534,42 @@ function grade(g) {
   g.result = reward
   g.phase = 'report'
 }
+function repair(g, key) {
+  if (key.startsWith('rotate')) {
+    g.work.taps.push(+key.slice(6))
+    return
+  }
+  const { i, back } = g.work
+  g.phase = back
+  g.work = null
+  if (key === 'outsource') {
+    operate(
+      g,
+      operations(g, i).find((o) => o.key === 'fix' + i),
+    )
+    return
+  }
+  const success = key === 'restore'
+  if (success) g.dorms[i].condition = 3
+  add(
+    g,
+    active(g).name +
+      ' · ' +
+      sites[i].name +
+      (success ? ' 点亮楼灯，免费修至完好' : ' 暂缓维修，楼况不变'),
+  )
+  if (back === 'manage') finish(g)
+  else g.managed = true
+}
 function operate(g, o) {
   const i = Number(o.key.match(/\d+$/)[0]),
     p = active(g)
+  if (o.key.startsWith('rewire')) {
+    g.work = { i, back: g.phase, taps: [] }
+    g.phase = 'repair'
+    add(g, p.name + ' · ' + sites[i].name + ' 后勤免单挑战')
+    return
+  }
   applyOperation(g, i, o)
   const refund =
     festival(g).title === '修缮周' && o.key.startsWith('fix') && o.cash ? Math.floor(-o.cash / 2) : 0
@@ -531,7 +623,7 @@ export function play(g, i, seq, key, rng = Math.random) {
       } else if (key === 'roll' || key === 'bike' || key.startsWith('step')) {
         g.mode = key.startsWith('step') ? 'ticket' : key
         if (g.mode !== 'roll') p[g.mode]--
-        g.die = g.mode === 'ticket' ? Number(key.slice(4)) : 1 + Math.floor(rng() * 6)
+        g.die = g.mode === 'ticket' ? Number(key.slice(4)) : 1 + Math.floor(rng() * 3)
         g.phase = 'route'
       } else operate(g, o)
       break
@@ -562,6 +654,9 @@ export function play(g, i, seq, key, rng = Math.random) {
       if (key === 'done') finish(g)
       else operate(g, o)
       break
+    case 'repair':
+      repair(g, key)
+      break
     case 'rent':
       visit(g, key)
       break
@@ -579,7 +674,8 @@ export function play(g, i, seq, key, rng = Math.random) {
       } else g.picks.push(Number(key.slice(4)))
       break
     case 'report':
-      finish(g)
+      if (key.startsWith('book')) bookVenue(g, +key.slice(4), add)
+      else finish(g)
       break
   }
   return true
@@ -650,8 +746,19 @@ export function auto(g) {
       )
     case 'rent':
       return choices.at(-1).key
-    case 'report':
-      return 'continue'
+    case 'repair':
+      return circuit(g).lit
+        ? 'restore'
+        : choices.some((o) => o.key === 'outsource')
+          ? 'outsource'
+          : 'abandon'
+    case 'report': {
+      const venue = venues(g).find((i) => stipend(g.dorms[i].level) + 35 >= venueFee(g, i))
+      const keep = sites[p.pos].card
+      return venue != null && (p[keep] > 1 || g.round === g.limit || !['bus', 'ticket'].includes(keep))
+        ? 'book' + venue
+        : 'continue'
+    }
     case 'lesson': {
       const q = currentLesson(g)
       if (q.kind === 'timing') return 'hit' + (g.variant % 6 === 0 ? 1 : q.targets[g.picks.length])

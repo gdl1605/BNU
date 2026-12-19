@@ -5,7 +5,15 @@ import { chime } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
 export const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-let frame = 0
+let frame = 0,
+  pendingFinish = null
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && pendingFinish) {
+    const finish = pendingFinish
+    cancelMotion()
+    finish()
+  }
+})
 export function follow(i, behavior = 'smooth') {
   const box = $('view')
   if (box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= box.clientHeight + 1) return
@@ -17,6 +25,7 @@ export function follow(i, behavior = 'smooth') {
   })
 }
 export function cancelMotion() {
+  pendingFinish = null
   cancelAnimationFrame(frame)
   $('bubble').hidden = true
 }
@@ -24,25 +33,27 @@ export function animate(g, settings, finish) {
   cancelMotion()
   const move = g.move?.seq === g.seq ? g.move : null
   const roll = g.phase === 'route'
-  if (settings.reduced || prefersReduced() || (!move && !roll)) {
+  if (document.hidden || settings.reduced || prefersReduced() || (!move && !roll)) {
     finish()
     return
   }
+  pendingFinish = finish
   const bubble = $('bubble')
-  const duration = roll ? 610 : move.dir ? 145 * move.steps + 210 : 470
+  const duration = roll ? 365 : move.dir ? 100 * move.steps + 130 : 330
   let last = -1
   const start = performance.now()
   if (roll || !move.dir) bubble.hidden = false
   function draw(t) {
     const time = Math.max(0, t - start)
     if (time >= duration) {
+      pendingFinish = null
       bubble.hidden = true
       if (move) follow(move.to)
       finish()
       return
     }
     if (roll) {
-      const next = time > duration - 160 ? g.die : 1 + (Math.floor(time / 72) % 6)
+      const next = time > duration - 160 ? g.die : 1 + (Math.floor(time / 56) % 3)
       if (last !== next) {
         bubble.innerHTML =
           die(next, 82) +
@@ -53,7 +64,7 @@ export function animate(g, settings, finish) {
         last = next
       }
     } else if (move.dir) {
-      const n = Math.min(move.steps, Math.floor(time / 145))
+      const n = Math.min(move.steps, Math.floor(time / 100))
       if (n !== last) {
         last = n
         const pos = offset(move.from, n * move.dir)
