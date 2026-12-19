@@ -7,6 +7,8 @@ import {
   pairPage,
 } from './dice/itinerary.js'
 import { guideFor, journey } from './dice/guide.js'
+import { talentPage, rehearsal, rehearsalMenu, rehearsalResult } from './dice/talent-cards.js'
+import { talents, available, talentAt, talentOptions } from './dice/talents.js'
 import { areaPage, focusedMap, updateFocus } from './dice/routes.js'
 import { selectVenue } from './dice/workshop.js'
 import {
@@ -65,6 +67,7 @@ let marks = [],
   areaIndex = 0,
   albumTab = 'schools',
   pairIndex = 0,
+  sample = null,
   reading = null,
   returnTo = null
 let g = null,
@@ -178,6 +181,7 @@ function toast(message) {
 function dismiss() {
   stopMeter()
   trial = null
+  sample = null
   reading = null
   if (dialog.open) dialog.close()
 }
@@ -196,7 +200,7 @@ function modal(html, view = 'info', refresh = null) {
   if (head) head.id = 'dialog-title'
   if (!dialog.open) dialog.showModal()
   const stable =
-    updating || (matching && (view === 'catalog' || dialog.querySelector('.puzzle, .tiles')))
+    updating || (matching && (view === 'catalog' || dialog.querySelector('.puzzle, .tiles, .dice-lab')))
   if (stable && focusAction) {
     const same = [...dialog.querySelectorAll('button:enabled')].find(
       (button) => button.dataset.action === focusAction,
@@ -247,6 +251,10 @@ function showRules() {
       note(
         '教学楼落地直接开课。答对得学分、道具和印章，集 3 枚不同印章再得选点券。留意跨楼任务专车，成功续篇额外奖励 90 经费和维修奖励。',
       ) +
+      '<h3>七栋教学楼，七种技能</h3>' +
+      note(
+        '每栋教学楼第一次挑战成功后，可使用一次对应技能。掷骰前能结伴访学、寄诗笺或加固宿舍。掷骰后能改点或重掷，选点券不能改。失手时能倒带重试，付租时还能谈判。打开「背包与任务」查技能。',
+      ) +
       '<h3>印章能给宿舍加收入</h3>' +
       note(
         '18 枚印章各自对应一栋宿舍。楼主拿到对应印章，设施自动开放，每轮多收 12 经费。停租暂停加成，出售后印章归原玩家。点轮数旁的「印章」查配对。',
@@ -278,7 +286,7 @@ function showSite(i, updating = false) {
   const source = updating ? returnTo?.view : dialog.open ? dialog.dataset.view : ''
   if (!updating)
     returnTo =
-      source === 'catalog' || source === 'area' || source === 'pair'
+      source === 'catalog' || source === 'area' || source === 'pair' || source === 'skills'
         ? { view: source, top: dialog.scrollTop }
         : null
   const about = isDorm(i)
@@ -290,7 +298,8 @@ function showSite(i, updating = false) {
     : activityPreview(g, me, i)
   let controls = ''
   if (!g && mode === 'home')
-    controls = btn('try' + i, '试玩' + s.name, 'primary') + note('独立体验，不计入存档。')
+    controls =
+      btn('try' + i, '试玩' + s.name, 'primary') + trialButton(i) + note('独立体验，不计入存档。')
   if (g && g.phase !== 'end' && !(mode === 'local' && active(g).bot))
     controls = travelActions(g, i, me, marks[me], mine())
   if (mine() && g.phase === 'route') {
@@ -301,7 +310,8 @@ function showSite(i, updating = false) {
   if (returnTo)
     controls += btn(
       'site-back',
-      icon('rewind', 16) + { catalog: '返回查楼', area: '返回片区', pair: '返回配对' }[source],
+      icon('rewind', 16) +
+        { catalog: '返回查楼', area: '返回片区', pair: '返回配对', skills: '返回技能册' }[source],
       'slim',
     )
   modal(about + controls, 'site', () => showSite(i, true))
@@ -340,6 +350,7 @@ function backToSource() {
   if (prev.view === 'catalog') showDirectory(catalog.bus, catalog.tab, catalog.query)
   if (prev.view === 'area') showArea(areaIndex)
   if (prev.view === 'pair') showPair(pairIndex)
+  if (prev.view === 'skills') showSkills(true)
   dialog.scrollTop = prev.top
 }
 function updateMark(index) {
@@ -372,6 +383,11 @@ function showBag() {
   modal(
     label('随身物品', '背包与任务') +
       mission +
+      btn(
+        'all-skills',
+        icon('caps') + '课堂技能 · 剩余 ' + talents.filter((t) => available(p, t)).length + ' 项',
+        'skill-strip',
+      ) +
       cardKeys
         .map(
           (k) =>
@@ -381,6 +397,14 @@ function showBag() {
       note('同种道具最多 3 张。满额后每张折算 25 经费。') +
       btn('album', icon('badge') + '打开校园印章册', 'slim'),
   )
+}
+function showSkills(all) {
+  if (!g) return
+  modal(talentPage(g, seat(), mine(), all), 'skills', () => showSkills(all))
+}
+function trialButton(i) {
+  const t = talentAt(i)
+  return t ? btn('try-skill' + i, icon('caps') + '试用技能 · ' + t.title, 'slim') : ''
 }
 function trySite(i) {
   const aim = game([player(playerName(), false, settings.skin), player('练习搭档', true)], 6)
@@ -404,7 +428,11 @@ function renderTrial() {
         note('正式对局中的经费和道具会保留到下一回合。') +
         btn('close', '回到校园', 'primary')
       : '<span class="trial-tag">独立体验 · 不计分</span>' + eventPage(trial, true)
-  modal(html, 'trial')
+  const ability =
+    trial.phase === 'report' && trial.result.pass && !trial.result.venue
+      ? trialButton(active(trial).pos)
+      : ''
+  modal(html + ability, 'trial')
   if ($('needle')) startMeter(settings.reduced)
 }
 function profileInputs() {
@@ -500,6 +528,22 @@ function act(i, seq, key) {
   paint(true)
 }
 function doMove(key) {
+  if (sample) {
+    const { table } = sample
+    const choice = talentOptions(table).find((o) => o.key === key)
+    if (!choice) return
+    const before = structuredClone(table)
+    if (!play(table, 0, table.seq, key)) return
+    if (['visit', 'replay'].includes(choice.talent.key)) {
+      trial = table
+      sample = null
+      renderTrial()
+    } else {
+      modal(rehearsalResult(sample, before, choice), 'skill-result')
+      sample = null
+    }
+    return
+  }
   if (trial) {
     if (play(trial, 0, trial.seq, key)) renderTrial()
     return
@@ -736,6 +780,12 @@ async function command(key) {
     showSite(+key.slice(4))
     return
   }
+  if (/^try-skill\d+$/.test(key) && !g && mode === 'home') {
+    trial = null
+    sample = rehearsal(+key.slice(9), playerName(), settings.skin)
+    modal(rehearsalMenu(sample), 'skill-practice')
+    return
+  }
   if (/^try\d+$/.test(key)) {
     trySite(+key.slice(3))
     return
@@ -765,6 +815,7 @@ async function command(key) {
     showBag()
     return
   }
+  if (key === 'abilities' || key === 'all-skills') return showSkills(key === 'all-skills')
   if (key === 'choose') {
     modal(
       label('选点券 · 选定步数后再选方向', '今天想走几格？') +
@@ -915,6 +966,7 @@ document.addEventListener('click', (e) => {
 })
 dialog.addEventListener('cancel', () => {
   trial = null
+  sample = null
   reading = null
   stopMeter()
 })

@@ -78,7 +78,12 @@ export function animate(g, settings, finish) {
         chime(330 + 45 * n, settings.sound)
       }
     } else if (last < 0) {
-      bubble.innerHTML = '<strong>校车到站 · ' + sites[move.to].name + '</strong>'
+      bubble.innerHTML =
+        '<strong>' +
+        (move.mode === 'visit' ? '结伴访学' : move.mode === 'quest' ? '任务专车' : '校车到站') +
+        ' · ' +
+        sites[move.to].name +
+        '</strong>'
       if (!$('view').hidden) pieces(g)
       follow(move.to)
       last = 1

@@ -42,18 +42,21 @@ export function getSave() {
     !Number.isFinite(s.time)
   )
     return null
-  // v2 tables used the same map, phases and economy. Upgrade a copy on read,
-  // and only persist it when the player takes their next action.
-  if (s.g.version === 2 && Array.isArray(s.g.players)) {
+  // Upgrade only a copy on read. Keep a pending question and all prior awards.
+  if ([2, 3, 4].includes(s.g.version) && Array.isArray(s.g.players)) {
+    const old = s.g
+    const original = old.version === 2
+    const pos = old.players[old.turn]?.pos
     s.g = {
-      ...s.g,
+      ...old,
       version,
-      work: null,
-      booked: [],
-      players: s.g.players.map((p) => ({ ...p, nights: 0 })),
+      ...(original ? { work: null, booked: [] } : {}),
+      ...(['lesson', 'report'].includes(old.phase) && sites[pos]?.id === 'landmark-010'
+        ? { legacyDice: true }
+        : {}),
+      players: old.players.map((p) => ({ ...p, ...(original ? { nights: 0 } : {}), spent: [] })),
     }
   }
-  if (s.g.version === 3) s.g = { ...s.g, version }
   const snapshot = { g: s.g, roster: s.g.players, my: 0, rounds: s.g.limit }
   if (!validState(snapshot)) return null
   if (s.g.players.some((p, i) => p.bot !== (i > 0 && s.mode === 'solo'))) return null

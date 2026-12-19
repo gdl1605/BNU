@@ -2,6 +2,8 @@ import { sites, isDorm, cards } from './board.js'
 import { facilities, facilityAt, facilityStatus, facilityPay } from './commissions.js'
 import { journey, searchStops } from './guide.js'
 import { seal } from './album.js'
+import { talentPreview } from './talent-cards.js'
+import { talentAt } from './talents.js'
 import { lessonFor } from './lessons.js'
 import { purchaseCost, bonusAt, destination } from './game.js'
 import { health } from './dorms.js'
@@ -23,7 +25,8 @@ export function stopList(g, me, tab, query, bus) {
           ? esc(g.players[b.owner].name) + ' · ' + health[b.condition]
           : '售价 ' + (g ? purchaseCost(g, i, me) : site.cost)
         : lessonFor(site.id).title
-      const sub = query.trim() && isDorm(i) ? facilityAt(i).title + ' · ' + detail : detail
+      const title = isDorm(i) ? facilityAt(i).title : talentAt(i)?.title
+      const sub = query.trim() && title ? title + ' · ' + detail : detail
       return btn(
         'site' + i,
         `<strong>${site.name}</strong><small>${here ? '当前 · ' : ''}${sub}</small>`,
@@ -36,7 +39,7 @@ export function stopList(g, me, tab, query, bus) {
 export function catalogPage(g, me, { bus, tab, query }) {
   return (
     label(bus ? '道具 · 校车票' : '地图索引', bus ? '选择校车目的地' : '查找校园地点') +
-    `<label class="stop-search">${icon('compass')}<input type="search" id="search-stops" aria-label="搜索楼名、楼号或活动" placeholder="搜教二、学15、纸桥…" autocomplete="off" maxlength="32" value="${esc(query)}"/></label>` +
+    `<label class="stop-search">${icon('compass')}<input type="search" id="search-stops" aria-label="搜索楼名、楼号、活动或技能" placeholder="搜教二、学15、纸桥、倒带…" autocomplete="off" maxlength="32" value="${esc(query)}"/></label>` +
     '<div class="tabs search-tabs"' +
     (query.trim() ? ' hidden' : '') +
     '>' +
@@ -65,6 +68,7 @@ export function activityPreview(g, who, i) {
     `<div class="feature">${seal(i, f.stamped, f.linked, 55)}
     <div><b>${award} 经费 · 2 学分 · ${cards[site.card].name}</b>
     <small>${extra} · ${sites[f.dorm].name}的${f.title}</small></div></div>` +
+    talentPreview(i, g?.players[who]) +
     (site.quest ? '<div class="mission">' + icon('flag', 20) + site.quest + '</div>' : '')
   )
 }
@@ -168,6 +172,7 @@ export function pairPage(g, who, i) {
     label('宿舍专属设施 · 每轮 +' + facilityPay, f.title) +
     `<div class="pair-art">${seal(f.lesson, f.stamped, f.linked, 96)}${icon('add', 25)}${buildingPicture(dorm, 128)}</div>` +
     note(f.story) +
+    talentPreview(f.lesson, g.players[who]) +
     '<div class="mission">' +
     icon(f.open ? 'check' : 'flag') +
     status +

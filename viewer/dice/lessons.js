@@ -138,7 +138,9 @@ function studio(seed) {
     explain: solution.map((i) => choices[i]).join('色与') + '色调出了' + target + '。',
   }
 }
-function dicePairs(seed) {
+// An old save can be halfway through the previous multiple-choice question.
+// Keep that exact question until the end of the turn.
+export function diceCount(seed) {
   const sum = 3 + (seed % 9)
   const answer = 6 - Math.abs(sum - 7)
   const vals = [answer > 1 ? answer - 1 : 3, answer + 1]
@@ -148,7 +150,7 @@ function dicePairs(seed) {
     ([, b]) => b >= 1 && b <= 6,
   )
   return {
-    kind: 'dice',
+    kind: 'diceCount',
     title: '骰子实验室',
     task: '一红一蓝两颗六面骰，点数和为 ' + sum + ' 的情况有几种？',
     sum,
@@ -159,6 +161,26 @@ function dicePairs(seed) {
       examples.map((p) => '(' + p.join(',') + ')').join(' ') +
       '，共 ' +
       answer +
+      ' 种。',
+  }
+}
+function dicePairs(seed) {
+  const sum = 3 + (seed % 9)
+  const pairs = Array.from({ length: 36 }, (_, k) => [1 + Math.floor(k / 6), 1 + (k % 6)])
+  const solution = pairs.flatMap(([r, b], k) => (r + b === sum ? [k] : []))
+  return {
+    kind: 'dice',
+    title: '骰子实验室',
+    task: '点亮所有点数和为 ' + sum + ' 的格子。红骰看行，蓝骰看列。再点一次可取消。',
+    sum,
+    pairs,
+    choices: pairs.map(([r, b]) => '红' + r + ' 蓝' + b),
+    solution,
+    explain:
+      '按红、蓝顺序有 ' +
+      solution.map((k) => '(' + pairs[k].join(',') + ')').join(' ') +
+      '，共 ' +
+      solution.length +
       ' 种。',
   }
 }
@@ -337,7 +359,7 @@ export function solved(lesson, picks) {
     const { history, blocked } = traceRoute(lesson, picks)
     return !blocked && history.at(-1) === lesson.goal
   }
-  if (['mix', 'balance', 'light'].includes(lesson.kind))
+  if (['mix', 'balance', 'light', 'dice'].includes(lesson.kind))
     return lesson.solution.every((i) => picks.includes(i))
   return lesson.solution.every((n, i) => n === picks[i])
 }
