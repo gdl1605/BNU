@@ -241,6 +241,11 @@ namespace Jingshi
         // Settlement has already happened. Only the transport and the chase camera move here.
         public void Departure(Round r,float phase)
         {
+            if(phase==0)
+            {
+                // The west cache beacon sits directly in the tracking camera's path.
+                foreach(var marker in locators)marker.SetActive(false);
+            }
             hands.SetActive(false);
             arrowLine.gameObject.SetActive(false);
             tracer.enabled=false;

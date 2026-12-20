@@ -52,7 +52,7 @@ namespace Jingshi
         {
             ShowRoom(false);
             peerConnected=peerPlaying=peerLoading=peerRequested=peerOffered=peerHost=false;
-            teamRoom=false;
+            teamRoom=false;ownKit=otherKit=null;
             peerWins=peerLosses=0;
             outgoing=null;
             if(soloField!=null){field=soloField;soloField=null;}
@@ -91,8 +91,7 @@ namespace Jingshi
             PreparePeerRound(seed);
         }
 
-        // Both seats use a common loadout and exit distances. Local currency, armor and
-        // permanent unlocks do not enter friend rooms or receive changes from a peer.
+        // Partners bring their own gear. Rivals use the same unmodified weapon.
         void PreparePeerRound(int seed)
         {
             if(soloField==null)soloField=field;
@@ -110,11 +109,14 @@ namespace Jingshi
                 field.exits[1].name="B · 北路";
                 field.exits[1].position=new Vector3(0,0,61);
             }
-            var setup=new Profile();
+            var home=peerHost?ownKit:otherKit;
+            var away=peerHost?otherKit:ownKit;
+            var hostSetup=teamRoom?home.ForGame():new Profile{gun=home.gun};
+            var guestSetup=teamRoom?away.ForGame():new Profile{gun=home.gun};
             var state=UnityEngine.Random.state;
             UnityEngine.Random.InitState(seed);
-            var host=new Round(field,rules,setup,false,0,null,teamRoom);
-            var guest=new Round(field,rules,setup,false,1,host,teamRoom);
+            var host=new Round(field,rules,hostSetup,false,0,null,teamRoom);
+            var guest=new Round(field,rules,guestSetup,false,1,host,teamRoom);
             UnityEngine.Random.state=state;
             round=peerHost?host:guest;
             round.Sound=PlayTone;
@@ -160,7 +162,12 @@ namespace Jingshi
         void RoomPacket(string packet)
         {
             if(!peerConnected)return;
-            if(packet=="hello" && peerHost && round==null){JingshiRoom("ready");return;}
+            if(round==null && otherKit==null && packet.StartsWith("kit ",StringComparison.Ordinal))
+            {
+                ReceiveKit(packet.Substring(4));
+                if(peerHost && otherKit!=null)JingshiRoom("ready");
+                return;
+            }
             if(packet=="again" && (mode==ScreenMode.Results || mode==ScreenMode.Airlift) && !peerLoading)
             {
                 peerOffered=true;
@@ -186,7 +193,7 @@ namespace Jingshi
                 return;
             }
             bool squad=packet.StartsWith("squad ",StringComparison.Ordinal);
-            if((squad || packet.StartsWith("start ",StringComparison.Ordinal)) && !peerPlaying && !peerLoading &&
+            if(otherKit!=null && (squad || packet.StartsWith("start ",StringComparison.Ordinal)) && !peerPlaying && !peerLoading &&
                (round==null || peerRequested) && int.TryParse(packet.Substring(6),out int seed))
             {
                 teamRoom=squad;
@@ -207,11 +214,11 @@ namespace Jingshi
                 {
                     case "@ui":ShowRoom(true);break;
                     case "@back":ResetRoom();break;
-                    case "@host":peerHost=peerConnected=true;break;
-                    case "@guest":peerConnected=true;peerHost=false;JingshiSend("hello");break;
+                    case "@host":peerHost=peerConnected=true;TransferKit();break;
+                    case "@guest":peerConnected=true;peerHost=false;TransferKit();break;
                     case "@start":
                     case "@squad":
-                        if(peerHost && peerConnected && !peerLoading && !peerPlaying)
+                        if(peerHost && peerConnected && otherKit!=null && !peerLoading && !peerPlaying)
                         {
                             teamRoom=message=="@squad";
                             HostBegin();

@@ -137,7 +137,7 @@ namespace Jingshi
 
             Text(x+33,y+418,130,23,"本局用时",13,muted);
             Text(x+133,y+414,180,31,Clock(round.Clock),23,white,true);
-            Text(x+365,y+419,643,24,"双方使用相同基础配装，比分与物资记录保存在当前房间。",13,muted,false,TextAnchor.MiddleRight);
+            Text(x+365,y+419,643,24,"双方使用相同原厂武器，比分与物资记录保存在当前房间。",13,muted,false,TextAnchor.MiddleRight);
             DebriefRoomReady(x,y,false);
         }
 

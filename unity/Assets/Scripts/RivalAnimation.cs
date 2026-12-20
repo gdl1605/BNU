@@ -39,7 +39,7 @@ namespace Jingshi
             var rig=new OperatorRig();meshes.Add(rig);return rig;
         }
 
-        public RivalActor(Transform parent,bool heavy,Operator outfit=null)
+        public RivalActor(Transform parent,bool heavy,Operator outfit=null,Gun equipped=null,int tier=0)
         {
             this.heavy=heavy;
             root=Joint(parent,heavy?"重装回收队员":"战术回收队员",Vector3.zero);
@@ -50,7 +50,7 @@ namespace Jingshi
             if(outfit==null)Rig().RivalHead(head,heavy);
             else Rig().FieldUniform(head,outfit,true);
             upper=Joint(pelvis,"肩与持枪手臂",new Vector3(0,.48f,0));
-            muzzle=Rig().RivalUpper(upper,heavy);
+            muzzle=equipped==null?Rig().RivalUpper(upper,heavy):Rig().PartnerUpper(upper,outfit,equipped,tier);
             for(int i=0;i<2;i++)
             {
                 int side=i==0?-1:1;
