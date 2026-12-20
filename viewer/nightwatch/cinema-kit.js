@@ -48,7 +48,10 @@ const box=(p,m,...args)=>form(p,geom,m,...args);
 const tile=(p,m,...args)=>form(p,board,m,...args);
 const cylinder=(p,m,x,y,z,r,len,ang=0)=>{const ob=form(p,pole,m,x,y,z,r,len,r);ob.rotation.x=ang;return ob};
 function wire(p,m,path,r=.012){const line=new T.CatmullRomCurve3(path.map(a=>v(...a)));return form(p,new T.TubeGeometry(line,path.length*5,r,6,false),m,0,0,0)}
-// Merge only opaque static props. Transform into p's local frame before combining.
+// Hardware shares a draw while keeping its local paint. The film, indicator
+// bulbs, illuminated plates and other mutable materials remain independent.
+const hardware=mat(0xffffff,{specular:0x524333,shininess:26,vertexColors:true});
+const enamel=mat(0xffffff,{specular:0x201e1c,shininess:14,vertexColors:true});
 function batch(p){
  p.updateWorldMatrix(true,true);
  const byMaterial=new Map(),inv=p.matrixWorld.clone().invert();
@@ -56,8 +59,16 @@ function batch(p){
   if(!o.isMesh)return;
   const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone());
   g.applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-  if(!byMaterial.has(o.material))byMaterial.set(o.material,[]);
-  byMaterial.get(o.material).push(g);
+  let m=o.material;
+  if(m.isMeshPhongMaterial&&!m.map&&!m.transparent&&!m.vertexColors&&m.side===T.FrontSide&&!m.emissive.getHex()){
+   const count=g.attributes.position.count;
+   const values=new Float32Array(count*3);
+   for(let i=0;i<count;i++)m.color.toArray(values,i*3);
+   g.setAttribute('color',new T.BufferAttribute(values,3));
+   m=m.specular.r>.06?hardware:enamel
+  }
+  if(!byMaterial.has(m))byMaterial.set(m,[]);
+  byMaterial.get(m).push(g);
  });
  p.clear();
  for(const [m,set]of byMaterial){

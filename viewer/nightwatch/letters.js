@@ -1,3 +1,4 @@
+import {responses} from './phone-replies.js';
 // One transcript per run. Keep original sender, send time and superseded text for the ending.
 const count=n=>n===2?'两':'三';
 const stamp=n=>'00:'+String(13+2*n).padStart(2,'0');
@@ -28,7 +29,7 @@ export class Thread{
   if(!reading)this.unread++;
   return m
  }
- choice(g,e){
+ choice(g,e,promise={}){
   this.flush();
   const when=stamp(g.round),dir=g.id===-1?'往前走了。':'我折回来了。';
   const sent=e.ok?dir:g.id===-1?'原路回来了。':'我往前走了。';
@@ -41,7 +42,9 @@ export class Thread{
     [[g.level?'你这次走对了。门还在响。':byName[e.name]||'嗯，往前。能看到主楼了吧？'],['你发的语音里，怎么有两个人在喘气？']],
     [['先别动。我开了阳台的灯。'],['拿手电照住正前面那张脸。','牛牛','warn'],['我想看清它像谁。']],
     [['你刚刚喊我名字了？'],['我没开麦。','我'],['可我是从上铺听见的。']],
-    [['敲'+this.fake+'下。我给你开。','牛牛','fake'],['上一条不是我发的。'],['只认零点十二分那条。','牛牛','warn']],
+    promise.device===1?
+      [['我拦下一条叫你敲错的消息。'],['敲'+this.fake+'下。我给你开。','牛牛','blocked'],['只认零点十二分那条。','牛牛','warn']]:
+      [['敲'+this.fake+'下。我给你开。','牛牛','fake'],['上一条不是我发的。'],['只认零点十二分那条。','牛牛','warn']],
     [['我在门后。听我说。'],['看置顶的暗号，别听外面的。','牛牛','warn']]
    ][g.streak];
    if(g.streak===3){
@@ -69,28 +72,110 @@ export class Thread{
   return this.all.at(-1).s
  }
 }
-// The phone is a physical screen. Each page keeps the agreement visible while scrolling.
-export function drawThread(c,data){
- const {history,offset,word}=data;
- const rect=(x,y,w,h,r,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
- const txt=(s,x,y,sz,col='#e4e2d6',w=525)=>{c.fillStyle=col;c.font='bold '+sz+'px "Microsoft YaHei",sans-serif';c.fillText(s,x,y,w)};
- rect(0,0,640,1280,0,'#10191c');
- txt(data.time,40,53,30);txt('▥  '+data.percent+'%',482,53,26,'#aac2b9');
- txt('‹',43,145,59,'#a5b5b0');txt('牛牛',103,139,49);txt('412  /  下铺',265,136,26,'#8caaa4');
- txt('•••',536,132,24);
- rect(26,186,588,84,10,'#253332');txt(data.pin||('置顶   00:12   敲'+word+'下才开门'),47,239,31,'#edd6a5');
- const end=history.length-offset;
- history.slice(Math.max(0,end-5),end).forEach(({who,s,time,type,number},i)=>{
-  const y=315+i*155,mine=who==='我',bad=type==='warn'||type==='fake',x=mine?143:103;
-  const mark=type==='edit'?'   已编辑':type==='fake'?'   其他设备':type==='photo'?'   附件  0'+(number||1):'';
-  txt(who+'    '+time+mark,x+4,y,24,bad?'#f6987c':'#9eb5b0');
-  rect(x,y+19,413,91,16,mine?'#385951':bad?'#462e2a':'#253235');
-  const chars=Array.from(s),split=chars.length>12;
-  txt(chars.slice(0,12).join(''),x+17,y+(split?55:76),32,bad?'#ffb499':'#ecede5',382);
-  if(split)txt(chars.slice(12).join(''),x+17,y+95,31,bad?'#ffb499':'#ecede5',382)
+// Only recorded knocks can be played. Drive both sound and the visual pulse
+// with the game clock, so pausing or closing the phone cannot leak the code.
+export function voiceSequence(g){
+ const recorded=Array.isArray(g.track)&&g.track.length>0;
+ const groups=recorded?g.track.slice(0,3):[g.knocks];
+ if(!groups.length||groups.some(n=>!Number.isInteger(n)||n<1||n>3))return null;
+ const beats=[];
+ let at=0;
+ groups.forEach((n,group)=>{
+  for(let i=0;i<n;i++){beats.push({at,group,index:i});at+=.32}
+  at+=.43
  });
- rect(39,1101,560,2,0,'#40504c');
- txt(offset?'历史记录  ·  ↓ 查看新消息':'最近消息  ·  ↑ 查看更早',103,1160,29,'#b6c3bb');
- txt('会话 '+end+' / '+history.length+(data.pin?'        切换到录音  ›':'        切换到夜巡  ›'),78,1222,28,'#dfbc8c');
- rect(238,1254,164,6,3,'#8d9f9f')
+ let t=0,played=0;
+ return {
+  groups,recorded,
+  advance(dt,pulse){
+   t+=Math.max(0,Math.min(.12,dt));
+   if(t>=at-.12)return null;
+   if(played<beats.length&&t>=beats[played].at)pulse(beats[played++]);
+   const beat=beats[Math.max(0,played-1)];
+   return {groups,group:beat.group,played:beat.index,lit:t-beat.at<.18,recorded}
+  }
+ }
+}
+
+export function playbackStrip(c,stamp){
+ const {groups,group,played,lit,recorded}=stamp;
+ c.save();c.fillStyle='#112823';c.fillRect(24,177,592,90);
+ c.strokeStyle='#82dbbe';c.lineWidth=3;c.beginPath();c.moveTo(24,177);c.lineTo(24,267);c.stroke();
+ c.fillStyle='#ade3d4';c.font='bold 30px "Microsoft YaHei",sans-serif';
+ c.fillText(recorded?'录音 0'+(group+1):'00:12  牛牛',49,234,170);
+ const total=groups.reduce((n,m)=>n+m,0);
+ const gap=Math.min(51,328/(total+groups.length-1));
+ let x=259;
+ groups.forEach((n,j)=>{
+  for(let i=0;i<n;i++){
+   const now=j===group&&played===i;
+   c.fillStyle=now&&lit?'#fff7cd':j<group||j===group&&i<=played?'#81e2c8':'#3f6965';
+   c.beginPath();c.arc(x,222,now&&lit?13:9,0,2*Math.PI);c.fill();
+   x+=gap
+  }
+  x+=gap
+ });
+ c.restore()
+}
+
+export function chatPageSize(large){return large?4:5}
+
+export function drawThread(c,data){
+ const {history,offset,word,large,clip,mobile}=data;
+ const rect=(x,y,w,h,r,color)=>{c.fillStyle=color;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+ const txt=(s,x,y,sz,col='#f0f1e9',w=525,bold=true)=>{
+  c.fillStyle=col;c.font=(bold?'bold ':'')+sz+'px "Microsoft YaHei",sans-serif';c.fillText(s,x,y,w)
+ };
+ c.save();c.textAlign='left';c.textBaseline='alphabetic';
+ const bg=c.createLinearGradient(0,0,330,1280);
+ bg.addColorStop(0,'#192729');bg.addColorStop(.39,'#0c1619');bg.addColorStop(1,'#081012');
+ rect(0,0,640,1280,0,bg);
+ txt(data.time,40,52,31);txt(data.percent+'%',482,52,26,'#c2d9d0',67);
+ rect(561,31,42,21,4,'#a1bbb0');rect(564,34,36,15,2,'#122026');rect(566,36,Math.max(3,data.percent*.32),11,1,'#e5c299');rect(604,36,4,11,1,'#a1bbb0');
+ txt('‹',40,140,61,'#c0d0cc');txt('牛牛',103,137,50);txt('412　/　下铺',258,135,29,'#abc8bf');
+ for(let i=0;i<3;i++)rect(533+19*i,117,8,8,4,'#bdd0c7');
+ if(clip)playbackStrip(c,clip);
+ else{
+  rect(24,177,592,90,11,'#283330');
+  rect(24,188,5,68,2,'#eac27e');
+  txt(data.pin||('置顶   00:12   敲'+word+'下才开门'),49,234,large?37:34,'#ffdf9f',478);
+  for(let i=0;i<5;i++){
+   const h=[15,31,44,25,13][i];rect(540+i*11,222-h/2,5,h,2,'#dbbf94')
+  }
+ }
+ const end=history.length-offset;
+ const count=data.offer&&data.replay?1:data.offer||data.recording?2:data.replay?(large?3:4):chatPageSize(large);
+ const line=large?197:158;
+ const visible=history.slice(0,end).filter(x=>!data.recording||!x.s.startsWith('〔留言〕'));
+ if(data.offer&&visible.at(-1)?.s===data.offer.question)visible.pop();
+ visible.slice(-count).forEach(({who,s,time,type,number},i)=>{
+  const y=312+i*line,mine=who==='我',bad=type==='warn'||type==='fake';
+  const x=mine?110:73,width=465,body=large?43:38;
+  const mark=type==='blocked'?'　已拦截':type==='system'?'　设备':type==='edit'?'　已编辑':type==='fake'?'　其他设备':type==='photo'?'　附件 0'+(number||1):'';
+  const shade=type==='blocked'?'#c2ad8e':bad?'#ffad95':mine?'#a5d7c6':'#9ab6b2';
+  txt(who+'   '+time+mark,x+4,y,large?28:26,shade,449);
+  const chars=Array.from(s),limit=large?11:12,split=chars.length>limit;
+  const height=split?(large?122:103):(large?99:81);
+  rect(x,y+14,width,height,13,mine?'#2c5048':bad?'#492a25':'#223035');
+  if(bad)rect(x+3,y+27,5,height-26,2,'#ec8e73');
+  const color=type==='blocked'?'#a1afa9':bad?'#ffb69e':'#f0f1e9';
+  if(!split)txt(s,x+18,y+(large?80:70),body,color,width-36);
+  else{
+   let cut=Math.ceil(chars.length/2);
+   const pause=chars.findIndex((ch,index)=>index>=cut-2&&index<=cut+1&&/[？。！、，：…]/.test(ch));
+   if(pause!==-1&&pause+1<chars.length)cut=pause+1;
+   while(cut<chars.length-1&&/[。，！、？：…」』）]/.test(chars[cut]))cut++;
+   const size=Math.min(body,Math.floor((width-36)/Math.max(cut,chars.length-cut)));
+   txt(chars.slice(0,cut).join(''),x+18,y+(large?64:55),size,color,width-36);
+   txt(chars.slice(cut).join(''),x+18,y+(large?113:98),size,color,width-36)
+  }
+ });
+ responses(c,data);
+ rect(52,1092,536,2,0,'#425854');
+ txt((offset?'历史':'最新')+'   '+end+' / '+history.length,75,1146,28,'#aec6bf',220);
+ if(history.length>count)txt(mobile?'滑动翻阅':'滚轮翻阅',385,1146,27,'#aec6bf',184);
+ txt(clip?'正在回放':mobile?'点「重听」':'R　重听敲门声',73,1218,30,'#e1c392',232);
+ txt((mobile?'':'Tab　')+(data.pin?'录音':'夜巡提示')+'  ›',351,1218,29,'#b1d8cb',220);
+ rect(238,1252,164,6,3,'#8d9f9f');
+ c.restore()
 }

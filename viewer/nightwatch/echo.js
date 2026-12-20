@@ -164,12 +164,14 @@ export class EchoNight{
    const reply=this.stage===1?
     ['刚刚有个人在走廊点名。念到你，我没敢答。','刚刚点到你，门外有人替你答了。','它念了两遍你的名字。两边都有人答。']:
     ['它走远了。开灯那句是谁发的？','别信刚才那句。那台设备在你上铺。','上铺那个人坐起来了。它正拿着我的手机。'];
-   this.say(reply[Math.min(this.errors,2)]);
+   this.say(this.promise?.device===1&&this.stage===2?'你断开的那台设备又在试。它让你开灯，对吧？':reply[Math.min(this.errors,2)]);
    this.phase='seek';this.send(this.rule);this.emit('clear')
   }else{
    this.phase='rewind';this.timer=0;
    this.send('它下楼了，你慢慢来。','fake');
-   this.say('别信另一台设备。它就在你后面。');
+   this.say(this.promise?.device===2?'刚才你留下的声音，一直跟在你后面。':'别信另一台设备。它就在你后面。');
+   if(this.promise?.signal===2)this.say('床梯上那段录音，最后一下翻身声在上铺。进去拍它。');
+   if(this.promise?.signal===1)this.say('我手机在床边。你进来以后，就算它响了也别接。');
    this.say('按原顺序敲。'+this.track.map(n=>words[n]).join('、')+'。','牛牛','pin');
    this.say('两个跟你长得一样的，用手机拍掉。');
    this.emit('rewind')
@@ -232,7 +234,10 @@ export class EchoNight{
    if(this.timer<=0){this.next();return}
    if(this.timer<4.8&&!this.bait){
     this.bait=true;
-    if(this.stage===1)this.send('我看不到路，快开灯。','fake')
+    if(this.stage===1){
+     if(this.promise?.device===1)this.say('我看不到路，快开灯。','牛牛','blocked');
+     else this.send(this.promise?.reply===2?'是我，快把灯打开，我给你留着呢。':'我看不到路，快开灯。','fake')
+    }
    }
    if(this.timer<3.75){
     this.violation=(this.lamp||phone||this.moved>.001)?this.violation+dt:0;

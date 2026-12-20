@@ -130,7 +130,7 @@ export function haunt(scene,mesh,tex,glowMap,layout){
   tracks.visible=lv>0;line.visible=lv>=2;eyes.visible=lv>=3;
   if(eyes.visible)eyes.position.set(camera.position.x,0,camera.position.z);
   if(line.visible)figures.forEach((a,i)=>{a.pose(t+i,0,0,true);a.root.lookAt(camera.position.x,0,camera.position.z)});
-  if(s.serial!==stamp){stamp=s.serial;start=-80;hit=false}
+  if(s.serial!==stamp){stamp=s.serial;start=-80;hit=false;drop=false}
   if(menu){ghost.root.position.set(-37.05,0,-5.4);ghost.root.rotation.y=1.4;ghost.root.visible=true}
   else {
    ghost.root.visible=!s.trial&&!s.phone&&!!s.echo&&s.elapsed>1.15&&s.elapsed<4.95;

@@ -55,12 +55,13 @@ const sideName=i=>i?'右':'左';
 
 export class ScreenNight {
  constructor(opts={}){
+  this.promise=opts.promise||{};
   const data=opts.checkpoint;
   const cp=data?.v===1&&Object.hasOwn(checkpoints,data.phase)?data:null;
   this.player={x:0,z:rowZ};
   this.yaw=0;this.pitch=.155;this.height=1.23;
   this.mobile=!!opts.mobile;this.low=!!opts.low;
-  this.knocks=[2,3].includes(opts.knocks)?opts.knocks:2;
+  this.knocks=[2,3].includes(cp?.knocks)?cp.knocks:opts.knocks===3?3:2;
   this.stamina=100;this.running=false;this.moved=0;
   this.film=false;this.lamp=false;this.locked=false;
   this.queue=[];this.ending=null;
@@ -71,7 +72,11 @@ export class ScreenNight {
   this.answered=valid(cp?.answered,2)?cp.answered:index(2);
   this.cutCount=['gate','knock'].includes(cp?.phase)?3:
    cp?.phase==='splice'&&valid(cp.cutCount,3)?cp.cutCount:0;
-  this.fragments=valid(cp?.fragments,4)?cp.fragments:0;
+  this.exposures=this.cutCount;this.didKnock=cp?.phase==='gate';
+  this.fragments=(valid(cp?.fragments,4)?cp.fragments:0)|(valid(opts.fragments,4)?opts.fragments:0);
+  // The checkpoint stores discoveries, while the contact sheet belongs to
+  // this run only. A restored discovery can be photographed once again.
+  this.outtakeShots=0;
   this.lastWindow=0;
   this.knockTimes=[];this.rhythm=[];this.replyAt=0;
   this.nextNoise=0;this.impact=0;this.reverse=0;this.cool=0;
@@ -106,10 +111,10 @@ export class ScreenNight {
  tip(s,duration=2.3){this.queue.push({kind:'tip',s,duration})}
  save(){
   this.queue.push({kind:'save',data:{v:1,phase:this.phase,label:checkpoints[this.phase],guest:this.guest,order:this.order,
-   answered:this.answered,san:this.san,cutCount:this.cutCount,fragments:this.fragments}});
+   answered:this.answered,san:this.san,cutCount:this.cutCount,fragments:this.fragments,knocks:this.knocks}});
  }
  frame(s,drop=true){
-  this.queue.push({kind:'shot',s});if(drop)this.film=false;
+  this.exposures++;this.queue.push({kind:'shot',s});if(drop)this.film=false;
   this.cool=.24;
  }
  finish(id){
@@ -124,7 +129,7 @@ export class ScreenNight {
   this.cue('hit');
   if(!this.san){this.captured();return}
   if(this.san===75)this.line('又忘带钥匙了？回来敲'+(this.knocks===2?'三':'两')+'下，别吵醒上铺。','牛牛','fake',3.1);
-  if(this.san===50)this.line('你刚才那张照片是从我眼睛里拍的。你怎么做到的？','牛牛','fake',3.4);
+  if(this.san===50)this.line(this.exposures?'你刚才那张照片是从我眼睛里拍的。你怎么做到的？':'你还没按快门，我就收到了你的照片。谁拍的？','牛牛','fake',3.4);
   if(this.san===25)this.line('你看，放下相机，它们也在。收工吧。','我','fake',3);
   this.queue.push(scare?{kind:'scare'}:{kind:'flash',color:'red'});
  }
@@ -148,7 +153,9 @@ export class ScreenNight {
   return 0
  }
  storeOuttake(bit){
-  if(this.fragments&bit){this.tip('已经保存在本局记录里。');return}
+  if(this.outtakeShots&bit){this.tip('已经保存在本局记录里。');return}
+  const retake=!!(this.fragments&bit);
+  this.outtakeShots|=bit;
   this.fragments|=bit;
   if(bit===1){
    this.frame('原声 00:12　/　收音人　林砚');
@@ -157,7 +164,7 @@ export class ScreenNight {
    this.frame('借用簿　/　第 06 行　归还时间 04:12');
    this.line('今天才一点多。怎么有人替你把凌晨四点的归还时间都签好了？','牛牛','pin')
   }
-  if(this.fragments===3)this.line('我也想收工。能把第一条留给我吗？','另一个我','warn',3.4);
+  if(!retake&&this.fragments===3)this.line(this.promise.device===2?'你听完过我的话。第一条也给我留下，好吗？':'我也想收工。能把第一条留给我吗？','另一个我','echo',3.4);
   this.cue('rewind');this.save()
  }
  get exposed(){
@@ -192,7 +199,9 @@ export class ScreenNight {
    this.film=false;this.cue('click');
    if(p==='settle'){
     this.go('again');this.cue('rustle',this.guest?1:-1);
-    this.line('座垫自己陷下去了。','我')
+    this.line('座垫自己陷下去了。','我');
+    if(this.promise.signal===1){this.cue('buzz',this.guest?1:-1);this.line('我又拨了一遍你的号。你那边，邻座底下是不是在响？')}
+    else if(this.promise.signal===2)this.line('耳朵贴近座椅。跟床梯那段录音里是同一种呼吸声。')
    }else if(p==='threat'){
     this.reverse=0;this.cue('snap');this.nextCut()
    }else if(p==='attack'){
@@ -213,7 +222,7 @@ export class ScreenNight {
     this.line('那里有个人……他背上怎么也缝着电影社的标？')
    }else if(p==='gate'){
     this.play=!this.play;this.cue(this.play?'motor':'click');
-    if(this.play){this.cue('knock',-.78,this.knocks);this.tip('喇叭里传出昨晚的敲门声。')}
+    if(this.play){this.cue('knock',-.78,this.knocks);this.tip('喇叭里传出旧带上的敲门声。')}
     else this.tip('声音停了。它又往门口走。')
    }
    return
@@ -321,7 +330,7 @@ export class ScreenNight {
   this.tip('看银幕，按自己喜欢的节奏敲三下。')
  }
  compareKnocks(){
-  this.go('compare');
+  this.didKnock=true;this.go('compare');
   const [a,b,c]=this.knockTimes,d=clamp(b-a,.165,1.6),e=clamp(c-b,.165,1.6);
   const actual=[0,d,d+e];
   // Even an evenly spaced input must have an unmistakable decoy.
@@ -454,6 +463,7 @@ export class ScreenNight {
     }
     break;
    case 'look':
+    if(this.film){this.watch=0;break}
     if(this.lookFor(dt,chair,1.18,.424,.39)){
      this.go('escape');this.cue('beat');this.line('我的座位上，有人正举着我的摄影机。','我')
     }
@@ -504,6 +514,7 @@ export class ScreenNight {
     h.goal='两侧都是空座。镜头里呢？';
     h.hint=held?'用镜头在 11 和 13 座之间找人':'切换座位，'+up+'看向邻座';
     h.focus=sides[Math.max(0,i)];h.hideMark=i>=0;
+    if(!(this.fragments&1)&&this.timer>3.6&&!held)h.hint=this.mobile?'可先点银幕，举机存证，再找邻座':'可先按 3 对准银幕，举机存证，再找邻座';
     h.ready=i===this.guest;h.lens=i<0?'四排　11 / 13':i===this.guest?'框内　1 人':'框内　无人';break;
    case 'settle':
     h.goal='别拍。把眼睛从取景器上移开';
@@ -544,6 +555,7 @@ export class ScreenNight {
     h.lamp=this.play?'停放映':'放映';h.focus=gate;h.ready=this.aimedGate;h.hideMark=h.ready;h.use=held?'快门':'';
     h.lens=!h.ready?'找安全门':this.exposed?'框内　1 人':'框内　无人';
     h.hint=!held?up+'看门':!h.ready?front+'门框':!this.exposed?fire+'，只交换出口':this.play?'等人影走出白框':'试试重放昨晚的敲门声';
+    if(!(this.fragments&2)&&!held&&this.timer>3.9)h.hint=this.mobile?'可先点监视器，举机存证，再对准安全门':'可先按 3 取景监视器，存证后再拍门';
     break;
    case 'charge':
     h.goal='带出一人';h.warning='它也过来了';h.hideHands=true;h.stress=1;break;
@@ -563,7 +575,7 @@ export class ScreenNight {
     h.hint=front+'，'+(this.mobile?'按住 ▲ 前进':'WASD 行走');break;
    case 'look':
     station(chair,'确认座位',1.18);h.goal='回头。看看你刚才坐过的椅子';
-    h.hint=front+'四排十二座';h.lens='座位　/　有人';break;
+    h.hint=held?down+'，用肉眼看清座位':front+'四排十二座';h.lens='收机看座位';break;
    case 'escape':case 'coda':
     h.goal=this.extra?'带着第六条离开放映厅':'到安全门前离开，或留下他的照片';
     h.focus=gate;
@@ -575,10 +587,11 @@ export class ScreenNight {
   }
   const extra=this.outtake;
   if(extra){
-   const saved=!!(extra&this.fragments);
+   const saved=!!(extra&this.outtakeShots),retake=!!(extra&this.fragments);
+   const action=retake?'补拍':'存证';
    h.lens=saved?'已留档':extra===1?'原声　/　00:12':'借用簿　/　06';
-   h.use=saved?'':'存证';h.hideMark=true;h.ready=!saved;
-   h.hint=(saved?'已保存。':(this.mobile?'点存证':'按 E 存证')+'，也可以跳过。')+(extra===1?'再看左、右邻座':'继续对准安全门')
+   h.use=saved?'':action;h.hideMark=true;h.ready=!saved;
+   h.hint=(saved?'已保存。':(this.mobile?'点':'按 E ')+action+'，也可以跳过。')+(extra===1?'再看左、右邻座':'继续对准安全门')
   }
   return h
  }

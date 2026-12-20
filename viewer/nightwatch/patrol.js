@@ -4,30 +4,30 @@ import {actor} from './actor.js';
 // The inspector and the two doubles use the same joints but different dress,
 // silhouettes, carried objects and poses. No face overlay is used on the phone.
 export function patrolCast({hall,group,box,plane,rod,shape,phong,flat,label,alpha,glowMap,pool,steel,dark,cream,bolt,brick,frame,bag,steelRing}){
- const inspector=actor(hall),copy=actor(hall);
+ const inspector=actor(hall,false,'guard'),copy=actor(hall,false,'double');
  const brass=phong(0xb69a56),coat=phong(0x1e272c),badge=flat(0xf2d398);
  const band=phong(0x9e2113);band.emissive.setHex(0x210100);
  const {upper,limbs,head}=inspector;
- rod(coat,0,.313,.053,.179,.102,'y',head);
- rod(band,0,.274,.053,.182,.035,'y',head);
- box(dark,0,.248,.183,.282,.014,.172,head).rotation.x=.119;
- rod(badge,0,.309,.235,.024,.01,'z',head);
+ rod(coat,0,.282,.038,.149,.096,'y',head);
+ rod(band,0,.247,.038,.152,.032,'y',head);
+ box(dark,0,.229,.172,.248,.014,.134,head).rotation.x=.119;
+ rod(badge,0,.278,.19,.022,.01,'z',head);
  for(const {arm,sign} of limbs){
   rod(steel,0,-.383,0,.078,.018,'y',arm);
   box(brick,.02*sign,.047,0,.103,.024,.138,arm);
   if(sign>0){
-   rod(band,0,-.153,0,.112,.167,'y',arm);
-   plane(flat(0xe4d5a7,{map:label(['查','寝'],'#771e12','#ffcea2',194)}),0,-.15,.114,.083,.139,arm)
+   rod(band,0,-.153,0,.094,.153,'y',arm);
+   plane(flat(0xe4d5a7,{map:label(['查','寝'],'#771e12','#ffcea2',194)}),0,-.15,.096,.077,.13,arm)
   }
  }
  for(let i=0;i<4;i++)rod(brass,0,.47-.104*i,.171-i*.01,.016,.017,'z',upper);
  box(band,-.132,.446,.168,.132,.055,.018,upper);
  for(let i=-1;i<=1;i++)box(badge,-.13+i*.031,.45,.183,.019,.007,.007,upper);
- const board=group(limbs[0].elbow,-.019,-.612,.043);
+ const board=group(limbs[0].elbow,-.012,-.638,.03);
  box(frame,0,0,0,.264,.374,.022,board);
  plane(phong(0xffffff,label(['夜间查寝','412   ×','林   砚'],'#c3b99d','#4e2425',102)),0,-.009,.013,.23,.324,board);
  box(steel,0,.149,.019,.122,.042,.028,board);
- const chain=group(limbs[1].elbow,.021,-.584,.026);
+ const chain=group(limbs[1].elbow,.016,-.538,.022);
  shape(steelRing,brass,0,-.042,0,chain).scale.setScalar(.615);
  for(let k=0;k<4;k++){
   const key=group(chain,.037*Math.sin(k*1.7),-.095,.022*Math.cos(k*1.7));
@@ -41,8 +41,8 @@ export function patrolCast({hall,group,box,plane,rod,shape,phong,flat,label,alph
  // The wet sleeves, campus card, torch beam and cracked mirror are the player's.
  box(bag,0,.34,-.217,.468,.514,.204,copy.upper);
  for(const {arm,elbow,sign} of copy.limbs){
-  rod(coat,0,-.356,0,.092,.175,'y',elbow);
-  for(let i=0;i<3;i++)rod(dark,0,-.294-i*.055,0,.093,.011,'y',elbow);
+  rod(coat,0,-.371,0,.072,.135,'y',elbow);
+  for(let i=0;i<3;i++)rod(dark,0,-.325-i*.046,0,.074,.009,'y',elbow);
   box(bag,.183*sign,.406,.115,.055,.448,.056,copy.upper).rotation.z=sign*.135;
   box(steel,.19*sign,.374,.152,.059,.043,.012,copy.upper);
   rod(coat,0,-.236,0,.09,.128,'y',arm)
@@ -51,14 +51,14 @@ export function patrolCast({hall,group,box,plane,rod,shape,phong,flat,label,alph
  const id=group(copy.upper,0,.261,.197);
  box(cream,0,0,0,.115,.162,.012,id);
  plane(phong(0xffffff,label(['412','林砚'],'#ded5bf','#122831',197)),0,0,.008,.108,.141,id);
- const copyCam=group(copy.limbs[1].elbow,0,-.51,.082);
+ const copyCam=group(copy.limbs[1].elbow,0,-.509,.046);
  box(coat,0,0,0,.143,.243,.032,copyCam);
  box(dark,0,.066,.02,.097,.083,.01,copyCam);
  for(let k=0;k<2;k++)rod(steel,k*.037-.021,.08-.037*k,.029,.013,.015,'z',copyCam);
  const red=flat(0xe12b18),white=flat(0xd4d4b9);
  rod(red,.02,.079,.028,.011,.012,'z',copyCam);
  const flare=plane(alpha(glowMap,.81,0xe44632),.02,.079,.056,.39,.39,copyCam);
- const torch=group(copy.limbs[0].elbow,-.044,-.519,0);
+ const torch=group(copy.limbs[0].elbow,-.036,-.497,.016);
  rod(dark,0,0,0,.052,.256,'z',torch);
  rod(steel,0,0,.126,.068,.06,'z',torch);
  rod(white,0,0,.159,.049,.009,'z',torch);

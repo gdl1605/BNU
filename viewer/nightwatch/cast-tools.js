@@ -9,7 +9,7 @@ export const smooth=(a,b,t)=>{const u=sat((t-a)/(b-a));return u*u*(3-2*u)};
 export const sq=x=>x*x;
 export const gauss=x=>exp(-x*x);
 export const sides=[-1,1];
-export const MAT={fabric:0,skin:1,hair:2,alloy:3,light:4,glass:5,enamel:6,clay:7,cornea:8,lens:9,lcd:10};
+export const MAT={fabric:0,skin:1,hair:2,alloy:3,light:4,glass:5,enamel:6,clay:7,cornea:8,lens:9,lcd:10,lock:11,brow:12,iris:13,tear:14,lip:15,chin:16,pad:17,guard:18,cuff:19};
 export const css=c=>typeof c==='number'?new T.Color(c):c;
 export const shade=(color,n)=>css(color).clone().multiplyScalar(n);
 export function random(seed){
@@ -33,7 +33,7 @@ export function curve(rows,x,dim=1){
 export class Skin {
  constructor(rest,far){
   this.rest=rest;this.far=far;
-  this.p=[];this.c=[];this.j=[];this.w=[];this.m=[];this.i=[];this.colors=new Map()
+  this.p=[];this.c=[];this.uv=[];this.j=[];this.w=[];this.m=[];this.i=[];this.colors=new Map()
  }
  part(name,color,mat=0){
   this.bone=this.rest[name];this.tint=color;this.mat=mat;
@@ -50,13 +50,15 @@ export class Skin {
   }
   this.c.push(tint.r*ao,tint.g*ao,tint.b*ao);
   this.m.push(this.mat);
+  this.uv.push(this.u??0,this.t??0);
   this.j.push(index,other?this.rest[other].index:0,0,0);
   this.w.push(1-weight,weight,0,0)
  }
  grid(u,v,write,loop=true,flip=false){
   const stride=loop?u:u+1,start=this.p.length/3;
   for(let j=0;j<=v;j++)for(let i=0;i<stride;i++){
-   write(i/u,j/v,i,j);
+   this.u=i/u;this.t=j/v;
+   write(this.u,this.t,i,j);
    if(!j||(!loop&&i===u))continue;
    const a=start+(j-1)*stride+i,b=start+(j-1)*stride+(i+1)%stride,c=a+stride,d=b+stride;
    if(flip)this.i.push(a,c,b,b,c,d);
@@ -119,6 +121,9 @@ export class Skin {
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(this.p,3));
   g.setAttribute('color',new T.Float32BufferAttribute(this.c,3));
+  // Parametric coordinates remain continuous along a lock, skin fold or seam.
+  const fields=Uint16Array.from(this.uv,x=>Math.round(65535*x));
+  g.setAttribute('flow',new T.Uint16BufferAttribute(fields,2,true));
   g.setAttribute('surface',new T.Uint8BufferAttribute(this.m,1));
   g.setAttribute('skinIndex',new T.Uint8BufferAttribute(this.j,4));
   g.setAttribute('skinWeight',new T.Float32BufferAttribute(this.w,4));

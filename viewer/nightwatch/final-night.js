@@ -21,7 +21,7 @@ export const finalInfo={
   {title:'杀青',body:'我和牛牛回到 412。相机里只剩一条能播放的片子。清晨，电影社的群里跳出一条消息，昨晚最后一条花了，今晚谁有空来补拍？',line:'你听见了吗？包里有东西在倒带。'},
   {title:'替身',body:'他摘下我的手套，戴好，替我把手机塞回口袋。从这一刻起，我只能隔着一块液晶屏，看着他走完那段我走了五次的路。',line:'我问他怎么回来得这么晚。他说，迷路了。'},
   {title:'留校',body:'我把校园卡递给了第一个林砚。对他而言，回寝只迟了十几分钟。对我而言，这块砖上永远都是凌晨四点十二分。',line:'我把两份早饭都买了。习惯了。'},
-  {title:'收工',body:'木铎终于响了一声。有人替我们按下停止。天亮后，借用簿上六个挤在一起的签名，只剩了一行还没干的墨迹。',line:'走吧，食堂开门了。'}
+  {title:'收工',body:'木铎终于响了一声。有人替我们按下停止。天亮后，借用簿上六个挤在一起的签名，只剩了一行还没干的墨迹。',line:'我占好座了，靠窗那桌。你的豆浆还热着。'}
  ]
 };
 
@@ -38,8 +38,22 @@ export const flats=[-1,1].map((s,j)=>pt(X+s*2.34,1.72,-63.47,j?'右景':'左景'
 export const runEnd=pt(X,.5,-12.15,'木铎');
 export const rails=[-45.76,-27.86];
 export const original=pt(-34.64,1.6,-11.58,'第一个林砚');
-export const niu=pt(-32.34,1.635,-9.12,'牛牛');
+// The patch of turf at the starting mark is 44 mm above the pavers.
+// Both possible walks cross the edging near z=-10.25, before the tripod.
+export function niuFooting(z){
+ const a=clamp((z+10.4)/.28,0,1);
+ return .044*a*a*(3-2*a)
+}
+export const niu=pt(-32.34,1.635+niuFooting(-9.12),-9.12,'牛牛');
 export const stand=pt(-29.18,1.34,-12.44,'三脚架');
+export function sleeveAt(player){
+ const a=Math.atan2(player.x-niu.x,player.z-niu.z),s=Math.sin(a),c=Math.cos(a);
+ return pt(niu.x+.22*c+.17*s,1.16+niuFooting(niu.z),niu.z-.22*s+.17*c,'原声 00:12')
+}
+export function paperAt(player){
+ const a=Math.atan2(player.x-stand.x,player.z-stand.z);
+ return pt(stand.x+.24*Math.sin(a),.889,stand.z+.24*Math.cos(a),'归还单 06')
+}
 export const green=pt(-26.4,.65,-6.28,'归还校园卡');
 export const place=pt(-33.84,.17,-10.35,'空着的记号');
 export const approach=pt(-31.62,1.31,-11.53,'原片');
@@ -64,6 +78,8 @@ const dir=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z);
 const lerp=(a,b,k)=>a+(b-a)*k;
 const codeText=n=>['','一','两','三'][n]+'下';
 const times=track=>track.map(v=>'●'.repeat(v)).join(' / ');
+const groupStart=[.34,1.92,3.43];
+const tapGap=.356,gripEnds=3.23;
 const legitimate=(track)=>Array.isArray(track)&&track.length===3&&[1,2,3].every(v=>track.includes(v))&&track[0]!==1;
 const spread=(p,q,u)=>({x:lerp(p.x,q.x,u),z:lerp(p.z,q.z,u)});
 
@@ -81,9 +97,12 @@ export class FinalNight {
   this.fake=oneOf(cp?.fake,2)?cp.fake:Math.floor(Math.random()*2);
   this.sign=oneOf(cp?.sign,4)?cp.sign:Math.floor(Math.random()*4);
   this.firstChair=oneOf(cp?.firstChair,3)?cp.firstChair:Math.floor(Math.random()*3);
-  this.history=opts.previous||[];
+  this.history=opts.previous||[];this.promise=opts.promise||{};
+  this.fragments=oneOf(opts.fragments,4)?opts.fragments:0;
+  this.previousProps=oneOf(opts.previousProps,4)?(opts.previousProps&this.fragments):0;
+  this.returns=0;this.detailZoom=1;
   this.nav=navigation(opts.obstacles||[]);
-  this.player={x:-25.42,z:-9.31};this.yaw=0;this.pitch=0;this.height=1.735;
+  this.player={x:-25.42,z:-9.31};this.yaw=0;this.pitch=0;this.height=1.644;
   this.ending=null;this.queue=[];this.elapsed=0;this.timer=0;this.clock=0;this.stage=0;
   this.film=false;this.lamp=false;this.reverse=0;this.locked=false;this.dawn=0;
   this.running=false;this.moved=0;this.stamina=100;this.exhausted=false;
@@ -93,7 +112,7 @@ export class FinalNight {
   this.foe={x:face.x,z:face.z,y:1.58,name:'第一个林砚'};this.foeSpeed=0;this.restored=0;
   this.lastClip=-5;this.looking=0;this.rail=0;this.foot=0;
   this.marks=[0,0,0];this.attempt=0;this.flatsDone=0;this.read=[false,false];this.trace=[0,0];
-  this.input=[];this.counts=[0,0];this.beats=[0,0];this.didRing=false;
+  this.givingAt=null;this.played=[0,0,0];this.input=[];this.counts=[0,0];this.beats=[0,0];this.didRing=false;
   this.hideTime=0;this.armed=false;this.pulses=0;this.stillTime=0;
   this.rest=0;this.walkAway=0;this.stageLight=0;this.sun=0;
   this.startAt(cp?.part||'face',!!cp)
@@ -119,13 +138,31 @@ export class FinalNight {
  get fork(){
   const a=this.actions;
   let best=0.44,index=-1;
-  for(let i=0;i<a.length;i++){
-   const cost=Math.hypot(wrap(this.yaw-angle(this.player,a[i])),this.pitch-Math.atan2(a[i].y-this.height,distance(this.player,a[i])));
-   if(cost<best){index=i;best=cost}
+  const test=(target,i)=>{
+   const cost=Math.hypot(wrap(this.yaw-angle(this.player,target)),
+    this.pitch-Math.atan2(target.y-this.height,distance(this.player,target)));
+   if(cost<best){best=cost;index=i}
+  };
+  for(let i=0;i<a.length;i++)test(a[i],i);
+  // A returned prop is still a valid conversation or tripod target.
+  if(this.phase==='choice'&&this.film){
+   if(this.fragments&~this.returns&1)test(niu,3);
+   if(this.fragments&~this.returns&2)test(stand,1)
+  }
+  if(this.phase==='choice'&&!this.film){
+   if(this.returns&1)test(sleeveAt(this.player),3);
+   if(this.returns&2)test(paperAt(this.player),1)
   }
   return index
  }
 
+ get canTrade(){return this.phase==='choice'&&!this.film&&!this.autoAim&&distance(this.player,green)<1.35&&this.fork===2}
+ get codeReady(){
+  return this.phase==='code'&&this.played[2]===this.track[2]&&this.timer>=groupStart[2]+tapGap*(this.track[2]-1)+.48
+ }
+ get handoffTime(){return this.phase==='framed'?this.timer+(this.handoffAt??0):this.phase==='join'?this.timer:0}
+ get handover(){return safe(this.handoffTime/gripEnds)}
+ get handGrip(){return smooth((this.handoffTime-2.49)/(gripEnds-2.49))}
  get timeString(){
   if(this.dawn>.99)return '05:47';
   const seconds=this.phase==='free'?0:Math.floor(this.elapsed)+Math.floor(this.dawn*5600);
@@ -140,7 +177,7 @@ export class FinalNight {
  focus(target){if(target)this.queue.push({kind:'focus',target})}
  flash(color='black'){this.queue.push({kind:'flash',color})}
  go(phase){
-  this.phase=phase;this.timer=0;this.focusTime=0;this.reverse=0;
+  this.phase=phase;this.givingAt=null;this.timer=0;this.focusTime=0;this.reverse=0;
   this.locked=this.documentary;
   if(!this.filmed)this.film=false;
   if(!this.lampReady)this.lamp=false
@@ -254,8 +291,18 @@ export class FinalNight {
   this.say('别动，关灯，放下摄影机。等红框退。','牛牛','warn',2.5)
  }
  cueInput(){
-  this.input=[];this.go('code');this.cue('knock',-.35,this.track[0]);
-  this.say('还记得你在四楼录下的三段声音吗？照着敲。我就知道什么时候按停。','牛牛','pin',4.3)
+  this.go('code');this.replayCode();
+  this.say('我把那晚的录音放给你听。照着敲，我就知道什么时候按停。','牛牛','pin',3.8)
+ }
+ replayCode(delay=0){
+  this.timer=-delay;this.input=[];this.played=[0,0,0]
+ }
+ codeBeat(){
+  for(let i=0;i<3;i++){
+   if(this.played[i]<this.track[i]&&this.timer>=groupStart[i]+tapGap*this.played[i]){
+    this.played[i]++;this.cue('knock',(i-1)*.35)
+   }
+  }
  }
  enterDawn(){
   this.go('sunrise');this.cue('click');this.flash();this.savedLook={...this.player,yaw:this.yaw,pitch:this.pitch};
@@ -263,6 +310,7 @@ export class FinalNight {
  }
  placeMark(){
   if(distance(this.player,place)>.96){this.tip('站进黄色记号，留一张大家都在的画面。');this.focus(place);return}
+  this.handoffAt=this.timer;
   this.go('framed');this.focus(stand);this.cue('focus');
   this.say('好了。谁也别走出画面。','牛牛')
  }
@@ -298,18 +346,57 @@ export class FinalNight {
   this.read=[false,false];this.trace=[0,0];this.flash();
   this.say('两块布景又换了。把那一条假的再挑出来。','牛牛')
  }
+ get loose(){
+  if(this.phase!=='choice'||!this.film)return 0;
+  const missing=this.fragments&~this.returns;
+  if(missing&1&&this.sees(sleeveAt(this.player),.21,.25)&&this.fork===3)return 1;
+  if(missing&2&&this.sees(paperAt(this.player),.24,.28)&&this.fork===1)return 2;
+  return 0
+ }
+ // Magnification only affects the DV. Keep the surrounding world and
+ // movement at the player's normal field of view.
+ focusPrint(dt){
+  let target=1;
+  const item=this.loose;
+  if(item){
+   const p=item===1?sleeveAt(this.player):paperAt(this.player);
+   const d=distance(this.player,p),pitch=Math.atan2(p.y-this.height,d);
+   const miss=Math.hypot(wrap(this.yaw-angle(this.player,p)),this.pitch-pitch);
+   const limit=this.low?2.65:4.35;
+   target=1+smooth((.122-miss)/.079)*(clamp(d/(item===1?1.31:1.62),1,limit)-1)
+  }
+  const speed=target<this.detailZoom?12:5.14;
+  this.detailZoom+=(target-this.detailZoom)*(1-Math.exp(-speed*dt))
+ }
+ claim(bit){
+  if(!bit||this.loose!==bit)return;
+  this.returns|=bit;this.detailZoom=1;this.selection=bit===1?3:1;
+  this.shot(bit===1?'原声 00:12　/　带回现实':'归还单 06　/　带回现实');
+  this.cue('rewind',bit===1?.51:-.51);
+  if(bit===1)this.say('怎么回事？我手上多了盒带子。贴纸上是我的字。','牛牛','pin',3.8);
+  else this.say('新的一行签名，是每年九月开学时写下的。','我','pin',3.8);
+  if(this.returns===3)this.say('别往回倒了。开机前的那一格，也有人住。','第一个林砚','echo',4);
+  this.tip('已带回现实。暂停后可在通讯照片里对照两层画面。',3.2)
+ }
  actionAtFork(){
   const d=p=>distance(this.player,p),aim=(p,ar=.31)=>this.sees(p,ar,.43);
   if(this.film){
-   if(!aim(original)){this.tip('对着他按下快门，会把他留在底片里。');return}
+   if(this.loose){this.claim(this.loose);return}
+   if((this.fork===3&&(this.fragments&~this.returns&1))||(this.fork===1&&(this.fragments&~this.returns&2))){
+    this.focus(this.actions[this.fork]);this.tip('等画面稳定，再按一次。');return
+   }
+   if((this.phase==='choice'&&this.fork!==0)||!aim(original)){this.tip('对着他按下快门，会把他留在底片里。');return}
    if(d(original)>10.5){this.tip('往那张脸靠近一点。');return}
    this.shot('CAM 03　/　最后一次覆盖');this.go('eclipse');this.cue('rewind');
    this.say('原来我还得留在这里。','第一个林砚','warn');return
   }
-  if(d(green)<1.35&&this.fork!==3){
+  if(this.canTrade){
+   if(this.givingAt===null){this.givingAt=this.elapsed;this.cue('click');return}
+   if(this.elapsed-this.givingAt<.38)return;
    this.go('trade');this.focus(original);this.savedLook={...this.player,yaw:this.yaw,pitch:this.pitch};
    this.cue('metal');this.say('拿着我的校园卡。帮我跟牛牛说，早饭不用等了。','我');return
   }
+  this.givingAt=null;
   if(d(stand)<2.26&&(this.fork===1||this.selection===1&&this.fork<0)){this.cueInput();return}
   if(this.fork===3||aim(niu,.16)){
    this.say('我知道你们两个，哪个是真的了。可是，另一个也会害怕啊。','牛牛','pin');
@@ -324,10 +411,14 @@ export class FinalNight {
  act(key){
   if(this.phase==='reel'&&key==='use'){this.continueTape();return}
   if(this.ending!==null||this.locked)return;
+  if(this.givingAt!==null&&(key==='back'||key==='raise'||/^[124]$/.test(key)||!this.canTrade))this.givingAt=null;
   if(key==='raise'){
    if(this.film||!this.filmed)return;
+   const before=this.phase==='choice'?(this.autoAim&&this.selection>=0?this.selection:this.fork):-1;
    this.film=true;this.cue('click');
-   if(this.phase==='choice'&&this.fork===0&&this.targetDistance<10.5)this.aimBack();
+   if(before===3&&(this.fragments&~this.returns&1))this.focus(sleeveAt(this.player));
+   else if(before===1&&(this.fragments&~this.returns&2))this.focus(paperAt(this.player));
+   else if(this.phase==='choice'&&!this.autoAim&&before===0&&this.targetDistance<10.5)this.aimBack();
    return
   }
   if(key==='lower'){
@@ -338,19 +429,30 @@ export class FinalNight {
    }
    return
   }
-  if(key==='lamp'){if(this.lampReady){this.lamp=!this.lamp;this.cue('click')}return}
-  if(key==='back'){if(this.phase==='code')this.input.pop();return}
+  if(key==='lamp'){
+   if(this.codeReady){this.replayCode();this.cue('click')}
+   else if(this.lampReady){this.lamp=!this.lamp;this.cue('click')}
+   return
+  }
+  if(key==='back'){
+   if(this.phase==='code'){
+    if(this.input.length)this.input.pop();
+    else{this.go('choice');this.selection=1;this.focus(stand);this.cue('click')}
+   }
+   return
+  }
   if(/^[1-4]$/.test(key)){
    const n=+key;
    if(this.phase==='code'){
-    if(n>3)return;
-    this.input.push(n);this.cue('knock',0,n);
+    if(n>3||!this.codeReady)return;
+    this.input.push(n);this.cue('click');
     if(this.input.length===3){
      if(this.track.every((k,i)=>k===this.input[i])){
       this.go('join');this.focus(place);this.cue('resolve');
       this.say('听见了。相机交给我，去跟他站在一起吧。','牛牛')
      }else{
-      this.input=[];this.strike('声音对不上。再听一遍那段录音。')
+      this.input=[];this.strike('声音对不上。再听一遍那段录音。');
+      if(this.phase==='code')this.replayCode(1.3)
      }
     }
    }else if(this.phase==='stop'&&n===1)this.focus(this.foe);
@@ -378,7 +480,7 @@ export class FinalNight {
    case 'choice':case 'risk':this.actionAtFork();break;
    case 'join':this.placeMark();break;
    case 'framed':
-    if(this.sees(stand,.52,.4))this.enterDawn();else this.focus(stand);break;
+    if(!this.sees(stand,.52,.4))this.focus(stand);else if(this.handover>=1)this.enterDawn();break;
    case 'free':this.finish(2);break;
    default:if(this.hud().focus)this.focus(this.hud().focus)
   }
@@ -389,7 +491,10 @@ export class FinalNight {
    case 'listen':return doors;
    case 'plates':return chairs;
    case 'panels':return flats;
-   case 'choice':return [original,stand,green,niu];
+   case 'choice':{
+    const mask=this.film?this.fragments&~this.returns:0;
+    return [original,mask&2?paperAt(this.player):stand,green,mask&1?sleeveAt(this.player):niu]
+   }
    default:return []
   }
  }
@@ -511,15 +616,18 @@ export class FinalNight {
     break;
    case 'sunrise':{
     this.dawn=smooth((t-3.95)/6.18);
-    this.player.x=stand.x+.234;this.player.z=stand.z;this.height=1.55;
-    const middle=pt(-34.55,1.27,-11.6,'');
+    const push=smooth((t-1.4)/6.56);
+    this.player.x=stand.x+.234-push*1.04;this.player.z=stand.z+push*.148;this.height=1.55-.062*push;
+    const middle=pt(original.x,1.16+.075*push,original.z-.42*(1-smooth((t-4.9)/2.57)),'');
     this.aim(middle);
     if(t>=3.86&&t-dt<3.86){this.cue('bell');this.say('我看着五双手一齐放下。第一次，木铎响了。','我','',3.5)}
-    if(t>=7.86&&t-dt<7.86){this.cue('resolve');this.say('走吧，食堂开门了。','牛牛','pin',4)}
-    if(t>8.03){
-     const a=smooth((t-8.03)/2.32);
-     this.yaw=lerp(this.yaw,-.038,a);this.pitch=lerp(this.pitch,-.012,a);
-     this.player.x=lerp(this.player.x,-26.23,a);this.player.z=lerp(this.player.z,-5.91,a);this.height=lerp(1.55,1.696,a)
+    if(t>=7.86&&t-dt<7.86){this.cue('resolve');this.say(this.promise.reply===1?'食堂开门了。给你带面，不放葱。':this.promise.reply===2?'走吧。等会儿回去，咱把那盏灯关了。':'走吧，食堂开门了。','牛牛','pin',4)}
+    // Cut after the exposure, never teleport a visible actor during a pan.
+    if(t>=8.84&&t-dt<8.84)this.flash('black');
+    if(t>=8.92){
+     const a=smooth((t-8.92)/5.6);
+     this.yaw=-.038;this.pitch=lerp(-.083,.013,a);
+     this.player.x=-26.23;this.player.z=-5.91-2.62*a;this.height=lerp(1.55,1.644,a)
     }
     if(t>14.55)this.finish(3);
     break
@@ -531,6 +639,8 @@ export class FinalNight {
   dt=this.dt=Math.min(.15,dt);this.timer+=dt;this.elapsed+=dt;
   this.hurt=Math.max(0,this.hurt-dt);
   this.move(dt,dx,dz,sprint);
+  if(this.film&&this.phase==='choice'&&this.fragments)this.focusPrint(dt);
+  else this.detailZoom=1;
   if(this.documentary){this.runCut(dt);return}
   switch(this.phase){
    case 'face':
@@ -548,7 +658,7 @@ export class FinalNight {
     break
    }
    case 'hall':
-    if(this.passes(hall)){this.go('listen');this.focus(doors[0]);this.cue('buzz');this.say('第一夜怎么约好的？听我的，敲'+codeText(this.knocks)+'。','牛牛','pin')}
+    if(this.passes(hall)){this.go('listen');this.focus(doors[0]);this.cue('buzz');this.say('这卷里录的是'+codeText(this.knocks)+'。先听清，别回错门。','牛牛','pin')}
     break;
    case 'listen':
     this.pauseAt(hall);this.doorBeat(dt);break;
@@ -584,14 +694,12 @@ export class FinalNight {
     break
    }
    case 'choice':
-    if(this.film&&this.targetDistance<10.5&&this.fork===0)this.aimBack();break;
+    if(this.givingAt!==null&&(!this.canTrade||this.moved>.001))this.givingAt=null;
+    if(this.film&&!this.autoAim&&this.targetDistance<10.5&&this.fork===0)this.aimBack();break;
    case 'risk':
     this.reverse=Math.min(1,.04+this.timer/(this.low||this.mobile?7.23:6.14));
     if(this.reverse>=1)this.lost();break;
-   case 'code':{
-    if(this.timer<3.94&&this.timer-dt<1.58&&this.timer>=1.58)this.cue('knock',0,this.track[1]);
-    if(this.timer-dt<3.09&&this.timer>=3.09)this.cue('knock',.35,this.track[2]);break
-   }
+   case 'code':this.codeBeat();break;
    case 'join':
     if(distance(this.player,place)<.84)this.placeMark();break;
    case 'free':this.walkAway+=dt;break
@@ -629,7 +737,7 @@ export class FinalNight {
    case 'listen':{
     const side=this.sees(doors[1],.36,.46)?1:0;
     aim(doors[side],this.read[side]&&this.sees(doors[side],.36,.46));
-    h.goal='找回第一夜的暗号　·　'+codeText(this.knocks);
+    h.goal='找回原带里的暗号　·　'+codeText(this.knocks);
     h.hint=(mobile?'点左右门':'1 左门，2 右门')+'，听完这一组再回应';
     h.progress='左 '+('●'.repeat(this.counts[0])||'…')+'　右 '+('●'.repeat(this.counts[1])||'…');h.use='回应';break
    }
@@ -674,27 +782,60 @@ export class FinalNight {
     meter(this.focusTime/2.16,'还原　/　'+Math.round(this.restored*100)+'%');break;
    case 'proof':phone(this.foe,'看看那张脸，拍下最后一条原片');h.lens='姓名　/　林砚';break;
    case 'choice':case 'risk':{
-    const closeCard=distance(this.player,green)<1.35,closeTripod=distance(this.player,stand)<2.26;
-    const i=this.fork;
+    const closeCard=this.canTrade,confirm=closeCard&&this.givingAt!==null,closeTripod=distance(this.player,stand)<2.26;
+    const i=!m&&this.fork<0&&this.selection===1&&closeTripod?1:this.fork;
     h.goal='六个名字，只有一张归还单';h.hint='可以拍他、架机，或走向绿灯交出校园卡';
     h.focus=this.phase==='risk'?original:i>=0?this.actions[i]:this.actions[this.selection]||stand;h.hideMark=this.sees(h.focus,.36,.32);
-    h.use=m?'快门':closeCard?'交卡':i===1&&closeTripod?'架机':'交谈';
+    h.use=m?'快门':closeCard?(confirm?'确定交卡':'交卡'):i===1&&closeTripod?'架机':'交谈';
     if(i===0&&!m)h.hint='举机拍他，或听他把话说完';
     if(i===1&&!m)h.hint=closeTripod?'把相机放回三脚架，给所有人留个位置':'走近三脚架，再放下相机';
     if(i===2&&!m)h.hint=closeCard?'交出校园卡，留在这里替他演完':'走到绿灯下，把出门的机会让给他';
     if(i===3&&!m)h.hint='听听牛牛怎么说';
+    if(confirm){
+     h.goal='交卡后，你会永远留在这里';h.hint=(mobile?'点「确定交卡」':'按 E 确认')+'。转身或后退取消';h.back='取消'
+    }
     h.ready=m&&this.sees(original,.31,.43);
     h.lens=h.ready?'框内　1 人':'对准第一个林砚';
+    if(this.phase==='choice'){
+     const want=i===3?1:i===1?2:0;
+     const missing=this.fragments&~this.returns;
+     if(want&missing){
+      const target=want===1?sleeveAt(this.player):paperAt(this.player);
+      if(!m)h.hint=lift+'查看'+target.name+'，也可按原计划继续';
+      else{
+       h.focus=target;h.ready=!!this.loose;h.hideMark=h.ready;h.lens=target.name+(this.detailZoom>1.18?'　'+this.detailZoom.toFixed(1)+'×':'');
+       h.hint=h.ready?'按快门把它带回现实。也可以收机继续':front+'取回物件，不改变结局';
+       h.use=h.ready?(this.previousProps&want?'补拍':'取回'):'对准'
+      }
+     }else if(!m&&this.returns===3)h.progress='原声与归还单　/　已回到现实'
+    }
     if(this.phase==='risk'){
      h.goal='两台摄影机，谁先按快门？';h.hint='拍下他，把他封进底片。收机就能避开。';
      h.warning='正在反拍　'+Math.ceil((1-this.reverse)*(this.low||mobile?7.23:6.14))+' 秒';h.stress=.86
     }break
    }
-   case 'code':
-    h.goal='回敲第二夜的三段录音';h.hint='录音　'+times(this.track)+'　·　每组选一次';
-    h.choices=['一下','两下','三下'];h.back=this.input.length?'撤回':'';h.progress=this.input.length?'已敲 '+times(this.input):'等候打板';break;
+   case 'code':{
+    const n=this.input.length,ready=this.codeReady;
+    h.goal=ready?'回敲刚才的三段录音':'听录音，记住每组敲了几下';
+    h.progress=n?'已敲 '+times(this.input):ready?'轮到你了　0 / 3':this.timer<0?'倒带中':'原声　/　四楼';
+    h.back=n?'撤回':'取下相机';h.cleanAim=true;
+    if(ready){
+     h.choices=['一下','两下','三下'];h.lamp='重放';
+     h.hint='按顺序，每组选一次。'+(mobile?'点重放可重听':'按 F 重听')
+    }else{
+     h.hint=this.played.map(n=>n?'●'.repeat(n):'·').join('　　 /　　 ');
+     meter(this.timer/(groupStart[2]+tapGap*2+.48),this.timer<0?'倒带':'播放')
+    }
+    break
+   }
    case 'join':head(place,'站回第一条胶片的记号');h.use='入镜';break;
-   case 'framed':aim(stand);h.goal='五个人都在，你也在';h.hint='面向三脚架，等牛牛接手';h.use='停止录制';break;
+   case 'framed':{
+    const facing=this.sees(stand,.52,.4),steady=this.handover>=1;
+    aim(stand,facing&&steady);h.goal='五个人都在，你也在';
+    h.hint=!facing?front+'三脚架':steady?'牛牛接稳了。'+(mobile?'点「停止录制」':'按 E 停止录制'):'等牛牛握稳摄影机';
+    if(!steady)meter(this.handover,'交接');
+    h.use=!facing?'对准':steady?'停止录制':'';break
+   }
    case 'free':h.goal='';h.hint='';h.progress='04:12';h.use='结束留校';h.choices=[];h.cinematic=true;h.hideHands=!this.lamp;break;
    case 'eclipse':case 'replacement':case 'trade':case 'sunrise':
     h.goal='';h.hint='';h.cinematic=true;h.stress=this.phase==='sunrise'?.03:.32;break;

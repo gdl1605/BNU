@@ -8,16 +8,16 @@ function text(id,value){
  const el=$(id);if(el.textContent!==value)el.textContent=value
 }
 export const echoHelp='<p>第二夜 · 四楼回声</p><p>空格对准下一处蓝灯，W 靠近。到门前，按 1 看左门、2 看右门，按 E 回应选中的门。三段录音依次靠听声、关灯看门缝、开灯照门牌来辨认。门牌小灯和屏幕圆点同步显示敲击，静音也能玩。</p><p>查寝铃响时，按 F 关灯，M 收手机，松开移动键。等脚步过去再走。三次暴露或回错门会被留下。</p><p>倒带后跑向 412。按 Q 可以回头看，空格转回前方。走近拦路的人，按 M 举起手机，空格对准，按 E 或左键拍下。拍完自动收起，马上继续走。跟在后面的人一旦追上来，这局就结束了。</p><p>到 412 按 2 转向，E 贴近门锁，按 1、2、3 分别敲一、两、三下。按录音的先后顺序回敲三组。M 打开聊天，Tab 看录音。</p>';
-export function invitation(run,old,mobile){
+export function invitation(run,old,mobile,lead='昨晚从京师广场带回来的相机又在转。'){
  return `<section id="tape" class="dormTape">
  <div class="cam"><span class="rec">REC</span> CAM 03　 /　 第 二 夜</div>
  <h2>四楼回声</h2>
- <p><time>00:12</time>昨晚从京师广场带回来的相机又在转。我睡上铺，牛牛睡下铺。回放里，床上躺着两个我。</p>
+ <p><time>00:12</time>${lead}我睡上铺，牛牛睡下铺。回放里，床上躺着两个我。</p>
  <p><time>00:13</time>走廊的尽头，412 从里面反锁了。牛牛的声音却从两边的门后交替传来。</p>
  <blockquote>“林砚，我只敲${words[run.knocks]}下。把我的三段敲门声录回来，照原样敲，门就能开。”<small>牛牛　/　${old?'昨晚约好的暗号':'置顶语音'}　·　00:14</small></blockquote>
  <p class="cold">${mobile?'走近蓝灯，点左右看门，点回应。':'走近蓝灯。1 看左门，2 看右门，E 回应。'}<br>查寝铃响，关灯、收手机、站住。</p></section>`
 }
-export function echoPhone(g,page,offset){
+export function echoPhone(g,page,offset,mobile=false){
  const data={time:g.clock,percent:Math.max(2,28-Math.floor(g.elapsed/27))};
  if(page===2&&g.canFilm){
   const {dist,ready,early,far}=g.shotInfo;
@@ -29,7 +29,7 @@ export function echoPhone(g,page,offset){
   pin:g.track.length?'录到的敲声　'+sequence:'牛牛　/　昨晚的暗号　敲'+words[g.knocks]+'下'};
  return {...data,tag:'CAM 03   /   宿舍录音',hasCamera:g.canFilm,heading:'四楼回声',lines:[
   ...[0,1,2].map(i=>'0'+(i+1)+'    '+(g.track[i]?bullets(g.track[i])+'   '+words[g.track[i]]+'声':'等待收音')),'',
-  '!'+g.rule,'','铃响就关灯收手机。','有人经过时不要动。','到 412 按顺序回敲。','','!时间仍在走。','按 M 收起。']}
+  '!'+g.rule,'','铃响就关灯收手机。','有人经过时不要动。','到 412 按顺序回敲。','','!时间仍在走。',mobile?'点「收起」。':'按 M 收起。']}
 }
 export function audioCue(g,e){
  const wood=(amp,delay,pan)=>{
@@ -152,7 +152,7 @@ export function hallHUD(g,phone,mobile,page,caption){
  $('echoRoute').classList.toggle('urgent',chase||pass);
  $('caption').hidden=phone||g.sealed;
  text('caption',caption||cue);
- text('bindings',mobile?'':g.sealed?'':film?'空格 对准　　E / 左键 快门　　Tab 聊天　　M 收起':phone?'Tab 切页　　滚轮 翻记录　　M 收起　　时间仍在走':g.answer?'M 查看录音　·　Esc 暂停':g.phase==='run'?'Shift + W 跑　　空格 向前　　Q 回头　　M 手机　　Esc 暂停':g.bed?'M 手机　　空格 看上铺　　Esc 暂停':'WASD 行走　　1 / 2 看门　　E 回应　　F 手电　　M 手机　　Esc 暂停');
+ text('bindings',mobile?'':g.sealed?'':film?'空格 对准　　E / 左键 快门　　Tab 聊天　　M 收起':phone?'Tab 切页　　滚轮 翻记录　　R 重听　　M 收起　　时间仍在走':g.answer?'M 查看录音　·　Esc 暂停':g.phase==='run'?'Shift + W 跑　　空格 向前　　Q 回头　　M 手机　　Esc 暂停':g.bed?'M 手机　　空格 看上铺　　Esc 暂停':'WASD 行走　　1 / 2 看门　　E 回应　　F 手电　　M 手机　　Esc 暂停');
  $('touchListen').hidden=!mobile||phone||pass||g.sealed;
  $('touch1').hidden=$('touch2').hidden=!!g.blocker||g.bed;
  text('touch1',g.answer?'敲 1':'左门');
