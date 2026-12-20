@@ -11,7 +11,7 @@ namespace Bnu
     public sealed class Round
     {
         public static readonly string[] Names = {"数学分析","生物学","教育学","英语","人工智能","天文学"};
-        public static readonly string[] Skills = {"眩晕瘫坐","十万美金","言传身教","英语资格","AI 系统","夜观天象"};
+        public static readonly string[] Skills = {"眩晕瘫坐","十万美金","言传身教","最好的 Claude 使用者","AI 系统","夜观天象"};
         public static readonly string[] Rooms = {"教二楼","教四楼","教八楼","教十楼"};
         public static readonly int[] Starts = {1080,1115,1150,1185,1220,1255};
         public const int Start=1080, ClassMinutes=30;
@@ -39,7 +39,7 @@ namespace Bnu
         public float Remaining {get; private set;}
         public float Length {get; private set;}
         public bool Admin;
-        public int Tokens;
+        public int Tokens, Boost;
         public string Reason;
         public static bool Strong(Course c) => c<=Course.Education;
         public static string Clock(int m) => (m/60).ToString("00")+":"+(m%60).ToString("00");

@@ -266,7 +266,7 @@ namespace Bnu
             w.Write(a.toast);w.Write(a.timeLeft);w.Write(a.prompt);w.Write(a.hitTimer);w.Write(a.attackAnim);
             w.Write((int)a.weapon);w.Write(a.ammo);w.Write(a.pen);w.Write(a.bookOwned);w.Write(a.cup);
             w.Write(a.coffee);w.Write(a.stained);w.Write(a.rescuable);w.Write(a.cash);w.Write(a.cards.Count);
-            w.Write(a.bioCd);w.Write(a.eduCd);w.Write(a.engCd);w.Write(a.aiCd);w.Write(a.aiScan);w.Write(a.astroCd);
+            w.Write(a.bioCd);w.Write(a.aiCd);w.Write(a.selfStun);w.Write(a.copiedSkill);w.Write(m.Boost);
             w.Write(a.critterKind);w.Write(a.critterMag);w.Write(a.critterReload);w.Write(a.aiming);
             w.Write(crowd.Count);
             foreach(var npc in crowd){
@@ -401,7 +401,7 @@ namespace Bnu
             me.toast=r.ReadString();me.timeLeft=r.ReadSingle();me.prompt=r.ReadString();me.hitTimer=r.ReadSingle();me.attackAnim=r.ReadSingle();
             me.weapon=(Item)Count(r,6);me.ammo=r.ReadInt32();me.pen=r.ReadBoolean();me.bookOwned=r.ReadBoolean();me.cup=r.ReadBoolean();
             me.coffee=r.ReadSingle();me.stained=r.ReadBoolean();me.rescuable=r.ReadBoolean();me.cash=r.ReadInt32();me.cardCount=r.ReadInt32();
-            me.bioCd=r.ReadSingle();me.eduCd=r.ReadSingle();me.engCd=r.ReadSingle();me.aiCd=r.ReadSingle();me.aiScan=r.ReadSingle();me.astroCd=r.ReadSingle();
+            me.bioCd=r.ReadSingle();me.aiCd=r.ReadSingle();me.selfStun=r.ReadSingle();me.copiedSkill=r.ReadInt32();m.Boost=r.ReadInt32();
             me.critterKind=r.ReadInt32();me.critterMag=r.ReadInt32();me.critterReload=r.ReadSingle();me.aiming=r.ReadBoolean();
             for(int i=Count(r,1200);i>0;i--){
                 int id=r.ReadInt32();Vector3 pos=V(r);float rot=r.ReadSingle(),size=r.ReadSingle(),frozen=r.ReadSingle();
