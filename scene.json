@@ -1,70 +1,73 @@
 {
   "title": "北师微恐怪谈",
   "project": "chime-night",
-  "viewer": "assets/chime_start_e183279df08545760f38.js",
+  "viewer": "assets/chime_start_45e0ca9687a4cdc9b451.js",
   "modules": [],
-  "commit": "4adeb4a660d35c525a8a880c21c5fd433783973f",
-  "run": 245,
+  "commit": "4562f389e10da738d53cef683475919b93e78bec",
+  "run": 296,
   "attempt": 1,
-  "version": "0.11",
+  "version": "0.15",
   "acts": [
     1,
     2,
     3,
-    4
+    4,
+    5,
+    6,
+    7
   ],
   "unity": {
-    "loader": "assets/chime_loader_5596a3276abdfd3f2f6d.js",
+    "loader": "assets/chime_loader_fffe775d482073c6e29f.js",
     "cover": "assets/chime_cover_3886fc7c4b1c8cab50a4.jpg",
     "packs": {
       "data": {
         "urls": [
-          "assets/chime_data_07ac7d5f372391b78daf.js",
-          "assets/chime_data_efcb4ad88ac69bdb990a.js",
-          "assets/chime_data_00fc8e4289618931dd00.js",
-          "assets/chime_data_3f0fb27be91d961f78d3.js",
-          "assets/chime_data_e7343acb27f3b713dc10.js",
-          "assets/chime_data_abcc2752eb6fcf78dab0.js",
-          "assets/chime_data_44d5cff6f7a72f3f811e.js",
-          "assets/chime_data_e6a3166a530381a582e5.js",
-          "assets/chime_data_2698521ff9dd11acd680.js",
-          "assets/chime_data_f22ff7bb58ad4f3835ee.js",
-          "assets/chime_data_144491aa8a5f92e71db5.js",
-          "assets/chime_data_81f54c1be2b4859a6859.js",
-          "assets/chime_data_0b2806e43ad4c68cc30a.js",
-          "assets/chime_data_a2d66e4d3ffb7b6e7ac7.js",
-          "assets/chime_data_5f61ffb7c1744ca8025c.js",
-          "assets/chime_data_1d6f7faa4fb6c5b0d390.js",
-          "assets/chime_data_51de90fb03cb1256d04f.js",
-          "assets/chime_data_7a46fd4888a2da5917bf.js",
-          "assets/chime_data_f82ce3500c23b5b55f55.js",
-          "assets/chime_data_fea842e3925393f15955.js",
-          "assets/chime_data_cb0fdb3fc57b2df0e69f.js",
-          "assets/chime_data_b5fac1416b4256016221.js",
-          "assets/chime_data_cb97e7f45c711be1c7a9.js",
-          "assets/chime_data_2d13a9c852fad8613a16.js",
-          "assets/chime_data_c57b2a284620b3cb7995.js",
-          "assets/chime_data_17f96ea94149e9b690f1.js"
+          "assets/chime_data_b4ab30bb1e81d68abc15.js",
+          "assets/chime_data_8eafd8340630a239ac0d.js",
+          "assets/chime_data_ea42233a263ef5b25ffa.js",
+          "assets/chime_data_06a7f32dcf0c6330a12a.js",
+          "assets/chime_data_b8151d5dcf890ea43aa3.js",
+          "assets/chime_data_3bdcc7309c7aee84e18d.js",
+          "assets/chime_data_9b397c655cf6282005ef.js",
+          "assets/chime_data_962b6a088af6e48bc596.js",
+          "assets/chime_data_bce9834b21abee76a458.js",
+          "assets/chime_data_4b47d17fc82820b0ba8e.js",
+          "assets/chime_data_42e4273608624aee7174.js",
+          "assets/chime_data_044e21d9238e1fb015b1.js",
+          "assets/chime_data_46eadcdca672574a976f.js",
+          "assets/chime_data_573b5948d75f487d1790.js",
+          "assets/chime_data_86e38a9f394fb4462196.js",
+          "assets/chime_data_cff67f6f32d0c4a9127e.js",
+          "assets/chime_data_1f45e4b40894863a7c5b.js",
+          "assets/chime_data_dce36d7e6613678553f8.js",
+          "assets/chime_data_04e923b5b525e23f0bda.js",
+          "assets/chime_data_a2bd62cadd597944bc78.js",
+          "assets/chime_data_698a64cbf08c3748a631.js",
+          "assets/chime_data_67e47c205f9de674b64f.js",
+          "assets/chime_data_453e2472649ae902cd45.js",
+          "assets/chime_data_6213516554aa17c4bdaf.js",
+          "assets/chime_data_ed7bb80138696b357b21.js",
+          "assets/chime_data_a52801b1a4aa4ec0e416.js"
         ],
-        "size": 39634672,
-        "sha": "9a2b68da329facb8f34c27a7e4b29bc40db98d228f88beb74c5126123430eb28"
+        "size": 39714058,
+        "sha": "cc6f101dd69f4c0d5fb044f953809bc16024c62f190bfdabd1686f3869cbe78d"
       },
       "wasm": {
         "urls": [
-          "assets/chime_wasm_f32ac72b7d030de6ee3e.js",
-          "assets/chime_wasm_7fd0178bac2afd84a989.js",
-          "assets/chime_wasm_6189494e1199ec8f3d4f.js",
-          "assets/chime_wasm_6811b63af6bf43489984.js"
+          "assets/chime_wasm_02c14660f0bd4f8b116a.js",
+          "assets/chime_wasm_3a90cb209072e8e8234a.js",
+          "assets/chime_wasm_7863b9e4c8b5b799e107.js",
+          "assets/chime_wasm_5f5352aed89e04e804a9.js"
         ],
-        "size": 5108398,
-        "sha": "4ef174221899f34bc8f1178149590944453a82ab7a3744ca2c6c587b03e14248"
+        "size": 5281825,
+        "sha": "7a77874616a2d59c39f964dcd9e15b96561511caad2fdc7714525aa2dfbfe40a"
       },
       "framework": {
         "urls": [
-          "assets/chime_framework_b9773ab7e44fa58919dd.js"
+          "assets/chime_framework_1cc88cf41fcf313d5fb1.js"
         ],
-        "size": 85766,
-        "sha": "f2d72ef2fdce82fc1f52159d114b1d825493363d1c603025d766cfc3277f8a36"
+        "size": 85852,
+        "sha": "27196e06bcb11d4058dc72c904168ebad571a9665fb496aee6bf38e39a3301a3"
       }
     }
   }
