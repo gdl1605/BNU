@@ -2,7 +2,9 @@
 
 引路版 v0.15　/　单人第一人称规则怪谈　/　Windows x64 与 Unity WebGL
 
-[在浏览器里玩](https://snapulse.cn/bnu/p/chime-night/)　·　[下载 Windows 试玩包](./北师微恐怪谈-v0.15-Windows.zip)　·　[下载 Unity 工程](./北师微恐怪谈-v0.15-Unity.zip)　·　[校验文件](./SHA256SUMS.txt)
+[在浏览器里玩](https://snapulse.cn/bnu/p/chime-night/)　·　[下载七幕离线网页版](./北师微恐怪谈-v0.15-WebGL.zip)　·　[下载 Windows 试玩包](./北师微恐怪谈-v0.15-Windows.zip)　·　[下载 Unity 工程](./北师微恐怪谈-v0.15-Unity.zip)　·　[校验文件](./SHA256SUMS.txt)
+
+**离线网页版**　下载 WebGL 压缩包并解压，用电脑上的新版 Chrome 或 Edge 打开包内的 HTML 文件。无需安装 Unity。离线存档与正式站分开，建议保留文件原路径。若网页入口仍显示「01 — 04」，可以先用此包玩七幕。
 
 电脑浏览器点击「进入夜巡」，选择「第一幕起 · 七幕连玩」。下载 Windows 版请点 Download raw file，完整解压后运行「北师微恐怪谈·引路版」目录下的「木铎回声.exe」。含突然贴脸、尖叫与血迹，建议先调低音量，或在标题页开启低惊吓。
 
