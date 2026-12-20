@@ -16,9 +16,9 @@ namespace Bnu
     {
         public static Vector3 P(float x,float z) => new Vector3(x,0,z);
         public static readonly Vector3[] Doors = {
-            P(115,65),P(112,172),P(-112,172),P(-115,58),P(0,123),P(163,355),P(0,232),P(135,128),P(-728,206),P(-416,56),P(-55,42)
+            P(115,65),P(112,172),P(-112,172),P(-115,58),P(0,123),P(163,355),P(0,232),P(135,128),P(-728,206),P(-416,56),P(-55,42),P(-396,552)
         };
-        public static readonly string[] Labels={"教二楼","教四楼","教八楼","教十楼","前主楼 · 教务","东门","图书馆","教三楼","杏坛路","学八楼","总务处 · 临时"};
+        public static readonly string[] Labels={"教二楼","教四楼","教八楼","教十楼","前主楼 · 教务","东门","图书馆","教三楼","杏坛路","学八楼","总务处 · 临时","生物实验室"};
         public Bike[] bikes=Bike.Park();
         public static readonly Vector3 Spawn=P(-554,79);
         public static readonly Vector3[] Starts={Spawn,P(111,42),P(-667,287),P(42,357)};

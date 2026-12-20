@@ -131,6 +131,7 @@ namespace Bnu
             }
         }
         void EquipAndAttack(Runner p){
+            if(p.selfStun>0f){p.aiming=false;return;}
             var input=p.input;
             var prevWep=p.weapon;
             if(input.Has(One)&&p.ammo>0)p.weapon=Item.Chalk;

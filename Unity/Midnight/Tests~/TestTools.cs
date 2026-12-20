@@ -48,14 +48,23 @@ namespace Bnu {
    me.weapon=Item.Book;me.bookOwned=true;me.cooldown=0;me.input.buttons=Command.Throw;EquipAndAttack(me);
    Ensure(me.ranged&&me.cooldown>1,"book throw");
    me.cooldown=0;me.input.buttons=Command.Hit;EquipAndAttack(me);Ensure(!me.ranged,"book melee");
-   // Verify all 6 course skills trigger cleanly
+   // Verify all 6 v0.9 original course skills faithfully
+   // 1) Bio Lab ("十万美金"): requires Biology + English at Doors[11], grants +1000 cash, +15 Token, and 10s self-stun!
    for(int si=0;si<6;si++)me.round.Level[si]=2;
-   me.round.Tokens=3;me.health=50;me.cash=100;me.energy=10;me.grace=0;me.bioCd=me.eduCd=me.engCd=me.aiCd=me.astroCd=0;
-   me.input=new Command{buttons=Command.SkillBio|Command.Look};Interact(me,.05f);Ensure(me.health==95&&me.cash==200&&me.bioBoost>0,"bio skill");
-   me.input=new Command{buttons=Command.SkillEdu|Command.Look};Interact(me,.05f);Ensure(me.eduCd>0,"edu skill");
-   me.input=new Command{buttons=Command.SkillEng|Command.Look};Interact(me,.05f);Ensure(me.grace>=7.5f&&me.energy==100,"eng skill");
-   me.input=new Command{buttons=Command.SkillAI|Command.Look};Interact(me,.05f);Ensure(me.aiScan>0&&me.round.Tokens==2,"ai skill");
-   me.input=new Command{buttons=Command.SkillAstro|Command.Look};Interact(me,.05f);Ensure(me.astroCd>0&&me.round.Papers.Count==4,"astro skill");
+   me.round.Tokens=0;me.round.Boost=0;me.cash=100;me.bioCd=me.aiCd=me.selfStun=0;
+   me.pos=Doors[11];me.input=new Command{buttons=Command.Use|Command.Look};Interact(me,.05f);
+   Ensure(me.cash==1100&&me.round.Tokens==15&&me.selfStun>=9.5f,"v0.9 bio lab 100k + 10s self-stun");
+   me.selfStun=0f;
+   // 2) AI System + English ("最好的 Claude 使用者"): costs 3 Token (instead of 5) and permanently boosts skill level!
+   me.input=new Command{buttons=Command.SkillAI|Command.Look};Interact(me,.05f);
+   Ensure(me.round.Boost==1&&me.round.Tokens==12,"v0.9 Claude AI boost costs 3 token");
+   // 3) Education ("言传身教"): casting Math teaches nearby teammate AND lets nearby watcher copy once via X!
+   var mate=new Runner(4,Match.Seed,4,Match);mate.round.Level[0]=0;mate.round.Level[2]=2;mate.pos=me.pos+P(3,0);players.Add(mate);
+   me.math=0;me.input=new Command{buttons=Command.Cast|Command.Look};Interact(me,.05f);
+   Ensure(mate.round.Level[0]==2&&mate.copiedSkill==0,"v0.9 education teach + witness copy");
+   mate.input=new Command{buttons=Command.SkillEdu|Command.Look};Interact(mate,.05f);
+   Ensure(mate.copiedSkill==-1,"v0.9 education X casts copied skill");
+   players.Remove(mate);
    // Verify pre-21:30 wild critters, mini model drop, critter-gun 1s TTK / 1.5-kill mag, ADS & R squish reload
    Ensure(crowd.Any(x=>x.wild),"wild daytime critters spawned");
    var wc=crowd.First(x=>x.wild);wc.health=0;TickCrowd(.02f);

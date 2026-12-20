@@ -230,7 +230,7 @@ namespace Bnu
                 string room=Shareable?activeRoomCode+"    F9  邀请":IsLanHost?hostAddress:address;
                 ShadowLabel(24,18,269,room,13,White);
             }
-            foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<(me.aiScan>0?95:52)&&(me.aiScan>0||Map.Clear(Position,p.pos)))
+            foreach(var p in players)if(p!=me&&p.Walking&&Vector3.Distance(Position,p.pos)<52&&Map.Clear(Position,p.pos))
                 Pin(p.pos+Vector3.up*2.14f,"P"+(p.id+1)+" "+(int)p.health,p.team==me.team?PubgTeal:Danger,84);
             if(me.hitTimer>0)Center(328,"×",36,Danger);
             if(me.ride>=0)return;

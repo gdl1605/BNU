@@ -66,7 +66,8 @@ namespace Bnu
         public readonly HashSet<int> cards=new HashSet<int>();
         public bool pen,bookOwned,stained,cup,redeemed,rescuable,exhausted;
         public float health=100,energy=100,yaw=6,pitch,grace=4,cooldown,math,study,coffee,observe,forecast;
-        public float bioCd,bioBoost,eduCd,engCd,aiCd,aiScan,astroCd;
+        public float bioCd,aiCd,selfStun;
+        public int copiedSkill=-1;
         public const int CritterMagSize=15,MouseShotgunMagSize=6;
         public const float CritterReloadTime=1.80f;
         public static int CritterMagCap(int kind)=>kind==3?MouseShotgunMagSize:CritterMagSize;
@@ -137,6 +138,7 @@ namespace Bnu
             return true;
         }
         public void Move(float dt,Campus world){
+            if(selfStun>0f){velocity=0;return;}
             if(Cycle(world,dt)){jumpY=0;jumpVy=0;return;}
             float step=Mathf.Min(.15f,dt);
             // Space jump: exact 30 cm apex (v0^2 / (2*g) = 2.6833^2 / 24 = 0.30m)
@@ -158,15 +160,13 @@ namespace Bnu
                 energy=Mathf.Min(100,energy+5*dt);
                 if(exhausted&&energy>=20f)exhausted=false;
             }
-            float boost=bioBoost>0f?1.25f:1f;
             float aimSlow=aiming?0.72f:1f;
-            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?5.6f:3.2f)*boost*aimSlow));
+            pos=world.Slide(pos,Quaternion.Euler(0,yaw,0)*v*(Mathf.Min(.15f,dt)*(run?5.6f:3.2f)*aimSlow));
         }
         public void StepTimers(float dt){
             coffee=Mathf.Max(0,coffee-dt);math=Mathf.Max(0,math-dt);cooldown=Mathf.Max(0,cooldown-dt);timeLeft=Mathf.Max(0,timeLeft-dt);
             grace=Mathf.Max(0,grace-dt);hitTimer=Mathf.Max(0,hitTimer-dt);flash=Mathf.Max(0,flash-dt);attackAnim=Mathf.Max(0,attackAnim-dt);forecast=Mathf.Max(0,forecast-dt);
-            bioCd=Mathf.Max(0,bioCd-dt);bioBoost=Mathf.Max(0,bioBoost-dt);eduCd=Mathf.Max(0,eduCd-dt);
-            engCd=Mathf.Max(0,engCd-dt);aiCd=Mathf.Max(0,aiCd-dt);aiScan=Mathf.Max(0,aiScan-dt);astroCd=Mathf.Max(0,astroCd-dt);
+            bioCd=Mathf.Max(0,bioCd-dt);aiCd=Mathf.Max(0,aiCd-dt);selfStun=Mathf.Max(0,selfStun-dt);
             fireRecoil=Mathf.Max(0,fireRecoil-dt*7.5f);
             if(critterReload>0f){
                 critterReload-=dt;

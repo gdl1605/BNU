@@ -11,7 +11,7 @@ namespace Bnu
             Fog=new Color(.76f,.78f,.8f),Mint=new Color(.95f,.67f,.05f),
             PubgTeal=new Color(.29f,.8f,.96f),Gold=new Color(1f,.72f,.15f),
             ZoneBlue=new Color(.24f,.64f,.96f),Danger=new Color(1,.28f,.19f),White=new Color(.98f,.98f,.955f);
-        static readonly string[] ShortLabels={"教二","教四","教八","教十","前主楼","东门","图书馆","教三","杏坛","学八","总务"};
+        static readonly string[] ShortLabels={"教二","教四","教八","教十","前主楼","东门","图书馆","教三","杏坛","学八","总务","生实"};
         float width;
 
         void EnsureStyles(){
@@ -499,15 +499,12 @@ namespace Bnu
             }
             foreach(var a in crowd){
                 float sq=(a.pos-Position).sqrMagnitude;
-                bool scan=me.aiScan>0f&&!a.student&&sq<65f*65f;
                 if(a.wild&&sq<22f*22f&&Map.Clear(a.pos,Position))
                     Pin(a.pos+Vector3.up*1.35f,a.Title,Gold,76);
-                else if(!a.monster&&!a.wild&&((sq<144&&Map.Clear(a.pos,Position))||scan))
+                else if(!a.monster&&!a.wild&&sq<144&&Map.Clear(a.pos,Position))
                     Pin(a.pos+Vector3.up*2.25f,a.frozenUntil>time?(a.rooted?"定身":"眩晕"):a.Title,a.student?PubgTeal:Danger,72);
-                else if(a.monster&&scan)
-                    Pin(a.pos+Vector3.up*2.1f,a.Title,Gold,76);
             }
-            foreach(var g in loot)if(Vector3.Distance(Position,g.pos)<(me.aiScan>0?32:14))
+            foreach(var g in loot)if(Vector3.Distance(Position,g.pos)<14)
                 Pin(g.pos+Vector3.up*1.3f,g.kind==Item.Critter?Students.CritterNames[Mathf.Clamp(g.value,0,3)]+"模型":Gear[(int)g.kind],Gold,88);
 
             // Clean center dot crosshair (replaces 4-arm cross)
@@ -538,12 +535,18 @@ namespace Bnu
             }
             if(!Map.AllChunksLoaded) RightLabel(width-224,322,204,$"外围建筑 {Map.LoadedChunks}/{Map.TotalChunks}",11,Fog);
 
-            if(Match.Level[5]>0&&Match.IsNight){
+            if(me.selfStun>0f){
+                Box(width/2-185,432,370,40,new Color(.26f,.06f,.05f,.88f));
+                Frame(width/2-185,432,370,40,Danger);
+                Center(440,"眩晕瘫坐中  ·  "+me.selfStun.ToString("0.0")+" s",17,White);
+            }
+            if((Match.Level[5]>0||forecast>0)&&Match.IsNight){
                 string side=WaveFrom(Wave);
                 string msg=observe>0?"观测中  "+Mathf.CeilToInt(3-observe)+" s":"露天仰望夜空 3 秒";
                 if(forecast>0){
+                    bool showEta=Match.Level[5]>=2||(Match.Level[5]==0&&forecast>0);
                     int eta=Round.Start+(int)((nextWave+(Wave%2==0?36:57))*(Round.Close-Round.Start)/Round.Duration);
-                    msg=nextWave>=Round.Duration?"已是最后一波":"下一波来自"+side+(Match.Level[5]>1?(eta>=1440?"  ·  预计封校后抵达":"  ·  预计 "+Round.Clock(eta)+" 抵达东门"):"");
+                    msg=nextWave>=Round.Duration?"已是最后一波":"下一波来自"+side+(showEta?(eta>=1440?"  ·  预计封校后抵达":"  ·  预计 "+Round.Clock(eta)+" 抵达东门"):"");
                 }
                 Center(488,msg,17,Gold);
             }
@@ -582,14 +585,14 @@ namespace Bnu
 
             // Right Column: Skills & Tactical Gear Status
             float rx=x+586,ry0=y+70,rw=268;
-            Label(rx,ry0,rw,"已学技能  ·  AI Token "+Match.Tokens,15,Gold);
-            string[] skillKeys={"Q","Z","X","V","G","T"};
+            Label(rx,ry0,rw,"已学技能 · Token "+Match.Tokens+(Match.Boost>0?" · 强化Lv."+Match.Boost:""),14,Gold);
+            string[] skillTags={"Q","生实","X","资格","G","仰望"};
             for(int i=0;i<6;i++){
                 int l=Match.Level[i];
                 float sy=ry0+34+i*42;
                 Box(rx,sy,rw,34,l>0?new Color(.16f,.15f,.11f,.92f):new Color(.09f,.10f,.12f,.82f));
                 Box(rx,sy,3,34,l>0?Gold:new Color(1,1,1,.14f));
-                Label(rx+12,sy+4,rw-20,(l>0?"●  ":"○  ")+"["+skillKeys[i]+"] "+Round.Skills[i]+(l==1?" · 弱":""),14,l>0?White:Fog);
+                Label(rx+12,sy+4,rw-20,(l>0?"●  ":"○  ")+"["+skillTags[i]+"] "+Round.Skills[i]+(l==1?" · 弱":""),13,l>0?White:Fog);
             }
             Label(rx,ry0+296,rw,"当前装备状态",14,Gold);
             Box(rx,ry0+326,rw,72,new Color(.09f,.10f,.12f,.86f));
@@ -598,23 +601,24 @@ namespace Bnu
             Label(rx+12,ry0+334,rw-20,"粉笔 ×"+me.ammo+"  笔:"+(me.pen?"有":"无")+"  书:"+(me.bookOwned?"有":"无")+"  小怪:"+critStr,13,White);
             Label(rx+12,ry0+362,rw-20,me.coffee>0?"咖啡增益 "+Mathf.CeilToInt(me.coffee)+"s":(me.cup?"随身咖啡已备好（按 C）":"无状态增益"),13,Gold);
         }
-        static readonly string[] SkillHotkeys={"Q","Z","X","V","G","T"};
-        static readonly string[] SkillShort={"眩晕","美金","身教","英语","AI","天象"};
+        static readonly string[] SkillHotkeys={"Q","生实","X","资格","G","仰望"};
+        static readonly string[] SkillShort={"眩晕","美金","身教","Claude","AI强化","天象"};
         void DrawSkillsDock(){
-            float[] cds={me.math,me.bioCd,me.eduCd,me.engCd,me.aiCd,me.astroCd};
             float x=22f,y=Connected?456f:656f;
             for(int i=0;i<6;i++){
                 if(Match.Level[i]<=0)continue;
-                bool ready=cds[i]<=0.05f&&(i!=4||Match.Tokens>0);
-                Box(x,y,68,38,ready?new Color(.14f,.13f,.08f,.88f):InkSoft);
-                Frame(x,y,68,38,ready?Gold:BorderCol);
-                Label(x+5,y+2,20,SkillHotkeys[i],12,ready?Gold:Fog);
-                if(i==4)RightLabel(x+22,y+2,41,"×"+Match.Tokens,11,Match.Tokens>0?Gold:Danger);
-                Label(x+4,y+17,60,ready?SkillShort[i]:(Mathf.CeilToInt(cds[i])+"s"),12,ready?White:Fog,true);
-                x+=73f;
+                int aiCost=Match.Level[3]>0?3:5;
+                bool ready=i==0?me.math<=0.05f:i==1?(Match.Level[3]>0&&me.bioCd<=0.05f):i==2?me.copiedSkill>=0:i==4?(Match.Boost<3&&Match.Tokens>=aiCost&&me.aiCd<=0.05f):true;
+                Box(x,y,74,38,ready?new Color(.14f,.13f,.08f,.88f):InkSoft);
+                Frame(x,y,74,38,ready?Gold:BorderCol);
+                Label(x+5,y+2,32,SkillHotkeys[i],11,ready?Gold:Fog);
+                if(i==4)RightLabel(x+26,y+2,43,"×"+Match.Tokens,11,Match.Tokens>=aiCost?Gold:Danger);
+                else if(i==2&&me.copiedSkill>=0)RightLabel(x+24,y+2,45,"可复制",10,PubgTeal);
+                string sub=i==0&&me.math>0.05f?(Mathf.CeilToInt(me.math)+"s"):i==1&&me.bioCd>0.05f?(Mathf.CeilToInt(me.bioCd)+"s"):i==4&&Match.Boost>=3?"已满级":SkillShort[i];
+                Label(x+4,y+17,66,sub,12,ready?White:Fog,true);
+                x+=79f;
             }
-            if(me.aiScan>0f)ShadowLabel(22f,y-22f,220,"AI 透视扫描  "+Mathf.CeilToInt(me.aiScan)+"s",12,PubgTeal);
-            else if(me.bioBoost>0f)ShadowLabel(22f,y-22f,220,"十万美金加速  "+Mathf.CeilToInt(me.bioBoost)+"s",12,Gold);
+            if(Match.Boost>0)ShadowLabel(22f,y-22f,260,(Match.Level[3]>0?"Claude · AI 强化":"AI 系统强化")+" Lv."+Match.Boost,12,Gold);
         }
     }
 }

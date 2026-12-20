@@ -298,71 +298,117 @@ namespace Bnu
                 }else if(nearest==9||nearest==10){
                     p.prompt=nearest==9?"[E] 学八楼 · 刷卡救人":"[E] 总务处 · 补卡救人 50 元";
                     if(use)Rescue(p,nearest==10);
+                }else if(nearest==11){
+                    if(r.Level[1]>0&&r.Level[3]>0){
+                        if(p.bioCd>0f)p.prompt="生物实验室 · 实验冷却中 ("+Mathf.CeilToInt(p.bioCd)+"s)";
+                        else{
+                            p.prompt="[E] 生物实验室 · 完成实验领取十万美金（自晕10秒）";
+                            if(use){
+                                bool full=r.Level[1]>=2&&r.Level[3]>=2;
+                                int cashGain=full?1000:500,tokGain=full?15:8;
+                                p.cash+=cashGain;r.Tokens+=tokGain;p.selfStun=10f;p.bioCd=90f;p.Park(Map);
+                                p.Tell("十万美金实验完成 · 余额 +"+cashGain+"  Token +"+tokGain+"  自身眩晕 10 秒！",5f);
+                                OnSkillCast(p,1);
+                            }
+                        }
+                    }else p.prompt="生物实验室 · 需修完【生物学】与【英语】后按 E 做实验";
                 }
             }
+            if(p.selfStun>0f)return;
             if(cmd.Has(Command.Cast)&&r.Level[0]>0&&p.math<=0){
-                p.math=45;
-                foreach(var a in crowd)if(!a.student&&Vector3.Distance(p.pos,a.pos)<16){
-                    a.frozenUntil=time+(r.Level[0]==2?15:5);a.rooted=false;
-                }
-                p.Tell("眩晕瘫坐  /  附近追捕者与怪物被定住");
+                p.math=Mathf.Max(20f,45f-r.Boost*6f);
+                CastMathStun(p,r.Level[0],false);
             }
-            if(cmd.Has(Command.SkillBio)&&r.Level[1]>0&&p.bioCd<=0){
-                p.bioCd=40;p.bioBoost=4f;
-                float heal=r.Level[1]==2?45f:25f;
-                p.health=Mathf.Min(100f,p.health+heal);
-                p.energy=Mathf.Min(100f,p.energy+60f);p.exhausted=false;
-                p.cash+=r.Level[1]==2?100:50;
-                p.Tell("十万美金  /  生命 +"+(int)heal+"  余额 +"+(r.Level[1]==2?100:50)+"  移速提升");
-            }
-            if(cmd.Has(Command.SkillEdu)&&r.Level[2]>0&&p.eduCd<=0){
-                p.eduCd=35;
-                float dur=r.Level[2]==2?12f:6f;
-                foreach(var a in crowd)if(!a.student&&!a.monster&&!a.wild&&Vector3.Distance(p.pos,a.pos)<18){
-                    a.frozenUntil=time+dur;a.rooted=false;
-                }
-                foreach(var q in players)if(q.team==p.team&&q.Walking&&Vector3.Distance(p.pos,q.pos)<20){
-                    q.health=Mathf.Min(100f,q.health+25f);q.energy=Mathf.Min(100f,q.energy+30f);
-                }
-                p.Tell("言传身教  /  感化附近巡逻 "+(int)dur+" 秒并鼓舞队友");
-            }
-            if(cmd.Has(Command.SkillEng)&&r.Level[3]>0&&p.engCd<=0){
-                p.engCd=35;
-                float dur=r.Level[3]==2?8f:4f;
-                p.grace=Mathf.Max(p.grace,dur);
-                p.energy=100f;p.exhausted=false;
-                p.Tell("英语资格  /  免抓通行 "+(int)dur+" 秒并回满体力");
+            if(cmd.Has(Command.SkillEdu)&&r.Level[2]>0){
+                if(p.copiedSkill==0){p.copiedSkill=-1;CastMathStun(p,r.Level[2],true);}
+                else if(p.copiedSkill==4){p.copiedSkill=-1;CastAiUpgrade(p,true);}
+                else if(p.copiedSkill==5){
+                    p.copiedSkill=-1;
+                    float fDur=14f+r.Boost*6f;p.forecast=Mathf.Max(p.forecast,fDur);
+                    p.Tell("言传身教·复制 夜观天象 · 已观测下波怪潮！",4f);
+                }else p.Tell("言传身教 · 目睹他人施放技能后按 X 复制一次（自己施法时附近队友亦可习得）",3.5f);
             }
             if(cmd.Has(Command.SkillAI)&&r.Level[4]>0&&p.aiCd<=0){
-                if(r.Tokens<=0){p.Tell("AI Token 不足",1.5f);}
-                else{
-                    r.Tokens--;p.aiCd=20;
-                    float dur=r.Level[4]==2?15f:8f;
-                    p.aiScan=Mathf.Max(p.aiScan,dur);
-                    if(p.critterKind>=0){p.critterMag=Runner.CritterMagCap(p.critterKind);p.critterReload=0f;}
-                    else{p.ammo+=8;}
-                    p.Tell("AI 系统  /  透视扫描 "+(int)dur+" 秒 · 弹药补给 (余 "+r.Tokens+" Token)");
-                }
+                p.aiCd=2.5f;CastAiUpgrade(p,false);
             }
-            if(cmd.Has(Command.SkillAstro)&&r.Level[5]>0&&p.astroCd<=0){
-                p.astroCd=25;
-                if(r.IsNight){
-                    p.forecast=12;
-                    if(r.Level[5]==2)foreach(var q in players)if(q.team==p.team&&q!=p)q.Tell("队友夜观天象：下一波来自"+WaveFrom(Wave),3f);
-                    p.Tell("夜观天象  /  下一波来自"+WaveFrom(Wave),4f);
-                }else{
-                    int sl=r.Slot>=0?r.Slot:0;
-                    for(int rm=0;rm<4;rm++)r.Papers.Add(rm);
-                    string hint="";
-                    for(int rm=0;rm<4;rm++)hint+=(rm>0?"  ":"")+Round.Rooms[rm]+":"+Round.Names[(int)r.Schedule[sl,rm]];
-                    p.Tell("夜观天象  /  "+hint,5f);
-                }
+            if(cmd.Has(Command.SkillBio)&&r.Level[1]>0){
+                p.Tell("十万美金 · 请前往北侧【生物实验室（生地楼）】按 E 完成实验（需生物学+英语）",3.5f);
+            }
+            if(cmd.Has(Command.SkillEng)&&r.Level[3]>0){
+                p.Tell("最好的 Claude 使用者 · 已解锁 Claude 优惠强化与生物实验室英语资格",3.5f);
+            }
+            if(cmd.Has(Command.SkillAstro)&&r.Level[5]>0){
+                p.Tell("夜观天象 · 夜间露天抬头仰望天空 3 秒即可观测下波怪潮"+(r.Level[5]>=2?"（全队共享来向与抵达时间）":"（弱化版仅本人见来向）"),3.5f);
             }
             if(r.IsNight&&r.Level[5]>0&&p.pitch<-55){
                 p.observe+=dt;
-                if(p.observe>=3&&p.forecast<=0){p.forecast=12;p.observe=0;}
-                if(p.forecast>0)foreach(var q in players)if(q.team==p.team&&q!=p&&r.Level[5]==2)q.Tell("队友观测到下一波来自"+WaveFrom(Wave),.8f);
+                if(p.observe>=3&&p.forecast<=0){
+                    float fDur=14f+r.Boost*6f;
+                    p.forecast=fDur;p.observe=0;
+                    if(r.Level[5]>=2){
+                        foreach(var q in players)if(q.team==p.team&&q!=p){
+                            q.forecast=Mathf.Max(q.forecast,fDur);
+                            q.Tell("队友夜观天象：下一波来自"+WaveFrom(Wave),3.5f);
+                        }
+                    }
+                    OnSkillCast(p,5);
+                }
             }else p.observe=0;
+        }
+        void OnSkillCast(Runner caster,int courseIdx){
+            var cr=caster.round;
+            // 教育学·言传身教（一）：自己施放技能时，附近队友也可习得
+            if(cr.Level[2]>0){
+                float teachRange=18f+cr.Boost*6f;
+                int grantLvl=cr.Level[2]>=2?2:1;
+                foreach(var ally in players){
+                    if(ally==caster||ally.team!=caster.team||!ally.Walking)continue;
+                    if(Vector3.Distance(caster.pos,ally.pos)<=teachRange&&ally.round.Level[courseIdx]<grantLvl){
+                        ally.round.Level[courseIdx]=grantLvl;
+                        if(courseIdx==4&&ally.round.Tokens<5)ally.round.Tokens+=5;
+                        ally.Tell("受到队友言传身教 · 习得【"+Round.Names[courseIdx]+"】！",3.5f);
+                    }
+                }
+            }
+            // 教育学·言传身教（二）：目睹他人施放技能后，可复制使用一次（按 X）
+            if(courseIdx==0||courseIdx==4||courseIdx==5){
+                foreach(var other in players){
+                    if(other==caster||!other.Walking||other.round.Level[2]<=0)continue;
+                    float watchRange=24f+other.round.Boost*6f;
+                    if(Vector3.Distance(caster.pos,other.pos)<=watchRange&&Map.Clear(caster.pos,other.pos)){
+                        other.copiedSkill=courseIdx;
+                        other.Tell("言传身教 · 目睹并复制【"+Round.Skills[courseIdx]+"】，按 X 可施放一次",3.5f);
+                    }
+                }
+            }
+        }
+        void CastMathStun(Runner p,int lvl,bool isCopy){
+            var r=p.round;
+            float dur=(lvl>=2?15f:5f)+r.Boost*4f;
+            float range=16f+r.Boost*4f;
+            float pvpStun=(lvl>=2?6f:3f)+r.Boost*1.5f;
+            foreach(var a in crowd)if(!a.student&&Vector3.Distance(p.pos,a.pos)<range){
+                a.frozenUntil=time+dur;a.rooted=false;
+            }
+            foreach(var target in players)if(target.team!=p.team&&target.Walking&&target.grace<=0&&Vector3.Distance(p.pos,target.pos)<range){
+                target.selfStun=Mathf.Max(target.selfStun,pvpStun);target.Park(Map);
+                target.Tell("被 AI 数学进展震慑 · 眩晕瘫坐 "+Mathf.CeilToInt(pvpStun)+" 秒",3f);
+            }
+            p.Tell((isCopy?"言传身教·复制 ":"")+"眩晕瘫坐 · 播放 AI 数学进展，周围目标瘫坐 "+(int)dur+" 秒",3.5f);
+            if(!isCopy)OnSkillCast(p,0);
+        }
+        void CastAiUpgrade(Runner p,bool isCopy){
+            var r=p.round;
+            bool hasClaude=r.Level[3]>0;
+            if(r.Boost>=3){p.Tell((hasClaude?"Claude · AI 强化":"AI 系统强化")+"已达最高 Lv.3",2.5f);return;}
+            int cost=hasClaude?3:5;
+            if(!isCopy&&r.Tokens<cost){
+                p.Tell((hasClaude?"Claude 强化":"AI 系统强化")+"需 "+cost+" Token（当前 "+r.Tokens+"）",2.5f);return;
+            }
+            if(!isCopy)r.Tokens-=cost;
+            r.Boost++;
+            p.Tell((isCopy?"言传身教·复制 ":"")+(hasClaude?"Claude · AI 强化":"AI 系统强化")+" Lv."+r.Boost+" · 技能范围与时长永久提升（余 "+r.Tokens+" Token）",4f);
+            if(!isCopy)OnSkillCast(p,4);
         }
     }
 }
