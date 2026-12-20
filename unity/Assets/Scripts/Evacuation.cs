@@ -245,6 +245,12 @@ namespace Jingshi
             arrowLine.gameObject.SetActive(false);
             tracer.enabled=false;
             foreach(var b in bolts) b.SetActive(false);
+            if(r.TookShuttle)
+            {
+                evacRoot.gameObject.SetActive(false);
+                RideShuttle(phase);
+                return;
+            }
             EvacuationFrame(r,Time.deltaTime,phase);
             float side=evacPad.x>0?-1:1;
             var origin=evacHover+new Vector3(side*(13-6*phase),4+11*phase,-12+13*phase);

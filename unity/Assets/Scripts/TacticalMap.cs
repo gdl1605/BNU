@@ -10,12 +10,17 @@ namespace Jingshi
             public Color tint;
             public string label;
             public Cache source;
-            public bool drop,free;
+            public bool drop,free,shuttle;
         }
         Waypoint waypoint;
         string objective;
         Cache guidedCache;
         Marker guidedExit;
+
+        bool TmShuttle=>round.ShuttleEnabled && round.ShuttleStop!=null;
+        string TmShuttleState=>round.ShuttleReady?"可上车":round.ShuttleActive?"等候 "+Mathf.CeilToInt(Mathf.Max(0,round.ShuttleWait))+" 秒":"携物启动";
+        bool TmTrackingShuttle=>TmShuttle && (waypoint!=null && waypoint.shuttle || waypoint==null && round.ShuttleActive);
+        Waypoint TmShuttlePin()=>new Waypoint{position=round.ShuttleStop.position,label="C 区校车",tint=gold,shuttle=true};
 
         bool TmRescue=>round.Coop && round.Opponent!=null && round.Opponent.Hp==0;
         int TmTeamValue=>round.Value+(round.Coop && round.Opponent!=null?round.Opponent.Value:0);
@@ -39,18 +44,24 @@ namespace Jingshi
         void UpdateWaypoint()
         {
             if(waypoint!=null && ((waypoint.source!=null && (waypoint.source.open || waypoint.source.archive && !ArchiveAvailable || waypoint.source.core && round.HasCore)) ||
-               (waypoint.drop && (round.Opponent!=null || !round.DropAvailable)) || (waypoint.free && Range(waypoint.position)<=2))) waypoint=null;
+               (waypoint.shuttle && !TmShuttle) || (waypoint.drop && (round.Opponent!=null || !round.DropAvailable)) || (waypoint.free && Range(waypoint.position)<=2))) waypoint=null;
             guidedExit=null;guidedCache=null;
-            if(waypoint!=null && (!round.AtExit || round.Coop))
-            {
-                objective=waypoint.label;
-                round.Direct(waypoint.position,waypoint.tint);
-                return;
-            }
             if(TmRescue)
             {
                 objective="救援队友";
                 round.Direct(round.Opponent.Eye,mint);
+                return;
+            }
+            if(waypoint!=null && (!round.AtExit || round.Coop || round.ShuttleEnabled))
+            {
+                objective=waypoint.shuttle?"C 区校车 · "+TmShuttleState:waypoint.label;
+                round.Direct(waypoint.position,waypoint.tint);
+                return;
+            }
+            if(TmShuttle && round.ShuttleActive)
+            {
+                objective="C 区校车 · "+TmShuttleState;
+                round.Direct(round.ShuttleStop.position,gold);
                 return;
             }
             if(round.InArchive && ArchiveAvailable && (!round.Coop || !round.Returning))
@@ -66,6 +77,7 @@ namespace Jingshi
                 bool occupied=round.Coop && round.Opponent!=null && (round.Zone!=null || round.Opponent.Zone!=null);
                 foreach(var exit in field.exits)
                 {
+                    if(TmShuttle && exit.id=="C")continue;
                     if(occupied && (round.Zone==null || round.Zone.id!=exit.id) &&
                         (round.Opponent.Zone==null || round.Opponent.Zone.id!=exit.id))continue;
                     if(guidedExit==null || RangeTo(anchor,exit.position)<RangeTo(anchor,guidedExit.position))guidedExit=exit;
@@ -94,9 +106,10 @@ namespace Jingshi
         {
             var choices=new System.Collections.Generic.List<Waypoint>();
             if(ArchiveAvailable) choices.Add(CasePin(round.Archive));
+            if(TmShuttle) choices.Add(TmShuttlePin());
             if(round.Opponent==null && round.DropAvailable) choices.Add(DropPin());
             if(!round.HasCore) choices.Add(CasePin(round.Core));
-            foreach(var e in field.exits) choices.Add(ExitPin(e));
+            foreach(var e in field.exits)if(!TmShuttle || e.id!="C")choices.Add(ExitPin(e));
             int next=waypoint==null?0:choices.FindIndex(p=>(waypoint.position-p.position).sqrMagnitude<.01f)+1;
             waypoint=next<choices.Count?choices[next]:null;
             PlayTone("ping");
@@ -113,6 +126,10 @@ namespace Jingshi
                 PlayTone("ping");
                 return;
             }
+            if(TmShuttle && RangeTo(p,round.ShuttleStop.position)<close)
+            {
+                waypoint=TmShuttlePin();PlayTone("ping");return;
+            }
             foreach(var c in round.Chests)
             {
                 if(c.open || c.roof && !round.OnContainer)continue;
@@ -120,7 +137,7 @@ namespace Jingshi
                 if(d<close){waypoint=CasePin(c);close=d;}
             }
             foreach(var e in field.exits)
-                if (RangeTo(p,e.position)<close) {waypoint=ExitPin(e);close=RangeTo(p,e.position);}
+                if ((!TmShuttle || e.id!="C") && RangeTo(p,e.position)<close) {waypoint=ExitPin(e);close=RangeTo(p,e.position);}
             if(round.Opponent==null && round.DropAvailable && RangeTo(p,round.DropPoint)<=close)waypoint=DropPin();
             PlayTone("ping");
         }
@@ -186,6 +203,16 @@ namespace Jingshi
             else if(symbol==2)MapRing(p,6,tint,12);
             else RivalPersonIcon(p,10,tint);
             Text(x+24,y,106,23,title,13,muted);
+        }
+
+        void TmShuttleIcon(Vector2 at,float size)
+        {
+            float w=size,h=size*.68f;
+            Fill(at.x-w*.5f-2,at.y-h*.5f-2,w+4,h+5,ink);
+            FrameLine(at.x-w*.5f,at.y-h*.5f,w,h,gold);
+            for(int i=0;i<3;i++)Fill(at.x-w*.35f+i*w*.24f,at.y-h*.27f,w*.16f,h*.38f,gold);
+            Fill(at.x-w*.32f,at.y+h*.5f,3,3,gold);
+            Fill(at.x+w*.32f-3,at.y+h*.5f,3,3,gold);
         }
 
         void TmOpponent(bool large,System.Func<Vector3,Vector2> project)
@@ -324,8 +351,20 @@ namespace Jingshi
                     var p=Pos(b.position);float w=large?7:4;
                     FrameLine(p.x-w/2,p.y-w/2,w,w,b.jam>0?cyan:frontRed);
                 }
+            if(TmShuttle && (large || TmTrackingShuttle || Range(round.ShuttleStop.position)<=28))
+            {
+                var at=Pos(round.ShuttleStop.position);
+                TmShuttleIcon(at,large?21:10);
+                if(large)
+                {
+                    Fill(at.x+15,at.y-13,141,26,new Color(.05f,.07f,.075f,.91f));
+                    Text(at.x+20,at.y-13,131,26,"C 校车 · "+TmShuttleState,13,gold,true);
+                }
+                else Text(at.x+7,at.y-13,19,20,"C",11,gold,true);
+            }
             foreach(var exit in field.exits)
             {
+                if(TmShuttle && exit.id=="C")continue;
                 if(!large && exit!=guidedExit)continue;
                 var p=Pos(exit.position);
                 if(large)MapRing(p,k*rules.exitRadius,new Color(mint.r,mint.g,mint.b,.45f),24);
@@ -349,7 +388,10 @@ namespace Jingshi
                 if(e.button==0)
                 {
                     var archive=round.Archive==null?Vector2.zero:Pos(round.Archive.position);
-                    if(ArchiveAvailable && new Rect(archive.x-127,archive.y-14,141,28).Contains(e.mousePosition))
+                    var shuttle=TmShuttle?Pos(round.ShuttleStop.position):Vector2.zero;
+                    if(TmShuttle && new Rect(shuttle.x-14,shuttle.y-15,171,32).Contains(e.mousePosition))
+                    {waypoint=TmShuttlePin();PlayTone("ping");}
+                    else if(ArchiveAvailable && new Rect(archive.x-127,archive.y-14,141,28).Contains(e.mousePosition))
                     {waypoint=CasePin(round.Archive);PlayTone("ping");}
                     else ChoosePoint(new Vector3(Mathf.Clamp((e.mousePosition.x-left)/k-60,-53,53),0,
                         Mathf.Clamp(93-(e.mousePosition.y-top)/k,-36,87)));
@@ -388,6 +430,12 @@ namespace Jingshi
                 detail=TmRescue?"靠近队友，按住 E 救援 2.5 秒":round.Returning?"两人进入同一灯圈，一人按住 E 四秒":"各自搜索首箱，取得物资后一起撤离";
             else if(round.Opponent!=null && round.Clock<3)
                 detail="开局保护  "+Mathf.CeilToInt(3-round.Clock)+" 秒    ·    搜集物资准备行动";
+            if(!TmRescue && TmTrackingShuttle)
+            {
+                if(round.ShuttleReady)detail=round.Coop && !round.MayBoard?"队友到门口后，一人按住 E 一秒上车":"门口按住 E 一秒上车";
+                else if(round.ShuttleActive)detail="守住校车门口，等候 "+Mathf.CeilToInt(Mathf.Max(0,round.ShuttleWait))+" 秒";
+                else detail=round.Coop?"携物按住 E 启动，8 秒后两人同门上车":"携物按住 E 启动，8 秒后上车 · 赏金 500";
+            }
             Text(x+23,y+90,w-46,27,detail,15,muted);
             Keycap(x+23,y+119,24,"T");Text(x+56,y+115,290,27,round.Coop?"切换追踪    ·    F 干扰巡逻机":round.Opponent!=null?"切换追踪    ·    F 扫描对方":"切换追踪",13,muted);
             if(waypoint!=null)

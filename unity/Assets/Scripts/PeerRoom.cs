@@ -148,6 +148,11 @@ namespace Jingshi
             peerPlaying=peerLoading=false;
             if(round.Result==Outcome.Extracted||round.Result==Outcome.Victory)peerWins++;
             else if(round.Result==Outcome.Down||round.Result==Outcome.Outrun || teamRoom && round.Result==Outcome.Timeout)peerLosses++;
+            if(round.TookShuttle && round.Result==Outcome.Extracted)
+            {
+                airlift=0;SetMode(ScreenMode.Airlift);
+                view.Departure(round,0);PlayTone("shuttleLeave");return;
+            }
             SetMode(ScreenMode.Results);
             PlayTone(round.Result==Outcome.Extracted||round.Result==Outcome.Victory?"exit":"damage");
         }
@@ -156,7 +161,7 @@ namespace Jingshi
         {
             if(!peerConnected)return;
             if(packet=="hello" && peerHost && round==null){JingshiRoom("ready");return;}
-            if(packet=="again" && mode==ScreenMode.Results && !peerLoading)
+            if(packet=="again" && (mode==ScreenMode.Results || mode==ScreenMode.Airlift) && !peerLoading)
             {
                 peerOffered=true;
                 if(peerRequested && peerHost)HostBegin();
@@ -219,7 +224,7 @@ namespace Jingshi
                 }
             }
             if(peerRoomUI || peerLoading)return true;
-            if(round==null || round.Opponent==null)return false;
+            if(round==null || round.Opponent==null || mode==ScreenMode.Airlift)return false;
             if(!peerPlaying)
             {
                 if(Input.GetKeyDown(KeyCode.Escape))QuitRoom();

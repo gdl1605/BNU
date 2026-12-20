@@ -126,7 +126,7 @@ namespace Jingshi
                 airlift=0;
                 SetMode(ScreenMode.Airlift);
                 view.Departure(round,0);
-                PlayTone("lift");
+                PlayTone(round.TookShuttle?"shuttleLeave":"lift");
                 return;
             }
             PlayTone("damage");
@@ -187,7 +187,7 @@ namespace Jingshi
                 airlift=Mathf.Clamp01(airlift+Time.deltaTime/1.8f);
                 view.Departure(round,airlift);
                 if(airlift>=1 || pause || Input.GetKeyDown(KeyCode.Return))
-                { SetMode(ScreenMode.Results);PlayTone(profile.ModTier(round.Weapon.id)>round.ModTier?"upgrade":"exit"); }
+                { SetMode(ScreenMode.Results);PlayTone(round.Opponent==null && profile.ModTier(round.Weapon.id)>round.ModTier?"upgrade":"exit"); }
                 return;
             }
             if (showingHelp) {if (pause) showingHelp=false;return;}

@@ -75,7 +75,7 @@ namespace Jingshi
         public readonly CoreSite Site;
         public readonly Cache Core;
         public bool HasCore => Bag.Contains(Core.loot);
-        public int Bonus => Kills>=rules.contract.bountyKills?rules.contract.bounty:0;
+        public int Bonus => (Kills>=rules.contract.bountyKills?rules.contract.bounty:0)+(TookShuttle && !Coop?500:0);
         public int Payout => Mathf.RoundToInt((Value+Bonus)*(HighRisk?rules.operation.highRiskMultiplier:1f));
         public float ScanCooldown, Scan, DashCooldown, Dash, HitTime, ThreatTime, ThreatAngle;
         public int HitDamage, PrecisionHits;
@@ -339,6 +339,10 @@ namespace Jingshi
             float t=Clock*.68f+b.phase;
             b.investigate=Mathf.Max(0,b.investigate-dt);
             b.position.y=b.spec.altitude+.35f*Mathf.Sin(t*1.8f);
+            // Begin climbing before the rotor disc crosses the shelter's roof or the bus.
+            float span=Mathf.Max(Mathf.Abs(b.position.x-(map.shuttleStop.position.x-.88f))-3.60f,
+                Mathf.Abs(b.position.z-(map.shuttleStop.position.z-2.65f))-6.20f);
+            if(span<3.5f)b.position.y=Mathf.Lerp(b.position.y,4.54f+.16f*Mathf.Sin(t),1-Mathf.SmoothStep(0,1,span/3.5f));
             b.flash-=dt;
             if(b.insertion>0)
             {
@@ -405,6 +409,7 @@ namespace Jingshi
             foreach (var e in map.exits)
                 if (FlatDistance(Eye,e.position)<rules.exitRadius) { Zone=e;break; }
             if(Coop && Aid(dt,held))return;
+            if(ShuttleEnabled && UseShuttle(held,dt))return;
             float best=rules.searchRadius;
             foreach (var c in Chests)
             {
@@ -463,6 +468,7 @@ namespace Jingshi
             if (TimeLeft<=0) { Result=Outcome.Timeout;return; }
             ArchiveAlarm=Mathf.Max(0,ArchiveAlarm-dt);
             if(Downed){HoldForAid(dt);return;}
+            UpdateShuttle();
             MissionFrame(dt);
             NoticeTime-=dt; cooldown-=dt; HitTime-=dt; ThreatTime-=dt;
             ScanCooldown=Mathf.Max(0,ScanCooldown-dt); Scan=Mathf.Max(0,Scan-dt);

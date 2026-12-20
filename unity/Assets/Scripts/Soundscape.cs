@@ -63,6 +63,9 @@ namespace Jingshi
                 id=="inbound"?1.15f:id=="arrived"?.74f:id=="exit"?.84f:id=="rare"?.64f:
                 id=="pulse"?.58f:id=="damage"?.23f:id=="kill"?.32f:id=="slice"?.26f:
                 id=="reload"?.36f:id=="heal"?.42f:id=="heartbeat"?.40f:id=="upgrade"?.54f:.19f;
+            if(id=="shuttleStart") seconds=1.20f;
+            else if(id=="shuttleDoor") seconds=1.10f;
+            else if(id=="shuttleLeave") seconds=1.80f;
             bool suppressed=gun && modTier>=3;
             if(suppressed) seconds*=.72f;
             var samples=new float[Mathf.CeilToInt(seconds*AudioRate)];
@@ -117,6 +120,32 @@ namespace Jingshi
                 }
                 else switch(id)
                 {
+                    case "shuttleStart":
+                        // Contactless card acceptance, three self-check contacts, then an electric drive wakes.
+                        v=Click(t,0,1440,.040f)+Click(t,.034f,680,.024f);
+                        v+=Chime(t,.055f,880,.039f)+Chime(t,.151f,1174,.033f);
+                        v+=Click(t,.278f,390,.039f)+Click(t,.431f,780,.025f)+Click(t,.602f,510,.020f);
+                        float startup=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.29f,.70f,t));
+                        float startFade=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.86f,1.2f,t));
+                        v+=(Tone(76+36*t,t)*.039f+Tone(228+62*t,t)*.014f+soft*.14f)*startup*startFade;
+                        break;
+                    case "shuttleDoor":
+                        // A short pneumatic release under a two-note arrival bell.
+                        float release=Mathf.SmoothStep(0,1,t/.055f)*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.28f,.82f,t)));
+                        v=(n*.021f+low*.12f+air*.004f)*release;
+                        v+=Click(t,.035f,344,.031f)+Click(t,.742f,460,.022f);
+                        v+=Chime(t,.13f,880,.052f)+Chime(t,.415f,659,.046f);
+                        break;
+                    case "shuttleLeave":
+                        // Door latch, boarding confirmation and rising inverter whine with a soft departure tail.
+                        v=Click(t,0,274,.048f)+Click(t,.046f,690,.026f);
+                        v+=Chime(t,.095f,784,.037f)+Chime(t,.238f,1047,.031f);
+                        float driveIn=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.30f,.68f,t));
+                        float driveOut=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.03f,1.8f,t));
+                        float drivePhase=81*t+57*t*t;
+                        float inverterPhase=267*t+110*t*t;
+                        v+=(Mathf.Sin(6.2831853f*drivePhase)*.055f+Mathf.Sin(6.2831853f*inverterPhase)*.019f+low*.16f)*driveIn*driveOut;
+                        break;
                     case "slide":
                         // Wet grit gives way to a broad water film, then shoes settle on the paving.
                         float wetSkid=Mathf.Sin(Mathf.PI*Mathf.Clamp01(t/.65f));
@@ -372,6 +401,11 @@ namespace Jingshi
 
         void UpdateExtractionRotor(bool audible,bool quiet)
         {
+            if(round!=null && round.TookShuttle)
+            {
+                if(rotorSpeaker!=null){rotorSpeaker.volume=0;if(rotorSpeaker.isPlaying)rotorSpeaker.Stop();}
+                return;
+            }
             float target=0;
             Vector3 direction=Vector3.zero;
             // landingZones and airdrop markers are separate from these real extraction exits.
