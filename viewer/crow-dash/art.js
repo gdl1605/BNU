@@ -833,80 +833,97 @@ function bellCourt(x, y) {
   box(-40, -3, 80, 3, shadow);
   pen.restore();
 }
-// Beijing campus library, reduced to a few tones. Relative masses observed
-// on the front elevation: twin slit-window ends, sky opening, inset central
-// bay and broad entrance lintel. Reference photograph and entrance detail:
-// https://commons.wikimedia.org/wiki/File:Beijing_Normal_University_Library.jpg
-// campus/v2/thumbs/04.jpg
+// Beijing campus, front elevation. The tall central block steps down at both
+// sides. Only the seal beside the entrance inscription is round.
 function library(x, y) {
   pen.save();
-  pen.translate(round(x), round(y));
-  const wall = '#cecece',
-    darkStone = '#939393',
-    edge = '#777777',
-    light = '#e8e8e8',
-    glass = '#b2b2b2';
-  box(-96, -88, 192, 88, wall);
-  box(-100, -90, 200, 3, darkStone);
-  box(-97, -86, 194, 2, light);
-  box(-94, -83, 188, 2, darkStone);
-  // Open round window between the two upper wings
-  box(-69, -79, 138, 40, light);
-  box(-24, -80, 48, 39, glass);
-  box(-22, -78, 44, 37, wall);
-  oval(0, -62, 17, 17, darkStone);
-  oval(0, -62, 15, 15, edge);
-  oval(1, -61, 14, 14, paper);
-  box(-23, -45, 46, 4, light);
-  box(-22, -43, 44, 2, edge);
-  for (const sign of [-1, 1]) {
-    let tower = sign * 82;
-    box(tower - 15, -91, 30, 90, wall);
-    box(tower - 16, -92, 32, 2, edge);
-    box(tower - 15, -89, 30, 2, light);
-    box(tower + sign * 14, -86, 2, 84, darkStone);
-    for (let i = 0; i < 2; i++) {
-      let a = tower + sign * (3 + i * 6);
-      box(a - 2, -76, 4, 71, edge);
-      box(a - 1, -76, 2, 71, glass);
-      for (let j = 0; j < 8; j++) box(a - 2, -74 + j * 9, 4, 1, wall);
-    }
-    // Three paired recesses with dark top reveals
-    for (let i = 0; i < 3; i++) {
-      let a = sign * (31 + i * 13);
-      box(a - 6, -80, 12, 39, darkStone);
-      box(a - 5, -79, 10, 38, light);
-      for (let j = 0; j < 4; j++) {
-        box(a - 4, -77 + j * 9, 8, 6, glass);
-        box(a - 4, -77 + j * 9, 8, 2, edge);
-        box(a, -77 + j * 9, 1, 5, light);
-      }
-    }
-    box(sign * 65 - 3, -81, 7, 80, darkStone);
-    box(sign * 65 - 2, -79, 4, 76, wall);
+  pen.translate(Math.round(x), Math.round(y));
+  const slab = '#cdcdcd',
+    pale = '#e2e2e2',
+    shadow = '#a8a8a8',
+    deep = '#757575',
+    window = '#8c8c8c',
+    lit = '#eeeeee';
+  const rect = (x, y, w, h, c) => box(x, y, w, h, c);
+  function sash(x, y, w, h) {
+    rect(x, y, w, h, window);
+    rect(x, y, w, 1, deep);
+    rect(x, y + h, w, 1, lit);
+    if (w > 4) rect(x + Math.floor(w / 2), y + 1, 1, h - 1, slab);
   }
-  // Lower horizontal stone courses and glass portal
-  box(-65, -42, 130, 40, light);
-  for (let y of [-39, -31])
-    for (let x = -58; x <= 58; x += 10) {
-      box(x - 2, y, 5, 5, darkStone);
-      box(x - 2, y, 5, 1, edge);
+  function shaft(x, top, bottom, width) {
+    rect(x - width / 2 - 1, top, width + 2, bottom - top, shadow);
+    rect(x - width / 2, top, width, bottom - top, pale);
+    rect(x - width / 2, top + 1, width, 1, lit);
+    rect(x + width / 2 - 2, top + 1, 2, bottom - top, shadow);
+    rect(x - 4, top + 6, 7, bottom - top - 6, deep);
+    rect(x - 3, top + 7, 5, bottom - top - 7, window);
+    rect(x - 1, top + 6, 1, bottom - top - 6, shadow);
+    for (let z = top + 10; z < bottom; z += 4) rect(x - 4, z, 7, 1, shadow);
+  }
+  // Recessed top floor under a floating horizontal eave.
+  rect(-65, -103, 130, 93, slab);
+  rect(-70, -107, 140, 3, shadow);
+  rect(-68, -104, 136, 2, deep);
+  rect(-64, -102, 128, 6, window);
+  for (let i = -60; i <= 60; i += 10) rect(i, -102, 1, 6, slab);
+  rect(-65, -96, 130, 1, lit);
+  for (let row = 0; row < 12; row++) {
+    let z = -94 + row * 5;
+    rect(-65, z + 3, 130, 1, '#c0c0c0');
+    for (const side of [-1, 1]) {
+      for (const offset of [12, 19, 26, 33, 53, 60]) sash(side * offset - 2, z, 4, 3);
     }
-  box(-62, -25, 124, 15, glass);
-  box(-63, -26, 126, 2, edge);
-  box(-61, -11, 122, 3, edge);
-  box(-58, -8, 116, 8, darkStone);
-  for (let x = -56; x < 58; x += 8) box(x, -8, 2, 8, light);
-  oval(-25, -18, 5, 5, paper);
-  oval(-25, -18, 4, 4, edge);
-  cross(-25, -18, 2, paper);
+    sash(-6, z, 12, 3);
+  }
+  for (const side of [-1, 1]) {
+    shaft(43 * side, -114, -39, 14);
+    rect(side * 43 - 6, -111, 5, 1, shadow);
+    rect(side * 43 + 1, -111, 5, 1, shadow);
+    const a = side < 0 ? -95 : 64;
+    rect(a, -47, 31, 46, slab);
+    rect(a - 1, -48, 33, 2, shadow);
+    for (let row = 0; row < 5; row++) {
+      rect(a, -45 + row * 8, 31, 1, pale);
+      for (let k = 0; k < 3; k++) sash(a + 4 + k * 10, -43 + row * 8, 5, 5);
+    }
+    rect(side * 62 - 6, -60, 12, 59, shadow);
+    shaft(side * 57, -62, 0, 18);
+  }
+  rect(-47, -41, 94, 40, pale);
+  for (let z = -40; z <= -24; z += 7) {
+    rect(-46, z + 4, 92, 1, slab);
+    for (let i = 0; i < 4; i++) for (const s of [-1, 1]) sash(s * (13 + i * 9) - 2, z, 5, 4);
+    sash(-6, z, 13, 4);
+  }
+  rect(-46, -24, 92, 14, slab);
+  rect(-46, -25, 92, 1, lit);
+  rect(-46, -11, 92, 2, shadow);
+  rect(-40, -9, 80, 8, '#606060');
+  rect(-39, -8, 78, 3, window);
+  for (let i = -36; i <= 36; i += 6) rect(i, -8, 1, 7, shadow);
+  for (const a of [-28, -6, 16]) {
+    rect(a, -5, 12, 5, '#505050');
+    rect(a + 5, -5, 1, 5, shadow);
+  }
+  oval(-23, -18, 5, 5, deep);
+  oval(-23, -18, 4, 4, pale);
+  oval(-23, -18, 3, 3, window);
+  rect(-24, -20, 3, 3, lit);
+  rect(-23, -17, 1, 2, lit);
   for (let i = 0; i < 3; i++)
-    type('图书馆'[i], -10 + 16 * i, -17, 13, white, '"KaiTi","Kaiti SC","Noto Serif CJK SC",serif');
-  box(-48, -2, 96, 3, light);
-  box(-54, 0, 108, 2, shadow);
-  for (let a of [-76, 76]) {
-    box(a - 7, -6, 14, 6, slate);
-    box(a - 5, -9, 10, 5, shadow);
+    type('图书馆'[i], -8 + 15 * i, -17, 12, '#545454', '"KaiTi","Noto Serif CJK SC",serif', 900);
+  rect(-46, -1, 92, 1, deep);
+  rect(-49, 0, 98, 1, pale);
+  for (const s of [-1, 1]) {
+    const a = s * 76;
+    rect(a, -22, 1, 22, deep);
+    line(a, -21, a - 5, -24, deep);
+    line(a, -21, a + 5, -24, deep);
+    rect(a - 7, -24, 5, 1, lit);
+    rect(a + 3, -24, 5, 1, lit);
+    rect(a - 8, -3, 17, 3, deep);
+    rect(a - 6, -5, 12, 3, shadow);
   }
   pen.restore();
 }

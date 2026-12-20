@@ -49,6 +49,18 @@ function playfield(width = 1366, height = 768, data = new Map(), routeSeed = 21,
       clientWidth: width,
       clientHeight: height,
       dataset: {},
+      style: {},
+      ownerDocument: document,
+      children: [],
+      append(...items) {
+        this.children.push(...items);
+        for (const item of items) if (item.id) nodes.set(item.id, item);
+      },
+      replaceChildren() {
+        for (const item of this.children) if (item.id) nodes.delete(item.id);
+        this.children = [];
+      },
+      removeAttribute: noop,
       getContext: () => graphics,
       querySelector: () => el,
       querySelectorAll: () => [],
@@ -57,6 +69,7 @@ function playfield(width = 1366, height = 768, data = new Map(), routeSeed = 21,
       addEventListener: noop,
       classList: { add: noop, remove: noop },
     };
+    graphics.canvas = el;
     el.firstElementChild = el;
     return el;
   }
@@ -67,6 +80,8 @@ function playfield(width = 1366, height = 768, data = new Map(), routeSeed = 21,
   const document = {
     getElementById,
     createElement: () => element(),
+    createTextNode: (textContent) => ({ textContent }),
+    querySelector: (selector) => (selector === '.scores' ? getElementById('scores') : null),
     querySelectorAll: () => [],
     addEventListener() {},
   };
@@ -92,7 +107,8 @@ function playfield(width = 1366, height = 768, data = new Map(), routeSeed = 21,
     `
 import { weatherState as climate } from './crow-dash/weather.js';
     globalThis.inspect=()=>({alt,velocity,jumps,health,mode,score,guard,duck,best,overlay,obstacles,
-      runTime,stamps,stampRun,stage,issues,runIssues,practice,hurtAt,previewStamp,weather:climate(distance).kind});`;
+      runTime,stamps,stampRun,stage,issues,runIssues,readIssues,hurtAt,previewStamp,weather:climate(distance).kind,
+      lane:lane?.id,info:challenge?.info(),edition,delivery});`;
   const code = buildSync({
     stdin: { contents: src, resolveDir: process.cwd() + '/viewer' },
     bundle: true,
@@ -253,7 +269,7 @@ for (const [width, height, hz] of [
   [1920, 1080, 60],
   [2560, 1080, 120],
 ])
-  test('6150 m, all stories, no hits at ' + width + 'x' + height + ' / ' + hz + ' Hz', () => {
+  test('6150 m, all classic stories, no hits at ' + width + 'x' + height + ' / ' + hz + ' Hz', () => {
     const field = playfield(width, height, new Map(), hz + 3, hz);
     field.key('Enter');
     const { skies, seen } = runTo(field, 6150);
@@ -265,55 +281,121 @@ for (const [width, height, hz] of [
     assert.equal(stage, 61);
     assert.ok(hurtAt < 0);
     assert.equal(stamps, 15);
-    assert.equal(issues, 0x1fff, 'unlocked bits ' + issues.toString(2));
+    assert.equal(issues & 0x1fff, 0x1fff, 'unlocked bits ' + issues.toString(2));
+    assert.equal((issues >> 13) & 255, 0, 'challenge specials require their own mode');
+    assert.ok(issues >> 21, 'at least one scheduled brief');
+    const ids = field.state().edition.map(({ id }) => id);
+    assert.equal(new Set(ids).size, ids.length, 'same issue was delivered twice');
+    assert.equal(Number(field.data.get('bnu-crow-dash-news-v3')), 0x1fff);
+    assert.equal(Number(field.data.get('bnu-crow-dash-news-v4')), issues);
     const next = playfield(width, height, field.data);
     assert.equal(next.state().issues, issues);
     assert.equal(next.state().stampRun, 0);
     next.key('KeyB');
     const pages = new Set();
-    for (let i = 0; i < 13; i++) {
+    for (let i = 0; i < 27; i++) {
       pages.add(next.state().previewStamp);
       next.frame();
       next.frame();
       next.key('ArrowRight');
     }
-    assert.equal(pages.size, 13);
+    assert.equal(pages.size, 27);
   });
 
-test('all six T shortcuts run 300 m with temporary stories and preserve saves', () => {
-  const data = new Map([['bnu-crow-dash-best', '149']]),
-    before = new Map(data);
-  const field = playfield(1440, 900, data);
-  const { key, state } = field;
+test('an already read issue reappears in a fresh run, with no extra unread mark', () => {
+  const data = new Map([
+    ['bnu-crow-dash-news-v3', '8191'],
+    ['bnu-crow-dash-read-v3', '8191'],
+  ]);
+  const field = playfield(1440, 900, data, 21, 30);
+  const { key, state, frame, nodes } = field;
+  for (let run = 0; run < 2; run++) {
+    key('Enter');
+    runTo(field, 55);
+    assert.equal(state().delivery.id, 0);
+    assert.equal(state().delivery.first, false);
+    assert.equal(nodes.get('telegram').hidden, false);
+    assert.equal(state().readIssues, 0x1fff);
+    assert.equal(nodes.get('bookCount').textContent, '');
+    assert.match(nodes.get('miniTag').textContent, /再版/);
+    key('KeyB');
+    assert.equal(state().previewStamp, 0);
+    key('Escape');
+    for (let i = 0; i < 30 * 20 && state().mode === 'run'; i++) frame();
+    assert.equal(state().overlay, 'lost');
+  }
+  assert.equal(data.get('bnu-crow-dash-read-v3'), '8191');
+});
+
+test('bag block unlocks a story, B pauses, reading persists and the next play reprints it', () => {
+  const data = new Map([['bnu-crow-dash-best', '5975']]);
+  for (let run = 0; run < 2; run++) {
+    const { key, frame, state, nodes } = playfield(1440, 900, data, 5, 20);
+    key('KeyT');
+    key('Digit1');
+    for (let i = 0; i < 66; i++) frame();
+    key('ArrowDown');
+    for (let i = 0; i < 15; i++) frame();
+    key('ArrowDown', false);
+    assert.equal(state().info.blocks, 1);
+    assert.equal(state().info.hits, 0);
+    assert.equal(state().delivery.id, 13);
+    assert.equal(state().delivery.first, run === 0);
+    assert.equal(!!(state().readIssues & (1 << 13)), run > 0);
+    const before = state().info.remaining;
+    key('KeyB');
+    frame();
+    assert.equal(state().info.remaining, before);
+    assert.equal(state().previewStamp, 13);
+    assert.equal(nodes.get('bookCount').textContent, '');
+    assert.equal(Number(data.get('bnu-crow-dash-read-v4')), 1 << 13);
+    assert.equal(data.get('bnu-crow-dash-read-v3'), '0');
+    key('Escape');
+    frame();
+    assert.ok(state().info.remaining < before);
+  }
+});
+
+test('T opens three independent challenges with persistent reports and separate scores', () => {
+  const data = new Map([['bnu-crow-dash-best', '149']]);
+  const { key, frame, state, nodes } = playfield(1440, 900, data, 13, 15);
   key('KeyT');
   assert.equal(state().overlay, 'trial');
   key('Escape');
   assert.equal(state().overlay, null);
-  const trials = [
-    [100, 4],
-    [400, 5, 10],
-    [800, 6],
-    [1200, 7],
-    [1850, 8, 9],
-    [5800, 11],
-  ];
-  for (const [index, [from, ...stories]] of trials.entries()) {
+  for (const [index, name] of ['angel', 'late', 'time'].entries()) {
     key('KeyT');
     key('Digit' + (index + 1));
-    assert.equal(state().practice, from);
-    runTo(field, from + 300);
+    assert.equal(state().lane, name);
+    assert.equal(state().runIssues, 0);
+    key('KeyP');
+    key('KeyB');
+    key('Escape');
+    assert.equal(state().overlay, 'pause');
+    key('KeyP');
+    for (let i = 0; i < 15 * 100 && state().mode === 'run'; i++) frame();
     assert.equal(state().mode, 'over');
-    for (const id of stories)
-      assert.ok(state().runIssues & (1 << id), 'missing story ' + id + ' in ' + from + ' m trial');
+    assert.equal(state().info.finished, true);
+    assert.ok(state().runIssues >> 21, 'brief arrives even with no player actions');
+    assert.equal(nodes.get('recapList').children.length, state().edition.length);
+    if (name === 'late') {
+      assert.equal(state().info.arrived, false);
+      assert.ok(state().info.remaining <= 1e-7);
+      assert.equal(data.has('bnu-crow-dash-record-late-v4'), false);
+    } else {
+      assert.equal(state().info.arrived, true);
+      assert.ok(state().runIssues & (1 << (name === 'angel' ? 15 : 20)));
+      assert.equal(data.has('bnu-crow-dash-record-' + name + '-v4'), true);
+    }
     key('KeyB');
     key('Escape');
     assert.equal(state().overlay, 'lost');
     key('Escape');
     assert.equal(state().mode, 'ready');
     assert.equal(state().best, 149);
-    assert.equal(state().issues, 0);
     assert.equal(state().runIssues, 0);
-    assert.deepEqual(data, before);
+    assert.equal(Number(data.get('bnu-crow-dash-news-v4')), state().issues);
+    assert.equal(data.get('bnu-crow-dash-news-v3'), '0');
   }
 });
 
