@@ -6197,37 +6197,37 @@
     "map": "assets/b9f0f37d3d2c774265618b53.glb",
     "cover": "assets/be3169cf9fccb69c288e3cda.jpg",
     "player": {
-      "loader": "assets/adb631c83b276e9bbcd81cbe.js",
+      "loader": "assets/650ab74b1ff09d76e194ad6f.js",
       "streams": {
         "data": [
-          "assets/356c73cfc81625b7e48f16bf.js",
-          "assets/f64c1b01061acfbb394e049b.js",
-          "assets/0359331db469f117bc040ce7.js",
-          "assets/a6612caa28bb27ba42f7fe89.js",
-          "assets/94fc61dc7a1f5ff823c0a346.js",
-          "assets/574b7b26c2886224c31acc5b.js"
+          "assets/96ddfb3bde761a8d6eb4d445.js",
+          "assets/6e2fba38ba119cdb0d3f4707.js",
+          "assets/3dec6d6a90336c585ea9b8a8.js",
+          "assets/0895bf0d792ee6a1595aa4f3.js",
+          "assets/7c7be2bddd11e88db903a3c7.js",
+          "assets/aaee9369237caa13b165f88b.js"
         ],
         "framework": [
           "assets/db5f6cfd8113a5faca418a64.js"
         ],
         "code": [
-          "assets/df5f1d01b328bd2314519094.js",
-          "assets/e9066852422344c54d04361a.js",
-          "assets/2d588f5ec06e604dc08338de.js",
-          "assets/246379fde03131a6dcbd81be.js",
-          "assets/4d17557253cc12bc8c4d65f9.js",
-          "assets/89d59b7bbf6f5289345f1f50.js",
-          "assets/0962e3bf876124e06350795d.js",
-          "assets/ef06d259f288baf04b07433a.js"
+          "assets/91ac0869994a63342325d911.js",
+          "assets/5a47984166fe43f9e99d7833.js",
+          "assets/5828e2dd8814d4a9d6a3c77a.js",
+          "assets/b123a8b8903ae855da51c6cd.js",
+          "assets/4f43263cec508d88dfa1df66.js",
+          "assets/59df524adea8bfe40dd87fb4.js",
+          "assets/c5be86400fe2d88f229cddec.js",
+          "assets/9cf275a36cac1984a7b595db.js"
         ]
       },
-      "bytes": 9068143
+      "bytes": 9160695
     },
     "gallery": "assets/viewer-4ZOQKTNJ.js"
   },
   "viewer": "assets/cbde5159521992d86e462ea4.js",
-  "commit": "9192fe83b78c1bd4e153d7db66316823cccd7af2",
+  "commit": "07d6568b47c4e74cace0072b807d2e022f150fae",
   "project": "extraction",
-  "run": 264,
+  "run": 295,
   "attempt": 1
 }
