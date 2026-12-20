@@ -337,10 +337,14 @@ namespace MidnightServer
                 }
             }
             if (p.selfStun > 0f) return;
-            if (cmd.Has(Cast) && r.Level[0] > 0 && p.math <= 0)
+            if (cmd.Has(Cast) && r.Level[0] > 0)
             {
-                p.math = Mathf.Max(20f, 45f - r.Boost * 6f);
-                CastMathStun(p, r.Level[0], false);
+                if (p.math <= 0)
+                {
+                    p.math = Mathf.Max(20f, 45f - r.Boost * 6f);
+                    CastMathStun(p, r.Level[0], false);
+                }
+                else p.Tell("眩晕瘫坐 冷却中 (" + Mathf.CeilToInt(p.math) + "s)", 1.5f);
             }
             if (cmd.Has(SkillEdu) && r.Level[2] > 0)
             {
@@ -352,7 +356,7 @@ namespace MidnightServer
                     float fDur = 14f + r.Boost * 6f; p.forecast = Mathf.Max(p.forecast, fDur);
                     p.Tell("言传身教·复制 夜观天象 · 已观测下波怪潮！", 4f);
                 }
-                else p.Tell("言传身教 · 目睹他人施放技能后按 X 复制一次（自己施法时附近队友亦可习得）", 3.5f);
+                else p.Tell("言传身教 · 目睹他人施放技能后长按 J 轮盘选【言传身教】复制一次（自己施法时附近队友亦可习得）", 3.5f);
             }
             if (cmd.Has(SkillAI) && r.Level[4] > 0 && p.aiCd <= 0)
             {
@@ -412,7 +416,7 @@ namespace MidnightServer
                     if (Vector3.Distance(caster.pos, other.pos) <= watchRange && Map.Clear(caster.pos, other.pos))
                     {
                         other.copiedSkill = courseIdx;
-                        other.Tell("言传身教 · 目睹并复制【" + Round.Skills[courseIdx] + "】，按 X 可施放一次", 3.5f);
+                        other.Tell("言传身教 · 目睹并复制【" + Round.Skills[courseIdx] + "】，长按 J 轮盘选言传身教施放", 3.5f);
                     }
                 }
             }
