@@ -13,6 +13,17 @@ namespace Bnu
             One=128, Two=256, Three=512, Drink=1024, Look=2048, Ride=4096, Jump=8192,
             Four=16384, SkillBio=32768, SkillEdu=65536, SkillEng=131072, SkillAI=262144, SkillAstro=524288;
         public bool Has(int flag)=>(buttons&flag)!=0;
+        public static int SkillFlag(int idx){
+            switch(idx){
+                case 0:return Cast;
+                case 1:return SkillBio;
+                case 2:return SkillEdu;
+                case 3:return SkillEng;
+                case 4:return SkillAI;
+                case 5:return SkillAstro;
+                default:return 0;
+            }
+        }
         public void ClearEdges()=>buttons&=Run|Study|Hit|Throw|Look;
 #if !MIDNIGHT_SERVER
         public static Command FromKeys(float yaw,float pitch){
@@ -23,12 +34,6 @@ namespace Bnu
             if(Input.GetKey(KeyCode.E))b|=Study;
             if(Input.GetKeyDown(KeyCode.E))b|=Use;
             if(Input.GetKeyDown(KeyCode.R))b|=Next;
-            if(Input.GetKeyDown(KeyCode.Q))b|=Cast;
-            if(Input.GetKeyDown(KeyCode.Z))b|=SkillBio;
-            if(Input.GetKeyDown(KeyCode.X))b|=SkillEdu;
-            if(Input.GetKeyDown(KeyCode.V))b|=SkillEng;
-            if(Input.GetKeyDown(KeyCode.G))b|=SkillAI;
-            if(Input.GetKeyDown(KeyCode.T))b|=SkillAstro;
             if(Input.GetMouseButton(0))b|=Hit;
             if(Input.GetMouseButton(1))b|=Throw;
             if(Input.GetKeyDown(KeyCode.Alpha1))b|=One;

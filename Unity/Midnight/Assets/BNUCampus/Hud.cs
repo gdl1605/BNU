@@ -125,7 +125,7 @@ namespace Bnu
                 Box(x,656,296*stamina*.01f,4,me.exhausted?Danger:Gold);
             }
             if(hp<99.9f)RightLabel(x-55,653,48,Mathf.CeilToInt(hp).ToString(),17,White);
-            string sub=me.stained?"前往教三楼领取咖啡":me.cup?"C  饮用咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":Match.Level[0]>0?(mathCD<=0?"Q   数学分析":"Q   "+Mathf.CeilToInt(mathCD)+" s"):"";
+            string sub=me.stained?"前往教三楼领取咖啡":me.cup?"C  饮用咖啡":me.exhausted?"体力耗尽":me.coffee>0?"咖啡   "+Mathf.CeilToInt(me.coffee)+" s":Match.Level[0]>0?(mathCD<=0?"长按 J   技能轮盘":"数学分析冷却   "+Mathf.CeilToInt(mathCD)+" s"):"";
             if(sub!="")Center(681,sub,13,Gold);
         }
         Camera miniCam;
@@ -436,7 +436,7 @@ namespace Bnu
                     :"搜集课表、习得技能、躲避追捕。21:30 后自东门撤离。";
                 Label(84,214,448,subLine,16,Gold);
                 Box(84,248,440,1,BorderCol);
-                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1-4  切换装备   R  换弹/换书","Q/Z/X/V/G/T  释放各科课程技能    C  喝咖啡    右键  瞄准/投书"};
+                string[] lines={"WASD  移动     Shift  冲刺     Space  跳跃     鼠标  环顾","E  交互/听课/撤离    Tab  课表    M  缩放校园大地图","F  骑车/下车 (AD转向 鼠标环顾)    1-4  切换装备   R  换弹/换书","长按 J  技能轮盘 (鼠标/滚轮切换)    C  喝咖啡    右键  瞄准/投书"};
                 for(int i=0;i<lines.Length;i++)Label(84,268+34*i,448,lines[i],15,Fog);
 
                 // Live mouse sensitivity slider
@@ -519,6 +519,7 @@ namespace Bnu
             DrawSquadStrip();
             DrawSkillsDock();
             DrawMinimap();BikeHud();
+            if(skillWheelOpen)DrawSkillWheel();
 
             if(toastTime>0){Center(88,toast,15,White);}
             if(prompt!=""){
@@ -585,8 +586,8 @@ namespace Bnu
 
             // Right Column: Skills & Tactical Gear Status
             float rx=x+586,ry0=y+70,rw=268;
-            Label(rx,ry0,rw,"已学技能 · Token "+Match.Tokens+(Match.Boost>0?" · 强化Lv."+Match.Boost:""),14,Gold);
-            string[] skillTags={"Q","生实","X","资格","G","仰望"};
+            Label(rx,ry0,rw,"技能 · 长按 J 轮盘 · Token "+Match.Tokens+(Match.Boost>0?" · Lv."+Match.Boost:""),13,Gold);
+            string[] skillTags={"轮盘","生实","轮盘","被动","轮盘","仰望"};
             for(int i=0;i<6;i++){
                 int l=Match.Level[i];
                 float sy=ry0+34+i*42;
@@ -601,10 +602,15 @@ namespace Bnu
             Label(rx+12,ry0+334,rw-20,"粉笔 ×"+me.ammo+"  笔:"+(me.pen?"有":"无")+"  书:"+(me.bookOwned?"有":"无")+"  小怪:"+critStr,13,White);
             Label(rx+12,ry0+362,rw-20,me.coffee>0?"咖啡增益 "+Mathf.CeilToInt(me.coffee)+"s":(me.cup?"随身咖啡已备好（按 C）":"无状态增益"),13,Gold);
         }
-        static readonly string[] SkillHotkeys={"Q","生实","X","资格","G","仰望"};
+        static readonly string[] SkillHotkeys={"轮盘","生实","轮盘","被动","轮盘","仰望"};
         static readonly string[] SkillShort={"眩晕","美金","身教","Claude","AI强化","天象"};
         void DrawSkillsDock(){
             float x=22f,y=Connected?456f:656f;
+            Box(x,y,92,38,skillWheelOpen?new Color(.34f,.24f,.04f,.94f):InkSoft);
+            Frame(x,y,92,38,skillWheelOpen?Gold:BorderCol);
+            Label(x+4,y+2,84,"长按 J",11,Gold,true);
+            Label(x+4,y+17,84,"技能轮盘",12,White,true);
+            x+=98f;
             for(int i=0;i<6;i++){
                 if(Match.Level[i]<=0)continue;
                 int aiCost=Match.Level[3]>0?3:5;
@@ -619,6 +625,71 @@ namespace Bnu
                 x+=79f;
             }
             if(Match.Boost>0)ShadowLabel(22f,y-22f,260,(Match.Level[3]>0?"Claude · AI 强化":"AI 系统强化")+" Lv."+Match.Boost,12,Gold);
+        }
+        void DrawSkillWheel(){
+            float cx=width*0.5f,cy=356f;
+            Box(0,0,width,720,new Color(.015f,.02f,.03f,.46f));
+            // Subtle radial guide ring
+            for(int k=0;k<48;k++){
+                float a=k*7.5f*Mathf.Deg2Rad;
+                float gx=cx+Mathf.Cos(a)*148f,gy=cy+Mathf.Sin(a)*126f;
+                Box(gx-1.5f,gy-1.5f,3f,3f,new Color(1f,1f,1f,.18f));
+            }
+            // Directional pointer ray from center toward current mouse/scroll vector
+            if(skillWheelVec.sqrMagnitude>4f){
+                Vector2 dir=skillWheelVec.normalized;
+                float len=Mathf.Min(skillWheelVec.magnitude*0.86f,118f);
+                for(int s=1;s<=14;s++){
+                    float t=s/14f;
+                    Box(cx+dir.x*len*t-1.5f,cy+dir.y*len*t-1.5f,3f,3f,skillWheelIdx>=0?Gold:new Color(1f,1f,1f,.45f));
+                }
+                Box(cx+dir.x*len-5f,cy+dir.y*len-5f,10f,10f,skillWheelIdx>=0?Gold:White);
+            }
+            // Center hub
+            float hw=156f,hh=108f;
+            Box(cx-hw*0.5f,cy-hh*0.5f,hw,hh,new Color(.04f,.048f,.062f,.94f));
+            Frame(cx-hw*0.5f,cy-hh*0.5f,hw,hh,skillWheelIdx>=0?Gold:BorderCol);
+            Box(cx-hw*0.5f,cy-hh*0.5f,hw,3f,skillWheelIdx>=0?Gold:BorderCol);
+            if(skillWheelIdx<0){
+                Label(cx-hw*0.5f,cy-36f,hw,"技能轮盘",16,Gold,true);
+                Label(cx-hw*0.5f,cy-6f,hw,"鼠标 / 滚轮选择",12,White,true);
+                Label(cx-hw*0.5f,cy+18f,hw,"松开 J 释放 · 中心取消",11,Fog,true);
+            }else{
+                int si=skillWheelIdx;
+                bool learned=Match.Level[si]>0;
+                Label(cx-hw*0.5f+6,cy-42f,hw-12,Round.Names[si]+(Match.Level[si]==1?" · 弱化":""),12,Gold,true);
+                Label(cx-hw*0.5f+6,cy-18f,hw-12,Round.Skills[si],14,learned?White:Fog,true);
+                string hint=!learned?"未学习 · 听课/自学":si==0?(me.math>0.05f?"冷却中 "+Mathf.CeilToInt(me.math)+"s":"松开 J 释放眩晕")
+                    :si==1?"前往生地楼按 E 实验":si==2?(me.copiedSkill>=0?"松开 J 释放复制技能":"施法传队友 / 观摩复制")
+                    :si==3?"被动资格 · 优惠强化":si==4?(Match.Boost>=3?"已满级 Lv.3":"松开 J 耗 Token 强化"):"夜间仰望夜空 3 秒";
+                Label(cx-hw*0.5f+6,cy+14f,hw-12,hint,11,learned?Gold:Danger,true);
+            }
+            // 6 skill sector cards around the ring
+            float cw=168f,ch=68f,rx=206f,ry=166f;
+            int aiCost=Match.Level[3]>0?3:5;
+            for(int i=0;i<6;i++){
+                float rad=(i*60f-90f)*Mathf.Deg2Rad;
+                float sx=cx+Mathf.Cos(rad)*rx-cw*0.5f;
+                float sy=cy+Mathf.Sin(rad)*ry-ch*0.5f;
+                bool sel=skillWheelIdx==i;
+                bool learned=Match.Level[i]>0;
+                bool ready=learned&&(i==0?me.math<=0.05f:i==1?(Match.Level[3]>0&&me.bioCd<=0.05f):i==2?me.copiedSkill>=0:i==4?(Match.Boost<3&&Match.Tokens>=aiCost&&me.aiCd<=0.05f):true);
+                Color bg=sel?new Color(.26f,.19f,.04f,.96f):learned?new Color(.09f,.105f,.13f,.92f):new Color(.05f,.058f,.072f,.80f);
+                Color br=sel?Gold:ready?PubgTeal:BorderCol;
+                Box(sx,sy,cw,ch,bg);
+                Frame(sx,sy,cw,ch,br);
+                Box(sx,sy,cw,sel?4f:2f,sel?Gold:learned?PubgTeal:BorderCol);
+                string badge=!learned?"未学":i==0?(me.math>0.05f?Mathf.CeilToInt(me.math)+"s":"就绪")
+                    :i==1?(me.bioCd>0.05f?Mathf.CeilToInt(me.bioCd)+"s":"生实")
+                    :i==2?(me.copiedSkill>=0?"可复制":"身教")
+                    :i==3?"被动":i==4?(Match.Boost>=3?"满级":"×"+Match.Tokens):"仰望";
+                Label(sx+8,sy+6,cw-58,(learned?"● ":"○ ")+Round.Names[i],12,sel?Gold:(learned?White:Fog));
+                RightLabel(sx+cw-60,sy+6,52,badge,11,!learned?Fog:ready?Gold:Danger);
+                Label(sx+8,sy+24,cw-16,Round.Skills[i],14,sel?White:(learned?White:Fog));
+                string desc=i==0?"周围班委/怪眩晕瘫坐":i==1?"生地楼生物实验室领资助":i==2?(me.copiedSkill>=0?"复制: "+Round.Skills[me.copiedSkill]:"施法传队友 · 观摩复制")
+                    :i==3?"AI强化3Token · 生实资格":i==4?("耗"+aiCost+"Token永久提升Lv."+Mathf.Min(3,Match.Boost+1)):"夜间抬头3s测下波怪潮";
+                Label(sx+8,sy+45,cw-16,desc,11,sel?Gold:Fog);
+            }
         }
     }
 }

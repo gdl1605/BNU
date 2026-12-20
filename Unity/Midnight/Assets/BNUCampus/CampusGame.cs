@@ -175,9 +175,14 @@ namespace Bnu
             showMap=!paused&&!bigMap&&Input.GetKey(KeyCode.Tab)&&me.Walking;
             me.input=default;
             if(me.Walking&&!paused&&!showMap&&!bigMap){
-                me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*mouseSens,360);
-                me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
+                UpdateSkillWheel();
+                if(!skillWheelOpen){
+                    me.yaw=Mathf.Repeat(me.yaw+Input.GetAxisRaw("Mouse X")*mouseSens,360);
+                    me.pitch=Mathf.Clamp(me.pitch-Input.GetAxisRaw("Mouse Y")*mouseSens,-84,84);
+                }
                 me.input=Command.FromKeys(me.yaw,me.pitch);
+                if(skillWheelOpen)me.input.buttons&=~(Command.Hit|Command.Throw);
+                if(pendingWheelCast!=0){me.input.buttons|=pendingWheelCast;pendingWheelCast=0;}
                 bool sprinting=me.input.Has(Command.Run)&&!me.exhausted&&me.energy>0.01f;
                 if(me.input.x!=0||me.input.z!=0)bob+=dt*(sprinting?9:6);
 #if UNITY_EDITOR
@@ -189,6 +194,8 @@ namespace Bnu
                     if(Input.GetKeyDown(KeyCode.F5))me.pos=Doors[7];
                 }
 #endif
+            }else{
+                skillWheelOpen=false;skillWheelIdx=-1;skillWheelVec=Vector2.zero;pendingWheelCast=0;
             }
             int prevRide=me.ride;
             float prevBikeYaw=prevRide>=0?Map.bikes[prevRide].yaw:0f;
@@ -315,9 +322,11 @@ namespace Bnu
                 }
             }
             if(p.selfStun>0f)return;
-            if(cmd.Has(Command.Cast)&&r.Level[0]>0&&p.math<=0){
-                p.math=Mathf.Max(20f,45f-r.Boost*6f);
-                CastMathStun(p,r.Level[0],false);
+            if(cmd.Has(Command.Cast)&&r.Level[0]>0){
+                if(p.math<=0){
+                    p.math=Mathf.Max(20f,45f-r.Boost*6f);
+                    CastMathStun(p,r.Level[0],false);
+                }else p.Tell("眩晕瘫坐 冷却中 ("+Mathf.CeilToInt(p.math)+"s)",1.5f);
             }
             if(cmd.Has(Command.SkillEdu)&&r.Level[2]>0){
                 if(p.copiedSkill==0){p.copiedSkill=-1;CastMathStun(p,r.Level[2],true);}
@@ -326,7 +335,7 @@ namespace Bnu
                     p.copiedSkill=-1;
                     float fDur=14f+r.Boost*6f;p.forecast=Mathf.Max(p.forecast,fDur);
                     p.Tell("言传身教·复制 夜观天象 · 已观测下波怪潮！",4f);
-                }else p.Tell("言传身教 · 目睹他人施放技能后按 X 复制一次（自己施法时附近队友亦可习得）",3.5f);
+                }else p.Tell("言传身教 · 目睹他人施放技能后长按 J 轮盘选【言传身教】复制一次（自己施法时附近队友亦可习得）",3.5f);
             }
             if(cmd.Has(Command.SkillAI)&&r.Level[4]>0&&p.aiCd<=0){
                 p.aiCd=2.5f;CastAiUpgrade(p,false);
@@ -370,14 +379,14 @@ namespace Bnu
                     }
                 }
             }
-            // 教育学·言传身教（二）：目睹他人施放技能后，可复制使用一次（按 X）
+            // 教育学·言传身教（二）：目睹他人施放技能后，可复制使用一次（长按 J 技能轮盘）
             if(courseIdx==0||courseIdx==4||courseIdx==5){
                 foreach(var other in players){
                     if(other==caster||!other.Walking||other.round.Level[2]<=0)continue;
                     float watchRange=24f+other.round.Boost*6f;
                     if(Vector3.Distance(caster.pos,other.pos)<=watchRange&&Map.Clear(caster.pos,other.pos)){
                         other.copiedSkill=courseIdx;
-                        other.Tell("言传身教 · 目睹并复制【"+Round.Skills[courseIdx]+"】，按 X 可施放一次",3.5f);
+                        other.Tell("言传身教 · 目睹并复制【"+Round.Skills[courseIdx]+"】，长按 J 轮盘选言传身教施放",3.5f);
                     }
                 }
             }
@@ -409,6 +418,57 @@ namespace Bnu
             r.Boost++;
             p.Tell((isCopy?"言传身教·复制 ":"")+(hasClaude?"Claude · AI 强化":"AI 系统强化")+" Lv."+r.Boost+" · 技能范围与时长永久提升（余 "+r.Tokens+" Token）",4f);
             if(!isCopy)OnSkillCast(p,4);
+        }
+        bool skillWheelOpen;
+        int skillWheelIdx=-1,pendingWheelCast;
+        Vector2 skillWheelVec;
+        void CommitSkillWheel(int idx){
+            if(idx<0||idx>=6)return;
+            if(Match.Level[idx]>0)pendingWheelCast=Command.SkillFlag(idx);
+            else me.Tell("尚未学习【"+Round.Names[idx]+"】，请前往教学楼听课或图书馆自学",3f);
+        }
+        void UpdateSkillWheel(){
+            bool holdJ=Input.GetKey(KeyCode.J);
+            if(Input.GetKeyDown(KeyCode.J)){
+                skillWheelOpen=true;
+                skillWheelIdx=-1;
+                skillWheelVec=Vector2.zero;
+            }
+            if(!skillWheelOpen)return;
+            if(!holdJ){
+                if(skillWheelIdx>=0)CommitSkillWheel(skillWheelIdx);
+                skillWheelOpen=false;skillWheelIdx=-1;skillWheelVec=Vector2.zero;
+                return;
+            }
+            float scroll=Input.mouseScrollDelta.y;
+            if(Mathf.Abs(scroll)>0.01f){
+                int step=scroll>0f?-1:1;
+                if(skillWheelIdx<0){
+                    skillWheelIdx=0;
+                    for(int si=0;si<6;si++)if(Match.Level[si]>0){skillWheelIdx=si;break;}
+                }else{
+                    skillWheelIdx=(skillWheelIdx+step+6)%6;
+                }
+                float rad=(skillWheelIdx*60f-90f)*Mathf.Deg2Rad;
+                skillWheelVec=new Vector2(Mathf.Cos(rad),Mathf.Sin(rad))*96f;
+            }else{
+                Vector2 delta=new Vector2(Input.GetAxisRaw("Mouse X"),-Input.GetAxisRaw("Mouse Y"))*16f;
+                if(delta.sqrMagnitude>0.0004f){
+                    skillWheelVec=Vector2.ClampMagnitude(skillWheelVec+delta,132f);
+                    if(skillWheelVec.magnitude>=28f){
+                        float deg=Mathf.Atan2(skillWheelVec.y,skillWheelVec.x)*Mathf.Rad2Deg+90f;
+                        if(deg<0f)deg+=360f;
+                        skillWheelIdx=Mathf.FloorToInt(((deg+30f)%360f)/60f)%6;
+                    }else{
+                        skillWheelIdx=-1;
+                    }
+                }
+            }
+            if(Input.GetMouseButtonDown(1)){skillWheelIdx=-1;skillWheelVec=Vector2.zero;}
+            if(Input.GetMouseButtonDown(0)&&skillWheelIdx>=0){
+                CommitSkillWheel(skillWheelIdx);
+                skillWheelOpen=false;skillWheelIdx=-1;skillWheelVec=Vector2.zero;
+            }
         }
     }
 }
