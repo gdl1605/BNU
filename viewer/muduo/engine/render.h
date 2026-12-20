@@ -42,6 +42,18 @@ using Byte=unsigned char;
 #undef GL
 static unsigned mainP,shadowP,postP,fbo[5],textures[12],vao;
 static bool ready=false;
+#ifdef __wasm32__
+extern "C" int host_mobile();
+extern "C" void host_bind_mesh(const Byte*,const GLU*,unsigned);
+extern "C" void host_end_view();
+extern "C" void host_check_gl(const char*);
+static bool mobile;
+static const Byte* vertices;
+static const GLU* indices;
+#else
+constexpr bool mobile=false;
+#endif
+static int detailSize(){return mobile?1024:2048;}
 static const char* err="OpenGL 3.3";
 static char logbuf[2200];
 constexpr unsigned FBO=0x8d40,TEX=0xde1,DEPTH=0x1902,RGB=0x1907;
@@ -112,6 +124,17 @@ static void uniforms(GLU p,const Camera& cam,float noon){
 static float transforms[48*12];
 static V3 localShade;
 static int triangleCount;
+// Web mobile uploads only batches that survived the view or shadow cull.
+// Desktop uses one shared index buffer with absolute byte offsets.
+static const void* meshOffset(const Batch& b){
+#ifdef __wasm32__
+ if(mobile){
+  host_bind_mesh(vertices,indices+b.start,b.count);
+  return nullptr;
+ }
+#endif
+ return (const void*)(unsigned long long)(4*b.start);
+}
 static void geometry(GLU prog,const Camera& cam,V3 shadow){
  int loc=GetUniformLocation(prog,"xf[0]");
  uni3(prog,"shade",shadow);
@@ -139,12 +162,12 @@ static void geometry(GLU prog,const Camera& cam,V3 shadow){
    for(int t=0;t<12;t++)transforms[visible*12+t]=m.matrix[t];
    if(++visible==48){
     Uniform4fv(loc,visible*3,transforms);
-    DrawElementsInstanced(4,b.count,0x1405,(void*)(unsigned long long)(4*b.start),visible);triangleCount+=b.count/3*visible;visible=0;
+    DrawElementsInstanced(4,b.count,0x1405,meshOffset(b),visible);triangleCount+=b.count/3*visible;visible=0;
    }
   }
   if(visible){
    Uniform4fv(loc,visible*3,transforms);
-   DrawElementsInstanced(4,b.count,0x1405,(void*)(unsigned long long)(4*b.start),visible);triangleCount+=b.count/3*visible;
+   DrawElementsInstanced(4,b.count,0x1405,meshOffset(b),visible);triangleCount+=b.count/3*visible;
   }
  }
 }
@@ -156,7 +179,7 @@ static void seatShadow(){
  BindFramebuffer(FBO,fbo[4]);Viewport(0,0,seatSize,seatSize);Enable(0xb71);
  Clear(0x100);UseProgram(shadowP);uni3(shadowP,"shade",seatShade);
  Uniform4fv(GetUniformLocation(shadowP,"xf[0]"),3,seat.matrix);
- DrawElementsInstanced(4,seatBatch->count,0x1405,(void*)(unsigned long long)(4*seatBatch->start),1);
+ DrawElementsInstanced(4,seatBatch->count,0x1405,meshOffset(*seatBatch),1);
  seatShadowDirty=false;
 }
 static bool init(const Byte* world,const Byte* maps){
@@ -170,8 +193,6 @@ static bool init(const Byte* world,const Byte* maps){
  mainP=program(vertexGL,sceneGL);if(!mainP)return false;
  shadowP=program(vertexGL,depthGL);if(!shadowP)return false;
  postP=program(fullGL,finishGL);if(!postP)return false;
- GenVertexArrays(1,&vao);BindVertexArray(vao);
- unsigned vbo,ibo;GenBuffers(1,&vbo);GenBuffers(1,&ibo);
  const GLU* dims=(const GLU*)world;
  unsigned nv=dims[0],nf=dims[1];ni=dims[2];nb=dims[3];
  if(!nv||!nf||!nb||nv>12000000||nf>30000000||ni>100000||nb>50000){err="geometry";return false;}
@@ -185,23 +206,38 @@ static bool init(const Byte* world,const Byte* maps){
   seatBatch=&batch[i];seat=inst[seatBatch->first];
   seatShade={seat.matrix[3],seat.matrix[11],.5f};seatShadowDirty=true;break;
  }
- BindBuffer(0x8892,vbo);BufferData(0x8892,nv*24,v,0x88e4);
- BindBuffer(0x8893,ibo);BufferData(0x8893,nf*4,f,0x88e4);
- for(unsigned i=0;i<4;i++)EnableVertexAttribArray(i);
- VertexAttribPointer(0,3,0x1406,0,24,nullptr);
- VertexAttribPointer(1,4,0x1400,0,24,(void*)12);
- VertexAttribPointer(2,4,0x1401,1,24,(void*)16);
- VertexAttribPointer(3,2,0x1403,1,24,(void*)20);
+#ifdef __wasm32__
+ mobile=host_mobile();
+ vertices=v;indices=(const GLU*)f;
+#endif
+ if(!mobile){
+  GenVertexArrays(1,&vao);BindVertexArray(vao);
+  unsigned vbo,ibo;GenBuffers(1,&vbo);GenBuffers(1,&ibo);
+  BindBuffer(0x8892,vbo);BufferData(0x8892,nv*24,v,0x88e4);
+  BindBuffer(0x8893,ibo);BufferData(0x8893,nf*4,f,0x88e4);
+  for(unsigned i=0;i<4;i++)EnableVertexAttribArray(i);
+  VertexAttribPointer(0,3,0x1406,0,24,nullptr);
+  VertexAttribPointer(1,4,0x1400,0,24,(void*)12);
+  VertexAttribPointer(2,4,0x1401,1,24,(void*)16);
+  VertexAttribPointer(3,2,0x1403,1,24,(void*)20);
+ }
+#ifdef __wasm32__
+ host_check_gl("模型缓冲区");
+#endif
  GenTextures(12,textures);
  make(0,256,256,0x1903,maps,true,true);maps+=65536;
  for(int k=1;k<=3;k++){make(k,1024,1024,RGB,maps,true,false);maps+=3145728;}
  make(4,768,512,RGB,maps,true,true);maps+=1179648;
  make(5,2048,1024,RGB,maps,true,false);
- make(6,4096,4096,DEPTH,nullptr,false,true,true);
- make(7,2048,2048,DEPTH,nullptr,false,true,true);
+ int atlas=mobile?1:4096;
+ make(6,atlas,atlas,DEPTH,nullptr,false,true,true);
+ make(7,detailSize(),detailSize(),DEPTH,nullptr,false,true,true);
  make(8,TW,TH,RGB,nullptr,false,true);make(9,TW,TH,DEPTH,nullptr,false,true);
  make(10,1280,720,RGB,nullptr,false,true);
  make(11,seatSize,seatSize,DEPTH,nullptr,false,true,true);
+#ifdef __wasm32__
+ host_check_gl("纹理与阴影贴图");
+#endif
  GenFramebuffers(5,fbo);
  for(int i=0;i<5;i++){
   BindFramebuffer(FBO,fbo[i]);
@@ -215,7 +251,13 @@ static bool init(const Byte* world,const Byte* maps){
  sampler(mainP,"seatMap",seatUnit);uni3(mainP,"seatShadow",seatShade);
  UseProgram(shadowP);sampler(shadowP,"maskTex",0);
  UseProgram(postP);sampler(postP,"frameC",8);sampler(postP,"frameZ",9);sampler(postP,"sky",5);
- DepthFunc(0x201);shadowpass(0,4096,{-58.f,-187.f,1/365.f},Camera{});
+ DepthFunc(0x201);
+ // A cleared depth of 1 keeps distant surfaces lit on mobile.
+ if(mobile){BindFramebuffer(FBO,fbo[0]);Clear(0x100);}
+ else shadowpass(0,atlas,{-58.f,-187.f,1/365.f},Camera{});
+#ifdef __wasm32__
+ host_check_gl("光照与阴影初始化");
+#endif
  if(GetError()){err="GPU initialization";return false;}
  ready=true;return true;
 }
@@ -224,7 +266,7 @@ static void render(const Camera& cam,unsigned *dest,float noon=1.f){
  if(seatShadowDirty)seatShadow();
  if(localShade.z==0||fabsf(localShade.x-cam.eye.x)>19.f||fabsf(localShade.y-cam.eye.z)>19.f){
   localShade=cam.eye.x>450.f?V3{496.f,cam.eye.z < -225.f ? -247.5f : -197.5f,1.f/9.f}:V3{cam.eye.x,cam.eye.z,1.f/39};
-  shadowpass(1,2048,localShade,cam);
+  shadowpass(1,detailSize(),localShade,cam);
  }
  triangleCount=0;
  BindFramebuffer(FBO,fbo[2]);Viewport(0,0,TW,TH);Enable(0xb71);ClearColor(.7,.77,.85,1);Clear(0x4100);UseProgram(mainP);
@@ -232,6 +274,9 @@ static void render(const Camera& cam,unsigned *dest,float noon=1.f){
  geometry(mainP,cam,{});
  BindFramebuffer(FBO,fbo[3]);Disable(0xb71);Viewport(0,0,1280,720);UseProgram(postP);
  uniforms(postP,cam,noon);DrawArrays(4,0,3);
+#ifdef __wasm32__
+ if(mobile)host_end_view();
+#endif
  if(dest)ReadPixels(0,0,1280,720,0x80e1,0x1401,dest);
 }
 }

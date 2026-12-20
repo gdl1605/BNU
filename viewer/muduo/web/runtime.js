@@ -139,12 +139,29 @@ function savedBytes(n){
 export function hasNorthSave(){return !!savedBytes(96);}
 export function hasSave(){return !!savedBytes(48);}
 
+function inflateAssets(archive,a){
+  // Feed the inflater bounded views instead of copying the complete archive into a Blob.
+  let cursor=a.offset;
+  const end=cursor+a.compressed;
+  return new ReadableStream({
+    pull(controller){
+      const start=cursor;
+      cursor=Math.min(end,start+65536);
+      controller.enqueue(archive.subarray(start,cursor));
+      if(cursor===end)controller.close();
+    }
+  }).pipeThrough(new DecompressionStream('deflate-raw'));
+}
+
 export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFail){
   const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,preserveDrawingBuffer:false});
   if(!gl)throw Error('浏览器未启用 WebGL 2，请开启硬件加速或下载桌面版。');
   const play=$('play'),touch=$('touch');
   let x,bytes,dx=0,dy=0,capture=false,playing=false,ending=false,roaming=false,revisit=false,replayBytes=null;
-  const bridge=glBridge(gl,()=>x.memory),sound=audioEngine(ctx);
+  // iPadOS may request a desktop site and report a Macintosh user agent.
+  const mobile=/iPhone|iPad|iPod|Android/.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && (navigator.maxTouchPoints>0 || 'ontouchstart' in window));
+  const bridge=glBridge(gl,()=>x.memory,mobile),sound=audioEngine(ctx);
   const inputs={
     ...bridge,sinf:Math.sin,cosf:Math.cos,sqrtf:Math.sqrt,fabsf:Math.abs,floorf:Math.floor,atan2f:Math.atan2,
     host_dx:()=>dx,host_dy:()=>dy,
@@ -177,7 +194,7 @@ export async function prepare(canvas,archive,meta,wasm,ctx,progress,onClose,onFa
   bytes=new Uint8Array(x.memory.buffer);
   const a=meta.assets;
   if(a.size!==x.size())throw Error('场景和运行程序版本不一致，请刷新页面。');
-  const stream=new Blob([archive.subarray(a.offset,a.offset+a.compressed)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const stream=inflateAssets(archive,a);
   const reader=stream.getReader();
   let pos=0;
   while(true){
