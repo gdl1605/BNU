@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Bnu
 {
-    public enum ActorRole { Monitor, Assistant, Teacher, Student, Warden, Beast, PlayerAlly, PlayerEnemy, BeastPink, BeastDog, BeastMouse }
+    public enum ActorRole { Monitor, Assistant, Teacher, Student, Warden, Beast, PlayerAlly, PlayerEnemy, BeastPink, BeastDog, BeastMouse, Player }
 
     public struct RigJoints
     {
@@ -12,7 +12,7 @@ namespace Bnu
         public Renderer meshRenderer;
     }
 
-    static class CharacterRig
+    public static class CharacterRig
     {
         static readonly Color Skin=new Color(.98f,.7f,.49f);
         static readonly Color Indigo=new Color(.09f,.23f,.58f);

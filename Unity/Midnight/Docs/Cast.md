@@ -1,0 +1,31 @@
+# 校园人物
+
+## 看代码
+
+以下文件在 Assets/BNUCampus。Lobby.cs 和 Showcase.cs 提供选角入口。Presentation.cs 按本机视角区分队友与对手，Crowd.cs 选择校园人物，CharacterRig.cs 定义身份和动作骨骼。Students.cs 负责骨骼、网格和缓存。CampusWardrobe.cs 的 Face、Hair、Jacket、Limbs 分别生成脸、头发、服装和四肢。Resources/CampusCloth.shader 处理材质。
+
+七种人形均由本项目程序生成。旧 BNUHumans.bytes、CampusHuman.shader 和 bake_valid_humans.mjs 留作历史资源。当前人形生成不再读取这些文件。夜怪资源走独立分支。
+
+## 角色顺序与辨识点
+
+| 位置 | 身份 | 近看 | 远看 |
+| --- | --- | --- | --- |
+| 1 | 玩家 | 胸前 B 字、帆布包 | 蓝白棒球衫、橙色书包 |
+| 2 | 队友 | 耳机、发带 | 青色连帽衫、高马尾 |
+| 3 | 对手 | 帽标 | 红针织帽与红外套 |
+| 4 | 班委 | 证件、红袖标 | 绿色帽子和背心 |
+| 5 | 普通学生 | 圆眼镜、斜挎包 | 短发、紫色上衣 |
+| 6 | 班主任 | 眼镜、领带、口袋笔 | 灰发、驼色西装 |
+| 7 | 助教 | 发髻、证件、挎包 | 深蓝马甲、浅色衬衫 |
+
+玩家全身形象用于大厅和展示。对局仍是第一人称，其他客户端根据队伍关系显示队友或对手。没有新增外观协议。保持校园日常穿搭，避免头盔、护甲、军用背心。保留正 Z 朝前、十根骨骼的约定。同身份共享网格，动作由实例骨骼控制。人物比例不要改变碰撞或射程。
+
+## 重复检查
+
+Unity 2022.3.62f3c1，使用可渲染图形的环境。菜单 BNU → Review campus cast 或命令行运行以下方法。输出位置默认为项目 Build/Cast，可用环境变量 BNU_CAST_OUTPUT 指定目录。若编辑器已打开该工程，使用菜单。
+
+```powershell
+Unity.exe -batchmode -quit -projectPath "项目绝对路径" -executeMethod CampusCastCheck.Run -logFile "日志绝对路径"
+```
+
+检查日志 BNU CAST PASS 和 front.png、run.png、back.png。检查器验证七个角色网格互异、骨骼数、着色器支持、顶点预算和动作顶点范围。人工检查眼镜与刘海位置、袖标遮挡、肩带连接、跑动时裤腿和衣服交界。再到 WebGL 打开图鉴逐项切换，检查大厅和夜景中的辨识度。不要只凭编译通过判断画面。
