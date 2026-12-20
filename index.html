@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN v3</title>
+<title>快跑鸦！ · BNU RUN V4</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -633,16 +633,16 @@ body {
   margin-top: min(4vh, 4vw);
 }
 .startRow #play,
-.startRow #practice {
+.startRow #challenge {
   min-width: 8.5em;
   pointer-events: auto;
   margin-top: 0;
   font-size: clamp(14px, min(2.45vh, 2vw), 29px);
 }
-#practice .skip {
+#challenge .skip {
   display: flex;
 }
-#practice .triangle {
+#challenge .triangle {
   width: 0.61em;
   height: 0.83em;
 }
@@ -784,48 +784,6 @@ body {
 #bookCount:empty {
   display: none;
 }
-#trial p {
-  font-size: 14px;
-  color: #555;
-  margin: 13px 0 19px;
-}
-#choices {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  margin-bottom: 22px;
-}
-#choices button {
-  text-align: left;
-  border: 2px solid var(--ink);
-  padding: 12px 15px;
-  box-shadow: 2px 2px var(--ink);
-  position: relative;
-}
-#choices b {
-  font: bold 14px monospace;
-  letter-spacing: 0.07em;
-}
-#choices em {
-  font-size: 18px;
-  display: block;
-  margin: 6px 0 3px;
-  font-weight: 800;
-  font-style: normal;
-}
-#choices small {
-  letter-spacing: 0.01em;
-  color: #555;
-  font-size: 13px;
-  font-weight: 500;
-}
-#choices button:after {
-  content: '▶';
-  position: absolute;
-  right: 12px;
-  top: 10px;
-  font-size: 14px;
-}
 @media (max-height: 640px) {
   #paper[data-page='album'],
   #paper[data-page='trial'] {
@@ -878,13 +836,569 @@ body {
     padding-left: 12px;
   }
 }
+#paper[data-page='trial'] {
+  width: min(720px, 94vw);
+  padding: clamp(14px, 3vh, 28px) clamp(18px, 3vw, 32px) 26px;
+}
+#choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  margin: 21px 0 23px;
+}
+#choices button {
+  background: var(--paper);
+  padding: 12px 15px 12px 7px;
+  display: grid;
+  grid-template-columns: 25% 1fr 32px;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  border: 2px solid;
+  box-shadow: 3px 3px;
+  color: var(--ink);
+  letter-spacing: 0.02em;
+}
+#choices button:hover,
+#choices button:focus-visible {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px;
+}
+#choices button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px;
+}
+#choices canvas {
+  width: 100%;
+}
+#choices kbd {
+  font: 700 15px/1 monospace;
+  justify-self: end;
+  min-width: 1.85em;
+}
+.laneTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.laneTop strong {
+  font:
+    900 clamp(18px, 2.6vh, 23px)/1.35 'Noto Serif CJK SC',
+    serif;
+}
+.laneTop span {
+  font-size: 14px;
+  color: #555;
+  letter-spacing: 0.04em;
+}
+#choices p {
+  color: #262626;
+  line-height: 1.5;
+  font-size: 15px;
+  font-weight: 500;
+  margin: 4px 0;
+}
+#choices small,
+.bestLane {
+  color: #404040;
+  line-height: 1.5;
+  font-size: 14px;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+.bestLane:not(:empty) {
+  margin-top: 3px;
+}
+#specialHUD {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.3vw, 40px);
+  width: 100%;
+  color: #151515;
+  font-weight: bold;
+  font-size: clamp(14px, 2.1vh, 23px);
+  font-variant-numeric: tabular-nums;
+}
+.challengeLabel,
+#vital {
+  display: flex;
+  align-items: center;
+  gap: 1.1vw;
+  white-space: nowrap;
+}
+#laneName {
+  font-family: 'Noto Serif CJK SC', serif;
+  font-size: 1.22em;
+  letter-spacing: 0.08em;
+  font-weight: 900;
+}
+#sector,
+#metric {
+  font-size: 0.92em;
+  color: #474747;
+}
+#countdown {
+  font: 900 1.58em/1.3 monospace;
+}
+#slimTrack,
+#bagMeter {
+  border: 2px solid;
+  display: block;
+  position: relative;
+  height: 10px;
+  padding: 1px;
+}
+#slimTrack {
+  flex: 1;
+  max-width: 45vw;
+  border: none;
+  background: #ccc;
+  height: 4px;
+  padding: 0;
+}
+#progressFill,
+#bagMeter i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+#progressFill:after {
+  content: '';
+  float: right;
+  position: relative;
+  left: 3px;
+  top: -3px;
+  width: 6px;
+  height: 10px;
+  background: #141414;
+}
+#bagMeter {
+  width: clamp(46px, 7vw, 120px);
+  height: 14px;
+}
+#bagMeter:after {
+  content: '';
+  position: absolute;
+  height: 6px;
+  width: 3px;
+  background: #101010;
+  top: 2px;
+  right: -5px;
+}
+#bagMeter[data-low='true'] {
+  border-style: dashed;
+}
+#telegram {
+  position: absolute;
+  top: 14.6%;
+  left: 3.5%;
+  width: min(27vw, 48vh, 400px);
+  display: flex;
+  gap: 3.5%;
+  align-items: center;
+  padding: 0.75vh 0.6vw;
+  background: var(--paper);
+  border: 2px solid;
+  box-shadow: 3px 3px;
+  pointer-events: none;
+  color: var(--ink);
+}
+#telegram > div {
+  flex: 1;
+  min-width: 0;
+}
+#miniArt {
+  width: 33%;
+  display: block;
+}
+#miniTag {
+  display: block;
+  font-size: clamp(12px, 1.55vh, 16px);
+  letter-spacing: 0.08em;
+  color: #494949;
+  font-weight: 650;
+  border-bottom: 1px solid;
+  padding-bottom: 0.24em;
+  line-height: 1.3;
+}
+#miniHead {
+  font:
+    900 clamp(14px, min(1.32vw, 2.15vh), 22px)/1.28 'Noto Serif CJK SC',
+    serif;
+  display: block;
+  letter-spacing: 0.025em;
+  padding-top: 0.25em;
+}
+#messenger {
+  position: absolute;
+  width: 16%;
+  height: auto;
+}
+#sections {
+  display: flex;
+  align-items: center;
+  margin-top: 12px;
+  gap: 7px;
+}
+#sections button {
+  font-size: 14px;
+  padding: 4px 10px;
+  letter-spacing: 0.01em;
+}
+#sections button[aria-pressed='true'] {
+  background: #151515;
+  color: #fff;
+}
+#sections button:disabled {
+  color: #777;
+  cursor: default;
+}
+#collectionCount {
+  margin-left: auto;
+  font-size: 14px;
+}
+#issues {
+  touch-action: pan-y;
+}
+#issues button {
+  padding: 10px 7px;
+}
+#issues button[aria-pressed='true'] {
+  background: #151515;
+  color: #fff;
+}
+#album article {
+  min-width: 0;
+}
+#album h3,
+#paper h2,
+#recapline {
+  font-family: 'Noto Serif CJK SC', 'Songti SC', serif;
+}
+#issues button[data-state='locked'] {
+  color: #626262;
+}
+#issues button[data-state='locked'][aria-pressed='true'] {
+  color: #fff;
+}
+#source {
+  white-space: normal;
+}
+#paper[data-page='lost'] {
+  width: min(510px, 94vw);
+  padding: 24px 30px 31px;
+}
+#paper[data-page='lost'] #distance {
+  font-size: clamp(30px, 5.6vh, 48px);
+  font-family: monospace, 'Noto Sans CJK SC', sans-serif;
+}
+#resultRecord {
+  font-size: 14px;
+  font-weight: 650;
+  color: #444;
+}
+#recap {
+  margin: 12px 0 18px;
+  text-align: left;
+  border-top: 3px double;
+}
+.recapline {
+  font-size: 15px;
+  border-bottom: 1px solid;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 2px;
+}
+.recapline span {
+  font-size: 13px;
+  color: #555;
+}
+#recapList {
+  overflow-y: auto;
+  max-height: 20vh;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#recapList button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border-bottom: 1px dotted #aaa;
+  padding: 8px 2px;
+  text-align: left;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+#recapList button span {
+  font: 600 14px monospace;
+  width: 5.5em;
+  text-align: right;
+  color: #505050;
+}
+#recapList button[data-unread='true']:after {
+  content: '新';
+  font-size: 12px;
+  background: #111;
+  color: white;
+  padding: 0.1em 0.4em;
+  margin-left: auto;
+}
+#recapList button:hover {
+  background: #eee;
+}
+#paper[data-page='lost'] #result {
+  margin-bottom: 10px;
+}
+#paper[data-page='album'] {
+  width: min(830px, 94vw);
+}
+#game[data-lane='angel'] #keys {
+  color: #111;
+}
+#keys {
+  background: rgba(250, 250, 250, 0.93);
+  padding: 2px 10px;
+}
+@media (max-width: 1000px), (max-aspect-ratio: 3/2) {
+  #specialHUD {
+    gap: 1.8vw;
+  }
+  #telegram {
+    width: 29vw;
+    top: 14.7%;
+    left: 2%;
+  }
+  #miniArt {
+    width: 29%;
+  }
+  #miniHead {
+    font-size: clamp(12px, 1.55vw, 16px);
+  }
+  #miniTag {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #choices button {
+    grid-template-columns: 23% 1fr 28px;
+    gap: 10px;
+  }
+  #choices p {
+    font-size: 14px;
+  }
+  #choices small,
+  .bestLane {
+    font-size: 13px;
+  }
+}
+@media (max-height: 650px) {
+  #choices {
+    gap: 8px;
+    margin: 12px 0 16px;
+  }
+  #choices button {
+    padding: 6px 11px;
+  }
+  #choices p {
+    margin: 1px 0;
+  }
+  #choices canvas {
+    max-height: 74px;
+    width: auto;
+    max-width: 100%;
+  }
+  #paper[data-page='trial'] {
+    padding: 12px 18px 20px;
+  }
+  #sections {
+    margin-top: 6px;
+  }
+  #miniArt {
+    width: 30%;
+  }
+  #telegram {
+    top: 16%;
+    box-shadow: 2px 2px;
+  }
+}
+@media (max-width: 760px) {
+  #specialHUD {
+    font-size: 13px;
+  }
+  #bagMeter {
+    width: 42px;
+  }
+  #metric {
+    display: none;
+  }
+  #countdown {
+    font-size: 1.28em;
+  }
+  #laneName {
+    font-size: 1.07em;
+  }
+  #choices button {
+    grid-template-columns: 20% 1fr;
+    gap: 8px;
+  }
+  #choices kbd {
+    display: none;
+  }
+  #telegram {
+    padding: 4px;
+    width: 30vw;
+  }
+  #paper[data-page='album'] {
+    padding: 14px 17px 20px;
+  }
+  #miniArt {
+    display: none;
+  }
+  #miniHead {
+    font-size: 12px;
+  }
+  #miniTag {
+    font-size: 10px;
+  }
+  #sections button {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  #collectionCount {
+    font-size: 12px;
+  }
+  #keys {
+    padding: 0 3px;
+  }
+}
+@media (max-width: 520px) {
+  #sector {
+    display: none;
+  }
+  #keys button {
+    gap: 3px;
+  }
+  #game {
+    height: min(100%, 85vw);
+  }
+  #telegram {
+    top: 24%;
+    width: 35vw;
+  }
+  #miniTag {
+    display: none;
+  }
+  #miniHead {
+    padding: 0;
+  }
+  .actions {
+    gap: 12px;
+  }
+  .actions button {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .columns {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  #issues {
+    max-height: 125px;
+    margin-top: 14px;
+  }
+  #album article {
+    padding: 0;
+    border: none;
+  }
+  #sheetNo {
+    letter-spacing: 0;
+  }
+  .pressLine {
+    font-size: 11px;
+  }
+}
+#source {
+  white-space: nowrap;
+}
+@media (min-aspect-ratio: 4/3) and (max-aspect-ratio: 17/10) and (min-height: 540px) {
+  h1 {
+    width: 71vh;
+  }
+  .startRow {
+    margin-top: 3.4vh;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #paper[data-page='trial'] {
+    width: min(95vw, 760px);
+    max-height: 97%;
+    padding: 7px 13px 13px;
+  }
+  #paper[data-page='trial'] #modalHead {
+    height: 28px;
+  }
+  #choices {
+    gap: 6px;
+    margin: 8px 0 11px;
+  }
+  #choices button {
+    padding: 4px 10px;
+    gap: 6px;
+    grid-template-columns: 18% 1fr;
+  }
+  #choices canvas {
+    width: 96px;
+    max-height: 54px;
+  }
+  #choices p {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  #choices .laneTop strong {
+    font-size: 16px;
+  }
+  #choices .laneTop span,
+  #choices small {
+    font-size: 12px;
+  }
+  #choices .bestLane {
+    position: absolute;
+    right: 23px;
+    font-size: 12px;
+    margin-top: -37px;
+  }
+  #choices button {
+    position: relative;
+  }
+  #choices kbd {
+    display: none;
+  }
+  #paper[data-page='trial'] .actions button {
+    font-size: 13px;
+    min-height: 2em;
+  }
+  #choices button:hover {
+    transform: none;
+    box-shadow: 2px 2px;
+  }
+  #paper[data-page='trial'] .tool {
+    width: 28px;
+    top: 5px;
+  }
+}
 </style>
 </head>
 <body>
-<main id="game" aria-label="快跑鸦！北师大校园无尽跑酷游戏" data-phase="ready">
-  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲，P 暂停。"></canvas>
+<main id="game" aria-label="快跑鸦！北师大校园跑酷游戏" data-phase="ready">
+  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲或举包，P 暂停，B 翻报。"></canvas>
   <header>
-    <div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
+    <div id="specialHUD" hidden>
+    <div class="challengeLabel"><b id="laneName"></b><span id="sector"></span></div>
+    <div id="slimTrack"><div id="progressFill"></div></div>
+    <div id="vital"><b id="tally"></b> <span id="metric"></span><span id="bagMeter" hidden><i></i></span></div>
+    <strong id="countdown"></strong>
+  </div><div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
     <div class="scores">
       <canvas id="hi" width="62" height="9" aria-label="最高纪录 0 米"></canvas>
       <canvas id="meter" width="48" height="9" aria-label="已跑 0 米"></canvas>
@@ -894,15 +1408,20 @@ body {
       <button id="more" class="tool" aria-label="玩法说明" title="玩法说明"><canvas width="18" height="18"></canvas></button>
     </div>
   </header>
+  <div id="telegram" hidden>
+    <canvas id="messenger" width="40" height="32"></canvas>
+    <canvas id="miniArt" width="140" height="66"></canvas>
+    <div><span id="miniTag"></span><strong id="miniHead"></strong></div>
+  </div>
   <section id="intro" aria-label="游戏开始">
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
-    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>开始游戏</span></button><button id="practice" class="minor" title="选择试跑路段 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>课间试跑</button></div>
+    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
     <span class="divider"></span>
-    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd>下蹲</button>
+    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><span id="duckWord">下蹲</span></button>
     <span class="divider"></span>
     <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
     <span class="divider"></span>
@@ -919,7 +1438,7 @@ body {
       </div>
       <div id="album" hidden>
         <div class="pressLine"><span>京师校园 · 乌鸦通讯社</span><span id="sheetNo"></span></div>
-        <div class="columns">
+        <div id="sections"><button id="currentEdition">本局</button><button id="allEditions">馆藏</button><button id="onlyUnread">未读</button><span id="collectionCount"></span></div><div class="columns">
           <nav id="issues" aria-label="故事目录"></nav>
           <article>
             <div id="issueTag"></div>
@@ -931,17 +1450,18 @@ body {
         </div>
       </div>
       <div id="trial" hidden>
-        <p>任选一段跑 300 米。试跑只供练习，成绩和鸦报留在正式跑。</p>
+
         <div id="choices"></div>
       </div>
 
-      <div id="result" hidden><div id="distance"></div><p id="summary"></p></div>
+      <div id="result" hidden><div id="distance"></div><p id="summary"></p><div id="resultRecord"></div></div>
+      <div id="recap" hidden><div class="recapline"><b>本局鸦报</b><span id="recapCount"></span></div><div id="recapList"></div></div>
       <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
-<script type="module" src="assets/viewer-FPHN7DMN.js"></script>
+<script type="module" src="assets/viewer-UEWFXF5M.js"></script>
 </body>
 </html>
