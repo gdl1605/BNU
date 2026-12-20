@@ -1,20 +1,88 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>京师异闻录 · 失联录像</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='11' fill='%23101413'/%3E%3Cpath fill='%23dbb378' d='M28 9h8v6q13 2 13 15v8l5 8H10l5-8v-8q0-13 13-15zM25 49h14a7 7 0 0 1-14 0'/%3E%3Ccircle fill='%23c3442b' cx='51' cy='12' r='6'/%3E%3C/svg%3E"><style>__CSS__</style>
+<!doctype html><html lang="zh-CN" data-version="1.2.4"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="description" content="你还站在京师广场。那刚刚在 412 上铺翻身的人，是谁？《四排十二座》是一款以北京师范大学为舞台的第一人称心理恐怖解谜游戏。辨认校园里的异变，听清宿舍门后的暗号，用摄影机交换影像与现实。"><meta property="og:title" content="四排十二座 · 失联录像"><meta property="og:description" content="四排十二座的观众已经离场。为什么他还坐在那里？"><title>四排十二座 · 失联录像</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='11' fill='%23101413'/%3E%3Cpath fill='%23dbb378' d='M28 9h8v6q13 2 13 15v8l5 8H10l5-8v-8q0-13 13-15zM25 49h14a7 7 0 0 1-14 0'/%3E%3Ccircle fill='%23c3442b' cx='51' cy='12' r='6'/%3E%3C/svg%3E"><style>__CSS__</style>
 <body><svg style="position:absolute;width:0;height:0"><filter id="distress" x="-10%" width="120%" y="-20%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".022 .49" numOctaves="3" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
-<div class="full" id="loading">正在读取失联录像……</div><div class="full" id="air"><b class="corner tl"></b><b class="corner tr"></b><b class="corner bl"></b><b class="corner br"></b></div>
+<div class="full" id="loading" role="status" aria-live="polite">
+<div class="loadBody"><div class="loadDeck"><span><i></i>CAM 03</span><span>京师电影社　/　412</span></div>
+<strong>四排十二座</strong><div class="loadCaption"><span id="loadTitle">正在读取失联录像</span><span id="loadData">SP　／　04</span></div>
+<progress id="loadMeter" aria-label="读取场景" max="1"></progress>
+<div class="loadNote">含突脸与尖叫。可在设置中降低强度，关闭镜头晃动。</div></div></div><div class="full" id="air"><b class="corner tl"></b><b class="corner tr"></b><b class="corner bl"></b><b class="corner br"></b></div>
 <div id="menu" class="full">
-<div class="top"><div class="cam"><span class="rec">REC</span><span>海淀校区　/　京师广场</span></div><button id="sound">声音　开</button></div>
+<div class="watchFilm" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="top"><div class="cam"><span class="rec">REC</span><span id="menuPlace">海淀校区　/　京师广场</span></div><div class="menuTools"><button id="introduction" aria-haspopup="dialog">游戏介绍</button><button id="sound">声音　开</button></div></div>
 <div id="startPanel">
-<div class="tape"><i></i>京师档案　<span>NO.  0 3</span></div>
-<h1>京师异闻录</h1><div class="kicker">失联录像　/　全四夜</div>
+<div class="tape"><i></i>京师电影社　<span>CAM 03　／　412</span></div>
+<h1>四排十二座</h1><div class="kicker">失联录像<span id="mainReels">全四夜</span><button id="nightZero" hidden>00　开机之前</button></div>
 <nav>
-<button id="play"><b>01</b>第一夜　木铎无声</button>
-<button id="nightTwo"><b>02</b>第二夜　四楼回声<small id="secondCount">回声</small></button>
-<button id="nightThree"><b>03</b>第三夜　画外人<small id="thirdCount" class="new">新章</small></button>
-<button id="nightFour"><b>04</b>第四夜　最后一条<small id="fourthCount" class="new">终章</small></button>
+<button id="play"><b>01</b><i></i><span><em>第一夜　00:11</em>木铎无声</span><small id="firstCount"></small></button>
+<button id="nightTwo"><b>02</b><i></i><span><em>第二夜　00:14</em>四楼回声</span><small id="secondCount"></small></button>
+<button id="nightThree"><b>03</b><i></i><span><em>第三夜　01:12</em>画外人</span><small id="thirdCount" class="new">新章</small></button>
+<button id="nightFour"><b>04</b><i></i><span><em>第四夜　04:12</em>最后一条</span><small id="fourthCount" class="new">终章</small></button>
 </nav>
 <div class="vault"><button id="direct">跳过练习</button><i></i><button id="book">异闻图鉴<small id="tally"></small></button><i></i><button id="help">操作与设置</button></div></div>
-<div class="receiver"><small>412　/　未接来电</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><p id="reelEcho">等等。那上铺谁在翻身？</p><em id="echoStamp">00:13</em>　牛牛</div>
-<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 1.0.0</button></div></div>
+<div class="receiver"><small>412　/　未接语音</small><div class="wave"><i style="height:3px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:9px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:19px"></i><i style="height:10px"></i><i style="height:26px"></i><i style="height:20px"></i><i style="height:4px"></i><i style="height:15px"></i><i style="height:12px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:9px"></i><i style="height:5px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:5px"></i><i style="height:12px"></i><i style="height:13px"></i><i style="height:4px"></i><i style="height:21px"></i><i style="height:24px"></i><i style="height:7px"></i><i style="height:22px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:12px"></i><i style="height:15px"></i><i style="height:8px"></i><i style="height:6px"></i><i style="height:9px"></i><i style="height:7px"></i><i style="height:4px"></i><i style="height:8px"></i><i style="height:8px"></i><i style="height:4px"></i><i style="height:9px"></i><i style="height:13px"></i><i style="height:8px"></i><i style="height:14px"></i><i style="height:25px"></i><i style="height:16px"></i><i style="height:13px"></i><i style="height:28px"></i><i style="height:19px"></i><i style="height:6px"></i><i style="height:16px"></i></div><p id="reelEcho">等等。那上铺谁在翻身？</p><em id="echoStamp">00:13</em>　牛牛</div>
+<div class="bottom"><span class="gray">含突脸与尖叫　·　强度可调</span><button id="about">制作与来源　 /　 1.2.4</button></div></div>
+<template id="filmInfo">
+ <div class="billHead">
+  <span>京师电影社　<i></i>　游戏介绍</span>
+  <button id="done" type="button" aria-label="返回游戏首页">返回首页　×</button>
+ </div>
+ <div class="billScroll" tabindex="0" aria-label="游戏介绍正文">
+  <header class="billPoster">
+   <div class="billStill" role="img" aria-label="放映厅里，四排十二座的背影出现在银幕上"></div>
+   <div class="billCopy">
+    <div class="billRow">深夜场　<span>04 排　12 座</span></div>
+    <h2>四排十二座</h2>
+    <p>四排十二座的观众已经离场。<br>为什么他还坐在那里？</p>
+   </div>
+  </header>
+  <div class="billBody">
+   <p class="billTag">第一人称　 /　 校园怪谈　 /　 心理恐怖　 /　 解谜　 /　 多结局　 /　 单人</p>
+   <h3>你还站在京师广场。那刚刚在 412 上铺翻身的人，是谁？</h3>
+   <p>《四排十二座》是一款以北京师范大学为舞台的第一人称心理恐怖解谜游戏。辨认校园里的异变，听清宿舍门后的暗号，用摄影机交换影像与现实。</p>
+   <p class="billQuestion">你能回到寝室，可谁能证明回去的是你？</p>
+   <section class="billStory">
+    <div><h3>关于这款游戏</h3>
+     <p>你叫林砚，住在 412 上铺，是学校电影社的摄影师。今晚收工后，你独自折回京师广场，寻找遗落在木铎前的摄影机。</p>
+     <p>回寝的路你走过无数遍，连哪块砖踩上去会响都记得。可不管往哪儿走，下一脚总会踩回那块砖上。</p>
+     <p>而摄影机的回放里，你已经走过这条路五次。</p>
+    </div>
+    <blockquote aria-label="和室友牛牛的聊天记录"><small>412　/　未读消息</small>
+     <div><time>00:11</time><b>我</b><span>又忘带钥匙了。你睡没？</span></div>
+     <div><time>00:12</time><b>牛牛</b><span>给你留门。还是老规矩。</span></div>
+     <div><time>00:13</time><b>牛牛</b><span>等等。你刚下去？</span></div>
+     <div><time>00:13</time><b>牛牛</b><span>那上铺谁在翻身？</span></div>
+    </blockquote>
+   </section>
+   <section class="billFeature">
+    <div class="billScene" role="img" aria-label="月光下的京师广场和木铎"></div>
+    <div><small>01　/　观察</small><h3>记住校园原来的样子</h3>
+     <p>抬头看看木铎，照亮树下的人影。一切如常就往前走，发现异变就原路返回。</p>
+     <p>判断失误，身后的脚步会越来越近。判断正确，也许会看见上一趟的自己，还在原地等你。</p>
+    </div>
+   </section>
+   <section class="billFeature">
+    <div class="billScene" role="img" aria-label="412 寝室的上铺和书桌"></div>
+    <div><small>02　/　辨认</small><h3>你确定正在和室友聊天吗？</h3>
+     <p>牛牛记得你吃夜宵不放葱，也记得你让他留一盏灯。</p>
+     <p>奇怪的是，另一台设备上登录的人也记得。</p>
+    </div>
+   </section>
+   <section class="billFeature">
+    <div class="billScene" role="img" aria-label="摄影机中出现的放映厅邻座"></div>
+    <div><small>03　/　交换</small><h3>摄影机能把东西带回来</h3>
+     <p>放映厅里，邻座是空的。举起摄影机，有人正坐在那里。</p>
+     <p>你可以按下快门，把画面里的东西换到现实。你只是想拿回一张票根。按下快门前，先看看取景框里还有谁。</p>
+    </div>
+   </section>
+   <section class="billEnd">
+    <h3>四夜正篇　·　隐藏第零夜　·　19 个结局</h3>
+    <p>动态理智、会记住你行为的室友和怪异实体，以及镜头里外两个相互影响的世界。解锁第零夜，换你扮演在 412 等室友回来的牛牛。重看这一夜时，试试关掉台灯。</p>
+    <p class="billQuestion">上铺还记得你上一次做过的决定。</p>
+    <p class="billNotice">内容提示　/　含突脸、尖叫、追逐及闪光。可调低突脸强度、关闭镜头晃动或静音游玩。人物、宿舍及情节均为虚构。</p>
+   </section>
+  </div>
+ </div>
+ <div class="billFoot"><span>失联录像　/　单人体验</span><button id="filmStart" type="button">进入第一夜　→</button></div>
+</template>
 <div id="shock" class="full" hidden></div>
 <div id="splat" hidden><svg viewBox="0 0 200 200"><path fill="#b9b59a" d="M97 82Q84 56 63 62T78 81L24 64 70 88Q38 97 69 101T97 143L104 103Q127 133 126 104L175 115 128 91Q155 50 114 78L130 9 102 74Z"/><path fill="#534e36" d="M85 83Q90 72 110 84T96 102Q73 90 85 83Z"/><g fill="#d6d4bb"><circle cx="49" cy="128" r="7"/><circle cx="154" cy="49" r="4"/><circle cx="98" cy="168" r="5"/><circle cx="23" cy="62" r="4"/></g></svg></div>
 <div id="hud" class="full" hidden><div class="top"><div><div id="count"></div><div id="streak"></div><div id="miss"></div></div>
@@ -36,11 +104,104 @@
  <button id="resumeChase"><span class="keys">[ E ]　</span>跑回 412　→</button>
 </div></div>
 <div id="flashPhoto" hidden></div>
-<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older">↑</button><button id="newer">↓</button><button id="frameTarget" hidden>对准</button><button id="shutter" hidden>快门</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="touchListen" hidden><button id="touch1">左门</button><button id="touch2">右门</button><button id="touch3">回应</button><button id="touchAhead">对准</button></div><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
+<div id="notice" hidden><small id="sender"></small><div id="excerpt"></div></div><div id="phoneKeys" hidden><button id="older" aria-label="更早的消息">↑</button><button id="newer" aria-label="较新的消息">↓</button><button id="frameTarget" hidden>对准</button><button id="shutter" hidden>快门</button><button id="repeatSignal" hidden>重听</button><button id="switchPage">聊天</button><button id="putAway">收起</button></div><div id="touch"><div id="touchListen" hidden><button id="touch1">左门</button><button id="touch2">右门</button><button id="touch3">回应</button><button id="touchAhead">对准</button></div><div id="pad"><span></span><button data-code="KeyW">▲</button><span></span><button data-code="KeyA">◀</button><button data-code="KeyS">▼</button><button data-code="KeyD">▶</button></div>
 <div id="items"><button id="mobileTorch">手电</button><button id="mobilePhone">手机</button><button data-code="ShiftLeft">跑</button><button id="mobilePause">暂停</button></div></div></div>
 <div class="full" id="reel" hidden></div>
 <div id="cut" class="full" hidden></div><div id="modal" class="full" hidden><article id="panel"></article></div>
-<script type="module" src="__ENTRY__"></script></body></html>
+<script type="module" src="__ENTRY__"></script><pre hidden id="displayLicense">Copyright 2018 The Ma Shan Zheng Project Authors (https://github.com/googlefonts/mashanzheng)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+&quot;Font Software&quot; refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+&quot;Reserved Font Name&quot; refers to any names specified as such after the
+copyright statement(s).
+
+&quot;Original Version&quot; refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+&quot;Modified Version&quot; refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+&quot;Author&quot; refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION &amp; CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+</pre></body></html>
 
 <!--
 The MIT License

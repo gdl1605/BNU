@@ -64,7 +64,7 @@ export function setDress(scene,rand,mesh,tex,glow,glowMap,ground,obstacles){
  ctx.drawImage(still,0,0);ctx.filter='none';ctx.font='20px Consolas';ctx.fillStyle='#d5ddc5';ctx.fillText('CAM 03     00:12:48',16,272);
  return image
  }
- return {hunter,photo,crowd,update(t,menu,s){
+ return {hunter,photo,crowd,marker:markers[0].root,update(t,menu,s){
  shadow.visible=hunter.root.visible&&!menu;
  shadow.position.x=hunter.root.position.x;shadow.position.z=hunter.root.position.z;
  markers.forEach(({root,mat,glowM},i)=>{

@@ -8,48 +8,8 @@ const ease=x=>{x=cap(x);return x*x*(3-2*x)};
 const smooth=(t,a,b)=>ease((t-a)/(b-a));
 const aim=(x,z,p)=>Math.atan2(p.x-x,p.z-z);
 
-// Fifty people can be visible in the viewfinder. Their bodies and heads
-// are instanced independently so the heads turn in a ripple down the row.
-function audience(scene,seats){
- const roots=group(scene);
- const bodyG=new T.SphereGeometry(1,12,8),faceG=new T.SphereGeometry(1,13,11);
- const bodies=new T.InstancedMesh(bodyG,mat(0x222b2f),seats.length);
- const heads=new T.InstancedMesh(faceG,mat(0x191c1c),seats.length);
- const eyes=new T.InstancedMesh(new T.SphereGeometry(1,5,4),lit(0xcdc4a6),2*seats.length);
- const bones=new T.Object3D();
- roots.add(bodies,heads,eyes);
- for(const m of [heads,eyes]){
-  m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage)
- }
- const people=seats.map(([x,z],i)=>{
-  const h=.98+.09*rand(),tilt=(rand()-.5)*.29;
-  bones.position.set(x,.851,z-.04);bones.rotation.set(.18,pi,tilt*.29);
-  bones.scale.set(.253*h,.355*h,.147*h);bones.updateMatrix();bodies.setMatrixAt(i,bones.matrix);
-  bodies.setColorAt(i,new T.Color().setHSL(.035+.63*rand(),.1+rand()*.11,.41+rand()*.33));
-  return {x,z,h,tilt,offset:7*rand(),start:rand()*.68+.18}
- });
- return {
-  root:roots,
-  pose(g,t){
-   const corrupted=(100-g.san)/100;
-   people.forEach(({x,z,h,tilt,start,offset},i)=>{
-    const look=smooth(g.timer,start,start+.81),turn=g.stage<=1?.18:1;
-    const ripple=cap(turn*look+corrupted*.62);
-    const dir=aim(x,z,g.player);
-    const a=pi+Math.atan2(Math.sin(dir-pi),Math.cos(dir-pi))*ripple;
-    const y=1.172+.11*(h-1)+.092*(h-.97)+.004*Math.sin(t*2.34+offset);
-    bones.position.set(x+tilt*.09,y,z+.077*Math.cos(a));bones.rotation.set(.155,a,tilt,'YXZ');
-    bones.scale.set(.124*h,.168*h,.136*h);bones.updateMatrix();heads.setMatrixAt(i,bones.matrix);
-    for(const j of [-1,1]){
-     bones.position.set(x+tilt*.09+.129*h*Math.sin(a)+.046*j*Math.cos(a),y+.012+tilt*.042*j,z+.207*Math.cos(a)-.046*j*Math.sin(a));
-     bones.scale.setScalar(.0074);bones.updateMatrix();eyes.setMatrixAt(2*i+Number(j===1),bones.matrix)
-    }
-   });
-   eyes.visible=g.stage>=2||g.san<=50;
-   heads.instanceMatrix.needsUpdate=eyes.instanceMatrix.needsUpdate=true
-  }
- }
-}
+import {finishes} from './cinema-upholstery.js';
+import {audience} from './cinema-spectators.js';
 
 function cameraPrint(renderer,scene,room,wall,art,kit,guests,players){
  const {echo,neighbour,assailant}=players;
@@ -124,12 +84,16 @@ function directionLights(scene,kit){
  return {warning,switchBeam,halo,shadow}
 }
 export function makeCinema({renderer,camera,glowMap}){
- const scene=new T.Scene(),kit=tools(glowMap);
+ const scene=new T.Scene(),kit=tools(glowMap);finishes(kit);
  scene.background=new T.Color(0x13191b);scene.fog=new T.FogExp2(0x192323,.031);
  const room=auditorium(scene,kit),wall=backWall(scene,kit);
  const machine=projectorModel(scene,kit),art=projection(scene,kit,room,wall);
  const guests=audience(scene,room.audience);
  const echo=student(scene,'lin'),neighbour=student(scene,'niu'),assailant=student(scene,'first');
+ const seatedLegs=[-1,1].map(side=>['calf','foot'].map(name=>neighbour.root.getObjectByName('take_'+name+side)));
+ const torso=neighbour.root.children.filter(node=>node.isBone&&/^take_(spine|arm|sleeve|hand|cam)/.test(node.name));
+ const pivot=neighbour.root.getObjectByName('take_hips').position;
+ const twist=new T.Quaternion(),up=new T.Vector3(0,1,0),centre=new T.Vector3(),gaze=new T.Vector3();
  const players={echo,neighbour,assailant};
  const projectionRig=cameraPrint(renderer,scene,room,wall,art,kit,guests,players);
  const fx=directionLights(scene,kit);
@@ -169,11 +133,29 @@ export function makeCinema({renderer,camera,glowMap}){
   // Once you put it down the velvet retains his weight.
   if(g.activeSeat){
    const s=g.guest?1:-1;
-   const turn=p==='again'?smooth(g.timer,.02,.594):g.sunk;
-   neighbour.root.position.set(s*1.07,0,rowZ-.06);
-   neighbour.root.rotation.y=pi+s*(.16+.48*turn);
-   neighbour.pose(t,dt,{seat:1,look:s*(.052+.956*turn),pitch:.371*(1-turn)+.097*turn,
+   const turn=smooth(g.sunk,.032,.974);
+   // The pelvis descends with the compressed cushion. The soles stay on the aisle.
+   const compression=.049*g.sunk;
+   neighbour.root.position.set(s*1.07,-compression,rowZ-.078);
+   neighbour.root.rotation.y=pi+s*.15;
+   // The eye rig runs before the shoulder twist. Transform its sightline
+   // back through the same pivot to keep both pupils on the player's lens.
+   const yaw=s*.49*turn;
+   neighbour.root.localToWorld(centre.set(0,.556,-.051));
+   gaze.copy(camera.position).sub(centre).applyAxisAngle(up,-yaw).add(centre);
+   neighbour.pose(t,dt,{seat:1,impostor:true,emotion:turn>.48?'alert':'tired',gazeAt:turn>.38?gaze:null,look:s*(.052+.956*turn),pitch:.371*(1-turn)+.097*turn,
     reach:g.low?0:.243*turn,talk:turn*(.2+.14*Math.sin(t*3.2))})
+   // Follow the viewer with the shoulders, keeping knees clear of the
+   // cushion and both boots planted while the face turns toward the lens.
+   twist.setFromAxisAngle(up,yaw);
+   for(const bone of torso){
+    bone.position.sub(pivot).applyQuaternion(twist).add(pivot);
+    bone.quaternion.premultiply(twist)
+   }
+   for(const [knee,ankle] of seatedLegs){
+    knee.position.y+=compression*.91;
+    ankle.position.y+=compression
+   }
   }
   // The delayed shadow is now sitting on the chair you got up from.
   projectionRig.draw(g,t,dt);
@@ -184,7 +166,7 @@ export function makeCinema({renderer,camera,glowMap}){
    const look=aim(0,rowZ,g.player);
    room.heroSeat.rotation.y=(look-pi)*rise;
    echo.root.position.set(0,0,rowZ);echo.root.rotation.y=room.heroSeat.rotation.y+pi;
-   echo.pose(t,dt,{seat:1,film:extra?1-turn:rise,look:extra?turn*.39:0,cover:extra?turn*.92:0})
+   echo.pose(t,dt,{seat:1,emotion:extra?'afraid':'tired',gazeAt:camera.position,film:extra?1-turn:rise,look:extra?turn*.39:0,cover:extra?turn*.92:0})
   }
   const threat=p==='threat',charge=p==='charge';
   if(monitor||p==='review'||p==='attack'||threat||charge){
@@ -211,7 +193,7 @@ export function makeCinema({renderer,camera,glowMap}){
     heading+=speed?(g.play?-1:1)*.78:0
    }
    assailant.root.position.set(x,0,z);assailant.root.rotation.y=heading;
-   assailant.pose(t,dt,{human:0,speed,seat:bend,film:shoot,reach:reaching,pitch:charge?.05:.058});
+   assailant.pose(t,dt,{human:0,gazeAt:camera.position,speed,seat:bend,film:shoot,reach:reaching,pitch:charge?.05:.058});
    if(charge&&!g.low)assailant.head.rotation.z+=bend*.327;
    fx.shadow.position.set(x,.025,z);
    fx.switchBeam.position.set(x-.34,charge?1.72:2.02,z-.804);
@@ -224,6 +206,9 @@ export function makeCinema({renderer,camera,glowMap}){
   const p=g.phase,flash=g.low?0:g.impact;
   const threat=p==='threat',charge=p==='charge',danger=p==='attack';
   const open=p!=='captured'&&(g.developed!==film);
+  machine.pass(film);
+  room.sky.color.setHex(film?0x9fdacc:0xc2c6c8);room.sky.groundColor.setHex(film?0x213b39:0x36262a);
+  room.accent.color.setHex(film?0x87b9b3:0x9eb4c3);
   wall.real.visible=!open;wall.behind.visible=open;wall.hallLamp.intensity=open?13:0;
   room.bounce.color.setHex(film?0xa3dcc7:0xbed3c9);
   room.sideLight.color.setHex(film?0xd3f3e0:g.san<=50?0xdd8c6b:0xf6cca1);

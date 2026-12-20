@@ -1,12 +1,14 @@
 import * as T from 'three';
 
 // A soft reflector with a hot central spot and a much wider penumbra.
-export function atmosphere(scene,torch,tex,rand,bankCount=25){
+export function atmosphere(scene,torch,tex,rand,bankCount=25,plaza=false){
  torch.map=tex(512,(ctx,n)=>{
   const r=n*.5;
   const grad=ctx.createRadialGradient(r,r,0,r,r,r);
-  for(const [p,v] of [[0,255],[.14,246],[.29,211],[.36,179],[.44,138],[.58,119],
-   [.63,124],[.69,108],[.78,86],[.92,49],[1,0]])grad.addColorStop(p,'rgb('+v+','+v+','+v+')');
+  const profile=plaza?[[0,255],[.105,249],[.21,233],[.29,208],[.37,166],[.48,135],
+   [.57,118],[.632,125],[.68,118],[.74,94],[.855,62],[.975,21],[1,0]]:[[0,255],[.14,246],[.29,211],[.36,179],[.44,138],[.58,119],
+   [.63,124],[.69,108],[.78,86],[.92,49],[1,0]];
+  for(const [p,v] of profile)grad.addColorStop(p,'rgb('+v+','+v+','+v+')');
   ctx.fillStyle=grad;ctx.fillRect(0,0,n,n)
  });
  torch.shadow.camera.near=.1;
@@ -21,7 +23,7 @@ export function atmosphere(scene,torch,tex,rand,bankCount=25){
  const u={t:{value:0},origin:{value:torch.position},axis:{value:new T.Vector3()},pixels:{value:1},strength:{value:1}};
  // The volume repeats in world space. Dust stays put as the player pans.
  const specks=new T.Points(geo,new T.ShaderMaterial({
-  uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  defines:plaza?{PLAZA_DUST:1}:{},uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:`uniform float t,pixels,strength;
   uniform vec3 origin,axis;
   attribute float seed;
@@ -34,9 +36,17 @@ export function atmosphere(scene,torch,tex,rand,bankCount=25){
    float along=dot(offset,axis);
    float r=length(offset-axis*along)/max(.04,along);
    energy=(1.-smoothstep(.06,.36,r))*smoothstep(.6,1.45,along)*(1.-smoothstep(4.,11.,along))
-    *(.24+.51*seed)*(.74+.26*sin(2.4*a))*strength;
+    #ifdef PLAZA_DUST
+     *(.18+.32*seed)*(.86+.14*sin(1.62*a))*strength;
+    #else
+     *(.24+.51*seed)*(.74+.26*sin(2.4*a))*strength;
+    #endif
    gl_Position=projectionMatrix*viewMatrix*vec4(origin+offset,1.);
-   gl_PointSize=clamp(pixels*(.011+.029*seed*seed)/max(1.,along),1.15,6.8);
+   #ifdef PLAZA_DUST
+    gl_PointSize=clamp(pixels*(.009+.022*seed*seed)/max(1.,along),1.,4.5);
+   #else
+    gl_PointSize=clamp(pixels*(.011+.029*seed*seed)/max(1.,along),1.15,6.8);
+   #endif
   }`,
   fragmentShader:`varying float energy;
   void main(){
@@ -53,9 +63,9 @@ export function atmosphere(scene,torch,tex,rand,bankCount=25){
   ctx.fillStyle=grad;ctx.fillRect(0,0,n,n)
  });
  const fogLight=new T.SpriteMaterial({map:glow,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false});
- const volumes=[.46,.72,1.12,1.82,2.89,4.7,7.6,12.4].map(d=>{
+ const volumes=(plaza?[.63,1.04,1.82,3.27,6.1,11.8]:[.46,.72,1.12,1.82,2.89,4.7,7.6,12.4]).map(d=>{
   const sp=new T.Sprite(fogLight);
-  sp.layers.set(1);sp.scale.setScalar(.84*d);scene.add(sp);return {d,sp}
+  sp.layers.set(1);sp.scale.setScalar((plaza?.92:.84)*d);scene.add(sp);return {d,sp}
  });
  const haze=tex(256,(ctx,n)=>{
   for(let i=0;i<75;i++){
@@ -72,19 +82,19 @@ export function atmosphere(scene,torch,tex,rand,bankCount=25){
   sprite.position.set(x,.42+rand()*.72,z);
   return {sprite,x,z}
  });
- return (time,eye,power,level)=>{
+ return (time,eye,power,level,dawn=0,calm=false)=>{
   specks.visible=power>0;
-  u.t.value=time;u.axis.value.subVectors(torch.target.position,torch.position).normalize();
+  u.t.value=calm?0:time;u.axis.value.subVectors(torch.target.position,torch.position).normalize();
   u.strength.value=power;u.pixels.value=innerHeight;
-  fogLight.opacity=power*(.012+level*.003);
+  fogLight.opacity=power*(plaza?(.014+level*.0023)*(1-.7*dawn):(.012+level*.003));
   for(const {d,sp} of volumes){
    sp.visible=power>0;
    sp.position.copy(torch.position).addScaledVector(u.axis.value,d)
   }
   banks.forEach(({sprite,x,z},i)=>{
-   sprite.position.x=x+4.1*Math.sin(i+time*.071);
+   sprite.position.x=x+3.7*Math.sin(i+(calm?0:time*.049));
    const d=Math.hypot(x-eye.x,z-eye.z);
-   sprite.material.opacity=(level===3?.09:.188+.032*level)*Math.min(1,Math.max(0,(d-5)/7))*Math.max(0,1-d/64);
+   sprite.material.opacity=(level===3?.08:.208+.024*level)*(.87+.26*Math.cos(1.73*i))*(1-.65*dawn)*T.MathUtils.smoothstep(d,6,17)*(1-T.MathUtils.smoothstep(d,29,76));
    sprite.visible=sprite.material.opacity>.001
   })
  }

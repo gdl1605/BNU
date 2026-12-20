@@ -2,7 +2,7 @@
 // Static timber, scaffold, seat upholstery and brass are batched by material.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {filmSet} from './finale-fixtures.js';
 import {X,doors,chairs,flats,rails,stand,green,place} from './final-night.js';
 
 const PI=Math.PI,TAU=2*PI;
@@ -27,13 +27,22 @@ function cable(p,m,coords,r=.018){
 }
 const lit=(color,opt)=>new T.MeshBasicMaterial({color,...opt});
 const painted=(color,opt)=>new T.MeshPhongMaterial({color,specular:0x191919,shininess:17,...opt});
+const satin=painted(0xffffff,{vertexColors:true,specular:0x302921,shininess:18});
+const matte=painted(0xffffff,{vertexColors:true,specular:0x151614,shininess:13});
 const merge=p=>{
  p.updateWorldMatrix(true,true);const batches=new Map(),inv=p.matrixWorld.clone().invert();
  p.traverse(o=>{
   if(!o.isMesh)return;
   const g=o.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-  if(!batches.has(o.material))batches.set(o.material,[]);
-  batches.get(o.material).push(g.index?g.toNonIndexed():g)
+  let material=o.material;
+  if(material.isMeshPhongMaterial&&!material.map&&!material.vertexColors&&!material.transparent&&material.side===T.FrontSide){
+   const colors=new Float32Array(g.attributes.position.count*3);
+   for(let i=0;i<colors.length;i+=3)material.color.toArray(colors,i);
+   g.setAttribute('color',new T.BufferAttribute(colors,3));
+   material=material.specular.r>.043?satin:matte
+  }
+  if(!batches.has(material))batches.set(material,[]);
+  batches.get(material).push(g.index?g.toNonIndexed():g)
  });
  p.clear();
  for(const [m,b] of batches){p.add(new T.Mesh(mergeGeometries(b),m));b.forEach(h=>h.dispose())}
@@ -73,6 +82,7 @@ function nameboard(s,line,background='#233e37',color='#efe1ba',bright=true){
  });
  return (bright?lit:painted)(0xffffff,{map:tex})
 }
+const dressing=filmSet({empty,mesh,block,paper,metal,rod,cable,lit,painted,merge,map,nameboard});
 // Build the continuity-test miniature from this build's actual bell mesh.
 function impression(renderer,bell){
  const little=new T.Scene(),cam=new T.OrthographicCamera(-5.3,5.3,6.34,-7.05,.1,50);
@@ -105,11 +115,11 @@ export function assets(renderer,bell,glowMap){
   const e=paper(p,m,x,.082,z,w,h);e.rotation.x=-PI/2;return e
  };
  const shadow=lit(0x030303,{map:glowMap,transparent:true,opacity:.94,depthWrite:false});
- return {grey,dark,ash,red,wood,brass,ink,line,hot,lamp,edge,board,plaster,glow,pool,shadow,bell:impression(renderer,bell)}
+ return {fx:dressing.finishes(),grey,dark,ash,red,wood,brass,ink,line,hot,lamp,edge,board,plaster,glow,pool,shadow,bell:impression(renderer,bell)}
 }
 export function corridor(root,a){
  const {plaster,board,red,wood,brass,dark,lamp,ash,grey,edge,glow,pool}=a;
- const g=empty(root,X,0,doors[0].z),fixed=empty(g);
+ const g=empty(root,X,.087,doors[0].z),fixed=empty(g);
  // Pulling two painted flats to the sides opens a continuous line through the theatre.
  const bays=[],numbers=nameboard('4 1 2','S   /   04');
  const sign=nameboard('四 层','02   TAKES','#5c2e22','#f7d1a3');
@@ -161,6 +171,7 @@ export function corridor(root,a){
   const spill=glow(gang,0,2.21,.105,1.638,1.151,0xf3c983,.41);
   const feet=empty(gang);
   for(const d of [-1,1])block(feet,fake,d*.198,.054,-.009,.132,.099,.147);
+  dressing.jamb(portal,a,s);
   merge(panel);bays.push({gang,warn,beads,spill,feet,s})
  }
  block(fixed,wood,0,3.293,-.036,7.466,.198,.383);
@@ -171,25 +182,13 @@ export function corridor(root,a){
  paper(fixed,sign,0,3.056,.072,.948,.416);
  const light=glow(g,0,3.061,2.553,3.321,1.12,0xf0eeea,.57);
  pool(g,0,1.24,8.688,7.161,0xdeb382,.181);
- merge(fixed);
+ dressing.bay(fixed,a);merge(fixed);
  return {g,bays,bulb,light}
 }
 
-const seatBack=new RoundedBoxGeometry(.838,.886,.204,3,.086);
-const seatTop=new RoundedBoxGeometry(.764,.151,.601,3,.071);
-function chair(p,x,z,a,reverse=false){
+function chair(p,x,z,a,hero=false){
  const g=empty(p,x,0,z);
- if(reverse)g.rotation.y=Math.PI;
- mesh(g,seatBack,a.red,0,.809,-.208).rotation.x=-.124;
- mesh(g,seatTop,a.red,0,.398,.06);
- mesh(g,seatBack,a.wood,0,.758,-.305,.989,.964,.64).rotation.x=-.137;
- block(g,a.dark,0,.22,-.078,.26,.411,.28);
- block(g,a.grey,0,.064,-.066,.413,.046,.433);
- for(const s of [-1,1]){
-  block(g,a.grey,s*.406,.393,.056,.069,.609,.078);
-  block(g,a.wood,s*.41,.732,.06,.105,.065,.54);
-  block(g,a.brass,s*.409,.713,.272,.098,.028,.062)
- }
+ dressing.chair(g,a,hero)
 }
 function ticketCard(){
  return lit(0xffffff,{map:map(740,332,(c,w,h)=>{
@@ -204,19 +203,19 @@ function ticketCard(){
 }
 export function theatre(root,a){
  const {wood,brass,dark,red,grey,ash,pool,line,glow,hot}=a;
- const g=empty(root,X,0,chairs[0].z),set=empty(g),row=[];
+ const g=empty(root,X,.0057,chairs[0].z),set=empty(g),row=[];
  const voucher=ticketCard();
  for(let i=0;i<3;i++){
   const col=i-1;
   const c=empty(g,col*1.62,0,0),chairSet=empty(c);
-  chair(chairSet,0,0,a);
+  chair(chairSet,0,0,a,true);
   const enamel=nameboard('0 4   /   '+(i+11),'NIGHT  III','#403027','#dfc79a');
-  paper(chairSet,enamel,0,1.112,-.105,.462,.195);
+  paper(chairSet,enamel,0,1.112,-.052,.462,.195);
   const bulb=lit(0xe6ce99);
-  block(chairSet,bulb,0,1.254,-.147,.404,.024,.054);
+  block(chairSet,bulb,0,1.254,-.114,.404,.024,.03);
   const flash=glow(c,0,1.26,-.078,1.44,.73,0xff9e45,.43);
-  const stub=empty(c,0,.692,.103);
-  block(stub,brass,0,0,0,.663,.303,.023);
+  const stub=empty(c,0,.681,.103);
+  block(stub,a.fx.burnished,0,0,0,.663,.303,.023);
   paper(stub,voucher,0,0,.018,.649,.294);
   stub.rotation.set(-.214,.086,.062);
   merge(chairSet);
@@ -245,6 +244,7 @@ export function theatre(root,a){
  paper(back,wall,0,2.78,-4.063,7.44,3.823);
  paper(back,head,0,3.05,-4.036,3.18,1.346);
  for(let k=0;k<32;k++)for(let s of [-1,1])block(back,dark,-3.6+k*.231,2.78+s*1.63,-4.005,.151,.108,.021);
+ dressing.booth(back,a);dressing.floorStrip(set,a);
  merge(back);merge(set);
  const projection=glow(backdrop,0,2.42,-3.895,9.1,4.95,0xf1debb,.233);
  pool(g,0,-.82,7,5.86,0xe2af6c,.133);
@@ -266,10 +266,11 @@ function lightHead(set,a,x,y,z,dir){
  for(const s of [-1,1])block(g,a.ash,s*.22,0,.43,.011,.45,.379).rotation.y=s*.384;
  for(const s of [-1,1])block(g,a.ash,0,s*.22,.43,.47,.011,.367).rotation.x=-s*.41;
  metal(g,a.grey,0,0,.261,.247,.11,PI/2);metal(g,a.lamp,0,0,.334,.227,.044,PI/2);
+ dressing.lantern(g,a);
 }
 export function workshop(root,a){
  const {brass,dark,red,wood,grey,hot,ink,plaster,glow,pool}=a;
- const g=empty(root,X,0,flats[0].z),set=empty(g),boards=[],hoops=[];
+ const g=empty(root,X,.087,flats[0].z),set=empty(g),boards=[],hoops=[];
  const sky=map(680,440,(c,w,h)=>{
   const grad=c.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,'#172737');grad.addColorStop(.56,'#607578');grad.addColorStop(1,'#354541');
@@ -297,7 +298,8 @@ export function workshop(root,a){
    block(fixed,dark,1.83*p,.1,-.24,.49,.12,1.832)
   }
   block(fixed,plaster,0,1.84,0,3.673,2.66,.088);
-  paper(fixed,tag,0,3.388,.054,1.194,.507);
+  paper(fixed,tag,0,3.487,.098,1.194,.507);
+  dressing.frame(fixed,a);
   for(const h of [.461,3.21])block(fixed,wood,0,h,.02,3.944,.10,.143);
   const backing=lit(0x444944,{map:sky});
   paper(fixed,backing,0,1.838,.055,3.676,2.664);
@@ -305,7 +307,7 @@ export function workshop(root,a){
   mesh(fixed,new T.CircleGeometry(.251,40),mica,1.21,2.587,.068);
   const tower=paper(ctrl,a.bell,0,1.727,.082,1.94,2.367);
   const twin=paper(ctrl,a.bell,.657,1.728,.101,1.86,2.271);
-  const curtain=paper(ctrl,painted(0x28211f,{map:oldPaper('#b29774','#342f245c')}),0,1.836,.134,3.716,2.692);
+  const curtain=dressing.drape(ctrl,a);
   const spark=glow(ctrl,1.21,2.587,.165,1.23,1.23,0xd9d2ba,.37);
   merge(fixed);boards.push({ctrl,tower,twin,backing,mica,curtain,spark});
   for(let k=0;k<2;k++)scaffold(set,a,s*(5.1+k*3.26),.82+k*4.02);
@@ -317,9 +319,9 @@ export function workshop(root,a){
   cable(set,dark,[[s*5.14,4.246,.771],[s*4.978,1.667,1.668],[s*4.24,.123,2.54],[s*3.27,.078,3.8],[s*4.24,.079,5.87],[s*7.33,.097,4.38]]);
  }
  for(const z of [.695,1.044])block(set,grey,0,4.262,z,10.6,.11,.11);
- pool(g,0,1.8,10,6.5,0xe5b370,.21);merge(set);
+ pool(g,0,1.8,10,6.5,0xe5b370,.21);dressing.platform(set,a);merge(set);
  for(const z of rails){
-  const gate=empty(root,X,0,z),frame=empty(gate),bar=empty(gate);
+  const gate=empty(root,X,z===rails[1]?.087:.0062,z),frame=empty(gate),bar=empty(gate);
   for(let s of [-1,1]){
    scaffold(frame,a,s*2.06,0);lightHead(frame,a,s*1.18,3.87,-.2,s);
    block(frame,dark,s*1.826,1.551,0,.101,2.86,.116);
@@ -333,7 +335,7 @@ export function workshop(root,a){
   for(let j=0;j<17;j++)block(bar,j%2?brass:hot,-1.656+j*.204,-.105,0,.138,.161,.124).rotation.z=-.3;
   const hang=paper(bar,nameboard('请 勿 入 镜','ON   AIR','#652519','#ffe4c0'),0,-.411,-.047,1.16,.487);hang.rotation.y=PI;
   const eye=glow(gate,0,3.11,-.16,2.33,1.32,0xf12713,.028);
-  merge(frame);merge(bar);hoops.push({gate,frame,bar,warn,eye});
+  dressing.truss(frame,bar,a);merge(frame);merge(bar);hoops.push({gate,frame,bar,warn,eye});
  }
  return {g,boards,hoops}
 }
@@ -341,27 +343,25 @@ export function workshop(root,a){
 export function closingSet(root,a){
  const g=empty(root),camera=empty(g,stand.x,0,stand.z),set=empty(camera);
  const {wood,brass,dark,grey,line,lamp,hot,board,red,glow,pool}=a;
+ dressing.legs(set,a);
  for(let i=0;i<3;i++){
-  const a=i*TAU/3+.35;
+  const a=i*TAU/3+.032;
   const x=.481*Math.sin(a),z=.481*Math.cos(a);
-  metal(set,dark,x,.064,z,.062,.103);
+  metal(set,dark,x,.066,z,.051,.071);
   rod(set,grey,[x,.076,z],[0,1.208,0],.024);
   rod(set,dark,[x*.56,.572,z*.56],[0,1.214,0],.034);
   rod(set,brass,[x*.66,.454,z*.66],[0,.557,0],.013)
  }
  metal(set,dark,0,.831,0,.041,1.006);
- metal(set,brass,0,1.108,0,.1,.073);
- block(set,grey,0,1.293,0,.224,.118,.173);
- rod(set,grey,[0,1.317,-.062],[.365,1.128,-.18],.019);
+ metal(set,a.fx.burnished,0,1.108,0,.1,.052);
+ block(set,a.fx.steel,0,1.293,0,.21,.107,.169);
+ rod(set,a.fx.steel,[0,1.317,-.062],[.365,1.128,-.18],.019);
  rod(set,dark,[.243,1.199,-.159],[.403,1.106,-.206],.028);
  const film=empty(camera,0,1.46,0);film.rotation.y=-PI/2;
- block(film,dark,0,0,0,.357,.237,.28);block(film,grey,0,.082,0,.369,.049,.284);
- metal(film,grey,0,-.038,.191,.086,.116,PI/2);
- metal(film,dark,0,-.038,.25,.061,.048,PI/2);
  metal(film,hot,.123,.047,.151,.019,.02,PI/2);
- block(film,dark,-.176,.151,-.029,.207,.072,.214);
+
  const b=paper(film,nameboard('CAM 03','','#c4ae7d','#271f17'),0,-.003,-.149,.26,.106);
- b.rotation.y=PI;
+ b.rotation.y=PI;dressing.cameraCase(film,a);
  const beacon=glow(camera,0,1.358,0,.782,.782,0xf3c78a,.71);
  const id=empty(g,green.x,0,green.z);id.rotation.y=PI;
  for(const dir of [-1,1]){
@@ -372,10 +372,10 @@ export function closingSet(root,a){
  block(id,wood,0,2.644,0,1.913,.128,.142);
  block(id,line,0,2.589,0,1.82,.039,.103);
  paper(id,nameboard('归 还','412   /   EXIT','#18372b','#bceac2'),0,2.376,.045,.94,.389);
- const ring=mesh(id,new T.RingGeometry(.98,1.007,70),line,0,.085,0);ring.rotation.x=-PI/2;
+ const ring=mesh(id,new T.RingGeometry(.98,1.007,70),line,0,.056,0);ring.rotation.x=-PI/2;
  const glowExit=glow(id,0,2.394,.154,2.44,1.68,0x85d498,.74);
  const mint=pool(id,0,0,4.89,5.042,0x48ff9c,.61);
- const target=empty(g,place.x,.088,place.z);
+ const target=empty(g,place.x,.012,place.z);
  for(const sign of [-1,1]){
   block(target,lamp,.404*sign,0,0,.038,.018,.9);
   block(target,lamp,0,0,.421*sign,.846,.019,.042);
@@ -383,27 +383,18 @@ export function closingSet(root,a){
  }
  const frameLight=glow(target,0,.13,0,1.6,.841,0xedbc77,.54);
  const label=paper(target,nameboard('06   /   林 砚','IN   FRAME','#342923','#ffe4b4'),-.08,.64,0,.945,.403);label.rotation.y=PI/2;
- const tails=empty(g);
- // A narrow strip of spent film leading back to its original mark.
- const tatters=painted(0x48382a);
- for(let i=0;i<24;i++){
-  const u=i/24;
-  const f=block(tails,tatters,.35*Math.sin(i*.28)+stand.x-5*u,.074+.157*u*u,stand.z+.187*Math.sin(i*.46),.247,.007,.126);
-  f.rotation.y=.12*Math.cos(i*.46);block(tails,brass,f.position.x,f.position.y+.007,f.position.z+.046,.027,.006,.016)
- }
- merge(tails);merge(set);
+ dressing.returnGate(id,target,a);
+ dressing.ribbon(g,a);merge(set);
  return {g,id,camera,film,beacon,glowExit,mint,target,frameLight}
 }
 export function pathway(root,a){
- const route=empty(root,X,.065,0),lit=empty(route);
+ const route=empty(root),sections=Array.from({length:3},()=>empty(route,X,0,0));
  for(let i=0;i<23;i++){
   const z=-13.1-i*2.048;
-  for(const s of [-1,1]){
-   block(lit,a.dark,s*1.35,0,z,.152,.102,.631);
-   block(lit,a.line,s*1.35,.056,z,.053,.017,.486);
-   if(i%2===0)block(lit,a.brass,s*1.18,.009,z,.199,.016,.021)
-  }
+  if((z<-21.58&&z>-29.42)||(z<-42.78&&z>-46.35))continue;
+  const set=sections[z>-29?0:z>-45?1:2];
+  for(const side of [-1,1])dressing.path(set,a,z,side)
  }
- merge(lit);
- return {route}
+ sections.forEach(merge);
+ return {route,sections}
 }

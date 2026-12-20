@@ -1,32 +1,10 @@
 import {T,RoundedBoxGeometry,v,pi,mix,rand,tex,placard,put,group,mat,lit,form,box,tile,cylinder,wire,batch,lamp,decal} from './cinema-kit.js';
 import {rowZ,sides,screen,tests,gate,panes} from './screen-night.js';
 
-const velvetBack=new RoundedBoxGeometry(.722,.753,.17,2,.077);
-const seatCushion=new RoundedBoxGeometry(.68,.156,.57,2,.058);
-const ironSupport=new RoundedBoxGeometry(.744,.666,.137,1,.051);
-
-export function chairModel(parent,x,z,kit,adjacent=false){
- const {dark,wood,brass,steel,velvet}=kit;
- const seat=group(parent,x,0,z);
- box(seat,dark,0,.213,0,.123,.408,.25);box(seat,dark,0,.036,0,.41,.046,.356);
- const pad=form(seat,seatCushion,velvet,0,.388,-.03);
- form(seat,velvetBack,velvet,0,.711,.25).rotation.x=.117;
- form(seat,ironSupport,wood,0,.653,.316).rotation.x=.115;
- box(seat,brass,0,.799,.392,.16,.055,.016);
- if(adjacent){
-  for(let k=-1;k<=1;k++){
-   box(seat,wood,k*.176,.756,.163,.014,.022,.02);
-   box(seat,wood,k*.176,.939,.185,.014,.021,.025)
-  }
-  box(seat,brass,0,.967,.189,.329,.118,.03)
- }
- for(const k of [-1,1]){
-  box(seat,steel,k*.373,.353,-.01,.057,.696,.059);
-  box(seat,wood,k*.373,.692,-.015,.088,.058,.534);
-  box(seat,brass,k*.373,.691,-.278,.086,.051,.022)
- }
- return {seat,pad}
-}
+import {chairModel,seatPlate} from './cinema-upholstery.js';
+import {stageDress,hallDress,exitDress} from './cinema-booth.js';
+import {mechanisms,projectionCone} from './cinema-light.js';
+export {chairModel};
 
 // Wall panels, acoustic baffles, faded brass and tier labels are shared between both views.
 export function auditorium(scene,kit){
@@ -50,20 +28,6 @@ export function auditorium(scene,kit){
    box(set,steel,0,4.71,z,12.42,.182,.162);
    cylinder(set,steel,5.71*s,4.43,z,.044,1.4,pi/2)
   }
-  // Pleated velvet border and the proscenium.
-  for(let i=0;i<22;i++){
-   const rib=cylinder(set,velvet,(4.08+i*.093)*s,2.52,.21+.068*Math.cos(i*1.92),.106,4.69);
-   rib.rotation.z=-.031*s
-  }
-  box(set,wood,s*4.31,.204,.48,3.71,.46,1);
-  for(let i=0;i<7;i++){
-   box(set,dark,s*4.429,2.09+i*.11,.537,.337,.087,.237)
-  }
-  box(set,wood,s*3.637,.214,.676,1.06,.4,1.374);
-  for(let i=0;i<4;i++){
-   const inset=2.23+i*.46;
-   cylinder(set,steel,s*inset,4.675,6.3,.038,12.54,pi/2)
-  }
   for(const z of [1.28,6.82,9.77]){
    const fixture=group(set,s*6.14,2.53,z);
    box(fixture,dark,0,0,0,.189,.55,.232);cylinder(fixture,orange,-s*.127,.02,0,.072,.296);
@@ -81,7 +45,7 @@ export function auditorium(scene,kit){
    if(row===3&&i===0)continue;
    if(sign===-1&&row===5&&i>0&&i<5)continue;
    const x=sign*((row===3?1.075:1.4)+i*.848);
-   chairModel(set,x,z,kit);
+   chairModel(set,x,z,kit,false,row,12+sign*(i+1));
    audience.push([x,z]);
    if(i===0){
     box(set,dark,x-sign*.391,.365,z,.112,.187,.304);
@@ -91,17 +55,18 @@ export function auditorium(scene,kit){
   }
   floor(scene,3.41*sign,.014,z,10.34,1.947,0x080508,.96);
  }
- const tag=(id='12')=>placard('04  /  '+id,400,128,'#472919','#f2c589',70);
+ const tag=(id='12')=>seatPlate(id);
  // The chair being watched is the only swivelling seat in the aisle.
  const hero=chairModel(scene,0,rowZ,kit,true);
- decal(hero.seat,tag(),0,.968,.168,.323,.103,true).rotation.set(.13,pi,0);
+ decal(hero.seat,tag(),0,.968,.146,.321,.099,true).rotation.set(.13,pi,0);
  decal(hero.seat,tag(),0,.818,.416,.316,.102,true);
  const heroSeat=batch(hero.seat);
  for(let i=0;i<2;i++){
   const p=sides[i],{seat,pad}=chairModel(scene,p.x,rowZ,kit,true);
   {
-   decal(seat,tag(i?'13':'11'),0,.965,.162,.33,.107,true).rotation.set(.1,pi,0);
-   const label=decal(seat,tag(i?'13':'11'),i?-.37:.37,.724,-.147,.166,.055,true);
+   decal(seat,tag(i?'13':'11'),0,.965,.146,.32,.098,true).rotation.set(.1,pi,0);
+   decal(seat,tag(i?'13':'11'),0,.818,.41,.312,.096,true).rotation.x=.115;
+   const label=decal(seat,tag(i?'13':'11'),i?-.37:.37,.725,-.147,.166,.059,true);
    label.rotation.set(-pi/2,0,i?-pi/2:pi/2)
   }
   scene.attach(pad);near.push(pad);guests.push(batch(seat));
@@ -112,8 +77,7 @@ export function auditorium(scene,kit){
  decal(set,placard('京 师 电 影 社',760,106,'#432d1e','#dec798',66),0,.344,1.352,2.18,.303,true);
  box(set,dark,0,2.54,.197,8.24,4.009,.135);
  for(const y of [.586,4.464])cylinder(set,steel,0,y,.297,.044,8.214).rotation.z=pi/2;
- const roll=group(set,0,4.594,.432);
- for(let i=0;i<46;i++)box(roll,velvet,(-4.05+.181*i),0,.018*(i%2),.187,.311,.244).rotation.x=i%2?.011:-.223;
+ stageDress(set,kit);hallDress(set,kit);
  const bounce=lamp(scene,.45,2.55,1.41,0xabcec5,5,5.774);
  const sideLight=lamp(scene,0,2.28,rowZ-.411,0xf3d3a2,3.17,4.65);
  const sky=put(scene,new T.HemisphereLight(0xc2c6c8,0x36262a,.766));
@@ -230,6 +194,7 @@ export function backWall(scene,kit){
   box(set,lit(0xbb6d42),s*.99,.386,.137,.151,.056,.031)
  }
  floor(yard,0,.023,.294,2.688,1.217);
+ exitDress(set,real,behind,kit);
  batch(set);batch(real);batch(behind);
  return {real,behind,monitor,hallLamp,spill,emergency,lampHalo,red,shine}
 }
@@ -247,6 +212,7 @@ export function projectorModel(scene,kit){
  for(const dx of [.147,.26])cylinder(machine,brass,dx,1.196,.268,.035,.059,pi/2);
  const bulb=lit(0xde632a);cylinder(machine,bulb,.209,1.327,.272,.028,.018,pi/2);
  for(let i=0;i<4;i++){let o=cylinder(machine,i%2?brass:dark,-.446-i*.059,1.345,0,.127-i*.012,.086);o.rotation.z=pi/2}
+ const aperture=mechanisms(machine,kit);
  const reels=[];
  for(let s of [-1,1]){
   const hub=group(scene);machine.updateWorldMatrix(true,false);
@@ -262,34 +228,19 @@ export function projectorModel(scene,kit){
   batch(disc);reels.push(disc)
  }
  wire(set,wireM,[[-3.18,1.173,10.91],[-3.71,.29,11.09],[-3.79,.055,11.12],[-4.371,.05,11.78],[-4.573,.055,12.32],[-4.57,.461,12.376]],.019);
- const lens=machine.localToWorld(v(-.689,1.345,0)), tip=v(.09,2.53,.405),toward=tip.clone().sub(lens),len=toward.length();
+ const lens=machine.localToWorld(v(-.689,1.345,0)),tip=v(.09,2.53,.405);
  const projectorLight=glow(scene,...lens.toArray(),.42,.42,0xffde92,.7);
- const beam=group(scene);beam.position.copy(lens);beam.quaternion.setFromUnitVectors(v(0,1,0),toward.clone().normalize());
- const shafts=[];
- for(let j=0;j<4;j++){
-   const tube=new T.CylinderGeometry(2.657-j*.452,.068-j*.009,len,36,1,true);
-   const haze=lit(0xffe2b0,{transparent:true,opacity:.019,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});
-   const o=form(beam,tube,haze,0,len*.5,0);o.renderOrder=2;shafts.push(haze)
- }
- const dustPoints=new Float32Array(224*3);
- for(let i=0;i<dustPoints.length;i+=3){const y=rand()*len,a=rand()*2*pi,r=rand()*(.046+1.776*y/len);dustPoints.set([Math.cos(a)*r,y,Math.sin(a)*r],i)}
- const dustGeom=new T.BufferGeometry();dustGeom.setAttribute('position',new T.BufferAttribute(dustPoints,3));
- const mote=tex(32,32,(c,w,h)=>{
-  const r=c.createRadialGradient(16,16,0,16,16,16);
-  r.addColorStop(0,'#fff');r.addColorStop(.42,'#fff8');r.addColorStop(1,'#fff0');
-  c.fillStyle=r;c.fillRect(0,0,w,h)
- });
- const dust=put(beam,new T.Points(dustGeom,new T.PointsMaterial({map:mote,size:.022,transparent:true,color:0xffedc6,opacity:.53,depthWrite:false})));
-
+ const ribbon=projectionCone(scene,lens,tip);
  floor(scene,-3.147,.017,10.914,2.649,2.646);
  batch(set);
- return function run(g,t,dt){
+ function run(g,t,dt){
   const power=g.play,steady=g.low;
   const anim=power?(steady?1:.987+.013*Math.sin(24*t))*(g.stage===0?.64:g.stage===3?.31:g.stage>=4?.34:.48):0;
   for(const r of reels)if(power)r.rotation.z-=dt*(steady?1.12:3.41);
   bulb.color.setHex(power?0xbaffe1:0xe65c33);
-  beam.visible=projectorLight.visible=power;
-  dust.rotation.y=t*.064;dust.material.opacity=g.stage===3?.29:.53;
-  for(let i=0;i<4;i++)shafts[i].opacity=(.013-.0021*i)*anim;
+  aperture.color.setHex(power?0xffe9ae:0x17221f);
+  projectorLight.visible=power;
+  ribbon.update(g,t,anim);
  }
+ run.pass=ribbon.pass;return run
 }

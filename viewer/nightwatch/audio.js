@@ -1,28 +1,39 @@
 import calls from './crow.json';
 import {compose} from './score.js';
-let scoreBus,bgm=true,recording;
-export function music(v){bgm=v;scoreBus?.on(v)}
+import {chamber} from './sound-room.js';
+let scoreBus,bgm=true,recording,room,songBus;
+let master=1,scoreGain=1;
+function mixNow(){
+ if(!ctx)return;
+ const t=ctx.currentTime;
+ out.gain.setTargetAtTime(sound?.55*master:0,t,.03);
+ songBus.gain.setTargetAtTime(bgm?scoreGain:0,t,.052)
+}
+export function mix(total,song){
+ master=Math.max(0,Math.min(1,total));
+ scoreGain=Math.max(0,Math.min(1,song));
+ mixNow()
+}
+export function roomTone(options){if(sound&&room)room.update(ctx.currentTime,options)}
+
+export function music(v){bgm=v;scoreBus?.on(v);mixNow()}
 export function score(level,stress,floor=false){if(sound&&bgm)scoreBus?.tick(level,stress,floor)}
-let ctx,out,noise,bed;
+let ctx,out,noise;
 export let sound=true;
 export function enable(on){
  sound=on;
- if(!window.AudioContext)return;
+ if(!window.AudioContext||window.navigator?.webdriver&&!window.__nwTestSurface?.check?.())return;
  if(!ctx&&sound){
- ctx=new AudioContext();out=ctx.createGain();out.gain.value=.55;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=7;limiter.attack.value=.004;out.connect(limiter).connect(ctx.destination);
- scoreBus=compose(ctx,out);scoreBus.on(bgm);
+ ctx=new AudioContext();out=ctx.createGain();out.gain.value=.55*master;const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=7;limiter.attack.value=.004;out.connect(limiter).connect(ctx.destination);
+ songBus=ctx.createGain();songBus.gain.value=bgm?scoreGain:0;songBus.connect(out);
+ scoreBus=compose(ctx,songBus);scoreBus.on(bgm);
  const data=Uint8Array.from(atob(calls.ogg),c=>c.charCodeAt(0));
  ctx.decodeAudioData(data.buffer).then(buf=>{recording=buf}).catch(()=>console.warn('Ogg playback unavailable'));
  noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);let d=noise.getChannelData(0);
  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- bed=ctx.createBufferSource();bed.buffer=noise;bed.loop=true;
- let f=ctx.createBiquadFilter();f.frequency.value=355;f.Q.value=1.7;
- let g=ctx.createGain();g.gain.value=.049;bed.connect(f).connect(g).connect(out);bed.start();
- for(let hz of [48,48.21,71.87,96.1]){
- const osc=ctx.createOscillator(),amp=ctx.createGain();amp.gain.value=.012;osc.frequency.value=hz;
- osc.connect(amp).connect(out);osc.start()}
+ room=chamber(ctx,out,noise);
  }
- if(ctx){if(on)ctx.resume().catch(()=>{});out.gain.setTargetAtTime(on?.55:0,ctx.currentTime,.03)}
+ if(ctx){if(on)ctx.resume().catch(()=>{});mixNow()}
 }
 export function note(hz,duration=.5,amp=.16,delay=0,pan=0){
  if(!sound||!ctx)return;
@@ -35,7 +46,17 @@ export function note(hz,duration=.5,amp=.16,delay=0,pan=0){
 }
 export function chime(h=175){[1,2.01,2.71,4.09,5.32].forEach((x,i)=>note(x*h,3.6-i*.34,.19/(i+1)))}
 export function buzz(){note(113,.26,.18);note(115,.3,.16,.23)}
-export function step(left){note(-680,.26,.52,0,left?-.3:.3);note(78,.11,.13)}
+let footstep=0;
+export function step(left,place=1,running=false){
+ const side=left?-.27:.27,drive=running?1.13:1;
+ footstep=(footstep+1)%7;
+ const rough=[1,.973,1.047,1.092,.959,1.027,.982][footstep];
+ const slab=place===2,carpet=place===3;
+ note(-(carpet?486:slab?954:686)*rough,carpet?.19:.26,(carpet?.36:.47)*drive,0,side);
+ note((carpet?66:slab?94:78)*rough,.116,.109*drive,0,side*.3);
+ note(-(slab?1400:820)*rough,.094,.093*drive,.056,side);
+ if(slab)note(-530,.2,.081,.107,-side*.38)
+}
 
 // Synthesized jump-scare voice.
 function cry(delay,pan){

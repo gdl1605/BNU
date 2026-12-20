@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {cluster,mineral} from './dorm-fabric.js';
+import {sharedHall} from './dorm-hall.js';
 import {room412} from './room412.js';
 import {patrolCast} from './patrol.js';
 import {doorAt} from './echo.js';
@@ -32,7 +34,7 @@ export function fourthFloor(renderer,camera,tex,glowMap){
  }
  const alpha=(map,opacity=1,color=0xffffff)=>flat(color,{map,depthWrite:false,transparent:true,opacity});
  const add=(map,color,opacity)=>{const m=alpha(map,opacity,color);m.blending=T.AdditiveBlending;return m};
- const dark=phong(0x151917),steel=phong(0x687372,null,0x666a69),frame=phong(0x22312f),brick=phong(0x8d3025),cream=phong(0xd5cdb1);
+ const dark=phong(0x151917),steel=phong(0x687372,null,0x343937),frame=phong(0x22312f),brick=phong(0x8d3025),cream=phong(0xd5cdb1);
  const bolt=phong(0x998867,null,0x997b55),veneer=phong(0x3b463d),inside=phong(0x34413e);
  const pool=alpha(glowMap,.98,0x000001);
  const dust=(c,n,count,light=0)=>{
@@ -150,7 +152,7 @@ export function fourthFloor(renderer,camera,tex,glowMap){
   gradient.addColorStop(0,'#000');gradient.addColorStop(.36,'#0009');gradient.addColorStop(1,'#0000');
   c.fillStyle=gradient;c.beginPath();c.moveTo(22,0);c.lineTo(103,0);c.lineTo(122,n);c.lineTo(4,n);c.fill()
  });
- const doors=[];
+ const doors=[],hardware=mineral();
  for(let n=401;n<=412;n++){
   const {x,z}=doorAt(n),side=Math.sign(x),mount=group(fixed,side*1.746,0,z);mount.rotation.y=-side*Math.PI/2;
   for(const s of [-1,1]){
@@ -198,6 +200,7 @@ export function fourthFloor(renderer,camera,tex,glowMap){
    });
   for(let i=0;i<7;i++)box(dark,0,.24+i*.029,.051,.44,.012,.02,d);
   plane(pool,0,.028,.025,1.5,.091,d);
+  cluster(d,hardware,true);
   doors.push({n,swing,base:swing.rotation.y,plaque,led,gap,slit,trail,feet,shade,glyph,eye})
  }
  // A window onto the courtyard. The west wall, stair landing and dorms are fictional.
@@ -291,24 +294,11 @@ export function fourthFloor(renderer,camera,tex,glowMap){
     const sheet=plane(paper,x,1.63,.025,.392,.51,sc);sheet.rotation.z=-.063;
     box(cream,x,1.887,.033,.13,.036,.018,sc)
    }
-   if(j%2===0&&!(j===0&&s===1)&&!(j===4&&s===-1)){
-    for(let k=0;k<3;k++)box(veneer,x,.066+.185*k,.197,.873,.035,.375,sc);
-    for(const sign of [-1,1])box(frame,x+sign*.406,.25,.199,.03,.48,.32,sc);
-    for(let a=0;a<4;a++){
-     const shoeX=x-.273+(a%2)*.42+(a%4>1?.139:0);
-     box(dark,shoeX,.12,.22,.126,.042,.268,sc);
-     const o=shape(new T.SphereGeometry(1,8,5),a%2?cream:leather,shoeX,.15,.21,sc);o.scale.set(.064,.074,.133);
-     box(a%2?blue:bag,shoeX,.166,.166,.129,.021,.073,sc)
-    }
-    rod(j===2?blue:bag,x-.22,.65,.167,.084,.423,'y',sc);
-    rod(cream,x-.22,.875,.167,.068,.06,'y',sc);
-    shape(steelRing,steel,x-.14,.642,.166,sc).scale.set(.61,1.33,.7)
-   }
    if(s===1&&j===0){
     rod(brick,x,.247,.146,.118,.427,'y',sc);rod(steel,x,.497,.146,.062,.11,'y',sc);
     box(dark,x-.046,.566,.146,.169,.029,.044,sc);box(cream,x,.22,.262,.109,.163,.021,sc);
     shape(steelRing,bolt,x+.036,.52,.197,sc).scale.setScalar(.236);
-    for(let k=0;k<3;k++)box(k===1?bag:veneer,x+.42,.087+k*.138,.233,.411,.129,.318,sc).rotation.y=.076*k
+
    }
    plane(pool,x,.008,.1,2.3,1.57,sc,0,-Math.PI/2)
   }
@@ -324,6 +314,7 @@ export function fourthFloor(renderer,camera,tex,glowMap){
   const o=plane(alpha(shoeInk,.55+r()*.31),.35*Math.sin(i*.451)+(i%2?.116:-.116),.011,1.8-i*.625,.217,.335,fixed,0,-Math.PI/2);o.rotation.z=.28*Math.sin(i*.45)
  }
  const props={hall,fixed,group,box,plane,shape,rod,flat,phong,alpha,tex,glowMap,pool,steel,frame,dark,inside,cream,bag,veneer,brick,bolt,label,steelRing};
+ sharedHall(props);
  const room=room412(props),cast=patrolCast(props);
  const moon=new T.HemisphereLight(0x9dd4d9,0x57656b,.48);hall.add(moon);
  const spot=(color,z,y=2.9,x=0,range=8)=>{
