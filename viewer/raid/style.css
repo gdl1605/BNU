@@ -184,3 +184,52 @@ body.in-game > :not(#raid) {display:none}
 }
 @media(max-height:540px) {#raid-room-overlay {align-items:flex-start}#raid-room-dialog {padding-top:17px}#raid-room-overlay .raid-room-rule {margin-bottom:15px}}
 @media(prefers-reduced-motion:reduce) {#raid-room-overlay .raid-room-pulse {animation:none}#raid-room-overlay .raid-room-button {transition:none}}
+
+#raid-room-overlay .raid-room-loadouts {margin:19px 0 23px;padding:15px 0 17px;border-block:1px solid #d1e8eb1c}
+#raid-room-overlay .raid-room-loadout-heading {margin:0 0 12px;color:var(--raid-room-muted,#a5bbc0);font-size:12px;font-weight:500;letter-spacing:.04em}
+#raid-room-overlay .raid-room-loadout-list {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+#raid-room-overlay .raid-room-loadout-member {min-width:0;padding-left:12px;position:relative}
+#raid-room-overlay .raid-room-loadout-member::before {content:"";position:absolute;left:0;top:5px;width:2px;height:12px;background:var(--raid-loadout-tint,#77dce0);opacity:.85}
+#raid-room-overlay .raid-room-loadout-top {display:flex;flex-wrap:wrap;gap:4px 9px;align-items:baseline;line-height:1.5}
+#raid-room-overlay .raid-room-loadout-person {color:var(--raid-room-muted,#a5bbc0);font-size:12px;font-weight:450}
+#raid-room-overlay .raid-room-loadout-role {color:var(--raid-room-paper,#fff9eb);font-size:15px;font-weight:650;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-gun {margin:6px 0 2px;font-size:14px;font-weight:500;line-height:1.55;color:#dae6e6;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-mod {margin:0;color:#94aeb7;font-size:12px;font-weight:400;line-height:1.6;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-rules {margin-top:15px;display:grid;gap:4px}
+#raid-room-overlay .raid-room-loadout-rule {margin:0;font-size:12px;font-weight:400;line-height:1.6;color:#94aeb7}
+#raid-room-overlay .raid-room-loadout-mode {display:inline-block;min-width:34px;margin-right:6px;color:#c6d8db;font-weight:550}
+@media(max-width:420px) {
+  #raid-room-overlay .raid-room-loadout-list {gap:17px}
+  #raid-room-overlay .raid-room-loadout-top {gap:2px 7px}
+  #raid-room-overlay .raid-room-loadout-person {width:100%}
+  #raid-room-overlay .raid-room-loadout-gun {font-size:13px}
+}
+@media(max-width:300px) {#raid-room-overlay .raid-room-loadout-list {grid-template-columns:1fr;gap:14px}}
+
+/* Keep both launch actions in view once invitations have been exchanged. */
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) {width:min(100%,660px)}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-header {position:absolute;right:22px;top:21px}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-eyebrow {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-title {margin:0 42px 0 0;font-size:25px;font-weight:600}
+#raid-room-dialog[data-state=ready] .raid-room-content {display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}
+#raid-room-dialog[data-state=ready] .raid-room-step {display:flex;flex-direction:column;margin:0;border:none;padding:0}
+#raid-room-dialog[data-state=ready] .raid-room-description {flex:1}
+#raid-room-dialog[data-state=ready] .raid-room-step-number {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadouts {grid-column:1/-1;margin:13px 0 0;padding:15px 0 13px}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadout-heading {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-footer-actions {grid-column:1/-1;margin:0;padding-top:7px}
+#raid-room-dialog[data-state=ready] .raid-room-step button {width:100%;border-radius:5px}
+#raid-room-overlay .raid-room-button {font-weight:600}
+@media(max-height:560px) {
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) {padding:18px 25px 15px}
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-header {top:14px}
+  #raid-room-dialog[data-state=ready] .raid-room-content {row-gap:12px}
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadout-rules {margin-top:10px;gap:1px}
+  #raid-room-dialog[data-state=ready] .raid-room-description {margin:4px 0 9px}
+}
+@media(max-width:455px) {
+  #raid-room-dialog[data-state=ready] .raid-room-content {gap:13px}
+  #raid-room-dialog[data-state=ready] .raid-room-step-title {font-size:15px}
+  #raid-room-dialog[data-state=ready] .raid-room-description {font-size:12px}
+  #raid-room-dialog[data-state=ready] .raid-room-step button {padding:11px 5px}
+}

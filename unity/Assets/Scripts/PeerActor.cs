@@ -17,7 +17,7 @@ namespace Jingshi
             if(opponent==null)return;
             peerRound=opponent;
             peerRoot=Group(root,r.Coop?"协作队员":"对手回收员");
-            peerActor=new RivalActor(peerRoot,opponent.Role.id=="rock",opponent.Role);
+            peerActor=new RivalActor(peerRoot,opponent.Role.id=="rock",opponent.Role,opponent.Weapon,opponent.ModTier);
             peerActor.PeerLivery(r.Coop);
             peerFeet=peerLastFeet=new Vector3(opponent.Eye.x,opponent.Height,opponent.Eye.z);
             peerLastAmmo=opponent.Ammo;
@@ -48,7 +48,11 @@ namespace Jingshi
             if(down)peerDeath=Mathf.Min(1,peerDeath+dt*1.4f);
             else if(r.Coop)peerDeath=Mathf.MoveTowards(peerDeath,0,dt*2.8f);
             bool gone=o.Result==Outcome.Extracted || o.Result==Outcome.Abandoned || o.Result==Outcome.Timeout;
-            peerActor.Show(!gone);
+            // Allies can share a narrow doorway. Keep the local camera clear inside their helmet or backpack.
+            var teammateOffset=o.Eye-r.Eye;
+            bool inCamera=r.Coop && Mathf.Abs(teammateOffset.y)<1.1f &&
+                teammateOffset.x*teammateOffset.x+teammateOffset.z*teammateOffset.z<.64f*.64f;
+            peerActor.Show(!gone && !inCamera);
             float searching=o.SearchActive || o.PeerSearching?1:0;
             float crouch=Mathf.Clamp01(o.Stance);
             float aim=o.Aiming?1:searching>0?0:.72f;
@@ -62,7 +66,7 @@ namespace Jingshi
             if(o.Ammo<peerLastAmmo && o.Recoil>.05f && !o.Blade)peerFlashTime=.055f;
             peerLastAmmo=o.Ammo;
             peerFlashTime=Mathf.Max(0,peerFlashTime-dt);
-            peerFlash.gameObject.SetActive(!gone && peerFlashTime>0 && peerDeath<=0);
+            peerFlash.gameObject.SetActive(!gone && !inCamera && peerFlashTime>0 && peerDeath<=0);
             if(peerFlashTime>0)
             {
                 peerFlash.position=peerActor.Muzzle;
