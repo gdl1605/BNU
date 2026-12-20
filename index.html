@@ -405,6 +405,55 @@ body.in-game > :not(#raid) {display:none}
 }
 @media(max-height:540px) {#raid-room-overlay {align-items:flex-start}#raid-room-dialog {padding-top:17px}#raid-room-overlay .raid-room-rule {margin-bottom:15px}}
 @media(prefers-reduced-motion:reduce) {#raid-room-overlay .raid-room-pulse {animation:none}#raid-room-overlay .raid-room-button {transition:none}}
+
+#raid-room-overlay .raid-room-loadouts {margin:19px 0 23px;padding:15px 0 17px;border-block:1px solid #d1e8eb1c}
+#raid-room-overlay .raid-room-loadout-heading {margin:0 0 12px;color:var(--raid-room-muted,#a5bbc0);font-size:12px;font-weight:500;letter-spacing:.04em}
+#raid-room-overlay .raid-room-loadout-list {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px}
+#raid-room-overlay .raid-room-loadout-member {min-width:0;padding-left:12px;position:relative}
+#raid-room-overlay .raid-room-loadout-member::before {content:"";position:absolute;left:0;top:5px;width:2px;height:12px;background:var(--raid-loadout-tint,#77dce0);opacity:.85}
+#raid-room-overlay .raid-room-loadout-top {display:flex;flex-wrap:wrap;gap:4px 9px;align-items:baseline;line-height:1.5}
+#raid-room-overlay .raid-room-loadout-person {color:var(--raid-room-muted,#a5bbc0);font-size:12px;font-weight:450}
+#raid-room-overlay .raid-room-loadout-role {color:var(--raid-room-paper,#fff9eb);font-size:15px;font-weight:650;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-gun {margin:6px 0 2px;font-size:14px;font-weight:500;line-height:1.55;color:#dae6e6;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-mod {margin:0;color:#94aeb7;font-size:12px;font-weight:400;line-height:1.6;overflow-wrap:anywhere}
+#raid-room-overlay .raid-room-loadout-rules {margin-top:15px;display:grid;gap:4px}
+#raid-room-overlay .raid-room-loadout-rule {margin:0;font-size:12px;font-weight:400;line-height:1.6;color:#94aeb7}
+#raid-room-overlay .raid-room-loadout-mode {display:inline-block;min-width:34px;margin-right:6px;color:#c6d8db;font-weight:550}
+@media(max-width:420px) {
+  #raid-room-overlay .raid-room-loadout-list {gap:17px}
+  #raid-room-overlay .raid-room-loadout-top {gap:2px 7px}
+  #raid-room-overlay .raid-room-loadout-person {width:100%}
+  #raid-room-overlay .raid-room-loadout-gun {font-size:13px}
+}
+@media(max-width:300px) {#raid-room-overlay .raid-room-loadout-list {grid-template-columns:1fr;gap:14px}}
+
+/* Keep both launch actions in view once invitations have been exchanged. */
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) {width:min(100%,660px)}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-header {position:absolute;right:22px;top:21px}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-eyebrow {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-title {margin:0 42px 0 0;font-size:25px;font-weight:600}
+#raid-room-dialog[data-state=ready] .raid-room-content {display:grid;grid-template-columns:1fr 1fr;gap:18px 24px}
+#raid-room-dialog[data-state=ready] .raid-room-step {display:flex;flex-direction:column;margin:0;border:none;padding:0}
+#raid-room-dialog[data-state=ready] .raid-room-description {flex:1}
+#raid-room-dialog[data-state=ready] .raid-room-step-number {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadouts {grid-column:1/-1;margin:13px 0 0;padding:15px 0 13px}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadout-heading {display:none}
+#raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-footer-actions {grid-column:1/-1;margin:0;padding-top:7px}
+#raid-room-dialog[data-state=ready] .raid-room-step button {width:100%;border-radius:5px}
+#raid-room-overlay .raid-room-button {font-weight:600}
+@media(max-height:560px) {
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) {padding:18px 25px 15px}
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-header {top:14px}
+  #raid-room-dialog[data-state=ready] .raid-room-content {row-gap:12px}
+  #raid-room-dialog:is([data-state=ready],[data-state=paired]) .raid-room-loadout-rules {margin-top:10px;gap:1px}
+  #raid-room-dialog[data-state=ready] .raid-room-description {margin:4px 0 9px}
+}
+@media(max-width:455px) {
+  #raid-room-dialog[data-state=ready] .raid-room-content {gap:13px}
+  #raid-room-dialog[data-state=ready] .raid-room-step-title {font-size:15px}
+  #raid-room-dialog[data-state=ready] .raid-room-description {font-size:12px}
+  #raid-room-dialog[data-state=ready] .raid-room-step button {padding:11px 5px}
+}
 </style>
 </head>
 <body>
@@ -494,7 +543,7 @@ body.in-game > :not(#raid) {display:none}
     <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
   </footer>
   <section id="raid" hidden aria-label="京师回收线">
-  <script id="raid-resources" type="application/json">{"map":"assets/b9f0f37d3d2c774265618b53.glb","cover":"assets/be3169cf9fccb69c288e3cda.jpg","player":{"loader":"assets/650ab74b1ff09d76e194ad6f.js","streams":{"data":["assets/96ddfb3bde761a8d6eb4d445.js","assets/6e2fba38ba119cdb0d3f4707.js","assets/3dec6d6a90336c585ea9b8a8.js","assets/0895bf0d792ee6a1595aa4f3.js","assets/7c7be2bddd11e88db903a3c7.js","assets/aaee9369237caa13b165f88b.js"],"framework":["assets/db5f6cfd8113a5faca418a64.js"],"code":["assets/91ac0869994a63342325d911.js","assets/5a47984166fe43f9e99d7833.js","assets/5828e2dd8814d4a9d6a3c77a.js","assets/b123a8b8903ae855da51c6cd.js","assets/4f43263cec508d88dfa1df66.js","assets/59df524adea8bfe40dd87fb4.js","assets/c5be86400fe2d88f229cddec.js","assets/9cf275a36cac1984a7b595db.js"]},"bytes":9160695},"gallery":"assets/viewer-4ZOQKTNJ.js"}</script>
+  <script id="raid-resources" type="application/json">{"map":"assets/b9f0f37d3d2c774265618b53.glb","cover":"assets/be3169cf9fccb69c288e3cda.jpg","player":{"loader":"assets/02b4ba8017b98712c6ffd049.js","streams":{"data":["assets/d27a9f774f4dd84e397c63e9.js","assets/137efe98476906e2dbdfe867.js","assets/7ed90a4990a83f563b5e9702.js","assets/2138bd8ba17aad475a6bb5bd.js","assets/dd68895fab55a3c39e278601.js","assets/fddbb4b3a817ecc0d631f7a8.js"],"framework":["assets/db5f6cfd8113a5faca418a64.js"],"code":["assets/5fd3060054ea0a7cb216ea75.js","assets/304099fc7d509cd6ab5f32ec.js","assets/4a47301078561ee4aec67f83.js","assets/f171c0b512edb6cdb24811a7.js","assets/88f8d43622076ec42b18c27c.js","assets/6675879d3f5313cc39fce88e.js","assets/7e3c101cc1c68fc02f732297.js","assets/a9d82a3bd52bcbbb981115f2.js"]},"bytes":9163315},"gallery":"assets/viewer-4ZOQKTNJ.js"}</script>
   <canvas id="field" tabindex="0" aria-label="京师广场与木铎竞技场"></canvas>
   <div id="lobby" class="booting">
     <img id="art" alt="">
@@ -510,7 +559,7 @@ body.in-game > :not(#raid) {display:none}
       <div id="load" role="status">
         <div class="readout"><span>正在连接京师广场</span><b>0%</b></div>
         <div class="meter"></div>
-        <small>键盘与鼠标　 /　 第 14 版</small>
+        <small>键盘与鼠标　 /　 第 15 版</small>
       </div>
       <button id="deploy" hidden>重新进入</button>
     </div>
@@ -586,6 +635,6 @@ body.in-game > :not(#raid) {display:none}
   </div>
 </section>
 
-  <script type="module" src="assets/cbde5159521992d86e462ea4.js"></script>
+  <script type="module" src="assets/9e52c8a17760bfca5a847a05.js"></script>
 </body>
 </html>

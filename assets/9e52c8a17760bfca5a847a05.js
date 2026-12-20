@@ -193,7 +193,48 @@ class RaidPeer {
 }
 
 // The game owns connection state. This view forwards actions and renders only text.
+// Append between the connected-room heading and its mode choices.
+function roomLoadouts(parent, own, other, isHost) {
+  const previous = parent.querySelector(':scope > .raid-room-loadouts');
+  const node = (tag, name, text) => {
+    const value = document.createElement(tag);
+    value.className = 'raid-room-loadout-' + name;
+    if (text !== undefined) value.textContent = text;
+    return value;
+  };
+  const group = document.createElement('section');
+  group.className = 'raid-room-loadouts';
+  group.setAttribute('aria-label', '双方当前配装');
+  group.append(node('p', 'heading', '当前配装'));
+  const list = node('div', 'list');
+  const member = (loadout, label) => {
+    const row = node('div', 'member');
+    const tint = String(loadout?.tint || '');
+    row.style.setProperty('--raid-loadout-tint', /^#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})$/i.test(tint) ? tint : '#77dce0');
+    const top = node('div', 'top');
+    top.append(node('span', 'person', label), node('span', 'role', loadout?.role ? String(loadout.role) : '配装同步中'));
+    row.append(top, node('p', 'gun', loadout?.gun ? String(loadout.gun) : '等待配装信息'));
+    row.append(node('p', 'mod', loadout ? String(loadout.mod || '原厂') : '同步后显示改装'));
+    return row;
+  };
+  list.append(member(own, isHost ? '你 · 房主' : '你'), member(other, isHost ? '好友' : '好友 · 房主'));
+  const rules = node('div', 'rules');
+  const team = node('p', 'rule');
+  team.append(node('span', 'mode', '协作'), node('span', 'rule-copy', '双方各自使用当前角色、武器和改装。'));
+  const versus = node('p', 'rule');
+  versus.append(node('span', 'mode', '对抗'), node('span', 'rule-copy', '双方使用向导和房主选定的原厂武器。'));
+  rules.append(team, versus);
+  group.append(list, rules);
+  if (previous) previous.replaceWith(group); else parent.append(group);
+  return group;
+}
+
 function createRaidRoomUI(actions) {
+  let kits=null;
+  function setKits(value) {
+    kits=value;
+    if(state==='ready' || state==='paired')render();
+  }
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = 'raid-room-' + className;
@@ -328,7 +369,7 @@ function createRaidRoomUI(actions) {
   function render() {
     content.replaceChildren(); output = null; copyButton = null; inviteField = null; inviteSubmit = null;
     if (state === 'choose') {
-      const host = section('01', '发邀请给好友', '双方携带相同装备，成绩只计入本房间。');
+      const host = section('01', '发邀请给好友', '协作可携带自己的配装，战绩仅计入本房间。');
       host.append(button('创建邀请', () => call('create'), true));
       const join = section('02', '收到好友邀请', '粘贴邀请链接或完整邀请文本。');
       inputArea(join, 'invite', '在这里粘贴好友的邀请', 'join', '加入好友对局');
@@ -345,10 +386,14 @@ function createRaidRoomUI(actions) {
     } else if (state === 'waiting') {
       waiting('正在建立连接，请保持此页打开。');
       back();
+    } else if (state === 'paired') {
+      if(kits)roomLoadouts(content,kits.own,kits.other,kits.isHost);
+      waiting('等待房主选择行动方式');back();
     } else if (state === 'ready') {
-      const coop = section('01', '双人协作', '四分钟内共同搜索、击落巡逻机，两人会合撤离。');
+      if(kits)roomLoadouts(content,kits.own,kits.other,kits.isHost);
+      const coop = section('01', '双人协作', '4 分钟内搜集物资，互相掩护，在同一地点撤离。');
       coop.append(button('一起撤离', () => call('start', 'team'), true));
-      const versus = section('02', '好友对抗', '三分钟内，率先带物资撤离或击倒对方即可获胜。');
+      const versus = section('02', '好友对抗', '3 分钟内率先携物撤离或击倒对方即可获胜。');
       versus.append(button('对抗开局', () => call('start', 'duel')));
       back();
     } else {
@@ -359,6 +404,11 @@ function createRaidRoomUI(actions) {
   function show(nextState, nextToken = '', message = '') {
     const opening = root.hidden, changed = state !== nextState;
     if (opening) savedFocus = document.activeElement;
+    if(nextState==='choose')kits=null;
+    const connected=nextState==='ready'||nextState==='paired';
+    title.textContent=nextState==='ready'?'选择行动':nextState==='paired'?'好友已连接':'好友联机 · 京师广场';
+    rule.hidden=privacy.hidden=connected;
+    if(changed)panel.scrollTop=0;
     token = String(nextToken || ''); copyGeneration++;
     if (changed || opening) { state = nextState; render(); }
     else {
@@ -401,7 +451,7 @@ function createRaidRoomUI(actions) {
       event.preventDefault(); first?.focus();
     }
   });
-  return { show, hide, seedInvite };
+  return { show, hide, seedInvite, setKits };
 }
 
 // Local UI events and remote game packets use disjoint prefixes. Unity drains
@@ -511,7 +561,12 @@ function installRaidSession(canvas) {
   });
   const session = {
     room(command) {
-      if (command === 'open') reset(true);
+      if(command.startsWith('kits ')) {
+        const kits=JSON.parse(command.slice(5));
+        ui.setKits(kits);
+        if(!kits.isHost)show('paired');
+      }
+      else if (command === 'open') reset(true);
       else if (command === 'hide') hide();
       else if (command === 'close') { if (peer || showing) reset(false); }
       else if (command === 'ready') {
