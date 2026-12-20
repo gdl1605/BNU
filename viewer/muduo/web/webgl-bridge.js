@@ -1,6 +1,6 @@
 // C ABI for the OpenGL subset in glfunc.def. GPU object handles are scoped to
 // one game instance. All offsets refer to the current wasm32 linear memory.
-export function glBridge(gl, getMemory) {
+export function glBridge(gl, getMemory, mobile) {
   const handles = [null], textures = [], framebuffers = [];
   const locations = new Map();
   const decoder = new TextDecoder(), encoder = new TextEncoder();
@@ -138,7 +138,71 @@ precision highp sampler2DShadow;`;
     }
     gl.readPixels(x, y, w, h, format, type, bytes, ptr);
   }
+  function checkGL(stage) {
+    const code = gl.getError();
+    if (code) throw Error(stage + ' · WebGL 0x' + code.toString(16).toUpperCase());
+  }
+
+  // buildworld.py concatenates contiguous vertex ranges and absolute indices.
+  // Rebase each visible batch once, preserving the original Wasm data.
+  const meshes = new Map();
+  let firstView = true;
+  function bindMesh(vertices, indices, count) {
+    let mesh = meshes.get(indices);
+    if (!mesh) {
+      memory();
+      const local = words.slice(indices >>> 2, (indices >>> 2) + count);
+      let lo = local[0], hi = lo;
+      for (const index of local) {
+        if (index < lo) lo = index;
+        if (index > hi) hi = index;
+      }
+      for (let i = 0; i < count; i++) local[i] -= lo;
+      const vao = gl.createVertexArray(), vbo = gl.createBuffer(), ibo = gl.createBuffer();
+      if (!vao || !vbo || !ibo) throw Error('场景模型缓冲区分配失败');
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, bytes.subarray(vertices + lo*24, vertices + (hi+1)*24), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, local, gl.STATIC_DRAW);
+      for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(1, 4, gl.BYTE, false, 24, 12);
+      gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16);
+      gl.vertexAttribPointer(3, 2, gl.UNSIGNED_SHORT, true, 24, 20);
+      mesh = { vao, vbo, ibo };
+      meshes.set(indices, mesh);
+    } else {
+      gl.bindVertexArray(mesh.vao);
+    }
+    mesh.used = true;
+  }
+  function endView() {
+    if (firstView) {
+      checkGL('首帧模型上传与绘制');
+      firstView = false;
+    }
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    for (const [key, mesh] of meshes) {
+      if (mesh.used) {
+        mesh.used = false;
+        continue;
+      }
+      gl.deleteVertexArray(mesh.vao);
+      gl.deleteBuffer(mesh.vbo);
+      gl.deleteBuffer(mesh.ibo);
+      meshes.delete(key);
+    }
+  }
   return {
+    host_mobile: () => Number(mobile),
+    host_bind_mesh: bindMesh,
+    host_end_view: endView,
+    host_check_gl(ptr) {
+      memory();
+      checkGL(string(ptr));
+    },
     texture: i => textures[i],
     framebuffer: i => framebuffers[i],
     glCreateShader: type => alloc(gl.createShader(type)),
