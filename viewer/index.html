@@ -3,17 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN v3</title>
+<title>快跑鸦！ · BNU RUN V4</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
 <style>__CSS__</style>
 </head>
 <body>
-<main id="game" aria-label="快跑鸦！北师大校园无尽跑酷游戏" data-phase="ready">
-  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲，P 暂停。"></canvas>
+<main id="game" aria-label="快跑鸦！北师大校园跑酷游戏" data-phase="ready">
+  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲或举包，P 暂停，B 翻报。"></canvas>
   <header>
-    <div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
+    <div id="specialHUD" hidden>
+    <div class="challengeLabel"><b id="laneName"></b><span id="sector"></span></div>
+    <div id="slimTrack"><div id="progressFill"></div></div>
+    <div id="vital"><b id="tally"></b> <span id="metric"></span><span id="bagMeter" hidden><i></i></span></div>
+    <strong id="countdown"></strong>
+  </div><div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
     <div class="scores">
       <canvas id="hi" width="62" height="9" aria-label="最高纪录 0 米"></canvas>
       <canvas id="meter" width="48" height="9" aria-label="已跑 0 米"></canvas>
@@ -23,15 +28,20 @@
       <button id="more" class="tool" aria-label="玩法说明" title="玩法说明"><canvas width="18" height="18"></canvas></button>
     </div>
   </header>
+  <div id="telegram" hidden>
+    <canvas id="messenger" width="40" height="32"></canvas>
+    <canvas id="miniArt" width="140" height="66"></canvas>
+    <div><span id="miniTag"></span><strong id="miniHead"></strong></div>
+  </div>
   <section id="intro" aria-label="游戏开始">
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
-    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>开始游戏</span></button><button id="practice" class="minor" title="选择试跑路段 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>课间试跑</button></div>
+    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
     <span class="divider"></span>
-    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd>下蹲</button>
+    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><span id="duckWord">下蹲</span></button>
     <span class="divider"></span>
     <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
     <span class="divider"></span>
@@ -48,7 +58,7 @@
       </div>
       <div id="album" hidden>
         <div class="pressLine"><span>京师校园 · 乌鸦通讯社</span><span id="sheetNo"></span></div>
-        <div class="columns">
+        <div id="sections"><button id="currentEdition">本局</button><button id="allEditions">馆藏</button><button id="onlyUnread">未读</button><span id="collectionCount"></span></div><div class="columns">
           <nav id="issues" aria-label="故事目录"></nav>
           <article>
             <div id="issueTag"></div>
@@ -60,11 +70,12 @@
         </div>
       </div>
       <div id="trial" hidden>
-        <p>任选一段跑 300 米。试跑只供练习，成绩和鸦报留在正式跑。</p>
+
         <div id="choices"></div>
       </div>
 
-      <div id="result" hidden><div id="distance"></div><p id="summary"></p></div>
+      <div id="result" hidden><div id="distance"></div><p id="summary"></p><div id="resultRecord"></div></div>
+      <div id="recap" hidden><div class="recapline"><b>本局鸦报</b><span id="recapCount"></span></div><div id="recapList"></div></div>
       <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
