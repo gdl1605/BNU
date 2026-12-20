@@ -4,6 +4,7 @@
   "axes": {"x":"east","y":"up","z":"south","yaw":"rad clockwise from north","pitch":"rad above horizontal"},
   "bounds": {"left":-53,"right":53,"top":-87,"bottom":36},
   "spawn": {"id":"south","position":{"x":-15,"y":1.68,"z":27},"yaw":0,"pitch":0.015},
+  "shuttleStop": {"id":"C","name":"C · 西线校车","position":{"x":-33.5,"y":0,"z":-4.2}},
   "exits": [
     {"id":"A","name":"A · 广场东侧","position":{"x":44,"y":0,"z":-17}},
     {"id":"B","name":"B · 主楼前庭","position":{"x":-21,"y":0,"z":-81}}
@@ -40,6 +41,9 @@
     {"id":"patrol-09","position":{"x":35,"y":3,"z":-67},"type":"scout"}
   ],
   "cover": [
+    {"id":"stop-poster","type":"shelter","x":-32.02,"z":-1.10,"w":0.20,"d":4.10,"h":2.44},
+    {"id":"stop-power","type":"shelter","x":-33.10,"z":-5.92,"w":2.0,"d":0.46,"h":2.38},
+    {"id":"campus-shuttle","type":"shuttle","x":-35.6,"z":-1.1,"w":2.36,"d":8.46,"h":3.26},
     {"id":"bell-01","type":"bell","x":-44.4,"z":-11.6,"w":10.9,"d":13.7,"h":2.1},
     {"id":"base-01","type":"base","x":0,"z":-29.45,"w":6.6,"d":6.6,"h":1.95},
     {"id":"bench-01","type":"bench","x":-7.4,"z":-8.1,"w":3.2,"d":2.5,"h":1},

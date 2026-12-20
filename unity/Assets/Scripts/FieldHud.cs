@@ -71,6 +71,7 @@ namespace Jingshi
                 if(round.Coop && round.CanRevive)
                     FieldInteraction(cx,height*.72f,"E","救援队友","持续按住 2.5 秒",round.Progress,mint,
                         round.Progress>0?((1-Mathf.Clamp01(round.Progress))*2.5f).ToString("0.0")+" 秒":"");
+                else if(FieldShuttleInteraction(cx)) { }
                 else if(round.Coop && round.Returning && round.Zone!=null && !round.TeamInZone)
                     FieldInteraction(cx,height*.72f,"","等待队友会合","两人进入同一撤离圈",0,mint,"");
                 else if(round.Grounded && (round.Near!=null || round.AtExit))
@@ -100,6 +101,7 @@ namespace Jingshi
             }
             else FieldWeapon();
             FieldCoopStatus();
+            FieldShuttleStatus();
             if(!round.SearchActive && !(round.Coop && round.Hp<=0))
             {
                 if(round.Crouched)
@@ -225,8 +227,9 @@ namespace Jingshi
                 }
                 else if(round.Scan>0)Ping(bot.position,orange);
             }
-            if(!round.Aiming && !round.AtExit && (waypoint!=null || round.Returning))
+            if(!round.Aiming && !round.AtExit && !(round.ShuttleEnabled && round.ShuttleActive && round.Returning) && (waypoint!=null || round.Returning))
                 Ping(round.Destination+Vector3.up*2.2f,round.PathColor);
+            FieldShuttleMarker(cx,cy);
         }
 
         void DrawInstruments(float cx,float cy)
@@ -236,6 +239,11 @@ namespace Jingshi
                 var guide=round.FirstTurn();
                 var goal=round.Destination;
                 string teamGoal=FieldTeamGoal(ref guide,ref goal);
+                if(round.ShuttleEnabled && round.ShuttleActive && round.Returning && !(round.Coop && round.Opponent!=null && round.Opponent.Hp<=0))
+                {
+                    guide=goal=round.ShuttleStop.position;
+                    teamGoal=round.ShuttleReady?"前往校车前门":"到站牌后躲避";
+                }
                 var to=guide-round.Eye;
                 float bearing=Mathf.DeltaAngle(round.Yaw,Mathf.Atan2(to.x,to.z)*Mathf.Rad2Deg);
                 var tint=round.AtExit?mint:round.PathColor;
@@ -245,6 +253,11 @@ namespace Jingshi
                 if(teamGoal.Length>0)title=teamGoal;
                 if(round.Coop && round.Hp<=0)Center(cx-150,26,300,29,"等待队友救援",17,white);
                 else if(round.Coop && round.CanRevive)Center(cx-150,26,300,29,"救援队友",17,mint);
+                else if(round.ShuttleEnabled && round.AtShuttle && round.Returning && !round.Mantling)
+                {
+                    Center(cx-150,26,300,29,round.ShuttleReady?"校车已就绪":round.ShuttleActive?"守住站台":"校车撤离",17,white);
+                    Center(cx-145,53,290,21,round.ShuttleReady?(round.Coop && !round.MayBoard?"等待队友在前门会合":"按住 E 上车撤离"):round.ShuttleActive?"可躲到站牌后":"启动校车后守住前门八秒",13,round.ShuttleReady?mint:muted);
+                }
                 else if(round.Mantling)Center(cx-150,26,300,29,"正在攀爬",17,white);
                 else if(teamGoal.Length==0 && (atCase || round.AtExit))
                 {
@@ -291,6 +304,61 @@ namespace Jingshi
                 FieldPeerBearing();
             }
             SightFeedback(cx,cy);
+        }
+
+        bool FieldShuttleInteraction(float cx)
+        {
+            if(!round.ShuttleEnabled || !round.Returning || !round.AtShuttle || !round.Grounded || round.Mantling || round.Sliding)return false;
+            float y=height*.72f;
+            if(round.ShuttleActive && !round.ShuttleReady && round.Aiming)return true;
+            if(!round.ShuttleActive)
+                FieldInteraction(cx,y,"E","启动校车",round.Coop?"按住 0.8 秒 · 全队准备撤离":"按住 0.8 秒 · 额外赏金 +500",round.Progress,gold,
+                    round.Progress>0?((1-Mathf.Clamp01(round.Progress))*.8f).ToString("0.0")+" 秒":"");
+            else if(!round.ShuttleReady)
+            {
+                float wait=Mathf.Max(0,round.ShuttleWait);
+                FieldInteraction(cx,y,"","守住校车","可躲到站牌后",1-Mathf.Clamp01(wait/8),orange,Mathf.CeilToInt(wait)+" 秒");
+            }
+            else if(!round.MayBoard)
+                FieldInteraction(cx,y,"","等待队友到前门","两人在同一车门集合",0,mint,"");
+            else
+                FieldInteraction(cx,y,"E","上车撤离",round.Coop?"按住 1 秒 · 全队撤离":"按住 1 秒 · 额外赏金 +500",round.Progress,mint,
+                    round.Progress>0?(1-Mathf.Clamp01(round.Progress)).ToString("0.0")+" 秒":"");
+            return true;
+        }
+
+        void FieldShuttleStatus()
+        {
+            if(!round.ShuttleEnabled || !round.ShuttleActive || round.SearchActive || round.Coop && round.Hp<=0)return;
+            float x=width-253,y=round.ArchiveAlarm>0?153:113;
+            string status=round.ShuttleReady?(round.Coop && !round.MayBoard?"校车就绪 · 前门会合":"校车就绪 · 前门上车"):
+                "校车准备  "+Mathf.CeilToInt(Mathf.Max(0,round.ShuttleWait))+" 秒";
+            Text(x,y,231,25,status,14,round.ShuttleReady?mint:gold,false,TextAnchor.MiddleRight);
+            if(!round.ShuttleReady)
+            {
+                Fill(width-185,y+29,163,1,new Color(.88f,.90f,.82f,.16f));
+                Fill(width-185,y+29,163*(1-Mathf.Clamp01(round.ShuttleWait/8)),1.4f,gold);
+            }
+        }
+
+        void FieldShuttleMarker(float cx,float cy)
+        {
+            if(!round.ShuttleEnabled || !round.Returning || round.Aiming || round.ShuttleStop==null)return;
+            Vector3 door=round.ShuttleStop.position;
+            float distance=Vector3.Distance(round.Eye,door);
+            if(distance>42 || round.AtShuttle)return;
+            var at=cam.WorldToScreenPoint(door+Vector3.up*1.55f);
+            if(at.z<=0)return;
+            float x=at.x/scale,y=height-at.y/scale;
+            if(x<205 || x>width-155 || y<112 || y>height-145)return;
+            if(Mathf.Abs(x-cx)<55 && Mathf.Abs(y-cy)<38)y=cy-49;
+            var color=round.ShuttleReady?mint:gold;
+            // A small door outline marks the boarding side, leaving the centre clear for combat.
+            Stroke(x-5,y-8,x+5,y-8,1.2f,color);
+            Stroke(x-5,y-8,x-5,y+8,1.2f,color);Stroke(x+5,y-8,x+5,y+8,1.2f,color);
+            Stroke(x-7,y+9,x+7,y+9,1.2f,color);
+            Stroke(x+1,y+1,x+3,y+1,1.2f,color);
+            Text(x-40,y+13,80,21,"前门  "+Mathf.RoundToInt(distance)+" m",12,muted,false,TextAnchor.MiddleCenter);
         }
 
         void FieldPeerRules()

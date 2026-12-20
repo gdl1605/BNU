@@ -9,7 +9,7 @@ namespace Jingshi
     {
         public Vector3 eye,hitPoint,dashDirection,slideDir,ledge,climbDir,takeOff;
         public string notice;
-        public float[] f=new float[29];
+        public float[] f=new float[30];
         public int[] n=new int[15];
         public int flags;
 
@@ -35,7 +35,7 @@ namespace Jingshi
             f[13]=ScanCooldown;f[14]=Scan;f[15]=DashCooldown;f[16]=Dash;
             f[17]=HitTime;f[18]=ThreatTime;f[19]=ThreatAngle;f[20]=NoticeTime;
             f[21]=Stance;f[22]=Bloom;f[23]=cooldown;f[24]=coyoteLeft;
-            f[25]=recovery;f[26]=SlidePhase;f[27]=MantlePhase;f[28]=protectionNotice;
+            f[25]=recovery;f[26]=SlidePhase;f[27]=MantlePhase;f[28]=protectionNotice;f[29]=ShuttleStart;
             n[0]=Hp;n[1]=Ammo;n[2]=Reserve;n[3]=Kits;n[4]=Kills;
             n[5]=HitDamage;n[6]=PrecisionHits;n[7]=RivalKills;n[8]=(int)Result;
             n[9]=Target==null?-1:Bots.IndexOf(Target);
@@ -45,7 +45,7 @@ namespace Jingshi
                 (Crouched?16:0)|(Sprinting?32:0)|(Destroyed?64:0)|(Critical?128:0)|
                 (RivalHit?256:0)|(Mantling?512:0)|(Sliding?1024:0)|(OnContainer?2048:0)|
                 (contactDone?4096:0)|(OnPlayerTarget?8192:0)|(previousPlayerHit?16384:0)|
-                (SearchActive?32768:0);
+                (SearchActive?32768:0)|(TookShuttle?65536:0);
         }
 
         internal void ApplyPeerPose(PeerPose p,bool local)
@@ -62,12 +62,12 @@ namespace Jingshi
             ScanCooldown=f[13];Scan=f[14];DashCooldown=f[15];Dash=f[16];
             HitTime=f[17];ThreatTime=f[18];ThreatAngle=f[19];NoticeTime=f[20];
             Stance=f[21];Bloom=f[22];cooldown=f[23];coyoteLeft=f[24];
-            recovery=f[25];SlidePhase=f[26];MantlePhase=f[27];protectionNotice=f[28];
+            recovery=f[25];SlidePhase=f[26];MantlePhase=f[27];protectionNotice=f[28];ShuttleStart=f[29];TookShuttle=(bits&65536)!=0;
             Hp=n[0];Ammo=n[1];Reserve=n[2];Kits=n[3];Kills=n[4];
             HitDamage=n[5];PrecisionHits=n[6];RivalKills=n[7];Result=(Outcome)n[8];
             Target=n[9]>=0 && n[9]<Bots.Count?Bots[n[9]]:null;
             RivalTarget=n[10]>=0 && n[10]<Rivals.Count?Rivals[n[10]]:null;
-            PeerDamage=n[11];PeerHits=n[12];Revives=n[13];Zone=n[14]>=0 && n[14]<map.exits.Length?map.exits[n[14]]:null;
+            PeerDamage=n[11];PeerHits=n[12];Revives=n[13];Zone=TookShuttle?ShuttleStop:n[14]>=0 && n[14]<map.exits.Length?map.exits[n[14]]:null;
             Grounded=(bits&1)!=0;Blade=(bits&2)!=0;HeavyCut=(bits&4)!=0;Aiming=(bits&8)!=0;
             Crouched=(bits&16)!=0;Sprinting=(bits&32)!=0;Destroyed=(bits&64)!=0;Critical=(bits&128)!=0;
             RivalHit=(bits&256)!=0;Mantling=(bits&512)!=0;Sliding=(bits&1024)!=0;OnContainer=(bits&2048)!=0;

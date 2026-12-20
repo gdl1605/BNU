@@ -149,7 +149,7 @@ namespace Jingshi
             }
             SearchCache=packet.search>=0 && packet.search<Chests.Count?Chests[packet.search]:null;
             Near=packet.near>=0 && packet.near<Chests.Count?Chests[packet.near]:null;
-            Zone=packet.zone==null?null:Array.Find(map.exits,e=>e.id==packet.zone);
+            Zone=TookShuttle?ShuttleStop:packet.zone==null?null:Array.Find(map.exits,e=>e.id==packet.zone);
             ArchiveOpening=packet.opening;ArchiveAlarm=packet.alarm;Progress=packet.progress;
             SearchFeedback=packet.feedback;searchDone=packet.done;searchDoneTime=packet.doneTime;
             SearchGlow=packet.glow;SearchTransferPulse=packet.transfer;

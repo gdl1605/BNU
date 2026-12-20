@@ -249,7 +249,7 @@ namespace Jingshi
             x=(width-1040)*.5f;
             y=(height-608)*.5f;
             bool win=round.Result==Outcome.Extracted;
-            string outcome=win?"撤离成功":round.Result==Outcome.Timeout?"信号中断":round.Result==Outcome.Abandoned?"行动终止":"行动失败";
+            string outcome=win?(round.TookShuttle?"校车撤离":"撤离成功"):round.Result==Outcome.Timeout?"信号中断":round.Result==Outcome.Abandoned?"行动终止":"行动失败";
             var status=win?mint:orange;
             SurfaceBox(x,y,1040,608);
             // The outcome and actual payment establish the hierarchy before the detailed manifest.
@@ -294,7 +294,7 @@ namespace Jingshi
             {
                 Text(x+33,y+351,160,23,"物资价值",13,muted);
                 Text(x+33,y+376,160,34,round.Value.ToString("N0"),24,white,true);
-                Text(x+235,y+351,160,23,"击落赏金",13,muted);
+                Text(x+235,y+351,160,23,round.TookShuttle?"校车及击落赏金":"击落赏金",13,muted);
                 Text(x+235,y+376,160,34,"+ "+round.Bonus.ToString("N0"),24,white,true);
                 Text(x+441,y+351,179,23,"合约倍率",13,muted);
                 Text(x+441,y+376,179,34,"× "+(round.HighRisk?rules.operation.highRiskMultiplier:1f).ToString("0.#"),24,white,true);

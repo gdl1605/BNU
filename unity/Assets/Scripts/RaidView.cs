@@ -41,9 +41,11 @@ namespace Jingshi
             Landscape(ground,map);
             CityEdge(ground);
             FurnishArchive(ground,map.archive);
+            BusStop(ground);
             Bake(ground);
             ReleaseGrove();
             BuildCampus(field.transform);
+            BuildShuttle(map);
             BuildPavement();
             InstallVault(map.archive);
             BuildRescue(map,rules,field.transform);
@@ -102,7 +104,7 @@ namespace Jingshi
             int index=0;
             foreach (var o in map.cover)
             {
-                if(o.type=="archive")continue;
+                if(o.type=="archive" || o.type=="shuttle" || o.type=="shelter")continue;
                 var t=Group(root,o.id);
                 t.localPosition=o.Center;
                 if (o.type=="tree")
@@ -340,6 +342,7 @@ namespace Jingshi
             }
             ClimbHands(r,dt);
             SlideSprayFrame(r,dt);
+            ShuttleFrame(r,dt);
             if(r.Opponent!=null)PosePeer(r,dt);
             ReflectPavement();
         }
@@ -350,6 +353,7 @@ namespace Jingshi
             ReleasePeer();ReleasePlume();ReleaseBrass();
             DisposeClimb(); DisposeSlideSpray();
             DisposeArchiveLight();DisposeArchiveShell();
+            DisposeShuttleGlass();DisposeShuttleLights();
             DisposePavement(); DisposeEvacuation(); DisposeCampus(); DisposeFoliage(); DisposeWeather(); DisposeRescue();
             hands.SetActive(false);
             Object.Destroy(dusk);

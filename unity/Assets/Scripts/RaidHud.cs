@@ -140,8 +140,8 @@ namespace Jingshi
                 SurfaceBox(46,height-148,305,86);
                 Stroke(67,height-112,74,height-105,3,mint);
                 Stroke(74,height-105,88,height-121,3,mint);
-                Text(107,height-138,230,34,round.Zone.id+" 区   ·   接应完成",18,mint,true);
-                Text(107,height-105,230,28,"已带出 "+round.Bag.Count+" 件物资    + "+round.Payout,15,white);
+                Text(107,height-138,230,34,round.TookShuttle?"C 区   ·   校车发车":round.Zone.id+" 区   ·   接应完成",18,mint,true);
+                Text(107,height-105,230,28,round.Coop?"共同带出    "+(round.Value+round.Opponent.Value):"已带出 "+round.Bag.Count+" 件物资    + "+round.Payout,15,white);
                 return;
             }
             if(mode==ScreenMode.Paused){NativePanel(true);return;}

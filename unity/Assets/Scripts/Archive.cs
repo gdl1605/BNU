@@ -30,6 +30,7 @@ namespace Jingshi
             Archive.id="archive-vault";Archive.archive=true;
             walls.Add(new Bounds(site.safe+Vector3.up*site.size.y*.5f,site.size));
             overhead=new[]{
+                new Bounds(new Vector3(-33.08f,2.90f,2.5f),new Vector3(2.34f,.14f,7.12f)),
                 new Bounds(site.center+Vector3.up*4.36f,new Vector3(12.32f,.32f,12.32f)),
                 new Bounds(site.center+new Vector3(-6,3.675f,0),new Vector3(.32f,1.05f,3.8f)),
                 new Bounds(site.center+new Vector3(0,3.675f,6),new Vector3(3.8f,1.05f,.32f))

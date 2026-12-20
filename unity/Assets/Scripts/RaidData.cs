@@ -36,7 +36,7 @@ namespace Jingshi
     {
         [Serializable] public class Limits { public float left, right, top, bottom; }
         public Limits bounds;
-        public Marker spawn;
+        public Marker spawn,shuttleStop;
         public Marker[] caches, exits, patrols;
         public RivalStart[] rivals;
         public string[] surveySites;
@@ -50,6 +50,7 @@ namespace Jingshi
         {
             var map = JsonUtility.FromJson<FieldData>(Resources.Load<TextAsset>("map").text);
             map.spawn.position.z *= -1;
+            map.shuttleStop.position.z*=-1;
             foreach (var points in new[] {map.caches, map.exits, map.patrols})
                 foreach (var p in points) p.position.z *= -1;
             foreach (var s in map.rivals) s.position.z *= -1;
