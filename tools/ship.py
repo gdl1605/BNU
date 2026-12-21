@@ -121,10 +121,13 @@ class GitHub:
         return json.loads(run('gh', 'api', f'repos/{self.repo}/{path}', *args))
 
     def pr(self, number):
-        fields = ('number,url,baseRefName,headRefName,headRefOid,state,isDraft,reviewDecision,mergeCommit,'
-                  'mergeable,mergeStateStatus,statusCheckRollup')
+        fields = ('number,url,author,isCrossRepository,baseRefName,baseRefOid,headRefName,headRefOid,'
+                  'state,isDraft,reviewDecision,mergeCommit,mergeable,mergeStateStatus,statusCheckRollup')
         pr = json.loads(self.gh('pr', 'view', str(number), '--json', fields))
-        routes.work(routes.registry(), pr['headRefName'], pr['baseRefName'])
+        if pr['isCrossRepository'] and not pr['headRefName'].startswith('task/'):
+            routes.target(routes.registry(), pr['baseRefName'])
+        else:
+            routes.work(routes.registry(), pr['headRefName'], pr['baseRefName'])
         return pr
 
     def pr_paths(self, number):
@@ -243,16 +246,51 @@ class GitHub:
             raise SystemExit('PR 已出现另一笔提交，按当前版本继续审查。')
         return pr
 
+    def can_merge(self, pr, projects, actor):
+        project = routes.target(projects, pr['baseRefName'])
+        actor = actor.casefold()
+        if actor in (project.owner.casefold(), projects['main'].owner.casefold()):
+            return True
+        if (project.key != 'main' or pr['isCrossRepository']
+                or pr['author']['login'].casefold() != actor):
+            return False
+
+        # Creators also ship two generated changes to main. Match the actual diff.
+        register = re.fullmatch(r'task/main/register-(.+)', pr['headRefName'])
+        link = re.fullmatch(r'task/main/link-(.+)-[a-f0-9]{8}', pr['headRefName'])
+        if not (register or link):
+            return False
+        head = pr['headRefOid']
+        base = git('merge-base', pr['baseRefOid'], head)
+        paths = between(base, head)
+        if register and paths == [routes.FILE]:
+            key = register[1]
+            before, after = routes.registry(base), routes.registry(head)
+            return (key not in before and key in after and after[key].owner.casefold() == actor
+                    and after == {**before, key: after[key]})
+        if link and paths == ['README.md']:
+            linked = projects.get(link[1])
+            if linked and linked.owner.casefold() == actor:
+                url = self.site_url(linked, canonical=True)
+                original = git('show', f'{base}:README.md')
+                updated = with_project_link(original, linked, url, self.repo, online_release(url, linked.key))
+                return git('show', f'{head}:README.md') == updated
+        return False
+
     def merge(self, pr, expected):
         number = pr['number']
         if pr['state'] != 'OPEN':
             return pr
-        project = routes.target(routes.registry(), pr['baseRefName'])
-        local = routes.binding(routes.registry(), git('branch','--show-current'))
+        projects = routes.registry()
+        project = routes.target(projects, pr['baseRefName'])
+        local = routes.binding(projects, git('branch','--show-current'))
         if local.key != project.key:
             raise SystemExit(f'请从 {project.branch} 或其任务分支使用该项目的 ship 续合')
+        # Reviewers and PR authors can be different people.
+        if not self.can_merge(pr, projects, run('gh', 'api', 'user', '--jq', '.login')):
+            print(f"PR 已提交 · 等待 @{project.owner} 审核合并 · {pr['url']} · HEAD {pr['headRefOid']}")
+            return None
         routes.fetch(project.branch)
-        owner_change = require_authority(self.pr_paths(number), project.ref)
         # A newly created PR can precede registration of its check. Follow the actual
         # PR while GitHub computes its mergeability; keep all writes outside this loop.
         while pr['state'] == 'OPEN':
@@ -260,8 +298,7 @@ class GitHub:
                 raise SystemExit('PR 已切换归属分支')
             if pr['headRefOid'] != expected:
                 raise SystemExit(f"审查版本 {expected}，当前版本 {pr['headRefOid']}。")
-            if pr['isDraft'] or pr['reviewDecision'] == 'CHANGES_REQUESTED' \
-                    or (pr['reviewDecision'] == 'REVIEW_REQUIRED' and not owner_change) \
+            if pr['isDraft'] or pr['reviewDecision'] in ('CHANGES_REQUESTED', 'REVIEW_REQUIRED') \
                     or pr['mergeable'] == 'CONFLICTING' or pr['mergeStateStatus'] == 'BEHIND':
                 print('PR 等待处理', pr['url'], pr['reviewDecision'], pr['mergeStateStatus'])
                 return pr
@@ -392,7 +429,7 @@ def initialize(key):
 
 def main():
     os.chdir(ROOT)
-    p = argparse.ArgumentParser(description='推送工作分支，创建或复用 PR，等待 campus-check 通过后自动合并并跟踪发布')
+    p = argparse.ArgumentParser(description='创建或复用 PR，交给对应负责人合并。负责人运行时等待 campus-check 通过并跟踪发布')
     mode = p.add_mutually_exclusive_group()
     mode.add_argument('--list', action='store_true', help='列出已登记项目和发布地址')
     mode.add_argument('--start', nargs=2, metavar=('ID','TASK'), help='从指定归属分支创建全新任务分支')
@@ -437,6 +474,8 @@ def main():
         git('commit', '-m', f'登记玩法：{key}', '--', routes.FILE)
         pr = gh.open_pr(args.body_file, None)
         pr = gh.merge(pr, pr['headRefOid'])
+        if pr is None:
+            return
         print(f"玩法登记 · {pr['state']} · {pr['url']}")
         if pr['state'] != 'MERGED':
             raise SystemExit(2)
@@ -453,6 +492,8 @@ def main():
     if pr is None:
         return
     pr = gh.merge(pr, args.head or pr['headRefOid'])
+    if pr is None:
+        return
     if args.issue and pr['state'] == 'MERGED':
         # GitHub automatically closes linked tasks only on its default branch.
         if pr['baseRefName'] != 'main':

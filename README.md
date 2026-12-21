@@ -1,5 +1,9 @@
 # BNU 校园共建
 
+**参与已有项目** · 在下表找到游戏的归属分支，或选 `main` 改进海淀校园。直接 [Fork 仓库](https://github.com/gdl1605/BNU/fork)，通过 GitHub 网页向对应分支提交 PR，由[项目负责人](projects.json)审核合并。[第一次贡献示例](docs/试跑.md#通过-fork-贡献)
+
+**申请成为创作者** · 给 [yangkem3@gmail.com](mailto:yangkem3@gmail.com) 发邮件，介绍自己、专业、GitHub 用户名和想做的游戏或改动。Gary 审核通过后会邀请你成为仓库协作者。接受一次邀请后就能[自助创建多个游戏](docs/exec-plans/active/玩法项目.md#建项)，每个新游戏默认由你负责。
+
 ## 在线入口与项目分支
 
 <!-- bnu:online-projects -->
@@ -32,7 +36,7 @@
 
 线上版本按各项目实际发布独立编号，从 `v1` 开始。新提交上线后加一，同一提交重跑沿用原版本。发布时间来自正式域名的当前发布记录。
 
-用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。在任务分支运行下列命令交付，先更新主站发布工具，再创建或复用 PR，等 `campus-check` 通过后合入表中的目标分支。
+协作者用 `bash tools/ship.sh --start 项目编号 任务名` 从对应分支开工。在任务分支运行下列命令，使用最新主站工具创建或复用 PR。项目负责人和 Gary 可在 `campus-check` 通过后自动合并。跨项目贡献会显示 PR 链接和待审核的负责人。
 
 ```bash
 git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s --
@@ -47,7 +51,7 @@ Agent 默认在约定的功能做完时提醒一次。新玩法首次可玩时�
 | 对 Agent 说 | 执行动作 |
 |---|---|
 | 看 Demo | 用当前工作区构建本机预览，等价于 `bash tools/ship.sh --demo`。打开终端打印的网址，Ctrl+C 结束服务 |
-| ship | 将本次成果提交到当前项目的归属分支，返回 PR 和发布结果 |
+| ship | 提交到目标项目，返回待审核的 PR 或合并和发布结果 |
 | 创建新玩法，做一个校园定向赛 | 依照[项目手册](docs/exec-plans/active/玩法项目.md)单独建项 |
 | 这轮每个节点完成后自动 ship | 每到约定节点直接走发布流程，下一节点从合入后的版本开工 |
 
@@ -115,7 +119,7 @@ npm.cmd ci --ignore-scripts --no-audit --no-fund
 | 更新整站 | `python tools/build.py` |
 | 输出样区审查图与可编辑样区工程 | `python tools/build.py --preview --blend` |
 | 查看已提交的改动范围 | `bash tools/ship.sh --plan` |
-| 交付并关闭对应 Issue，自动提 PR、等待检查、合并并回读 | `bash tools/ship.sh --issue 42`，42 换成实际认领编号 |
+| 提 PR 并关联认领任务 | `bash tools/ship.sh --issue 42`，42 换成实际认领编号 |
 | 只读查询指定 PR | `bash tools/ship.sh --status 42` |
 | 合并已审版本 | `bash tools/ship.sh --merge 42 --head 审过的完整提交号` |
 

@@ -181,17 +181,20 @@ def ci():
     parser.add_argument('--head')
     parser.add_argument('--base')
     parser.add_argument('--author')
+    parser.add_argument('--fork', action='store_true')
     args = parser.parse_args()
     projects = registry()
     p = target(projects, args.branch)
     if args.head:
         from access import policy, maintenance, check_login
-        work(projects, args.head, args.branch)
+        # Forks can use a local branch name. Explicit BNU task names still bind to their project.
+        if not args.fork or args.head.startswith('task/'):
+            work(projects, args.head, args.branch)
         changed = git('diff', '--no-renames', '--name-only', '-z', args.base, 'HEAD').strip('\0').split('\0')
         owner, patterns = policy(args.base)
         if FILE in changed:
-            if p.key != 'main':
-                raise SystemExit('项目注册由 main 维护')
+            if p.key != 'main' or args.fork:
+                raise SystemExit('项目登记由协作者从 BNU 仓库向 main 提交。创作者申请见 README。')
             if not (ROOT / FILE).is_file():
                 raise SystemExit('主站须保留项目注册表')
             before = json.loads(git('show', f'{args.base}:{FILE}'))
