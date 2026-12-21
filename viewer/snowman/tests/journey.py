@@ -37,10 +37,12 @@ PROBE = """window.qaState=()=>({mode,modal,idx,scale,left,top,p:g?.p,time:g?.tim
  items:g?.items.map(o=>o.done),cool:g?.cool,ring:g?.ring,caught:g?.caught,
  complete:g?.complete,wick:g?.wick,spark:g?.spark,finalTime:g?.finalTime,
  points:g?.items.map(a=>({x:a.x,y:a.y,bx:a.bx,by:a.by,awake:a.awake})),end:g?.end,
+ unsafeFollower:idx===14&&g?.items.some(a=>a.walk&&inSight(a)),
  rolling:!!g?.extra?.ball});"""
 
 CLOCK = """let now=0,queue=[];window.requestAnimationFrame=fn=>{queue.push(fn);return queue.length};
-window.advance=n=>{while(n--){const fs=queue;queue=[];now+=50;for(const f of fs)f(now)}
+window.advance=n=>{while(n--){const fs=queue;queue=[];now+=50;for(const f of fs)f(now);
+ if(window.qaState?.().unsafeFollower)throw Error('Follower moved inside a warning or watch cone')}
 return window.qaState?.()}"""
 
 def stage(game, folder):
@@ -139,9 +141,22 @@ def run(page, url, out, replay, prefix):
         snap(f'{i+1:02}-win')
         save()
 
+    def story(chapter):
+        # The chapter prologues and the coda use their own clock over an inert game.
+        reel = page.locator('#interlude')
+        assert reel.is_visible() and reel.get_attribute('data-ch') == str(chapter)
+        state = advance(40)
+        assert page.locator('#storyPoem').inner_text().strip()
+        if chapter != 5:
+            assert state['elapsed'] == 0
+        snap(f'story-{chapter}')
+        send('click','storySkip')
+        assert reel.is_hidden()
+
     def classic():
         advance()
         send('click','start')
+        story(0)
         assert advance(12)['elapsed']==0
         send('down','d')
         first = advance(5)
@@ -165,6 +180,8 @@ def run(page, url, out, replay, prefix):
         send('settle')
         send('click','retry')
         for i,path in enumerate(ROUTES):
+            if i in (3,6):
+                story(i//3)
             s = advance(2)
             assert s['idx']==i and s['elapsed']==0 and s['modal']=='', s
             snap(f'{i+1:02}-start')
@@ -251,6 +268,8 @@ def run(page, url, out, replay, prefix):
             raise AssertionError(('timeout in stage',i+1,state))
 
         for i in range(9,15):
+            if i in (9,12):
+                story(i//3)
             state=advance(2)
             assert state['idx']==i and state['elapsed']==0 and not state['modal'], state
             points=state['points']
@@ -310,6 +329,8 @@ def run(page, url, out, replay, prefix):
             assert state['found']==0, state
             snap(f'{i+1:02}-ready')
             wait_until(lambda s:s['modal']=='win',5)
+            if i==14:
+                story(5)
             send('settle')
             send('check',i,state['finalTime'])
             send('download')
@@ -318,11 +339,16 @@ def run(page, url, out, replay, prefix):
 
     def play_trace(file):
         trace=json.loads(file.read_text(encoding='utf8'))
+        legacy = not any(step[1:] == ['click','storySkip'] for step in trace)
         for ix,(at,action,*args) in enumerate(trace):
             assert at>=frame
             if at>frame:
                 advance(at-frame)
             send(action,*args)
+            # Legacy traces predate prologues. Skip them in the same logical frame.
+            if legacy and action=='click' and args[0] in ('start','next') and len(times)<9:
+                if page.locator('#interlude').is_visible():
+                    send('press','Escape')
             if action=='check' and (ix+1==len(trace) or trace[ix+1][1]!='download'):
                 download('savePhoto',None)
 
@@ -399,6 +425,9 @@ def upgrade(browser,url,out,ignore_https_errors):
         assert [page.locator(f'#card{i} .gold').count() for i in range(3)]==[3,2,1]
         page.tap('#close')
         page.tap('#start')
+        assert page.locator('#interlude').get_attribute('data-ch')=='3'
+        page.tap('#storySkip')
+        assert page.locator('#interlude').is_hidden()
         assert page.locator('#place').inner_text()=='雪地球场'
         assert page.locator('#bell').get_attribute('aria-label')=='投雪球'
         assert page.locator('#elapsed').inner_text()=='0.0 秒'
@@ -413,6 +442,7 @@ def upgrade(browser,url,out,ignore_https_errors):
         state=page.evaluate('key=>JSON.parse(localStorage.getItem(key))',key)
         assert state['records'][:9]==old['records']
         assert not state['mute'] and not any(state['records'][9:])
+        assert state['winter']['seen'] & (1 << 3)
         assert not errors,errors
         print('PASS: v2 migration, legacy album, mobile continue, restart and record preservation',flush=True)
     finally:

@@ -1,8 +1,8 @@
-// 《雪人不在家》 · 原创三拍子小曲和拟音，使用 Web Audio 实时演奏。
+// 《雪人不在家》 · 五章室内乐、尾声与雪地拟音。
 (() => {
   'use strict';
-  let ctx, master, space, room, snow, score, timer;
-  let active = false, silent = false, paused = false, stage = 0, next = 0, tick = 0;
+  let ctx, master, space, room, snow;
+  let active = false, silent = false, paused = false, stage = 0;
   let foot = 0;
   const last = new Map();
   const hz = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -53,192 +53,99 @@
   function cue(at, notes, gap, vol, len = 1) {
     notes.forEach((n, i) => key(at + gap * i, n, len, vol, room, true));
   }
-  // The walking figure in the first eight bars becomes an answer in the next eight.
-  // Each row holds a bass, two inner voices and two sparse sequences of eighth notes.
-  const music = [
-    [38, 57, 66, [74, 0, 0, 76, 78, 0], [0, 0, 69, 73, 74, 0]],
-    [43, 59, 62, [71, 0, 0, 0, 69, 0], [76, 0, 0, 74, 71, 0]],
-    [42, 57, 62, [66, 0, 69, 0, 74, 0], [69, 0, 66, 0, 0, 0]],
-    [40, 55, 62, [0, 0, 0, 71, 69, 0], [0, 0, 67, 69, 71, 0]],
-    [35, 54, 62, [66, 0, 0, 0, 69, 71], [74, 0, 73, 0, 69, 0]],
-    [43, 57, 59, [74, 0, 0, 0, 76, 0], [71, 0, 0, 0, 67, 0]],
-    [45, 55, 61, [73, 0, 69, 0, 0, 0], [69, 0, 0, 73, 76, 0]],
-    [38, 54, 57, [62, 0, 0, 0, 0, 0], [74, 0, 0, 0, 0, 0]]
-  ];
-  const tempo = [84, 102, 77, 78, 69, 72, 112, 81, 104, 108, 90, 76, 67, 88, 82];
-  // The same three-beat step underpins each chapter. Numbers are MIDI pitches.
-  // The gaps leave space for footsteps, glances, and interactive bells.
-  const courtyard = [
-    [66,69,0, 0,62,0], [0,59,0, 62,64,0],
-    [66,0,69, 0,66,0], [64,0,0, 0,62,0],
-    [59,62,0, 0,66,0], [67,0,0, 71,69,0],
-    [64,0,0, 61,0,0], [62,0,0, 0,0,0]
-  ];
-  const festival = [
-    [74,0,78, 76,74,0], [71,0,69, 0,71,0],
-    [74,76,78, 0,81,0], [76,0,74, 0,0,0],
-    [71,0,74, 78,0,74], [76,74,0, 0,71,0],
-    [69,0,71, 74,76,0], [74,0,0, 0,0,0]
-  ];
-  function chapterBeat(i, at) {
-    const bar = Math.floor(i / 6) % 8, pos = i % 6;
-    const [bass, v1, v2] = music[bar];
-    const root = [3, -2, 0, 2, -3, 0][stage - 3];
-    const ice = stage === 6, warm = stage === 8, busy = ice || warm;
-    const soft = stage === 4 || stage === 5;
-    const phrase = busy ? festival : courtyard;
-    const note = phrase[bar][pos];
-    const reply = (Math.floor(i / 48) % 2) !== 0;
-    if (pos === 0) {
-      const f = hz(bass + root);
-      tone(at, f, busy ? 1.1 : 2.6, soft ? 0.029 : 0.05, 'triangle', score, f, 0.039);
-      if (stage === 7 || stage === 4) {
-        // A soft sustained chord behind the little camera waltz.
-        const n = hz(v1 + root);
-        tone(at, n, 2.45, 0.018, 'sine', score, n * 1.003, 0.44);
-        tone(at, hz(v2 + root), 2.55, 0.015, 'sine', score, hz(v2 + root) * 0.999, 0.55);
-      }
-      if (warm && bar !== 7) {
-        tone(at, 145, 0.25, 0.041, 'sine', score, 64, 0.006);
-        key(at + 0.06, v1 + root, 0.38, 0.021, score);
-      }
+  // Every scene shares one continuous music and ambience clock.
+  // Keep two decoded music tracks and crossfade only when the next is ready.
+  let bus,strings,bed,chosen=-1,requested=-1,loading=false,danger=false;
+  let musicSerial=0;
+  const buffers=new Map(), pending=new Map();
+  const preferences={music:.74,effects:.78};
+  function fade(g, value, speed) {
+    if(!g || !ctx)return;
+    const p=g.gain, now=ctx.currentTime;
+    if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(now);
+    else {
+      const v=p.value;
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(v,now)
     }
-    if (bar !== 7 && (pos === 2 || pos === 4) && (!soft || pos === 4)) {
-      const n = (pos === 2 ? v1 : v2) + root;
-      key(at + 0.024, n, busy ? 0.58 : 1.32, soft ? 0.013 : 0.022, score);
-      if (ice && pos === 4) key(at + 0.1, n + 12, 0.41, 0.012, score, true);
-    }
-    if (!note || (soft && pos % 2 === 1)) return;
-    if (stage === 5 && pos !== 0) return;
-    const pitch = note + root + (stage === 4 || stage === 7 ? 12 : 0);
-    const length = [1.11, 1.85, 2.6, 0.68, 2.25, 0.94][stage - 3];
-    const offset = stage === 3 && pos % 2 === 1 ? 0.056 : 0;
-    key(at + offset, pitch, length, soft ? 0.019 : busy ? 0.035 : 0.038, score, ice || stage === 7 || reply);
-    if (warm && (pos === 0 || pos === 3)) {
-      key(at + 0.032, pitch - 12, 0.68, 0.029, score);
-      if (reply) key(at + 0.14, pitch, 0.64, 0.014, score, true);
-    }
+    p.setTargetAtTime(value,now,speed);
   }
-  // The two new chapters share a rising three-note motif. On the lake the
-  // reflection answers in contrary motion. The last scene recalls the opening.
-  const fair = [
-    [38,57,66, [62,64,66, 0,69,0]],
-    [42,57,62, [74,0,69, 0,66,0]],
-    [43,59,62, [67,0,71, 0,74,0]],
-    [45,61,64, [76,0,73, 71,69,0]],
-    [47,62,66, [71,0,69, 0,66,0]],
-    [40,55,62, [64,66,67, 0,71,0]],
-    [45,57,64, [69,0,64, 0,61,0]],
-    [38,54,57, [62,0,0, 0,0,0]]
-  ];
-  const letters = [
-    [35,54,62, [0,0,66, 0,69,0]],
-    [43,55,62, [71,0,0, 0,67,0]],
-    [38,57,66, [66,0,62, 0,0,64]],
-    [45,57,61, [64,0,0, 0,69,0]],
-    [47,54,62, [71,0,74, 0,78,0]],
-    [43,59,62, [76,0,74, 0,71,0]],
-    [45,57,64, [69,0,0, 73,0,0]],
-    [38,54,57, [74,0,0, 0,0,0]]
-  ];
-  function winterBeat(i,at) {
-    const bar = Math.floor(i/6)%8, pos = i%6, repeat = (i%96)>=48;
-    const [bass,lo,hi,melody] = (stage<12 ? fair : stage===14 ? music : letters)[bar];
-    const bowling=stage===9, print=stage===10, lake=stage===11;
-    const star=stage===12, post=stage===13, lastScene=stage===14;
-    const root=[0,5,-2,2,-2,0][stage-9];
-    const eighth=30/tempo[stage];
-    if(pos===0){
-      const f=hz(bass+root);
-      tone(at, f, bowling ? .75 : 2.4, bowling ? .046 : .035, 'triangle', score, f, .045);
-      if(lake || star || lastScene) {
-        for(const n of [lo,hi]) {
-          const hz0=hz(n+root);
-          tone(at,hz0,3.1,.017,'sine',score,hz0*1.004,.48);
-        }
+  function mix(){
+    fade(master,preferences.effects,.05);
+    fade(strings,preferences.music*(danger ? .055 : .86),danger ? .043 : .24);
+  }
+  async function decode(name){
+    if(buffers.has(name))return buffers.get(name);
+    if(pending.has(name))return pending.get(name);
+    const ready=(async()=>{
+      let bytes;
+      if(window.WinterSounds?.[name]){
+        const bin=atob(window.WinterSounds[name]),arr=new Uint8Array(bin.length);
+        for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+        bytes=arr.buffer;
+      }else{
+        const req=await fetch('./audio/'+name+'.mp3');
+        if(!req.ok)throw Error('audio '+req.status);
+        bytes=await req.arrayBuffer();
       }
-    }
-    if(bar!==7) {
-      if(bowling && (pos===0 || pos===3)){
-        tone(at,130,.15,.044,'sine',score,59,.005);
-        key(at+.02,lo,.35,.022,score);
+      const decoded=await ctx.decodeAudioData(bytes);
+      buffers.set(name,decoded);
+      while(buffers.size>2)buffers.delete(buffers.keys().next().value);
+      return decoded;
+    })();
+    pending.set(name,ready);
+    try{return await ready}finally{pending.delete(name)}
+  }
+  function silenceTrack(track,seconds){
+    if(!track || !ctx)return;
+    fade(track.gain,0,seconds/5);
+    try{track.node.stop(ctx.currentTime+seconds)}catch{}
+  }
+  function track(buffer,out,loop,attack,ch){
+    const node=ctx.createBufferSource(), level=gain(0,out);
+    node.buffer=buffer;node.loop=loop;node.connect(level);
+    const next={node,gain:level,ch};
+    node.onended=()=>{
+      if(bed===next)bed=null;
+      node.disconnect();level.disconnect()
+    };
+    const at=ctx.currentTime;
+    level.gain.linearRampToValueAtTime(1,at+attack);
+    node.start(at);
+    return next
+  }
+  function theme(ch,restart=false){
+    requested=ch;
+    if(!restart&&chosen===ch&&(loading||bed||ch===5))return;
+    chosen=ch;const token=++musicSerial;loading=false;
+    if(!ctx||!active||silent||ch<0){
+      // A new chapter selected during mute will resume with the right theme.
+      if(bed&&(bed.ch!==ch||restart)){
+        try{bed.node.stop()}catch{}
+        bed=null
       }
-      if(print && pos%2===0)key(at+.025,[lo,hi,lo][pos/2]+root,.52,.021,score);
-      if(post && (pos===1 || pos===4))key(at,lo+root,.76,.021,score);
-      if(lastScene && pos%2===0)key(at+.02,[lo,hi,lo+12][pos/2],1.7,.021,score,true);
-    }
-    if(lake){
-      if(pos!==0) return;
-      const n=melody[0]+root;
-      key(at,n+12,2.1,.032,score,true);
-      key(at+eighth*2,lo+root,1.3,.021,score);
-      key(at+eighth*3,2*(67+root)-n,1.95,.028,score,true);
       return;
     }
-    const note=lastScene && repeat ? letters[bar][3][pos] : melody[pos];
-    if(!note || (star && pos%2===1))return;
-    const pitch=note+root+(star || print || (bowling && repeat) ? 12 : 0);
-    const length=bowling ? .54 : star ? 2.9 : print ? 1.18 : 1.64;
-    key(at,pitch,length,star ? .026 : .036,score,star || post || lastScene);
-    if(post)key(at+eighth*2,pitch-12,.91,.014,score);
-    if(lastScene && (pos===0 || pos===4))key(at+.05,pitch-12,1.8,.021,score);
-  }
-  function beat(i, at) {
-    if (stage >= 9) return winterBeat(i, at);
-    if (stage >= 3) return chapterBeat(i, at);
-    const bar = Math.floor(i / 6) % 16;
-    const pos = i % 6;
-    const [bass, v1, v2, a, b] = music[bar % 8];
-    const note = (bar < 8 ? a : b)[pos];
-    const root = [0, 3, -2][stage];
-    const quiet = bar % 8 === 7;
-    if (pos === 0) {
-      tone(at, hz(bass + root), 2.05, 0.057, 'triangle', score, hz(bass + root), 0.065);
-      if (stage === 2) {
-        tone(at, hz(v1 + root), 2.85, 0.025, 'sine', score, hz(v1 + root + 0.03), 0.5);
-        tone(at, hz(v2 + root), 2.55, 0.019, 'sine', score, hz(v2 + root - 0.03), 0.45);
-      }
-    }
-    if (!quiet && (pos === 2 || pos === 4)) {
-      key(at + 0.016, (pos === 2 ? v1 : v2) + root, stage === 1 ? 0.66 : 1.45, 0.024, score);
-      if (stage === 1 && pos === 2) key(at + 0.065, v2 + root, 0.6, 0.016, score);
-    }
-    if (note) {
-      const vol = [0.044, 0.034, 0.036][stage] * (pos === 0 ? 1 : 0.81);
-      key(at, note + root, [1.55, 0.94, 2.05][stage], vol, score, bar >= 8 || stage === 2);
-      if (stage === 1 && pos === 0) key(at + 0.11, note + root - 12, 0.45, vol * 0.5, score);
-    }
-  }
-  function schedule() {
-    if (!ctx || ctx.state !== 'running' || document.hidden || silent || paused) return;
-    const now = ctx.currentTime;
-    if (next < now) next = now + 0.025;
-    while (next < now + 0.18) {
-      beat(tick, next);
-      next += 30 / tempo[stage] * (tick % 2 ? 0.96 : 1.04);
-      tick++;
-    }
-  }
-  function fade(g, value, speed) {
-    g.gain.cancelScheduledValues(ctx.currentTime);
-    g.gain.setTargetAtTime(value, ctx.currentTime, speed);
-  }
-  function changeScore() {
-    if (score) {
-      const old = score;
-      fade(old, 0, 0.12);
-      setTimeout(() => old.disconnect(), 850);
-    }
-    score = gain(0, room);
-    fade(score, 0.86, 0.28);
-    tick = 0;
-    next = ctx.currentTime + 0.28;
+    loading=true;
+    const name=ch===5?'coda':'ch'+(ch+1);
+    decode(name).then(buf=>{
+      if(musicSerial!==token)return;
+      loading=false;
+      if(silent)return;
+      const previous=bed;
+      bed=track(buf,strings,ch!==5,.58,ch);
+      silenceTrack(previous,.82);
+      // A chapter lasts several levels. Warm its successor while the player is
+      // exploring, so a later story transition can begin without a fetch gap.
+      if(ch<5)decode(ch===4?'coda':'ch'+(ch+2)).catch(()=>{});
+    }).catch(()=>{if(musicSerial===token){chosen=-1;loading=false}});
   }
   function setup() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
-    master = gain(0, ctx.destination);
+    bus=gain(0,ctx.destination);
+    strings=gain(0,bus);master=gain(0,bus);
     room = gain(1, master);
     space = ctx.createDelay(1);
     space.delayTime.value = 0.227;
@@ -259,21 +166,20 @@
     sway.connect(gain(0.017, wind.gain));
     sway.start();
     breeze.start();
-    changeScore();
+    mix();theme(requested>=0?requested:Math.floor(stage/3),true);
   }
   function update() {
     if (!ctx || !active) return;
     if (document.hidden || silent || paused) {
-      clearInterval(timer);
-      timer = null;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(0, ctx.currentTime);
+      bus.gain.cancelScheduledValues(ctx.currentTime);
+      bus.gain.setValueAtTime(0, ctx.currentTime);
       if (ctx.state !== 'closed') ctx.suspend().catch(() => {});
       return;
     }
-    fade(master, 0.83, 0.036);
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
-    if (timer == null) timer = setInterval(schedule, 85);
+    fade(bus, .85, .036);
+    // Explicitly queue the newest request even if suspend has not committed yet.
+    if (ctx.state !== 'closed') ctx.resume().catch(() => {});
+
   }
   document.addEventListener('visibilitychange', update);
   function start() {
@@ -291,6 +197,7 @@
     if (previous !== undefined && at - previous < (name === 'step' ? 0.115 : 0.07)) return;
     last.set(name, at);
     switch (name) {
+      case 'page': fluff(at,1690,.25,.092,.046); fluff(at+.10,960,.29,.072,.075); break;
       case 'step':
         foot = 1 - foot;
         fluff(at, 810 + foot * 380, 0.19, 0.21);
@@ -334,7 +241,7 @@
       case 'meow': {
         // A two-syllable upward scoop and a falling, closed mouth.
         const f = foot ? 467 : 425;
-        const voice = filter('lowpass', 1950, 0.78, room);
+        const catFilter = filter('lowpass', 1950, 0.78, room);
         for (const [partial, vol] of [[1, 0.068], [2, 0.026], [3, 0.009]]) {
           const src = ctx.createOscillator();
           src.type = 'sine';
@@ -342,7 +249,7 @@
           src.frequency.exponentialRampToValueAtTime(f * 1.37 * partial, at + 0.10);
           src.frequency.exponentialRampToValueAtTime(f * 1.23 * partial, at + 0.18);
           src.frequency.exponentialRampToValueAtTime(f * 0.72 * partial, at + 0.42);
-          const v = gain(0, voice);
+          const v = gain(0, catFilter);
           v.gain.setValueAtTime(0, at);
           v.gain.linearRampToValueAtTime(vol, at + 0.08);
           v.gain.linearRampToValueAtTime(vol * 0.69, at + 0.21);
@@ -434,22 +341,23 @@
         break;
     }
   }
-  window.Foley = {
-    start, play,
-    mute(value) {
-      silent = Boolean(value);
-      if (active && !silent && !ctx) start();
-      else update();
+  window.Foley={
+    start,play,theme,
+    configure(opts){
+      for(const k of ['music','effects'])if(Number.isFinite(opts[k]))preferences[k]=Math.min(1,Math.max(0,opts[k]));
+      mix()
     },
-    pause(value) {
-      paused = Boolean(value);
-      update();
+    hush(value){if(danger!==value){danger=value;mix()}},
+    mute(value){
+      silent=!!value;
+      if(active&&!silent&&!ctx)start();else update();
+      if(!silent&&ctx&&!loading&&(!bed||bed.ch!==requested))
+        theme(requested>=0?requested:Math.floor(stage/3),true);
     },
-    scene(index) {
-      const nextStage = Math.max(0, Math.min(tempo.length - 1, index | 0));
-      if (nextStage === stage) return;
-      stage = nextStage;
-      if (ctx) changeScore();
+    pause(value){paused=!!value;update()},
+    scene(index){
+      stage=Math.max(0,Math.min(14,index|0));danger=false;mix();
+      theme(Math.floor(stage/3));
     }
   };
 })();

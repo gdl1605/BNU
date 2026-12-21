@@ -1,6 +1,14 @@
-# 雪人不在家 · v3
+# 雪人不在家 · 银杏路的来信 v5.1
 
 [进入游戏](https://snapulse.cn/bnu/p/snowman/) · project/snowman · 2D 单人校园绘本
+
+## 本次更新
+
+游戏内容版本 **v5.1** 显示在浏览器标题和页面的 `game-version` 元数据中。BNU 入口表使用该站独立的发布次数，取自 [release.json](https://snapulse.cn/bnu/p/snowman/release.json)。
+
+- 五段章序和尾声采用动态绘本、字幕和配乐。首次进入可跳过，章节手记可重看。章序期间关卡计时暂停。首页的「声音与故事」可以分别调整配乐、音效与字幕。
+- 「把秋天还给树」中，你停下后伙伴才跟上。伙伴会各自判断视线与遮挡，在同学回头或正注视时停住，安全后继续。摇铃可以为它们争取时间。
+- 沿用五章十五关、原有评级时间、纪念册及旧存档。正式站和独立站按各自的域名存储进度。
 
 ## 五章十五关
 
@@ -30,8 +38,9 @@
 
 ## 维护与验证
 
-在仓库根目录运行 bash tools/ship.sh --demo。正式发布沿用 BNU 的 ship 脚本。游戏运行时只需页面和打包后的 JS。场景由 Canvas 2D 绘制，声音使用 Web Audio。首章场景、人物、道具分别在 art.js、actors.js、props.js。chapter2.js 至 chapter5.js 绘制各章场景，stories.js 处理二、三章交互，fair.js 与 fair-art.js 负责四、五章玩法与动态绘制，rating.js 管理评级、记录比较和时间线，core.js 负责输入、存档、关卡流程和手记。
+在仓库根目录运行 bash tools/ship.sh --demo。正式发布沿用 BNU 的 ship 脚本。游戏运行时只需页面和打包后的 JS。tales.js 负责字幕、章序时序和随笔，winter-plates.js 绘制章序与尾声。score.js 内嵌五章配乐与尾声的 MP3，由 sound.js 按需解码。字体子集内嵌在 style.css，许可在 index.html 中。场景由 Canvas 2D 绘制，声音使用 Web Audio。首章场景、人物、道具分别在 art.js、actors.js、props.js。chapter2.js 至 chapter5.js 绘制各章场景，stories.js 处理二、三章交互，fair.js 与 fair-art.js 负责四、五章玩法与动态绘制，rating.js 管理评级、记录比较和时间线，core.js 负责输入、存档、关卡流程和手记。
 
 - node viewer/snowman/tests/rating.mjs 验证各档边界、精度与新旧纪录比较。
+- node viewer/snowman/tests/visibility.mjs 验证伙伴分别避让、遮挡、预警、摇铃、恢复跟随和集结。
 - python viewer/snowman/tests/journey.py --out output/snowman-test 使用 Python Playwright 与 Chromium 模拟操作，CHROMIUM 可指定浏览器路径。固定帧时钟，临时页面仅暴露只读状态，检查暂停、发现回退、十五关通关、逐关评级、下载合影和两版纪念册、刷新与重玩。传入 --upgrade-only 可单测手机端 v2 存档迁移。
 - 给测试传入 --replay output/snowman-test/inputs.json 和 --url 站点地址可回放上述输入，测试使用独立浏览器上下文。输出目录与输入目录应分开。
