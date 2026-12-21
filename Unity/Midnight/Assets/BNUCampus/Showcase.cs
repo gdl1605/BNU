@@ -214,6 +214,16 @@ namespace Bnu
                     float atkWave = scModelAnim == 5 ? Mathf.Sin(((t % 0.85f) / 0.85f) * Mathf.PI) : 0f;
                     showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * jumpH;
                     showcaseActor.transform.rotation = Quaternion.identity;
+                    if (speedAmp > 0 && showcaseRig.ankleL)
+                    {
+                        CharacterRig.Stride(showcaseRig, t * freq, speedAmp);
+                        return;
+                    }
+                    if (showcaseRig.ankleL)
+                    {
+                        showcaseRig.ankleL.localRotation = showcaseRig.ankleR.localRotation = Quaternion.identity;
+                        showcaseRig.torso.localRotation = Quaternion.identity;
+                    }
                     float swing = 32f * sVal;
                     if (showcaseRig.leftLeg) showcaseRig.leftLeg.localRotation = scModelAnim == 0 ? Quaternion.Euler(-7, 0, -3) : Quaternion.Euler(swing, 0, 0);
                     if (showcaseRig.rightLeg) showcaseRig.rightLeg.localRotation = scModelAnim == 0 ? Quaternion.Euler(6, 0, 4) : Quaternion.Euler(-swing, 0, 0);

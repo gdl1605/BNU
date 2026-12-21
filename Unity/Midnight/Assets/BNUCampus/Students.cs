@@ -106,10 +106,11 @@ static partial class Students {
     if(role==ActorRole.Student||role==ActorRole.Teacher)root.localScale=Vector3.one*(role==ActorRole.Student?.95f:1.045f);
     var t=Joint(root,"Spine",0,.89f);
     Transform[] bones={t,Joint(t,"Head",0,role==ActorRole.Teacher?.62f:.606f),Joint(root,"Hip L",-.103f,.857f),Joint(root,"Hip R",.103f,.857f),null,null,
-        Joint(t,"Shoulder L",-.227f,.405f),Joint(t,"Shoulder R",.227f,.405f),null,null};
+        Joint(t,"Shoulder L",-.227f,.405f),Joint(t,"Shoulder R",.227f,.405f),null,null,null,null};
     for(int i=0;i<2;i++){
         bones[i+4]=Joint(bones[i+2],"Knee",0,-.39f);
         bones[i+8]=Joint(bones[i+6],"Elbow",0,-.285f);
+        bones[i+10]=Joint(bones[i+4],"Ankle",0,-.33f);
     }
     if(role==ActorRole.Beast){
         bones[1].localPosition=new Vector3(0,.45f,.115f);
@@ -127,7 +128,7 @@ static partial class Students {
     var skin=root.gameObject.AddComponent<SkinnedMeshRenderer>();
     skin.sharedMesh=mesh;skin.bones=bones;skin.rootBone=root;skin.sharedMaterial=cloth;
     skin.localBounds=new Bounds(Vector3.up, new Vector3(2.2f,2.5f,2.5f));
-    return new RigJoints{torso=t,head=bones[1],leftLeg=bones[2],rightLeg=bones[3],kneeL=bones[4],kneeR=bones[5],leftArm=bones[6],rightArm=bones[7],elbowL=bones[8],elbowR=bones[9]};
+    return new RigJoints{torso=t,head=bones[1],leftLeg=bones[2],rightLeg=bones[3],kneeL=bones[4],kneeR=bones[5],leftArm=bones[6],rightArm=bones[7],elbowL=bones[8],elbowR=bones[9],ankleL=bones[10],ankleR=bones[11]};
  }
  sealed partial class Tailor{
     readonly List<Vector3> v=new List<Vector3>();
@@ -136,7 +137,7 @@ static partial class Students {
     readonly List<BoneWeight> weights=new List<BoneWeight>();
     Vector3[] origins;
     int b;
-    bool beast;
+    bool beast,hem;
     // Sections are drawn bottom to top. X/Y radii are independent to tailor the silhouette.
     void Form(int rgb,Vector3 o,Vector3 rot,int n,params (float y,float w,float d,float x,float z)[] rows){
         int start=v.Count;
@@ -152,7 +153,17 @@ static partial class Students {
                 if(!beast&&teacher&&(b==0||b>=6))pos.x*=1.075f;
                 v.Add(origins[b]+pos);col.Add(tint);
                 float blend=beast?0:b>=2&&b<=3?Mathf.Clamp01((-pos.y-.337f)/.105f):b==6||b==7?Mathf.Clamp01((-pos.y-.235f)/.10f):0;
-                weights.Add(new BoneWeight{boneIndex0=b,weight0=1-blend,boneIndex1=blend>0?b+2:b,weight1=blend});
+                int first=b,second=blend>0?b+2:b;
+                if(!beast&&(b==2||b==3)&&pos.y<-.67f){
+                    first=b+2;second=b+8;
+                    blend=Mathf.SmoothStep(0,1,(-pos.y-.67f)/.047f);
+                }
+                // Let the hem lift with the nearer thigh. Keep the placket centred.
+                if(hem&&pos.y<.025f){
+                    second=pos.x<0?2:3;
+                    blend=.67f*Mathf.SmoothStep(0,1,(.025f-pos.y)/.135f)*Mathf.Clamp01(Mathf.Abs(pos.x)/.085f);
+                }
+                weights.Add(new BoneWeight{boneIndex0=first,weight0=1-blend,boneIndex1=second,weight1=blend});
                 int x=start+j*n+i,z=start+j*n+(i+1)%n;
                 if(j>0){f.Add(x-n);f.Add(x);f.Add(z);f.Add(x-n);f.Add(z);f.Add(z-n);}
                 if(i>0&&i<n-1&&(j==0||j==rows.Length-1)){

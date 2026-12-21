@@ -451,16 +451,9 @@ namespace Bnu
                 var y=(a.monster||a.wild)&&a.attackTimer<=0f?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
                 t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
                 float speed=a.monster?1:Mathf.Clamp01(Vector3.Distance(t.position,a.pos)*10);
-                float angle=30*Mathf.Sin(time*10+a.phase)*speed;
-                if(!a.monster){
-                    a.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-angle)*1.3f+4,0,0);
-                    a.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,angle)*1.3f+4,0,0);
-                    a.elbowL.localRotation=a.elbowR.localRotation=Quaternion.Euler(-24,0,0);
-                }
-                a.left.localRotation=Quaternion.Euler(angle,0,0);a.right.localRotation=Quaternion.Euler(-angle,0,0);
-                if(a.armL)a.armL.localRotation=Quaternion.Euler(-angle*.8f,0,0);
-                if(a.armR)a.armR.localRotation=Quaternion.Euler(angle*.8f,0,0);
-                if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
+                float phase=time*10+a.phase;
+                if(a.monster||a.wild)CritterStride(a,30*Mathf.Sin(phase)*speed,.8f);
+                else CharacterRig.Stride(a.rig,phase,speed);
             }
             Lighting();CameraPose();
         }

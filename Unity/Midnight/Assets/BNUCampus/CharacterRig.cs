@@ -8,7 +8,7 @@ namespace Bnu
 
     public struct RigJoints
     {
-        public Transform leftLeg, rightLeg, kneeL, kneeR, leftArm, rightArm, elbowL, elbowR, torso, head, tail;
+        public Transform leftLeg, rightLeg, kneeL, kneeR, ankleL, ankleR, leftArm, rightArm, elbowL, elbowR, torso, head, tail;
         public Renderer meshRenderer;
     }
 
@@ -44,6 +44,28 @@ namespace Bnu
             => Students.Make(root,role);
         public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow, ActorRole role = ActorRole.Beast)
             => Students.Make(root, role);
+        // The game, replicas, showcase and editor all sample this same stride.
+        public static void Stride(RigJoints rig,float phase,float speed)
+        {
+            float swing=Mathf.Sin(phase)*speed;
+            float lift=Mathf.Cos(phase)*speed;
+            for(int side=-1;side<=1;side+=2){
+                float reach=swing*side;
+                float recovery=Mathf.Max(0,lift*side);
+                float thigh=-34*reach-15*recovery;
+                float knee=4+Mathf.Max(0,-reach)*24+recovery*54;
+                float foot=32*Mathf.Max(0,-reach)+22*recovery-9*Mathf.Max(0,reach);
+                (side<0?rig.leftLeg:rig.rightLeg).localRotation=Quaternion.Euler(thigh,0,side*2);
+                (side<0?rig.kneeL:rig.kneeR).localRotation=Quaternion.Euler(knee,0,0);
+                (side<0?rig.ankleL:rig.ankleR).localRotation=Quaternion.Euler(foot-thigh-knee,0,0);
+                (side<0?rig.leftArm:rig.rightArm).localRotation=Quaternion.Euler(31*reach,0,side*(6+3*speed));
+                (side<0?rig.elbowL:rig.elbowR).localRotation=Quaternion.Euler(-12-35*speed+9*reach,0,0);
+            }
+            rig.torso.localPosition=Vector3.up*(.89f+.012f*Mathf.Abs(swing));
+            rig.torso.localRotation=Quaternion.Euler(7*speed,6*swing,0);
+            rig.head.localRotation=Quaternion.Euler(-5*speed,-4*swing,0);
+        }
+
         public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent)
         {
 

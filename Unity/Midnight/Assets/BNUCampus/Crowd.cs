@@ -8,7 +8,7 @@ namespace Bnu
     {
         sealed class Walker {
             public GameObject body;
-            public Transform left,right,kneeL,kneeR,armL,armR,elbowL,elbowR,torso,head,tail;
+            public RigJoints rig;
             public Renderer naiwaRenderer;
             public Vector3 pos,home;
             public bool student,monster,warden,wild,atkPoseActive;
@@ -45,9 +45,7 @@ namespace Bnu
             int cKind=beast?(kindOverride>=0?kindOverride%NightCast.Length:id%NightCast.Length):-1;
             var a=new Walker {id=id,body=g,pos=pos,home=pos,stuckOrigin=pos,detourSign=(id%2==0?1:-1),phase=Random.Range(0,6.28f),birth=time,monster=beast,critterKind=cKind};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[cKind]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
-            a.left=rig.leftLeg;a.right=rig.rightLeg;a.kneeL=rig.kneeL;a.kneeR=rig.kneeR;
-            a.armL=rig.leftArm;a.armR=rig.rightArm;a.elbowL=rig.elbowL;a.elbowR=rig.elbowR;
-            a.torso=rig.torso;a.head=rig.head;a.tail=rig.tail;a.naiwaRenderer=rig.meshRenderer;
+            a.rig=rig;a.naiwaRenderer=rig.meshRenderer;
             crowd.Add(a);return a;
         }
         const float DogAttackDur=0.78f,LaughAttackDur=1.28f;
@@ -247,27 +245,17 @@ namespace Bnu
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(v),dt*10f);
                 float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*3.0f));
                 float cyc=time*(a.monster?7.5f:6.2f)+a.phase;
-                float sVal=Mathf.Sin(cyc)*moveAmp;
-                float swing=32f*sVal;
-                a.left.localRotation=Quaternion.Euler(swing,0,0);
-                a.right.localRotation=Quaternion.Euler(-swing,0,0);
-                if(!a.monster){
-                    if(a.kneeL)a.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-sVal)*44f+4f,0,0);
-                    if(a.kneeR)a.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,sVal)*44f+4f,0,0);
-                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.85f,0,4f);
-                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.85f,0,-4f);
-                    if(a.elbowL)a.elbowL.localRotation=Quaternion.Euler(-28f-Mathf.Max(0,sVal)*26f,0,0);
-                    if(a.elbowR)a.elbowR.localRotation=Quaternion.Euler(-34f-Mathf.Max(0,-sVal)*22f,0,0);
-                    if(a.torso){
-                        a.torso.localPosition=new Vector3(0,.89f+Mathf.Abs(sVal)*.032f,0);
-                        a.torso.localRotation=Quaternion.Euler(5f*moveAmp,sVal*5f,0);
-                    }
-                }else{
-                    if(a.armL)a.armL.localRotation=Quaternion.Euler(-swing*.9f,0,0);
-                    if(a.armR)a.armR.localRotation=Quaternion.Euler(swing*.9f,0,0);
-                }
-                if(a.tail)a.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
+                if(a.monster||a.wild)CritterStride(a,32f*Mathf.Sin(cyc)*moveAmp);
+                else CharacterRig.Stride(a.rig,cyc,moveAmp);
             }
+        }
+        void CritterStride(Walker a,float angle,float armScale=.9f){
+            var rig=a.rig;
+            rig.leftLeg.localRotation=Quaternion.Euler(angle,0,0);
+            rig.rightLeg.localRotation=Quaternion.Euler(-angle,0,0);
+            if(rig.leftArm)rig.leftArm.localRotation=Quaternion.Euler(-angle*armScale,0,0);
+            if(rig.rightArm)rig.rightArm.localRotation=Quaternion.Euler(angle*armScale,0,0);
+            if(rig.tail)rig.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
         }
     }
 }

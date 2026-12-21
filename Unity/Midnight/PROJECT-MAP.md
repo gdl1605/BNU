@@ -1,20 +1,15 @@
-# 午夜之前 · 开发入口
+# 午夜之前 · 项目地图
 
-先定位这次要改的功能，再按需看代码和测试。当前规则以源码和回归结果为准。共享仓库上层 AGENTS.md 说明协作和发布流程。
+先读 [当前进度](Docs/State.md)。换会话只需这个入口、当前任务和涉及的专题。维护方式见 [AGENTS.md](AGENTS.md)。
 
-| 要改的部分 | 从这里读起 |
+| 要回答的问题 | 读哪一页 |
 | --- | --- |
-| 人物外观与动作 | [角色规范与检查](Docs/Cast.md) |
-| 大厅、图鉴与动画展示 | Assets/BNUCampus 下的 Lobby.cs、Showcase.cs |
-| 局内界面、按住 J 的技能轮盘 | Hud.cs、CampusGame.cs、Runner.cs |
-| 课程、伤害与救援 | Round.cs、Combat.cs、Server/RoomSim.cs |
-| 地图、巡逻与夜怪 | Campus.cs、CampusWalls.cs、Crowd.cs、Patrols.cs |
-| 构建和联机 | [联机指南](WebAndOnline.md)、Network.cs、DirectRooms.cs、Server/RoomSim.cs |
+| 上一次做到哪，什么还没验证 | [进度与待办](Docs/State.md) · [人物计划](Docs/Plans/Campus-cast.md) |
+| 玩一局要做什么，技能、救人、撤离如何计算 | [玩法与实现](Docs/Design.md) |
+| 哪些设计已经拍板，哪些只是原型 | [决策与未决问题](Docs/Decisions.md) |
+| 该改哪个类，几种联机方式有什么差别 | [架构与数据流](Docs/Architecture.md) |
+| 人物身份、造型、动作和对照图 | [角色规范](Docs/Cast.md) |
+| 怎么启动、怎么和好友玩 | [工程说明](README.md) · [联机指南](WebAndOnline.md) |
+| 如何复查、发现资料过期 | [验证与维护](Docs/Checks.md) |
 
-## 验收入口
-
-- Unity 菜单 BNU → Review campus cast 可检查七种人类角色并导出图片。
-- Unity 编辑器打开 Assets/Scenes/SampleScene.unity 后播放，在大厅选择角色图鉴和动画展示。角色对照图是离线检查，实际光照和交互要在运行中看。
-- 玩法回归在单独测试副本运行 Trial.Start。共享仓库中的测试源码位于 Tests~。WebGL 发布时核对程序包、网站 scene.json 和实际浏览器结果，区分本机检查和线上发布。
-
-修改入口或测试方法时一并更新对应的小文档。无需复制历史对话。
+在 Unity 工程根目录运行 `python Tools/check_knowledge.py --brief` 可以打印当前进度和专题入口。

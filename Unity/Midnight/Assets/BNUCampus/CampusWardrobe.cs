@@ -144,6 +144,7 @@ static partial class Students {
     }
     void Jacket(){
         b=0;
+        hem=true;
         float bottom=teacher?-.148f:assistant?-.105f:friend?-.105f:-.081f;
         Form(jacket,Vector3.zero,Vector3.zero,24,(bottom,.199f,.137f,0,0),(bottom+.042f,.221f,.16f,0,0),
             (.083f,.21f,.156f,0,0),(.223f,.193f,.146f,0,0),(.338f,.216f,.148f,0,0),
@@ -153,6 +154,7 @@ static partial class Students {
             Band(jacket,0,bottom,0,.219f,.035f,.166f);
             for(int i=0;i<2;i++)Band(milk,0,bottom-.011f+i*.02f,0,.221f,.005f,.168f);
         }
+        hem=false;
         if(friend||rival){
             Oval(jacket,0,.427f,-.082f,.203f,.119f,.198f);
             Band(jacket,0,.435f,.001f,.178f,.05f,.146f);
@@ -222,7 +224,9 @@ static partial class Students {
         }else if(reader||assistant){
             Line(0x573a3d,.146f,.433f,.132f,-.196f,-.045f,.176f,.019f);
             Line(0x573a3d,.146f,.433f,.132f,.143f,.46f,-.066f,.017f);
-            Line(0x573a3d,.143f,.46f,-.066f,-.165f,.05f,-.167f,.018f);
+            Line(0x573a3d,.143f,.46f,-.066f,.064f,.355f,-.147f,.018f);
+            Line(0x573a3d,.064f,.355f,-.147f,-.038f,.22f,-.155f,.018f);
+            Line(0x573a3d,-.038f,.22f,-.155f,-.165f,.05f,-.167f,.018f);
             Line(0x573a3d,-.165f,.05f,-.167f,-.222f,-.036f,.121f,.019f);
             Patch(reader?0xf6cd76:0x8c452b,-.185f,-.066f,.14f,.113f,.116f,.06f);
             Patch(reader?0xc18732:0x613229,-.185f,-.03f,.189f,.113f,.043f,.02f);
@@ -238,7 +242,7 @@ static partial class Students {
         float w=reader||assistant?.098f:.077f;
         Form(pants,Vector3.zero,Vector3.zero,14,(-.657f,w*.9f,.075f,0,0),(-.611f,w,.083f,0,0),
             (-.478f,w*.96f,.088f,0,-.009f),(-.394f,.089f,.095f,0,.003f),
-            (-.32f,.09f,.098f,0,0),(-.144f,.096f,.093f,0,0),(.028f,.092f,.088f,0,0));
+            (-.32f,.09f,.098f,0,0),(-.144f,.096f,.093f,0,0),(-.054f,.086f,.08f,0,0),(.028f,.068f,.071f,0,0));
         Band(pants,0,-.636f,0,w,.028f,.088f);
 
         Band(teacher?coal:milk,0,-.691f,0,.06f,.049f,.064f);

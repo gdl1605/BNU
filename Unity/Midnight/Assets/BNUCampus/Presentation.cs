@@ -90,35 +90,14 @@ namespace Bnu
                 t.rotation=Quaternion.Euler(0,p.yaw,0);
                 if(p.ride>=0){
                     var bike=Map.bikes[p.ride];t.rotation=Quaternion.Euler(0,bike.yaw,0);
-                    t.position=bike.pos+Vector3.up*.035f;
-                    var rig=av.rig;
-                    float pedal=bike.electric?0:Mathf.Sin(time*8)*15;
-                    rig.torso.localRotation=Quaternion.Euler(16,0,0);
-                    rig.leftLeg.localRotation=Quaternion.Euler(-55+pedal,0,-9);
-                    rig.rightLeg.localRotation=Quaternion.Euler(-55-pedal,0,9);
-                    rig.kneeL.localRotation=Quaternion.Euler(78-pedal,0,0);
-                    rig.kneeR.localRotation=Quaternion.Euler(78+pedal,0,0);
-                    rig.leftArm.localRotation=rig.rightArm.localRotation=Quaternion.Euler(-56,0,0);
-                    rig.elbowL.localRotation=rig.elbowR.localRotation=Quaternion.Euler(-29,0,0);
+                    t.position=bike.pos+t.rotation*RiderSeat;
+                    RiderPose(av.rig,bike.electric,crankAngles[p.ride]);
                     continue;
                 }
                 float spd=dt>0.0001f?(t.position-prev).magnitude/dt:0f;
                 float amp=Mathf.Clamp01(spd/5.2f);
                 if(amp>0.05f)av.phase+=dt*(7.5f+amp*3.5f);
-                float sVal=Mathf.Sin(av.phase)*amp;
-                float swing=32f*sVal;
-                if(av.rig.leftLeg)av.rig.leftLeg.localRotation=Quaternion.Euler(swing,0,0);
-                if(av.rig.rightLeg)av.rig.rightLeg.localRotation=Quaternion.Euler(-swing,0,0);
-                if(av.rig.kneeL)av.rig.kneeL.localRotation=Quaternion.Euler(Mathf.Max(0,-sVal)*44f+4f,0,0);
-                if(av.rig.kneeR)av.rig.kneeR.localRotation=Quaternion.Euler(Mathf.Max(0,sVal)*44f+4f,0,0);
-                if(av.rig.leftArm)av.rig.leftArm.localRotation=Quaternion.Euler(-swing*.85f,0,4f);
-                if(av.rig.rightArm)av.rig.rightArm.localRotation=Quaternion.Euler(swing*.85f,0,-4f);
-                if(av.rig.elbowL)av.rig.elbowL.localRotation=Quaternion.Euler(-28f-Mathf.Max(0,sVal)*26f,0,0);
-                if(av.rig.elbowR)av.rig.elbowR.localRotation=Quaternion.Euler(-34f-Mathf.Max(0,-sVal)*22f,0,0);
-                if(av.rig.torso){
-                    av.rig.torso.localPosition=new Vector3(0,.89f+Mathf.Abs(sVal)*.032f,0);
-                    av.rig.torso.localRotation=Quaternion.Euler(5f*amp,sVal*5f,0);
-                }
+                CharacterRig.Stride(av.rig,av.phase,amp);
             }
             foreach(var kv in models)if(!players.Exists(q=>q.id==kv.Key&&q.Walking))kv.Value.go.SetActive(false);
             if(displayed!=me.weapon||(displayed==Item.Critter&&displayedCritterKind!=me.critterKind)){
