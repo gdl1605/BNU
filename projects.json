@@ -108,5 +108,10 @@
     "title": "快跑鸦-离线版",
     "branch": "project/crow-dash-offline",
     "owner": "coderLuckyM"
+  },
+  "fog-campus": {
+    "title": "雾锁京师 · 雾夜突围",
+    "branch": "project/fog-campus",
+    "owner": "leocql5184-dev"
   }
 }
