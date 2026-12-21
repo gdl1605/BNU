@@ -1,6 +1,5 @@
-// Anonymous public leaderboard. The offline artifact marks its document as offline
-// and never performs a network request, even when opened by a local web server.
-const API = 'https://bnu-crow-dash-score-v5.gdl1605.chatgpt.site';
+// All clients use the project's own /api/ location, including staging installs.
+const API = '.';
 export const rankNames = {
   classic: ['经典长跑', '人类逃跑样本', '最远逃窜距离'],
   angel: ['天使路', '全校清白人士名录', '中招少者居前'],
@@ -15,7 +14,7 @@ export function normalizeNick(value) {
   const nickname = String(value ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ');
   return /^[\p{L}\p{N}_· .\-]{2,12}$/u.test(nickname) && /[\p{L}\p{N}]/u.test(nickname) ? nickname : '';
 }
-async function request(path, body, timeout = 6500) {
+export async function request(path, body, timeout = 4500) {
   if (!onlineRank()) throw Error('offline');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
@@ -26,16 +25,17 @@ async function request(path, body, timeout = 6500) {
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
       credentials: 'omit',
-      cache: 'no-store',
+      cache: 'no-store', redirect: 'error', mode: 'same-origin',
     });
-    if (!response.ok) throw Error('HTTP ' + response.status);
-    return await response.json();
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data) throw Error(data?.error || 'unavailable');
+    return data;
   } finally {
     clearTimeout(timer);
   }
 }
 export function requestTicket(mode, nick) {
-  return request('/api/run', { mode, nick }, 7000);
+  return request('/api/run', { mode, nick }, 2200);
 }
 export function sendResult(ticket, mode, data, score, runTime, hp) {
   const finite = (v) => Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0;

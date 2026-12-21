@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快跑鸦！ · 鸦籍管理处</title>
+<link rel="icon" href="data:,">
+<style>
+:root{color-scheme:light;--ink:#171717;--gray:#595959;--line:#ccc;--song:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;background:#fafafa;color:var(--ink);font:16px/1.55 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit;border-radius:0;border:1px solid var(--ink);padding:8px 12px;min-width:0;background:#fff;min-height:40px}
+button,select{cursor:pointer}
+button{font-size:14px;font-weight:600;white-space:nowrap}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px dashed var(--ink);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button:not(:disabled):hover,.solid{background:var(--ink);color:#fff}
+.solid:not(:disabled):hover{background:#3b3b3b}
+[hidden]{display:none!important}
+main{max-width:1160px;margin:auto;padding:36px clamp(15px,4vw,52px) 64px}
+header,.brand,.group,.tabs,.bar,.tools,.pages,nav{display:flex;align-items:center;gap:10px}
+header,.bar,.pages{justify-content:space-between}
+header{border-bottom:5px double;padding:0 0 19px}
+.brand{gap:16px}
+canvas{width:76px;height:auto;image-rendering:pixelated}
+h1,h2,p{margin:0}
+h1,h2{font-family:var(--song);letter-spacing:.04em;line-height:1.2;font-weight:900}
+h1{font-size:clamp(26px,3.3vw,38px)}
+h2{font-size:25px}
+.kicker{font-weight:600;letter-spacing:.14em;font-size:13px;margin-bottom:4px}
+#time,.sub,small,#page,#hint{font-size:14px;color:var(--gray)}
+#time{text-align:right}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:26px 0 32px}
+.stat{border-left:1px solid var(--line);padding:0 0 0 12%}
+.stat:first-child{padding-left:0;border:0}
+.stat strong{font:700 clamp(26px,3.5vw,38px)/1.2 ui-monospace,monospace;display:block;overflow-wrap:anywhere}
+.stat small{display:block;margin-bottom:6px}
+.bar{border-bottom:2px solid;gap:6px}
+nav{gap:0}
+nav button{border:0;background:none;padding:11px 22px;letter-spacing:.04em;font-size:16px;font-family:var(--song);font-weight:900}
+nav button[aria-pressed="true"]{color:#fff;background:var(--ink)}
+#season{font:700 14px ui-monospace,monospace;letter-spacing:.05em}
+.tools{flex-wrap:wrap;padding:19px 0 12px}
+.tools select{padding:6px 10px;font-size:15px;background:transparent}
+#lookup{display:flex;gap:7px;margin-left:auto;flex-wrap:wrap}
+#search{flex:1;width:226px}
+#hint{margin:1px 0 13px}
+#notice:empty,#error:empty{display:none}
+#notice{margin:16px 0 0;padding:10px 12px;background:#eee;border-left:3px solid;font-size:15px}
+#notice[data-error="true"],#error{font-weight:700}
+#content{min-height:120px}
+.empty{border-block:1px dotted #999;text-align:center;color:var(--gray);padding:52px 10px}
+table{border-collapse:collapse;width:100%;text-align:left}
+th{font-size:14px;background:#eaeaea;font-weight:600}
+td,th{padding:12px 10px;overflow-wrap:anywhere}
+td{border-bottom:1px dotted #aaa;font-size:15px;vertical-align:middle}
+td strong,td small{display:block}
+td small{font-size:13px}
+tbody tr:hover{background:#f1f1f1}
+td.ops{text-align:right;padding-right:0}
+th.ops{text-align:right}
+.ops button{margin-left:6px;padding:6px 9px;min-height:36px}
+td.ops,td.date{white-space:nowrap}
+td.log{width:40%}
+td.nick{max-width:165px}
+.status[data-flag="1"]{font-weight:700;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.pages{margin-top:17px}
+dialog{width:min(430px,92vw);padding:24px;border:2px solid;box-shadow:5px 5px 0 #111;background:#fff;color:inherit}
+dialog::backdrop{background:rgba(0,0,0,.42)}
+dialog h2{padding-bottom:12px;border-bottom:4px double}
+#target{overflow-wrap:anywhere;font-weight:700;margin:16px 0 5px}
+#detail{font-size:15px;color:var(--gray);margin-bottom:17px}
+dialog label{display:block;margin:0 0 6px;font-weight:600}
+dialog input{width:100%}
+dialog .group{margin-top:21px;justify-content:flex-end}
+#error{font-size:14px;margin-top:12px}
+@media(max-width:820px){
+main{padding-top:22px}
+#lookup{margin-left:0;width:100%}
+#search{width:auto}
+#stats{padding:20px 0 25px}
+#time{font-size:13px}
+canvas{width:55px}
+.brand{gap:8px}
+nav button{padding:10px 13px}
+table,tbody{display:block}
+thead{display:none}
+tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px 12px;padding:14px 0;border-bottom:1px dotted #aaa}
+tbody tr:first-child{border-top:1px solid}
+td{padding:0;border:0;display:block}
+td.ops,td.log,td.target{width:100%;grid-column:1/-1;text-align:left;white-space:normal}
+td.nick{max-width:none}
+tr:has(.nick){grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+td.ops button{margin:2px 8px 0 0;min-height:40px;padding:7px 12px}
+td.date,td.status{text-align:right}
+td.date small{display:inline;margin-left:5px}
+td.log{grid-row:2}
+td.target{grid-row:3}
+}
+@media(max-width:570px){
+#time{display:none}
+#time.error{display:block;position:absolute;top:96px;left:15px;font-size:13px;white-space:normal;text-align:left;} header:has(#time.error){margin-bottom:31px}
+#stats{grid-template-columns:repeat(2,1fr);gap:17px 0}
+.stat:nth-child(3){border:none;padding:0}
+nav button{font-size:15px;padding:10px 11px}
+#season{display:none}
+.tools{gap:8px}
+.tools select{flex:1}
+.tools button{padding:7px 10px}
+#lookup button{padding:7px 9px}
+td.date small{display:block}
+}
+@media(max-width:365px){canvas{display:none}nav button{font-size:14px;padding-inline:7px}.tools select{font-size:14px}#lookup{gap:5px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><canvas id="crow" width="36" height="29" aria-hidden="true"></canvas><div><div class="kicker">快跑鸦！· 校园鸦报</div><h1>鸦籍管理处</h1></div></div>
+ <div class="group"><small id="time"></small><button id="refresh">刷新数据</button></div>
+</header>
+<section id="stats" aria-label="排行榜统计">
+ <div class="stat"><small>近一小时开局</small><strong id="starts">—</strong></div>
+ <div class="stat"><small>近一小时提交</small><strong id="submits">—</strong></div>
+ <div class="stat"><small>本赛季成绩</small><strong id="total">—</strong></div>
+ <div class="stat"><small>累计管理操作</small><strong id="count">—</strong></div>
+</section>
+<div class="bar">
+ <nav aria-label="维护项目">
+  <button data-tab="list" aria-pressed="true">成绩簿</button>
+  <button data-tab="blocked" aria-pressed="false">屏蔽名单</button>
+  <button data-tab="audit" aria-pressed="false">操作日志</button>
+ </nav><span id="season"></span>
+</div>
+<p id="notice" role="status" aria-live="polite"></p>
+<div class="tools" id="tools">
+ <select id="mode" aria-label="玩法"><option value="">全部玩法</option><option value="classic">经典长跑</option><option value="angel">天使路</option><option value="late">赶早八</option><option value="history">京师时空跑</option></select>
+ <select id="order" aria-label="排序"><option value="">最新提交</option><option value="best" disabled>成绩优先</option></select>
+ <button id="block" hidden>屏蔽昵称</button>
+ <form id="lookup" role="search">
+  <input id="search" type="search" maxlength="32" autocomplete="off" placeholder="完整昵称或成绩编号" aria-label="搜索完整昵称或成绩编号">
+  <button type="submit" class="solid">查询</button><button id="clear" type="button" hidden>清空</button>
+ </form>
+</div>
+<p id="hint"></p>
+<section id="content" aria-label="记录" aria-live="polite"></section>
+<div class="pages" hidden id="pages"><span id="page"></span><div class="group"><button id="prev">上一页</button><button id="next">下一页</button></div></div>
+</main>
+<dialog id="confirm" aria-labelledby="title">
+ <form id="change">
+  <h2 id="title"></h2>
+  <p id="target"></p><p id="detail"></p>
+  <div id="newNick" hidden><label for="nickname">鸦名</label><input id="nickname" autocomplete="off" maxlength="24" placeholder="完整昵称"></div>
+  <label for="reason">操作原因 <small>必填，最多 100 字</small></label>
+  <input id="reason" required maxlength="100" autocomplete="off" placeholder="将写入操作日志">
+  <p id="error" role="alert"></p>
+  <div class="group"><button id="cancel" type="button">取消</button><button id="save" class="solid" type="submit"></button></div>
+ </form>
+</dialog>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const ink = $('crow').getContext('2d');
+const sprite = [
+'           ### #',
+'         #########',
+'        ###########',
+'        ######..###',
+'        ######.#######',
+'         ###############',
+'       ###############',
+'     ##############',
+'    #########+#####',
+'   #######++#######',
+'  ######++#########',
+' ####++############',
+'####+######### ###',
+'##     #######  #',
+'          #  #',
+'         ## ##'
+];
+sprite.forEach((line,y)=>Array.from(line).forEach((v,x)=>{
+ if(v===' ')return;
+ ink.fillStyle= v==='.'?'#fafafa':v==='+'?'#999':'#171717';
+ ink.fillRect(1+x,1+y,1,1);
+}));
+ink.fillStyle='#171717';
+for(const r of [[3,17,25,2],[5,19,2,7],[26,19,2,7],[3,26,27,2],[9,21,13,1],[9,23,9,1],[22,14,11,2],[31,16,2,9],[29,23,2,2]])ink.fillRect(...r);
+const labels={classic:'经典长跑',angel:'天使路',late:'赶早八',history:'京师时空跑'};
+const names={hide:'隐藏成绩',restore:'恢复成绩',block:'屏蔽昵称',unblock:'解除屏蔽'};
+const messages={
+ hide:'这一局将从公开榜单撤下，同一昵称的其他成绩仍可参与排名。',
+ restore:'这一局将恢复排名资格。屏蔽名单中的昵称仍会隐藏。',
+ block:'该昵称的所有成绩将从公开榜单撤下，使用同名的其他玩家也会受到影响。',
+ unblock:'该昵称可以重新提交成绩。单独隐藏的成绩会保持原状态。'
+};
+const pageSize=20;
+let tab='list', query='', offset=0, sequence=0, statsSeq=0, pending, saving=false, totals=[];
+function el(type,value,cls) {
+ const elem=document.createElement(type);
+ if(value!=null) elem.textContent=value;
+ if(cls) elem.className=cls;
+ return elem;
+}
+function button(label,fn) {
+ const b=el('button',label);
+ b.type='button';
+ b.addEventListener('click',fn);
+ return b;
+}
+function notice(s='',error=false){$('notice').textContent=s;$('notice').dataset.error=String(error)}
+function time(t,full=false){
+ const d=new Date(t);
+ if(!Number.isFinite(d.getTime())) return '—';
+ return d.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:full?'numeric':undefined,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+}
+function count(n){return Number(n).toLocaleString('zh-CN')}
+function result(r){
+ switch(r.mode) {
+ case 'classic':return r.score+' 米';
+ case 'angel':return '中招 '+r.hits+' 次 · 连躲 '+r.bestCombo;
+ case 'late':return '余时 '+(r.remainingMs/1000).toFixed(2)+' 秒';
+ case 'history':return r.pairs+' 双印 · '+r.tokens+' 章';
+ default:return '—';
+ }
+}
+async function api(body){
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),15000);
+ try {
+  const response=await fetch('/manage',{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok || !data || data.error) {
+   const message=({invalid_nickname:'请输入 2–12 个字符的有效鸦名。',bad_reason:'请填写 1–100 字的操作原因。',unknown_score:'未找到该条成绩，请刷新。',invalid_score_id:'请核对成绩编号。'})[data?.error];
+   throw new Error(message||({401:'管理授权失效，请重新登录或检查服务配置。',403:'当前身份没有管理权限。',429:'请求过于频繁，请稍后刷新。',503:'管理服务暂时无法连接。'})[response.status]||'服务返回异常，请稍后刷新。');
+  }
+  return data;
+ } catch(e) {
+  if(e instanceof TypeError || e.name==='AbortError') throw new Error('网络中断或响应超时，请刷新核对。');
+  throw e;
+ } finally { clearTimeout(timer); }
+}
+function hint(){
+ if(tab==='list'){
+  const mode=$('mode').value;
+  const meta=totals.find(v=>v.mode===mode);
+  const prefix=mode&&meta?'该玩法共 '+count(meta.submitted)+' 条成绩，来自 '+count(meta.nicknames)+' 个昵称。':'';
+  $('hint').textContent=prefix+(mode?'含同名多次提交与已隐藏记录。':'选择单项玩法可按成绩排序。')+'时间均为北京时间。';
+ } else $('hint').textContent=tab==='audit'?'点击操作对象可查阅相关成绩。时间均为北京时间。':'屏蔽对所有使用同一昵称的玩家生效。';
+}
+async function stats() {
+ const seq=++statsSeq;
+ $('refresh').disabled=true;
+ try {
+  const data=await api({action:'stats'});
+  if(seq!==statsSeq)return;
+  totals=data.totals;
+  $('starts').textContent=count(data.activity.startsHour);
+  $('submits').textContent=count(data.activity.submittedHour);
+  $('total').textContent=count(totals.reduce((sum,t)=>sum+Number(t.submitted),0));
+  $('count').textContent=count(data.activity.decisions);
+  $('season').textContent=String(data.season).toUpperCase()+' 赛季';
+  $('time').classList.remove('error');
+  $('time').textContent='更新于 '+time(Date.now());
+  hint();
+ } catch(e){
+  if(seq===statsSeq){
+   $('time').classList.add('error');
+   $('time').textContent='统计更新失败，请稍后刷新。';
+   for(const id of ['starts','submits','total','count'])$(id).textContent='—';
+   totals=[];hint();
+  }
+ }
+ finally{if(seq===statsSeq)$('refresh').disabled=false}
+}
+function ask(action,row=null) {
+ pending={action,row};
+ $('title').textContent=names[action];
+ $('target').textContent=row?row.nick+(row.id?' · '+labels[row.mode]+' · '+result(row)+' · '+time(row.submittedAt,true):''):'';
+ $('detail').textContent=messages[action];
+ $('newNick').hidden=!!row;
+ $('nickname').value=row?.nick||'';
+ $('nickname').required=!row;
+ $('reason').value='';
+ $('error').textContent='';
+ $('save').textContent='确认'+names[action];
+ $('confirm').showModal();
+ (row?$('reason'):$('nickname')).focus();
+}
+$('cancel').onclick=()=>$('confirm').close();
+$('confirm').addEventListener('cancel',event=>{if(saving)event.preventDefault()});
+$('change').onsubmit=async event=>{
+ event.preventDefault();
+ if(saving||!pending)return;
+ const {action,row}=pending;
+ const body={action,reason:$('reason').value.trim()};
+ if(!body.reason){$('error').textContent='请填写操作原因。';return}
+ if(['restore','hide'].includes(action))body.id=row.id;
+ else {
+  body.nick=(row?.nick||$('nickname').value).normalize('NFKC').trim().replace(/ +/g,' ');
+  if(!/^[\p{L}\p{N}· _.\-]{2,12}$/u.test(body.nick)||!/[\p{L}\p{N}]/u.test(body.nick)){ $('error').textContent='请核对鸦名，长度须为 2–12 个字符。';return }
+ }
+ $('error').textContent='';
+ saving=true;
+ $('save').disabled=$('cancel').disabled=true;
+ $('save').textContent='正在提交…';
+ try{
+  const data=await api(body);
+  if(data.action!==action||data.target!==(body.id||body.nick)) throw new Error('操作返回异常，请先刷新核对。');
+  $('confirm').close();
+  pending=null;
+  notice('已完成'+names[action]+'。「'+(row?.nick||body.nick)+'」的处理记录已存入操作日志。');
+  load();stats();
+ }catch(e){$('error').textContent=e.message+' 可在操作日志中核对处理结果。'}
+ finally{
+  saving=false;
+  $('save').disabled=$('cancel').disabled=false;
+  $('save').textContent='确认'+names[action];
+ }
+};
+function searchFor(text) {
+ $('mode').value='';
+ $('order').value='';
+ $('search').value=text;
+ select('list',text);
+}
+function dateCell(t){
+ const td=el('td',null,'date');
+ const [date,clock]=time(t,true).split(' ');
+ td.append(el('span',date),el('small',clock||''));
+ return td;
+}
+function rowFor(r){
+ const tr=el('tr');
+ const cell=(v,cls)=>{const td=el('td',v,cls);tr.append(td);return td};
+ const ops=()=>cell(null,'ops');
+ if(tab==='list'){
+  const who=cell(null,'nick');
+  who.append(el('strong',r.nick),el('small',labels[r.mode]));
+  tr.append(dateCell(r.submittedAt));
+  const score=cell(null,'result');
+  score.append(el('strong',result(r)),el('small','用时 '+(r.elapsedMs/1000).toFixed(1)+' 秒'));
+  const state=cell([r.hidden?'已隐藏':'',r.blocked?'昵称屏蔽':''].filter(Boolean).join(' · ')||'可上榜','status');
+  state.dataset.flag=String(Number(!!(r.hidden||r.blocked)));
+  ops().append(button(r.hidden?'恢复成绩':'隐藏成绩',()=>ask(r.hidden?'restore':'hide',r)),
+               button(r.blocked?'解除屏蔽':'屏蔽昵称',()=>ask(r.blocked?'unblock':'block',r)));
+ } else if(tab==='blocked'){
+  cell(r.nick,'nick');tr.append(dateCell(r.changedAt));cell(r.reason,'log');
+  ops().append(button('查成绩',()=>searchFor(r.nick)),button('解除屏蔽',()=>ask('unblock',r)));
+ } else {
+  const action=r.type==='score'?(r.disabled?'hide':'restore'):(r.disabled?'block':'unblock');
+  cell(names[action]);tr.append(dateCell(r.changedAt));
+  cell(null,'target').append(button(r.type==='score'?'成绩 '+r.target.slice(0,8)+'…':r.target,()=>searchFor(r.target)));
+  cell(r.reason,'log');
+ }
+ return tr;
+}
+function render(rows){
+ const host=$('content');
+ if(!rows.length){host.replaceChildren(el('p',query?'未找到匹配记录。':tab==='audit'?'还没有管理操作。':tab==='blocked'?'暂无被屏蔽的昵称。':'还没有提交成绩。','empty'));return}
+ const table=el('table'),thead=el('thead'),head=el('tr'),tbody=el('tbody');
+ const columns={list:['鸦名 / 玩法','提交时间','成绩','状态','操作'],blocked:['鸦名','屏蔽时间','原因','操作'],audit:['管理操作','操作时间','操作对象','原因']}[tab];
+ columns.forEach(v=>{const th=el('th',v,v==='操作'?'ops':'');th.scope='col';head.append(th)});
+ thead.append(head);table.append(thead,tbody);
+ rows.slice(0,pageSize).forEach(r=>tbody.append(rowFor(r)));
+ host.replaceChildren(table);
+}
+async function load(){
+ const seq=++sequence, q={action:tab,offset,limit:pageSize+1};
+ if(tab==='list'&&$('mode').value){q.mode=$('mode').value;if($('order').value)q.order='best'}
+ if(query&&tab!=='audit'){
+  if(tab==='list'&&/^[0-9a-f]{32}$/i.test(query))q.id=query.toLowerCase();
+  else q.nick=query;
+ }
+ $('clear').hidden=!query;
+ $('pages').hidden=true;
+ $('content').setAttribute('aria-busy','true');
+ $('content').replaceChildren(el('p','正在查阅…','empty'));
+ hint();
+ try{
+  const data=await api(q);
+  if(seq!==sequence)return;
+  const rows=tab==='audit'?data.events:data.entries;
+  if(!Array.isArray(rows))throw new Error('记录格式异常，请检查服务版本。');
+  if(!rows.length&&offset>0){offset=Math.max(0,offset-pageSize);return load()}
+  render(rows);
+  $('pages').hidden=!rows.length;
+  $('page').textContent='第 '+(1+offset/pageSize)+' 页 · '+Math.min(pageSize,rows.length)+' 条';
+  $('prev').disabled=!offset;
+  $('next').disabled=rows.length<=pageSize||offset>=100000;
+ }catch(e){
+  if(seq!==sequence)return;
+  const p=el('p',e.message+' ','empty');p.append(button('重试',load));$('content').replaceChildren(p);
+ }finally{if(seq===sequence)$('content').removeAttribute('aria-busy')}
+}
+function select(view,text=''){
+ tab=view;query=text;offset=0;
+ notice();
+ for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab));
+ $('tools').hidden=tab==='audit';
+ $('mode').hidden=$('order').hidden=tab!=='list';
+ $('block').hidden=tab!=='blocked';
+ $('search').value=text;
+ $('search').placeholder=tab==='list'?'完整昵称或成绩编号':'完整昵称';
+ $('order').options[1].disabled=!$('mode').value;
+ load();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>select(b.dataset.tab));
+$('mode').onchange=()=>{
+ if(!$('mode').value)$('order').value='';
+ $('order').options[1].disabled=!$('mode').value;
+ offset=0;notice();load();
+};
+$('order').onchange=()=>{offset=0;notice();load()};
+$('lookup').onsubmit=event=>{event.preventDefault();query=$('search').value.trim();offset=0;notice();load()};
+$('clear').onclick=()=>{query='';$('search').value='';offset=0;notice();load()};
+$('block').onclick=()=>ask('block');
+$('refresh').onclick=()=>{notice();stats();load()};
+function page(direction){offset+=direction*pageSize;notice();load();document.querySelector('.bar').scrollIntoView()}
+$('prev').onclick=()=>page(-1);
+$('next').onclick=()=>page(1);
+select('list');stats();
+})();
+</script>
+</body>
+</html>

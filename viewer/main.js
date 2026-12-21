@@ -58,6 +58,7 @@ import {
   clamp,
 } from './crow-dash/art.js';
 import { createAngel } from './crow-dash/angel.js';
+import { setupRace } from './crow-dash/race.js';
 import { createLate } from './crow-dash/late.js';
 import { rankNames, onlineRank, normalizeNick, requestTicket, sendResult, fetchBoard, rowScore } from './crow-dash/rank.js';
 import { createBonus } from './crow-dash/bonus.js';
@@ -279,6 +280,7 @@ function turnPage(dir) {
   selectIssue(visibleIssues[mod(visibleIssues.indexOf(previewStamp) + dir, visibleIssues.length)]);
 }
 function openAlbum(id = -1) {
+  if (race?.playing) return;
   if (overlay === 'album') return;
   albumReturn = overlay;
   dialog('album');
@@ -348,7 +350,7 @@ function tickPaper() {
     ' 期';
   $('miniHead').textContent = stories[item.id][0];
   $('telegram').hidden = false;
-  inform('鸦报 · ' + stories[item.id][0] + '，按 B 阅读');
+  inform('鸦报 · ' + stories[item.id][0] + (race?.playing ? '，赛后可读' : '，按 B 阅读'));
   sfx.play(item.first ? 'shield' : 'click');
   lastArtFrame = -1;
 }
@@ -457,7 +459,9 @@ const lanes = [
 
 // Lobby registration is opt-in. Guests and offline players start on the same tick.
 const rankEnabled = onlineRank();
-let nickname = rankEnabled ? normalizeNick(readVal('nickname-v5', '')) : '';
+// A new service gets a fresh opt-in. Never publish a previously saved name by default.
+let nickname = rankEnabled ? normalizeNick(readVal('nickname-v6', '')) : '';
+let race = null;
 let boardMode = 'classic', boardReturn = null, boardSeq = 0, ticket = null;
 let startSeq = 0, starting = false, resultSeq = 0, resultRankText = '';
 const rankMode = () => lane?.id === 'time' ? 'history' : lane?.id || 'classic';
@@ -476,14 +480,14 @@ function rankSave() {
     return;
   }
   nickname = value;
-  saveVal('nickname-v5', value);
+  saveVal('nickname-v6', value);
   rankHome();
-  $('rankStatus').textContent = '已登记，下局成绩可入榜。';
+  $('rankStatus').textContent = '鸦名已存本机。连上榜单后，完赛成绩将公开。';
 }
 function useGuest() {
   nickname = '';
   $('rankNick').value = '';
-  saveVal('nickname-v5', '');
+  saveVal('nickname-v6', '');
   rankHome();
   $('rankStatus').textContent = '游客模式，仅保留本机纪录。';
 }
@@ -492,7 +496,7 @@ async function showRankRows(kind) {
   const seq = ++boardSeq;
   for (const btn of $('rankTabs').querySelectorAll('button')) btn.setAttribute('aria-pressed', String(btn.dataset.board === kind));
   $('rankTitle').textContent = rankNames[kind][1];
-  $('rankRule').textContent = rankNames[kind][2] + ' · V5';
+  $('rankRule').textContent = rankNames[kind][2] + ' · 本季';
   $('rankRows').replaceChildren();
   $('rankBoardStatus').textContent = '乌鸦正在抄榜…';
   try {
@@ -510,7 +514,7 @@ async function showRankRows(kind) {
       $('rankRows').append(row);
     }
   } catch {
-    if (seq === boardSeq && overlay === 'rank') $('rankBoardStatus').textContent = '鸦群暂时失联。可重试，仍可照常跑步。';
+    if (seq === boardSeq && overlay === 'rank') $('rankBoardStatus').textContent = '校园榜单暂未连接。可刷新，仍可单人跑。';
   }
 }
 function openRank() {
@@ -838,6 +842,7 @@ function dialog(kind) {
 }
 
 function pause(silent = false) {
+  if (race?.playing) return;
   if (mode === 'run' && !overlay) {
     dialog('pause');
     if (!silent) sfx.play('pause');
@@ -921,6 +926,10 @@ function end(why) {
   $('telegram').hidden = true;
   switchMode('over');
   sfx.play(challenge && (lane.id !== 'late' || challenge.info().arrived) ? 'milestone' : 'lost');
+  if (race?.playing) {
+    race.finish(challenge.info());
+    return;
+  }
   finishRank();
   dialog('lost');
 }
@@ -932,7 +941,7 @@ function mainAction() {
   else start(false, lane?.id);
 }
 function start(leap = false, id = 'classic') {
-  if (starting) return;
+  if (starting || race?.active) return;
   if (rankEnabled && nickname) {
     const seq = ++startSeq, named = nickname;
     starting = true;
@@ -942,7 +951,12 @@ function start(leap = false, id = 'classic') {
     requestTicket(id === 'time' ? 'history' : id, named).then((t) => {
       if (seq !== startSeq) return;
       beginGame(leap, id, { ...t, nick: named });
-    }).catch(() => { if (seq === startSeq) beginGame(leap, id); });
+    }).catch(error => {
+      if (seq !== startSeq) return;
+      beginGame(leap, id);
+      if (error.message === 'nickname_unavailable') banner('鸦名不可用，本局记在本机');
+      if (error.message === 'try_later') banner('领取跑号太频繁，本局记在本机');
+    });
     return;
   }
   beginGame(leap, id);
@@ -951,7 +965,7 @@ function beginGame(leap, id, issued = null) {
   starting = false;
   $('rankWait').hidden = true;
   reset();
-  ticket = issued;
+  ticket = issued?.room ? null : issued;
   const seed = issued ? issued.seed : floor(Math.random() * 4294967296);
   lane = lanes.find((item) => item.id === id) || null;
   if (lane) {
@@ -1577,6 +1591,8 @@ function loop(now) {
   }
   if (!overlay) {
     if (mode === 'run') {
+      // The room clock continues through background tabs and slow frames.
+      if (race?.playing) dt = race.delta(runTime);
       while (dt > 1e-9 && mode === 'run') {
         let step = min(1 / 120, dt);
         update(step);
@@ -1678,6 +1694,8 @@ window.addEventListener(
   (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     let key = e.code;
+    if (race?.dialogOpen) return;
+    if (race?.playing && key === 'Escape') { race.quit(); return; }
     if (overlay === 'rank') {
       if (key === 'Escape') { e.preventDefault(); closeRank(); }
       return;
@@ -1773,4 +1791,12 @@ samples();
 commitPaper();
 home();
 layout();
+if (rankEnabled) race = setupRace({
+  currentName: () => nickname,
+  available: () => mode === 'ready' && !overlay && !starting,
+  begin: (seed) => { beginGame(false, 'late', { room:true, seed }); $('laneName').textContent = '好友赛'; },
+  metres: () => score,
+  home,
+  unlock: () => sfx.unlock()
+});
 requestAnimationFrame(loop);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN V5</title>
+<title>快跑鸦！ · BNU RUN V6</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -37,7 +37,7 @@
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
     <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
-      <div id="rankHome" hidden><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
+      <div id="rankHome" hidden><button id="flockOpen">早八好友赛</button><span>·</span><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
@@ -95,6 +95,25 @@
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
+  <aside id="raceStrip" hidden><b id="racePlace"></b><span id="racePeer"></span><button id="raceQuit">退赛</button></aside>
+  <dialog id="flock" aria-labelledby="flockTitle">
+    <div class="flockTop"><canvas id="flockBird" width="32" height="26" aria-hidden="true"></canvas><h2 id="flockTitle">早八好友赛</h2><button id="flockClose">返回</button></div>
+    <div id="flockForm">
+      <p class="raceLead">早八点名，谁先到教室？</p>
+      <p class="flockHelp">2–6 人跑同一条路，进门时余时最多的人赢。房内单独排名。</p>
+      <label for="flockNick">你的鸦名</label>
+      <div class="flockInputs"><input id="flockNick" maxlength="18" placeholder="如：教九在逃生" autocomplete="off"><button id="flockCreate" class="solid">创建房间</button></div>
+      <label for="flockCode">已有房间码？</label>
+      <div class="flockInputs"><input id="flockCode" inputmode="numeric" maxlength="6" placeholder="输入 6 位数字" autocomplete="off"><button id="flockJoin">加入房间</button></div>
+    </div>
+    <div id="flockLobby" hidden>
+      <div class="flockBand"><span id="flockRound"></span><strong id="flockNumber"></strong><button id="flockCopy">复制房间码</button></div>
+      <p id="flockTableHead"></p><ol id="flockPlayers"></ol>
+      <div id="flockTip">↑ 跳过人群，连跳接钟。↓ 借车或买早餐。比赛全程计时。</div>
+      <div id="flockActions"><strong id="flockState" role="status"></strong><button id="flockStart" class="solid">一起开跑</button></div>
+    </div>
+    <p id="flockStatus" role="status"></p>
+  </dialog>
   <small id="rankWait" hidden aria-live="polite"></small>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
