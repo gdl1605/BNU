@@ -107,7 +107,7 @@ function playfield(width = 1366, height = 768, data = new Map(), routeSeed = 21,
     `
 import { weatherState as climate } from './crow-dash/weather.js';
     globalThis.inspect=()=>({alt,velocity,jumps,health,mode,score,guard,duck,best,overlay,obstacles,
-      runTime,stamps,stampRun,stage,issues,runIssues,readIssues,hurtAt,previewStamp,weather:climate(distance).kind,
+      runTime,stamps,stampRun,stage,issues:Number(issues),runIssues:Number(runIssues),readIssues:Number(readIssues),hurtAt,previewStamp,weather:climate(distance).kind,
       lane:lane?.id,info:challenge?.info(),edition,delivery});`;
   const code = buildSync({
     stdin: { contents: src, resolveDir: process.cwd() + '/viewer' },
@@ -381,11 +381,11 @@ test('T opens three independent challenges with persistent reports and separate 
     if (name === 'late') {
       assert.equal(state().info.arrived, false);
       assert.ok(state().info.remaining <= 1e-7);
-      assert.equal(data.has('bnu-crow-dash-record-late-v4'), false);
+      assert.equal(data.has('bnu-crow-dash-record-late-v5'), false);
     } else {
       assert.equal(state().info.arrived, true);
       assert.ok(state().runIssues & (1 << (name === 'angel' ? 15 : 20)));
-      assert.equal(data.has('bnu-crow-dash-record-' + name + '-v4'), true);
+      assert.equal(data.has('bnu-crow-dash-record-' + name + (name === 'angel' ? '-v4' : '-v5')), true);
     }
     key('KeyB');
     key('Escape');
@@ -394,7 +394,7 @@ test('T opens three independent challenges with persistent reports and separate 
     assert.equal(state().mode, 'ready');
     assert.equal(state().best, 149);
     assert.equal(state().runIssues, 0);
-    assert.equal(Number(data.get('bnu-crow-dash-news-v4')), state().issues);
+    assert.equal(Number(data.get('bnu-crow-dash-news-v5')), state().issues);
     assert.equal(data.get('bnu-crow-dash-news-v3'), '0');
   }
 });
@@ -491,4 +491,16 @@ test('long streaks generate denser waves than recovery for the same route seeds'
     return count;
   };
   assert.ok(total(1) > 1.1 * total(-1));
+});
+
+
+test('V5 archives preserve the top historical issue and project old V4 bits safely', () => {
+  const data=new Map([['bnu-crow-dash-news-v4','134217727'],['bnu-crow-dash-read-v4','8191'],
+    ['bnu-crow-dash-news-v5',String((1n<<32n)|(1n<<31n))]]);
+  const field=playfield(1366,768,data);
+  field.key('KeyB');
+  assert.equal(field.state().issues, Number((1n<<32n)|(1n<<31n)|134217727n));
+  assert.equal(data.get('bnu-crow-dash-news-v4'),'134217727');
+  assert.equal(data.get('bnu-crow-dash-news-v3'),'8191');
+  assert.ok(field.nodes.has('story32'));
 });

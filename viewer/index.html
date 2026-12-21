@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN V4</title>
+<title>快跑鸦！ · BNU RUN V5</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -37,6 +37,7 @@
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
     <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
+      <div id="rankHome" hidden><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
@@ -74,12 +75,27 @@
         <div id="choices"></div>
       </div>
 
+      <section id="rankPanel" hidden>
+        <div class="rankRegistration">
+          <label for="rankNick">登记鸦名</label>
+          <div class="rankForm"><input id="rankNick" maxlength="16" placeholder="例如：不想上早八" autocomplete="off"><button id="rankSave">登记</button><button id="rankGuest">游客</button></div>
+          <p id="rankStatus" aria-live="polite"></p>
+        </div>
+        <div id="rankTabs" role="group" aria-label="榜单类别">
+          <button data-board="classic" aria-pressed="true">长跑</button><button data-board="angel">天使路</button><button data-board="late">早八</button><button data-board="history">时空跑</button>
+        </div>
+        <div class="rankBand"><div><h3 id="rankTitle">人类逃跑样本</h3><p id="rankRule"></p></div><button id="rankRefresh">重新抄榜 ↻</button></div>
+        <p id="rankBoardStatus" role="status"></p><div id="rankRows" aria-live="polite"></div>
+        <p class="rankFine">同一鸦名保留各模式最佳成绩；名册与分数公开展示。</p>
+      </section>
       <div id="result" hidden><div id="distance"></div><p id="summary"></p><div id="resultRecord"></div></div>
+      <div id="rankResult" hidden><span id="rankResultText"></span><button id="rankResultOpen">查名册</button></div>
       <div id="recap" hidden><div class="recapline"><b>本局鸦报</b><span id="recapCount"></span></div><div id="recapList"></div></div>
       <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
+  <small id="rankWait" hidden aria-live="polite"></small>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
 <script type="module" src="__ENTRY__"></script>
