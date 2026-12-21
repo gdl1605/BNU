@@ -66,8 +66,12 @@ def stage_asset(file, assets):
 
 
 def write_site(scene, dist, offline, local_modules):
-    entry = subprocess.check_output(['node', 'tools/bundle.mjs', dist/'assets'], text=True).strip()
-    scene['viewer'] = 'assets/' + entry
+    from html import escape
+    viewer = ROOT / 'viewer' / 'fog'
+    scene['viewer'] = stage_asset(viewer / 'main.js', dist/'assets')
+    scene['title'] = '雾锁京师 · 雾夜突围'
+    scene['note'] = '求生之路 2 · 自定义合作战役'
+    scene['stills'] = {f.stem: stage_asset(f, dist/'assets') for f in sorted(viewer.glob('*.jpg'))}
     scene['commit'] = os.getenv('GITHUB_SHA', 'local')
     from projects import local_project, registry
     scene['project'] = os.getenv('BNU_PROJECT') or local_project()
@@ -76,9 +80,13 @@ def write_site(scene, dist, offline, local_modules):
                              for p in registry(None).values() if p.key != 'main'}
     scene['run'] = int(os.getenv('GITHUB_RUN_NUMBER', '0'))
     scene['attempt'] = int(os.getenv('GITHUB_RUN_ATTEMPT', '1'))
-    template = (ROOT/'viewer/index.html').read_text(encoding='utf-8')
+    template = (viewer/'index.html').read_text(encoding='utf-8')
     page = template.replace('__ENTRY__', scene['viewer']).replace(
-        '__CSS__', (ROOT/'viewer/style.css').read_text(encoding='utf-8'))
+        '__CSS__', (viewer/'style.css').read_text(encoding='utf-8'))
+    for key, url in scene['stills'].items():
+        page = page.replace('__' + key + '__', url)
+    briefing = (viewer/'briefing.html').read_text(encoding='utf-8')
+    page = page.replace('__BRIEFING__', escape(briefing, quote=True))
     (dist/'index.html').write_text(page, encoding='utf-8')
     (dist/'scene.json').write_text(json.dumps(scene, ensure_ascii=False, indent=2), encoding='utf-8')
     if offline:
@@ -91,6 +99,8 @@ def write_site(scene, dist, offline, local_modules):
         demo.pop('campus', None)
         data = json.dumps(demo, ensure_ascii=False).encode()
         page = page.replace('content="scene.json"', f'content="{uri("application/json", data)}"')
+        for url in scene['stills'].values():
+            page = page.replace(url, uri('image/jpeg', (dist/url).read_bytes()))
         page = page.replace(scene['viewer'], uri('text/javascript', (dist/scene['viewer']).read_bytes()))
         offline.write_text(page, encoding='utf-8')
 
@@ -159,7 +169,7 @@ def main():
               f"{sum(m['triangles'] for m in scene['modules']):,} 实例三角面")
     write_site(scene, dist, output/'campus.html' if args.offline else None, modules)
     # Use the current manifest as the file list even when a module has been removed.
-    expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media
+    expected = {m['url'] for m in scene['modules']} | {scene['viewer']} | media | set(scene['stills'].values())
     for path in assets.iterdir():
         if path.is_file() and 'assets/'+path.name not in expected:
             path.unlink()

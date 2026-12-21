@@ -1,0 +1,3 @@
+ae2886551904465a3a19de6ca21513c276c3929f34bba0b66ed4c0f67a6e1407  FogCampus-v3-Windows.zip
+cf9a593e23dd39e5fcebdceedd5758a27e4d646db344f0831a43001a1fcbe8a4  FogCampus-v3-Guide.pdf
+ac37fe5fe3cb7f79787d2773d7628f6e9a07cf21ea3e5cc4d3ac74ecf81d7191  FogCampus-v3-Intro.mp4
