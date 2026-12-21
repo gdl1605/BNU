@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN V5</title>
+<title>快跑鸦！ · BNU RUN V6</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -1419,6 +1419,76 @@ body {
 #rankResult {display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555;gap:6px;padding:4px 0 8px}
 #rankResult[hidden] {display:none}
 @media (max-height:480px) and (orientation:landscape) { #rankHome {margin-top:3px; font-size:11px} #paper[data-page='rank'] {padding:10px 18px} #rankPanel {margin:8px 0} #rankRows {max-height:23vh} }
+
+/* Early class: a perforated roll-call slip, with a quiet live ticker on the track. */
+#flockOpen {font-weight:900}
+#rankName {max-width:14em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flock {
+  width:min(480px,94vw);max-height:92dvh;margin:auto;padding:22px 26px;
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  font:16px/1.5 'PingFang SC','Microsoft YaHei',sans-serif;
+  color:var(--ink);background:var(--paper);border:2px solid;box-shadow:5px 5px 0 #111;
+}
+#flock::backdrop {background:#fafafac9}
+#flock input,#flock button {touch-action:manipulation}
+#flock input {min-width:0;width:100%;font:inherit;color:#111;background:white;border:1px solid;border-radius:0;padding:7px 10px;user-select:text}
+#flock input:focus {outline:2px solid #111;outline-offset:1px}
+#flock button,#raceQuit {font-size:14px;line-height:1.3;letter-spacing:.03em;white-space:nowrap;padding:8px 12px;border:1.5px solid}
+#flock button:focus-visible {outline:2px dashed #555;outline-offset:3px}
+#flock button.solid,#flock button:hover:not(:disabled),#raceQuit:hover {color:#fff;background:#111;border-color:#111}
+#flock button:disabled {opacity:.42;cursor:default}
+.flockTop,.flockBand,#flockActions {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.flockTop {padding-bottom:11px;border-bottom:4px double}
+#flockTitle,.raceLead {font:900 clamp(19px,4.8vw,25px)/1.35 'Songti SC','Noto Serif CJK SC',serif;letter-spacing:.06em}
+#flockTitle {margin:0 auto 0 0}
+#flockBird {width:39px;height:auto}
+.raceLead {font-size:20px;letter-spacing:.03em;margin:18px 0 4px}
+#flockTip,.flockHelp,#flockStatus,#flockTableHead {line-height:1.6;color:#444;font-size:14px;margin:8px 0}
+#flockTip {padding:8px 0;border-bottom:1px dashed #888}
+#flockForm label {display:block;margin:16px 0 6px;font-size:14px;font-weight:700}
+.flockInputs {display:grid;grid-template-columns:1fr auto;gap:9px}
+#flockCode {font-variant-numeric:tabular-nums}
+.flockBand {margin-top:12px;padding-bottom:7px;border-bottom:1px dashed;font-size:14px}
+#flockNumber {font:bold clamp(22px,5vw,31px)/1.3 monospace;letter-spacing:.06em;user-select:all;-webkit-user-select:all}
+#flockPlayers {list-style:none;margin:0;padding:0}
+#flockPlayers li {display:grid;grid-template-columns:3em minmax(0,1fr) auto;align-items:center;gap:5px;font-size:15px;line-height:1.4;border-bottom:1px dotted #777;padding:8px 4px;font-variant-numeric:tabular-nums}
+#flockPlayers li span:first-child,#flockPlayers li span:last-child {font-size:14px}
+#flockPlayers li span:nth-child(2) {overflow-wrap:anywhere}
+#flockPlayers li.mine {font-weight:800;background:#ebebeb}
+#flockActions {padding-top:12px}
+#flockState {font-size:16px}
+#flockStatus {margin:12px 0 0}
+#flockStatus:empty {display:none}
+.racing #pauseKey,.racing #openBook,.racing #keys .divider:not(:first-of-type),.racing #more {display:none}
+#raceStrip {position:absolute;right:4%;top:15%;display:flex;align-items:center;gap:10px;max-width:61%;padding:2px 3px 2px 9px;font-size:14px;background:var(--paper);border:1px solid}
+#racePlace {white-space:nowrap}
+#racePeer {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#raceQuit {border:0;border-left:1px solid;padding:6px}
+@media(max-width:625px),(max-height:470px){
+  #rankHome {gap:5px;max-width:98%;margin-top:5px;font-size:12px}
+  #rankHome button {letter-spacing:0;white-space:nowrap}
+  #rankName {max-width:8.2em}
+  #raceStrip {top:18%;right:2%;font-size:11px;gap:5px;max-width:58%}
+  #raceQuit {font-size:12px;padding:5px 3px}
+  #flock {padding:14px 15px}
+  #flock button {padding:8px}
+  #flockPlayers li {font-size:14px}
+  .flockBand {gap:5px;flex-wrap:wrap}
+}
+#rankHome {background:var(--paper);padding-inline:6px}
+@media (max-width:620px) and (orientation:portrait) {
+  #game {height:min(100%,145vw)}
+  #intro {top:14%}
+  h1 {width:74vw}
+  header {top:4%}
+  #rankHome {margin-top:14px;gap:7px;font-size:clamp(12px,3.6vw,16px)}
+  #rankHome button {padding:5px 1px}
+  #keys {bottom:4%;gap:2vw}
+  #keys button {font-size:clamp(12px,3.4vw,16px);min-height:40px}
+  #game.racing #keys {gap:6vw}
+  #game.racing #keys button {font-size:16px}
+  #raceStrip {top:14%; max-width:64%}
+}
 </style>
 </head>
 <body>
@@ -1449,7 +1519,7 @@ body {
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
     <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
-      <div id="rankHome" hidden><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
+      <div id="rankHome" hidden><button id="flockOpen">早八好友赛</button><span>·</span><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
@@ -1507,9 +1577,28 @@ body {
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
+  <aside id="raceStrip" hidden><b id="racePlace"></b><span id="racePeer"></span><button id="raceQuit">退赛</button></aside>
+  <dialog id="flock" aria-labelledby="flockTitle">
+    <div class="flockTop"><canvas id="flockBird" width="32" height="26" aria-hidden="true"></canvas><h2 id="flockTitle">早八好友赛</h2><button id="flockClose">返回</button></div>
+    <div id="flockForm">
+      <p class="raceLead">早八点名，谁先到教室？</p>
+      <p class="flockHelp">2–6 人跑同一条路，进门时余时最多的人赢。房内单独排名。</p>
+      <label for="flockNick">你的鸦名</label>
+      <div class="flockInputs"><input id="flockNick" maxlength="18" placeholder="如：教九在逃生" autocomplete="off"><button id="flockCreate" class="solid">创建房间</button></div>
+      <label for="flockCode">已有房间码？</label>
+      <div class="flockInputs"><input id="flockCode" inputmode="numeric" maxlength="6" placeholder="输入 6 位数字" autocomplete="off"><button id="flockJoin">加入房间</button></div>
+    </div>
+    <div id="flockLobby" hidden>
+      <div class="flockBand"><span id="flockRound"></span><strong id="flockNumber"></strong><button id="flockCopy">复制房间码</button></div>
+      <p id="flockTableHead"></p><ol id="flockPlayers"></ol>
+      <div id="flockTip">↑ 跳过人群，连跳接钟。↓ 借车或买早餐。比赛全程计时。</div>
+      <div id="flockActions"><strong id="flockState" role="status"></strong><button id="flockStart" class="solid">一起开跑</button></div>
+    </div>
+    <p id="flockStatus" role="status"></p>
+  </dialog>
   <small id="rankWait" hidden aria-live="polite"></small>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
-<script type="module" src="assets/viewer-TPA6HM5Z.js"></script>
+<script type="module" src="assets/viewer-FPT6KJYI.js"></script>
 </body>
 </html>
