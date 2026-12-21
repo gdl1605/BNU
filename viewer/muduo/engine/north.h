@@ -59,6 +59,9 @@ static void open(){
  exists=host_load(&saved,sizeof saved)&&valid(saved);if(exists)enabled=!saved.muted;
  p={};p.role=Seat::hasSlot?Seat::slot.role:0;written=true;R::turnSeat(0);filing=-1;go(Room);
 }
+static void returnToArchive(){
+ if(webArchive)host_quit();else open();
+}
 static void leave(int which){
  active=false;click=false;host_capture(0);host_sound(nullptr);music=-1;
  Seat::boot();
@@ -96,6 +99,7 @@ static bool rewind(){
 }
 static void resumeCase();
 static void lobby(){
+ if(webArchive){host_quit();return;}
  desk(0);gradient(0,0,693,H,black,255,0,false);
  text(76,105,"木 铎 疑 声     /     海 淀 校 园",0,ochre);
  text(71,181,"拾铎社档案室",4,ivory,0,3);
@@ -109,13 +113,7 @@ static void lobby(){
  if(tab(77,484,136,"校园漫游",'G')){leave(4);return;}
  if(exists&&tab(221,484,136,"重开地图案",'N'))modalTo(Reset);
  text(77,645,"1    地图       2    合影       3    磁带",0,ivory);
- if(tab(1100,635,128,
-#ifdef __wasm32__
- "返回封面",
-#else
- "退出游戏",
-#endif
- 27))host_quit();
+ if(tab(1100,635,128,"退出游戏",27))host_quit();
 }
 static void first(){
  desk(ease(began,980));
@@ -532,10 +530,10 @@ static void ending(){
   text(854,443,"装箱簿上，只有八个编号。",1,blue);
   Seat::badge(1130,448);
  }
- if(Seat::hasSlot&&Seat::slot.page>=Seat::Decision){
-  text(77,504,"旧案来信    /    那枚缺了铎舌的印章，也盖在这张卡背后。",0,ochre);
+ if(Seat::hasSlot&&Seat::slot.page==Seat::Credit){
+  text(77,504,"合影来信    /    那枚缺了铎舌的印章，也盖在这张卡背后。",0,ochre);
  }
- if(tab(77,569,241,"回到档案室",13,true)){open();return;}
+ if(tab(77,569,241,"回到档案室",13,true)){returnToArchive();return;}
  if(tab(333,569,192,"重新寄卡",'N'))go(Write);
  text(78,664,"故事、写生卡与人物为虚构。校园取景源自《风过木铎》v2 与共建模型。",0,dust);
 }
@@ -642,7 +640,7 @@ static void pause(){
  desk(0);rect(0,0,W,H,black,151);board(397,100,486,530);
  if(modal==Reset){
   text(640,200,"重新展开这张图？",3,ivory,1);
-  para(455,280,375,"选定新委托以后，会替换这份地图案的进度。合影和磁带分别保存。",1,ivory,35);
+  para(455,280,375,"选定新委托以后，会替换这份地图案的进度。其他案件单独保存。",1,ivory,35);
   if(tab(455,388,370,"保留原进度",13,true))modalTo(None);
   if(tab(455,456,370,"重新调查地图",'N')){p={};go(Opening);}
   return;
@@ -651,7 +649,7 @@ static void pause(){
  text(640,222,p.page<Letter?"选定委托后开始存档":written?"进度已保存":"存档写入失败",0,ochre,1);
  if(tab(459,264,362,"继续调查",13,true))modalTo(None);
  if(tab(459,324,362,enabled?"声音    开    M":"声音    关    M",'M')){enabled=!enabled;touch();}
- if(tab(459,384,362,"回到档案室",'G'))open();
+ if(tab(459,384,362,"回到档案室",'G'))returnToArchive();
  if(tab(459,444,362,"重新开始",'N'))modalTo(Reset);
  text(640,560,"WASD 行走    Q 寻迹    E 核对    H 提示",0,dust,1);
 }
