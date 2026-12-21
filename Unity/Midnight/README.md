@@ -26,7 +26,7 @@ Unity Hub 打开 Unity/Midnight，使用 2022.3.62f3c1、内置渲染管线与�
 2. 在安装好同版 WebGL Build Support 的 Unity 中执行菜单 `BNU 午夜之前 → 构建 WebGL 网页版`（或 `-executeMethod Bnu.MidnightBuild.BuildWebGL`），输出到 `Build/WebGL`。
 3. 启动内置静态托管 + WebSocket 权威多人房间服务：
    `dotnet run -c Release --project Server/MidnightServer.csproj -- --host 0.0.0.0 --port 8080 --webroot Build/WebGL`
-4. 浏览器访问服务器网址可以测试单人和网页好友直连。独立房间服的六位房间模式有[快照兼容风险](Docs/Architecture.md)，需先完成联测。
+4. 浏览器访问服务器网址可以测试单人和网页好友直连。六位房间号使用独立房间服。请配套构建客户端与服务端，按[验证方法](Docs/Checks.md)联测。
 
 ## 晚课与撤离
 

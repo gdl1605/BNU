@@ -41,7 +41,11 @@ namespace Bnu
         }
 
         public static RigJoints BuildHuman(Campus map,Transform root,ActorRole role,Material glowMat=null)
-            => Students.Make(root,role);
+        {
+            var rig=Students.Make(root,role);
+            map?.GroundHuman(root);
+            return rig;
+        }
         public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow, ActorRole role = ActorRole.Beast)
             => Students.Make(root, role);
         // The game, replicas, showcase and editor all sample this same stride.

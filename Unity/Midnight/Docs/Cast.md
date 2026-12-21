@@ -34,4 +34,6 @@ Unity 2022.3.62f3c1，使用可渲染图形的环境。菜单 BNU → Review cam
 Unity.exe -batchmode -quit -projectPath "项目绝对路径" -executeMethod CampusCastCheck.Run -logFile "日志绝对路径"
 ```
 
-检查日志 BNU CAST PASS 和 front.png、run.png、back.png、night.png 和 ride.png。night 只模拟场内人物材质亮度，不包含校园遮挡和雾。ride 展示玩家、队友和对手，在实际车架上每 15 度采样一次，核对手掌和脚部计算点。检查器验证七个角色网格互异、骨骼数、着色器支持、顶点预算和动作顶点范围。人工检查眼镜与刘海位置、袖标遮挡、肩带连接、跑动时裤腿和衣服交界。再到 WebGL 打开图鉴逐项切换，检查大厅和夜景中的辨识度。不要只凭编译通过判断画面。
+检查日志 BNU CAST PASS 和 front.png、run.png、back.png、night.png 和 ride.png。night 只模拟场内人物材质亮度，不包含校园遮挡和雾。ride 展示玩家、队友和对手，在实际车架上每 15 度采样一次，核对手掌和脚部计算点。检查器验证七个角色网格互异、骨骼数、着色器支持、顶点预算和动作顶点范围。人工检查眼镜与刘海位置、袖标遮挡、肩带连接、跑动时裤腿和衣服交界。再到 WebGL 打开图鉴逐项切换，检查大厅和夜景中的辨识度。不要只凭编译通过判断画面。\n\n## 校园夜景
+
+[CampusCloth.shader](../Assets/BNUCampus/Resources/CampusCloth.shader) 用相机高度区分场内和展示。场内人形与车辆使用月光方向、实时阴影、天空色及灯位采样。高处的大厅、图鉴和展示仍使用原有固定补光。夜怪独立使用 NaiwaSkin。CharacterRig.BuildHuman 通过 Campus.GroundHuman 为场内角色挂接柔和脚下阴影，随跳跃高度和观察距离减弱。图鉴不挂接。见[实景记录](Plans/Night-light.md)。

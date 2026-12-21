@@ -12,5 +12,6 @@
     <Compile Include="..\Assets\BNUCampus\CampusTrunks.cs" Link="Shared\CampusTrunks.cs" />
     <Compile Include="..\Assets\BNUCampus\CampusWalls.cs" Link="Shared\CampusWalls.cs" />
     <Compile Include="..\Assets\BNUCampus\Campus.cs" Link="Shared\Campus.cs" />
+    <Compile Include="..\Tests~\RoomScenario.cs" Condition="'$(RoomScenario)' == 'true'" />
   </ItemGroup>
 </Project>

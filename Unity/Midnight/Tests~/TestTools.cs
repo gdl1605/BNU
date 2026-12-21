@@ -193,14 +193,50 @@ namespace Bnu {
    guest.JoinOnlineRoom(code);
    for(int i=0;i<250&&guest.menu;i++){Pump();guest.Pump();System.Threading.Thread.Sleep(15);}
    Ensure(!guest.menu&&guest.OnlineConnected&&guest.activeRoomCode==code,"online guest join failed: "+guest.status);
-   for(int i=0;i<80&&players.Count<2;i++){Pump();guest.Pump();System.Threading.Thread.Sleep(15);}
-   Ensure(players.Count==2&&guest.players.Count==2&&guest.me.id==1&&guest.me.team==1,"online roster "+players.Count+"/"+guest.players.Count);
-   float startZ=guest.me.pos.z;
-   for(int i=0;i<30;i++){
-    guest.me.input=new Command{buttons=Command.Look|Command.Run,z=1};guest.me.yaw=0;guest.me.pitch=0;
-    guest.SendControls(.05f);Pump();guest.Pump();System.Threading.Thread.Sleep(25);
+   void Await(Func<bool> done,string step){
+    var timer=System.Diagnostics.Stopwatch.StartNew();
+    while(!done()&&timer.ElapsedMilliseconds<5000){
+     Pump();guest.Pump();
+     Ensure(OnlineConnected&&guest.OnlineConnected,"disconnected during "+step+" "+status+" "+guest.status);
+     System.Threading.Thread.Sleep(15);
+    }
+    Ensure(done(),"online timeout: "+step);
    }
-   Ensure(guest.me.pos.z>startZ+0.3f,"online movement "+guest.me.pos.z+" vs "+startZ);
+   void Send(CampusGame peer,int buttons,float forward=0){
+    peer.me.input=new Command{buttons=Command.Look|buttons,z=forward};
+    peer.me.yaw=peer.me.pitch=0;
+    peer.SendControls(.05f);
+   }
+   bool scenario=Environment.GetEnvironmentVariable("BNU_ROOM_SCENARIO")=="1";
+   int count=scenario?3:2;
+   Await(()=>players.Count==count&&guest.players.Count==count,"roster");
+   Ensure(guest.me.id==1&&guest.me.team==1&&me.id==0,"online identity");
+   if(scenario){
+    bool SeesAlly(CampusGame peer,Mode state,float hp)=>peer.players.Any(p=>p.id==4&&p.round.State==state&&p.health==hp);
+    bool HasCard(CampusGame peer)=>peer.loot.Any(l=>l.kind==Item.Card&&l.value==4);
+    Ensure(SeesAlly(this,Mode.Dead,0)&&SeesAlly(guest,Mode.Dead,0)&&HasCard(this)&&HasCard(guest),"downed teammate");
+    Ensure(me.bioCd>60&&guest.me.bioCd==0&&me.critterKind==3&&me.critterMag==2&&guest.me.critterKind==-1,"private fields");
+    Send(this,Command.SkillAI|Command.Throw);
+    Await(()=>Match.Boost==1&&Match.Tokens==5&&me.aiCd>0&&me.aiming&&guest.me.copiedSkill==4,"AI and witness");
+    Send(guest,Command.SkillEdu);
+    Await(()=>guest.Match.Boost==1&&guest.me.copiedSkill==-1&&guest.Match.Tokens==0,"copied AI");
+    Send(this,Command.Next);
+    Await(()=>me.critterReload>0&&!me.aiming,"reload");
+    Await(()=>me.critterReload==0&&me.critterMag==Runner.CritterMagCap(3),"magazine");
+    Send(guest,Command.Use);
+    Await(()=>guest.me.toast.Contains("没有符合条件"),"enemy rescue denied");
+    Ensure(guest.me.cash==100&&SeesAlly(guest,Mode.Dead,0),"enemy rescue");
+    Send(this,Command.Use);
+    Await(()=>me.cash==50&&SeesAlly(this,Mode.Walk,100)&&SeesAlly(guest,Mode.Walk,100)&&!HasCard(this)&&!HasCard(guest),"office rescue");
+    Send(guest,Command.Cast);
+    Await(()=>me.selfStun>0&&guest.me.math>0&&guest.me.selfStun==0,"math stun");
+    Debug.Log("BNU WS SCENARIO PASS: AI, copy, ADS, reload, enemy denied, rescue, card removal, math stun");
+   }else{
+    float startZ=guest.me.pos.z;
+    Send(guest,Command.Run,1);
+    Await(()=>guest.me.pos.z>startZ+.3f&&players.Any(p=>p.id==1&&p.pos.z>startZ+.3f),"movement on both clients");
+    Send(guest,0);
+   }
    Debug.Log("BNU ONLINE WS UNITY PASS: room="+code+" share="+shareUrl);
    guest.Disconnect();guest.Map=null;Destroy(guest.gameObject);Disconnect();Restart();
   }

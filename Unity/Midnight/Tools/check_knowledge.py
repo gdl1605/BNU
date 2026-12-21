@@ -89,15 +89,41 @@ def changed(base):
 
 
 def protocol():
-    reader = read(SRC + "Network.cs").split("void ReadSnapshot(", 1)[1]
-    writer = read("Server/RoomSim.cs").split("void WriteSnapshot(", 1)[1]
+    client = read(SRC + "Network.cs")
+    server = read("Server/RoomSim.cs")
     errors = []
-    for field in ("bioCd", "aiCd", "selfStun", "copiedSkill", "Boost", "critterKind",
-                  "critterMag", "critterReload", "aiming"):
-        if not re.search(r"\." + field + r"\s*=\s*r\.Read", reader):
-            errors.append("Review snapshot reader " + field)
-        if not re.search(r"w\.Write\(\s*\w+\." + field + r"\s*\)", writer):
-            errors.append("Review RoomSim writer " + field)
+    versions = [re.search(r"\bVersion\s*=\s*(\d+)\s*;", source) for source in (client, server)]
+    if not all(versions) or versions[0][1] != versions[1][1]:
+        errors.append("Review Network and RoomSim protocol versions")
+
+    # Compare the contiguous block between card count and crowd count on all three paths.
+    fields = [("bioCd", "Single"), ("aiCd", "Single"), ("selfStun", "Single"),
+              ("copiedSkill", "Int32"), ("Boost", "Int32"), ("critterKind", "Int32"),
+              ("critterMag", "Int32"), ("critterReload", "Single"), ("aiming", "Boolean")]
+    writes, reads = [], []
+    for field, kind in fields:
+        owner = "m" if field == "Boost" else "a"
+        target = "m" if field == "Boost" else "me"
+        writes.append(f"w.Write({owner}.{field});")
+        reads.append(f"{target}.{field}=r.Read{kind}();")
+
+    def check_block(label, source, start, statements, end):
+        body = re.sub(r"\s+", "", source).partition(start)[2]
+        for expected in statements + [end]:
+            if not body.startswith(expected):
+                errors.append(f"Review {label} snapshot before NPCs, expected {expected}")
+                break
+            body = body[len(expected):]
+
+    for name, source in (("Network", client), ("RoomSim", server)):
+        writer = source.partition("void WriteSnapshot(")[2]
+        check_block(name + " player", writer, "w.Write(p.id);V(w,p.pos);",
+                    ["w.Write(p.jumpY);"], "w.Write(p.yaw);")
+        end = "w.Write(crowd.Count);" if name == "Network" else "intcrowdCount="
+        check_block(name + " writer", writer, "w.Write(a.cards.Count);", writes, end)
+    reader = client.partition("void ReadSnapshot(")[2]
+    check_block("Network player", reader, "p.pos=V(r);", ["p.jumpY=r.ReadSingle();"], "floatangle=r.ReadSingle();")
+    check_block("Network reader", reader, "me.cardCount=r.ReadInt32();", reads, "for(inti=Count(r,1200);")
     return errors
 
 
@@ -121,4 +147,4 @@ if __name__ == "__main__":
         print(issue)
     if issues:
         sys.exit(1)
-    print("Knowledge checks passed." + (" Field names only." if args.protocol else " Protocol not tested."))
+    print("Knowledge checks passed." + (" Version, jump and skill/critter snapshot blocks checked." if args.protocol else " Protocol not tested."))

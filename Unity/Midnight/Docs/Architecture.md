@@ -36,8 +36,15 @@ Lobby / Showcase                 玩家输入
 
 Network.RenderReplica 和 Crowd 使用与其他玩家同一套人形走跑动作，角色姿态只改变本机渲染。没有为服装、脚踏或关节增加网络字段。
 
-### 已知差异
+### 快照兼容性
 
-当前 RoomSim.WriteSnapshot 缺少 Unity Network.ReadSnapshot 读取的 bioCd、Boost 和 critterKind 等字段，按现有源码无法假定兼容。RoomSim 的粉笔仍走独立命中逻辑，未同步 Unity 的 StepChalks 弹道。旧版交接中的服务端自测无法证明当前客户端能完整解码。
+Unity 房主和 RoomSim 共用协议 2178。客户端按 Network.ReadSnapshot 的顺序读取。旧版独立工程也曾使用 2178，单看版本号不能判断兼容性。排查时应对照实际运行的服务端构建和客户端源码。
 
-修复时逐字段核对输入与快照两边的类型、顺序、条件分支和版本，再用实际 WebSocket 联测。不要只补上占位字段就宣布玩法一致。详见 [检查](Checks.md)。
+- 输入在版本号后依次写入按钮位图、x、z、yaw、pitch。Unity 的 ReceiveKeys 和独立服 ApplyControls 都合并尚未消费的单次按键，包括六门技能。
+- 两处 WriteSnapshot 都在每位玩家的平面坐标与朝向之间写入浮点跳跃高度 jumpY。少写这一项会让后面的字节错位。
+- 本人卡片数量后依次写入三个 Single（bioCd、aiCd、selfStun）、四个 Int32（copiedSkill、Boost、critterKind、critterMag）、一个 Single（critterReload）和一个 Boolean（aiming），再写人群数量。其他玩家的个人字段不下发给本人。
+- 粉笔由各自模拟端的 LaunchChalk 和 StepChalks 推进。快照不包含在途粉笔列表。独立服仍单独实现战斗与巡逻，后续改动应继续核对两端。
+
+本机旧 RoomSim 与 bbc3fbc 一致，缺少上述跳跃高度和九项个人状态。Git 版已包含这些逻辑。本次补齐本机源码及服务端项目对 CampusTrunks、CampusWalls 的引用。验证范围见[房间联测](Plans/Room-sync.md)和[复跑方法](Checks.md)。\n\n## 京师广场灯位
+
+[CampusLamps.cs](../Assets/BNUCampus/CampusLamps.cs) 按本机 campus.bnu 中材质标签 252 的顶点位置记录灯位。广场 24 组灯的中心高约 4.1 米，南侧两排共 30 处灯具高约 2.39 米。首次建图生成 256×320 的线性 RGBA 纹理，记录相对水平位移、灯高和衰减。相邻灯位取较强者。[CampusLamp.cginc](../Assets/BNUCampus/Resources/CampusLamp.cginc) 供人形、车和 [BNUExterior](../Assets/BNUCampus/Resources/BNUExterior.shader) 共用。没有增加实时点光源。若更新 GLB 中的灯位，需要按新坐标复核这组数据。
