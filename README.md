@@ -1,5 +1,9 @@
 # BNU 校园共建
 
+**校园模型署名** · Xiang-Sanshan [《风过木铎》与《木铎金声 · 京师广场》项目](https://github.com/Xiang-Sanshan/bnu-jingshi-blender) [v2.0.0](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0)。我们将外景分组压缩、重新渲染 12 张静帧并整理了校园布局。原作可授权的模型和布局沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。详见[第三方许可与修改记录](THIRD_PARTY_NOTICES.md)。
+
+本仓库公开供大家查看、Fork 和提交贡献。BNU 自有代码与原创内容的著作权由各权利人保留，其他使用授权可通过邮件联系维护人。
+
 **参与已有项目** · 在下表找到游戏的归属分支，或选 `main` 改进海淀校园。直接 [Fork 仓库](https://github.com/gdl1605/BNU/fork)，通过 GitHub 网页向对应分支提交 PR，由[项目负责人](projects.json)审核合并。[第一次贡献示例](docs/试跑.md#通过-fork-贡献)
 
 **申请成为创作者** · 给 [yangkem3@gmail.com](mailto:yangkem3@gmail.com) 发邮件，介绍自己、专业、GitHub 用户名和想做的游戏或改动。Gary 审核通过后会邀请你成为仓库协作者。接受一次邀请后就能[自助创建多个游戏](docs/exec-plans/active/玩法项目.md#建项)，每个新游戏默认由你负责。
