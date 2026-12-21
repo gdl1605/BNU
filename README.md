@@ -35,6 +35,7 @@
 | 早八！快跑 · 双人 PK | [snapulse.cn/bnu/p/morning-rush-pk/](https://snapulse.cn/bnu/p/morning-rush-pk/) | `v2` | 2026-12-19 20:35 | [`project/morning-rush-pk`](https://github.com/gdl1605/BNU/tree/project/morning-rush-pk) |
 | 北师微恐怪谈 | [snapulse.cn/bnu/p/chime-night/](https://snapulse.cn/bnu/p/chime-night/) | `v3` | 2026-12-20 18:09 | [`project/chime-night`](https://github.com/gdl1605/BNU/tree/project/chime-night) |
 | 雪人不在家 | [snapulse.cn/bnu/p/snowman/](https://snapulse.cn/bnu/p/snowman/) | `v3` | 2026-12-19 22:01 | [`project/snowman`](https://github.com/gdl1605/BNU/tree/project/snowman) |
+| 快跑鸦-离线版 | [snapulse.cn/bnu/p/crow-dash-offline/](https://snapulse.cn/bnu/p/crow-dash-offline/) | `v1` | 2026-12-21 13:11 | [`project/crow-dash-offline`](https://github.com/gdl1605/BNU/tree/project/crow-dash-offline) |
 
 <!-- /bnu:online-projects -->
 
