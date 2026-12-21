@@ -103,5 +103,10 @@
     "title": "雪人不在家",
     "branch": "project/snowman",
     "owner": "coderLuckyM"
+  },
+  "crow-dash-offline": {
+    "title": "快跑鸦-离线版",
+    "branch": "project/crow-dash-offline",
+    "owner": "coderLuckyM"
   }
 }
