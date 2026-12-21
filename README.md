@@ -36,6 +36,7 @@
 | 北师微恐怪谈 | [snapulse.cn/bnu/p/chime-night/](https://snapulse.cn/bnu/p/chime-night/) | `v3` | 2026-12-20 18:09 | [`project/chime-night`](https://github.com/gdl1605/BNU/tree/project/chime-night) |
 | 雪人不在家 | [snapulse.cn/bnu/p/snowman/](https://snapulse.cn/bnu/p/snowman/) | `v4` | 2026-12-21 15:24 | [`project/snowman`](https://github.com/gdl1605/BNU/tree/project/snowman) |
 | 快跑鸦-离线版 | [snapulse.cn/bnu/p/crow-dash-offline/](https://snapulse.cn/bnu/p/crow-dash-offline/) | `v1` | 2026-12-21 13:11 | [`project/crow-dash-offline`](https://github.com/gdl1605/BNU/tree/project/crow-dash-offline) |
+| 雾锁京师 · 雾夜突围 | [snapulse.cn/bnu/p/fog-campus/](https://snapulse.cn/bnu/p/fog-campus/) | `v1` | 2026-12-22 00:05 | [`project/fog-campus`](https://github.com/gdl1605/BNU/tree/project/fog-campus) |
 
 <!-- /bnu:online-projects -->
 
