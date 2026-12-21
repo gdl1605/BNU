@@ -50,3 +50,9 @@ Unity 房主和 RoomSim 共用协议 2178。客户端按 Network.ReadSnapshot �
 [CampusLamps.cs](../Assets/BNUCampus/CampusLamps.cs) 按本机 campus.bnu 中材质标签 252 的顶点位置记录灯位。广场 24 组灯的中心高约 4.1 米，南侧两排共 30 处灯具高约 2.39 米。首次建图生成 256×320 的线性 RGBA 纹理，记录相对水平位移、灯高和衰减。相邻灯位取较强者。[CampusLamp.cginc](../Assets/BNUCampus/Resources/CampusLamp.cginc) 供人形、车和 [BNUExterior](../Assets/BNUCampus/Resources/BNUExterior.shader) 共用。没有增加实时点光源。若更新 GLB 中的灯位，需要按新坐标复核这组数据。\n\n## 怪物移动表现
 
 Crowd.WalkCritter 按当帧实际移动距离与体型推进步态，相位与寻路参数分开。联机客户端在 Network.RenderReplica 中取插值后的位移，使用快照提供的缩放系数。独立服继续模拟原移动和攻击，步态无需传输。原协议用 5 表示夜怪，用 6 到 9 区分四种野生动物，夜怪的具体外观由客户端本地创建。
+
+## 楼窗和道路
+
+Campus.AddMesh 是桌面和 WebGL 解码汇合点。PrepareFacade 在上传前按连续四个顶点检查矩形玻璃，96 与 112 分别是普通和宿舍玻璃。符合条件的玻璃改用 100 与 116 标签，RGB 保存局部坐标和房间种子，由 BNUExterior 处理窗帘与光照。Campus.SetSkyPalette 驱动熄灯进度。
+
+CampusLamps 与 CampusLamp.cginc 共同定义灯光场的编码，RG 是相对灯位，B 是灯高，A 是强度。BNUVerges.bytes 依次存放灯头、树池和路缘。每组从小端 int32 数量开始，前两组每条为 X、Z 两个 float32，最后一组为两端点的四个 float32。Verges.cs 向 Foliage.cs 已有网格追加草坪、草丛和行道树。叶片网格负 U 对应草丛遮罩。没有新增导航障碍或联机数据。更新方法见[检查](Checks.md)。

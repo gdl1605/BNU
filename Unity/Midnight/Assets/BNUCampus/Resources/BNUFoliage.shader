@@ -1,5 +1,6 @@
 Shader "Campus/FoliageCutout" {
  Properties {
+  _GrassMask ("Grass", 2D) = "white" {}
   _MainTex ("Foliage Atlas", 2D) = "white" {}
   _Cutoff ("Alpha Cutoff", Range(0.1, 0.9)) = 0.42
  }
@@ -16,11 +17,13 @@ Shader "Campus/FoliageCutout" {
    #include "UnityCG.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
+   #include "CampusLamp.cginc"
 
    sampler2D _MainTex;
+   sampler2D _GrassMask;
    half _Cutoff;
    half4 _GlobalSkyZenith;
-   half4 _GlobalSkyHorizon;
+
    half4 _GlobalGroundBounce;
 
    struct Vertex {
@@ -47,6 +50,7 @@ Shader "Campus/FoliageCutout" {
     float sway = (sin(phase) + 0.45 * sin(phase * 2.13 + wp.y * 0.6)) * 0.045 * v.color.a;
     wp.x += sway;
     wp.z += sway * 0.65;
+    if(v.uv.x<0) wp.y=lerp(wp.y,-.05,smoothstep(24,47,distance(wp,_WorldSpaceCameraPos)));
     o.worldPos = wp;
     o.pos = UnityWorldToClipPos(wp);
     o.uv = v.uv;
@@ -62,15 +66,13 @@ Shader "Campus/FoliageCutout" {
    }
 
    half4 frag(Data i) : SV_Target {
-    half4 tex = tex2D(_MainTex, i.uv);
+    half4 tex = i.uv.x < 0 ? tex2D(_GrassMask,abs(i.uv)) : tex2D(_MainTex,i.uv);
     clip(tex.a - _Cutoff);
 
+    // The atlas is imported as sRGB, so sampling already decodes it in linear projects.
     half3 albedo = tex.rgb * i.color.rgb;
-    #ifndef UNITY_COLORSPACE_GAMMA
-     albedo = GammaToLinearSpace(albedo);
-    #endif
 
-    half3 n = normalize(i.norm);
+    half3 n = i.norm * rsqrt(max(dot(i.norm,i.norm),.24h));
     float3 viewVec = _WorldSpaceCameraPos - i.worldPos;
     float camDist = length(viewVec);
     half3 V = (half3)(viewVec / max(camDist, 0.001));
@@ -94,6 +96,8 @@ Shader "Campus/FoliageCutout" {
     half3 lit = albedo * (indirect + _LightColor0.rgb * (wrap * 0.95h + backTrans) + half3(0.035h, 0.055h, 0.048h))
               + skyHor * leafRim * saturate(n.y * 0.5h + 0.65h);
 
+    if (camDist<70 && i.worldPos.y<4.2)
+      lit+=albedo*CampusLamp(i.worldPos,n)*saturate((70-camDist)*.05h);
     // Subtle aerial perspective matching BNUExterior.shader
     half haze = saturate(1.0h - exp(-camDist * 0.0014h));
     lit = lerp(lit, skyHor * 0.85h, haze * 0.40h);
@@ -124,6 +128,8 @@ Shader "Campus/FoliageCutout" {
 
    v2f vert(appdata_base v) {
     v2f o;
+    // Tiny grass cards are covered by the baked dark base, without a shadow pass.
+    if (v.texcoord.x<0) v.vertex.xyz=0;
     o.uv = v.texcoord.xy;
     TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
     return o;

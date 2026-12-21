@@ -62,7 +62,9 @@ namespace Bnu
                 scenes = Scenes,
                 locationPathName = outDir,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.None
+                // Rebuild player data together with code. Reusing old serialized data caused
+                // class 115 / layout errors in the browser after incremental WebGL builds.
+                options = BuildOptions.CleanBuildCache
             };
             var report = BuildPipeline.BuildPlayer(opts);
             Debug.Log($"BNU WEBGL BUILD {report.summary.result} / {report.summary.totalErrors} -> {outDir}");

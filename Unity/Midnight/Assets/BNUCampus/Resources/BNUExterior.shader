@@ -28,6 +28,7 @@ Shader "Campus/Exteriors" {
    half4 _SkyZenith;
    half4 _SkyHorizon;
    half4 _GroundBounce;
+   half _Late;
 
    struct Vertex { float4 vertex:POSITION; half3 normal:NORMAL; half4 color:COLOR; };
    struct Data {
@@ -47,7 +48,9 @@ Shader "Campus/Exteriors" {
     o.color.rgb = v.color.rgb;
     o.color.a = v.color.a;
     #ifndef UNITY_COLORSPACE_GAMMA
-     o.color.rgb = GammaToLinearSpace(o.color.rgb);
+     // Tags 100 and 116 hold data, not sRGB.
+     half tag = v.color.a * 255.0h;
+     if (abs(tag-100)>.5h && abs(tag-116)>.5h) o.color.rgb = GammaToLinearSpace(o.color.rgb);
     #endif
     UNITY_TRANSFER_FOG(o, o.pos);
     TRANSFER_SHADOW(o)
@@ -159,9 +162,33 @@ Shader "Campus/Exteriors" {
      half spec = D_GGX_Approx(ndoth, rough) * 0.22h * ndotl * shadow;
 
      if (isGlass) {
-      half3 glassTint = albedo * 0.42h; // Deep architectural window interior
+      bool pane = abs(tag-100.0h)<.5h || abs(tag-116.0h)<.5h;
+      half3 glassTint = pane ? half3(.046h,.088h,.124h) : albedo * 0.42h;
       half reflStrength = lerp(0.24h, 0.84h, fres);
       lit = lerp(glassTint * (indirect + directLight * 0.65h), envSky, reflStrength) + _LightColor0.rgb * spec * 1.2h;
+      if (pane) {
+       half2 uv = i.color.rg;
+       float seed = floor(i.color.b*255.0+.5)/255.0;
+       bool dorm = tag>110;
+       half on = smoothstep(.01h,.075h,seed-(dorm ? .43h+.14h*_Late : .58h+.24h*_Late));
+       half tint = frac(seed*16.37);
+       half3 lamp = dorm ? lerp(half3(1,.49,.22),half3(1,.79,.55),tint)
+                         : lerp(half3(1,.70,.40),half3(.83,.91,1),tint);
+       // A recessed reveal, curtains drawn from either side and a brighter upper third.
+       half2 edge = min(uv,1-uv);
+       half inset = smoothstep(.0h,.085h,min(edge.x,edge.y));
+       half side = tint<.5h ? uv.x : 1-uv.x;
+       half curtain = smoothstep(.0h,.065h,side-.38h*frac(seed*31));
+       half interior = (.27h+.73h*uv.y)*(.48h+.52h*inset)*(.39h+.61h*curtain);
+       half energy = lerp(.12h,.54h,frac(seed*7.0h)) * (dorm ? .96h : .74h);
+       // The front hall is a single glazed lobby behind a recessed curtain wall.
+       if (abs(i.worldPos.x)<8.7 && abs(i.worldPos.z-135.8)<2.5 && i.worldPos.y<22) {
+        on = i.worldPos.y<3.5 ? .94h : .18h;
+        lamp = half3(1,.73,.43);
+        energy = .32h;
+       }
+       lit += lamp*on*energy*interior*(1-.55h*fres);
+      }
      } else {
       // Metallic / bronze finish (e.g. Muduo bell, window mullions)
       half3 f0 = lerp(half3(0.06h, 0.06h, 0.06h), albedo, 0.72h);
@@ -177,26 +204,18 @@ Shader "Campus/Exteriors" {
      lit = albedo * (indirect + directLight * 0.96h) + _LightColor0.rgb * spec;
     }
 
-    // Warm occupied rooms, quantized by facade bay rather than individual fragments.
-    if (tag >= 88.0h && tag < 124.0h && abs(n.y)<.48h){
-      bool isDorm = tag >= 106.0h;
-      float2 bay = floor(float2((abs(n.x)>.6 ? i.worldPos.z : i.worldPos.x)/(isDorm ? 2.55 : 3.8), i.worldPos.y/(isDorm ? 2.95 : 3.6)));
-      float hash = frac(sin(dot(bay, float2(12.9898, 78.233))) * 43758.5453);
-      float tintH = frac(sin(dot(bay, float2(39.346, 11.135))) * 19283.17);
-      if (isDorm) {
-        // Dormitories (学1-学18/兰蕙/新松/留学生公寓): ~51% rooms warmly lit (~1/3 fewer than before)
-        float on = smoothstep(0.45, 0.53, hash);
-        half3 warmLamp = lerp(half3(1.00h, 0.64h, 0.27h), half3(1.00h, 0.85h, 0.58h), tintH);
-        lit += warmLamp * on * (0.46h + 0.52h * hash);
-      } else {
-        // Academic/office buildings: ~32% rooms warmly lit (~1/3 fewer than before)
-        lit += half3(1.0h, 0.59h, 0.245h) * smoothstep(0.64, 0.72, hash) * (0.18h + 0.50h * hash);
-      }
-    }
+    // A small sky bounce keeps brickwork readable beyond the pools of light.
+    if (tag<64) lit += wallMask * ao * (albedo*half3(.024,.029,.042)+half3(.003,.004,.008));
     // Subtle moonlit surface readability across campus plazas and roads (no fake mid-road lamp pools).
     half surface=saturate(abs(n.y)*2.-.65)*saturate(1.-abs(i.worldPos.y)*.48);
     half grain=dot(gravelDet,half3(.3,.6,.1));
-    lit+=half3(.045,.060,.090)*surface*(.82+grain);
+    bool turf = tag>=159 && tag<193;
+    if (turf) {
+      // Keep the lawn green in the shadow of the buildings. Reuse existing turf and gravel samples.
+      lit = lit*half3(.87h,.71h,.92h) + half3(.018,.032,.029)*(.52h+turfDet.g*1.9h+grain*.4h);
+    } else if (tag<225) {
+      lit += half3(.029,.040,.062)*surface*(.82+grain);
+    }
     // Nearby paving, steps and lamp posts share the same spill as the pedestrians.
     if (tag < 248.0h && i.worldPos.y < 4.2 && camDist < 110.0h) {
       half fade = saturate((110.0h-camDist)*.025h);
