@@ -50,11 +50,10 @@ def require_authority(paths, ref):
     return True
 
 
-def ruleset(kind, owner, patterns, branch):
-    # The GitHub login in CODEOWNERS is resolved to the numeric actor required by the rules API.
-    uid = int(subprocess.check_output(['gh', 'api', f'users/{owner}', '--jq', '.id'], text=True))
-    actor = dict(actor_type='User', actor_id=uid)
+def ruleset(kind, owner, patterns):
     if kind == 'push':
+        uid = int(subprocess.check_output(['gh', 'api', f'users/{owner}', '--jq', '.id'], text=True))
+        actor = dict(actor_type='User', actor_id=uid)
         paths = []
         for p in patterns:
             path = p.lstrip('/') if p.startswith('/') else '**/' + p
@@ -63,17 +62,18 @@ def ruleset(kind, owner, patterns, branch):
                     bypass_actors=[dict(**actor, bypass_mode='always')],
                     rules=[dict(type='file_path_restriction',
                                 parameters=dict(restricted_file_paths=paths))])
-    return dict(name='BNU ' + branch, enforcement='active', target='branch',
-                conditions=dict(ref_name=dict(include=['refs/heads/' + branch], exclude=[])),
-                bypass_actors=[dict(**actor, bypass_mode='pull_request')],
+    return dict(name='BNU main and projects', enforcement='active', target='branch',
+                conditions=dict(ref_name=dict(include=['refs/heads/main', 'refs/heads/project/*'], exclude=[])),
+                bypass_actors=[],
                 rules=[
                     dict(type='deletion'), dict(type='non_fast_forward'),
                     dict(type='pull_request', parameters=dict(
-                        required_approving_review_count=0, require_code_owner_review=True,
+                        required_approving_review_count=0, require_code_owner_review=False,
                         dismiss_stale_reviews_on_push=True, require_last_push_approval=False,
                         required_review_thread_resolution=False, allowed_merge_methods=['merge'])),
                     dict(type='required_status_checks', parameters=dict(
                         required_status_checks=[dict(context='campus-check', integration_id=15368)],
+                        do_not_enforce_on_create=True,
                         strict_required_status_checks_policy=False))
                 ])
 
@@ -101,7 +101,7 @@ def main():
         from projects import binding, registry, git
         project = binding(registry(), git('branch','--show-current'))
         owner, patterns = policy(project.ref)
-        print(json.dumps(ruleset(args.ruleset, owner, patterns, project.branch), indent=2))
+        print(json.dumps(ruleset(args.ruleset, owner, patterns), indent=2))
     else:
         for p in args.paths or patterns:
             role = f'维护人 @{owner}' if not args.paths or maintenance([p], patterns) else '成员协作'

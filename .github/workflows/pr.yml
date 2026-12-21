@@ -22,8 +22,11 @@ jobs:
           TASK: ${{ github.head_ref }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE: ${{ github.event.pull_request.base.sha }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          python3 tools/projects.py "$TARGET" --head "$TASK" --base "$BASE" --author "$AUTHOR" >> "$GITHUB_OUTPUT"
+          args=("$TARGET" --head "$TASK" --base "$BASE" --author "$AUTHOR")
+          if [[ "$FROM_FORK" == true ]]; then args+=(--fork); fi
+          python3 tools/projects.py "${args[@]}" >> "$GITHUB_OUTPUT"
           echo "BNU_PROJECT=${TARGET#project/}" >> "$GITHUB_ENV"
       - name: Classify the merge result
         id: scope

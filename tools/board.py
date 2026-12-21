@@ -105,7 +105,7 @@ def main():
     create.add_argument('place', help='空间范围，如南立面二层')
     create.add_argument('task', help='具体任务')
     create.add_argument('--agent', required=True, help='执行 Agent，如 Codex 或 Claude')
-    create.add_argument('--share', action='store_true', help='立即发布到私有仓库 Issues')
+    create.add_argument('--share', action='store_true', help='立即发布到公开的 GitHub Issues')
     for op, help_text in [('publish','将本机认领发布为 GitHub Issue'), ('done','结束本机记录')]:
         sub.add_parser(op, help=help_text).add_argument('id')
     args = p.parse_args()
