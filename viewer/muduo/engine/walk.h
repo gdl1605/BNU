@@ -39,7 +39,10 @@ static bool visibleAt(int x,int y,V3 spot){
 }
 static void camera(){
  using namespace Field;
- if(roam&&take(keyhit('G'))){change(Title);return;}
+ if(roam&&take(keyhit('G'))){
+  if(webArchive)host_quit();else change(Title);
+  return;
+ }
  if(roam)for(int i=0;i<=9;i++)if(take(keyhit('0'+i))){
   const int index[]={13,0,1,2,3,4,5,6,10,11};
   freeView=index[i];spawn(freeView);
@@ -67,7 +70,7 @@ static void camera(){
   if(clean)return;
   gradient(0,600,W,120,deep,0,231);
   text(39,683,"WASD  行走    T  光照    C  隐藏",6,light);
-  text(1240,683,"G  标题    Esc  暂停",6,cream,2);
+  text(1240,683,webArchive?"G  档案室    Esc  暂停":"G  标题    Esc  暂停",6,cream,2);
   return;
  }
  if(all&&take(keyhit('F'))){change(Puzzle);return;}

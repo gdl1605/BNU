@@ -8,6 +8,12 @@ extern "C" void host_gl_error(const char*);
 using U=unsigned; using B=unsigned char; using S=const char*;
 extern "C" {int host_assets(void*,int);int host_load(void*,int);int host_save(const void*,int);void host_sound(const void*);void host_quit();}
 constexpr int W=1280,H=720;
+// The browser owns its two-case archive. Native clients retain their title screens.
+#ifdef __wasm32__
+constexpr bool webArchive=true;
+#else
+constexpr bool webArchive=false;
+#endif
 constexpr U navy=0x0b1820,deep=0x071219,cream=0xffefd2,fog=0xb7c6c6,gold=0xf8bb70,light=0xf9f4e7,sea=0x9fd4c7,rule=0x526166,brick=0xe3896b;
 alignas(16) static B raw[assetsSize];
 static bool composite3D=false;
@@ -545,8 +551,12 @@ static void pauseScreen(){
  text(640,183,"暂停调查",3,cream,1);
  if(button(496,233,288,59,"继续",13,true))resume();
  if(button(496,311,288,54,enabled?"关闭声音    M":"打开声音    M"))mute();
- if(button(496,381,288,54,"回到标题")||take(keyhit('G')))change(Title);
- if(button(496,451,288,54,"退出游戏"))host_quit();
+ if(webArchive){
+  if(button(496,381,288,54,"回到档案室",'G'))host_quit();
+ }else{
+  if(button(496,381,288,54,"回到标题")||take(keyhit('G')))change(Title);
+  if(button(496,451,288,54,"退出游戏"))host_quit();
+ }
  text(640,573,Field::roam?"自由漫游    ·    F11 切换全屏":saved?"已自动存档    ·    F11 切换全屏":"本次保存未成功",0,fog,1);
 }
 static void info(){
@@ -575,7 +585,7 @@ extern "C" void game_init(){
  if(!host_assets(raw,assetsSize))return;
  if(!R::init(raw+geoOffset,raw+textureOffset)){host_gl_error(R::err);return;}
  Field::roam=false;Field::sceneTag=-1;canResume=false;
- if(host_load(&record,sizeof record)&&record.version==0x4E573301&&record.route>=0&&record.route<=1&&record.step>=0&&record.step<6&&record.mode>=Explore&&record.mode<=End&&record.verdict>=0&&record.verdict<=3&&record.ending>=0&&record.ending<=1){
+ if(!webArchive&&host_load(&record,sizeof record)&&record.version==0x4E573301&&record.route>=0&&record.route<=1&&record.step>=0&&record.step<6&&record.mode>=Explore&&record.mode<=End&&record.verdict>=0&&record.verdict<=3&&record.ending>=0&&record.ending<=1){
   canResume=true;enabled=!record.muted;
   if((record.mode==Map&&record.step==5)||(record.mode>=Board&&record.step!=5))canResume=false;
   for(int s:record.seen)if(s<0||s>7)canResume=false;
@@ -585,8 +595,20 @@ extern "C" void game_init(){
 }
 extern "C" void game_frame(U *bgra,U time,int x,int y,B *down,B *edges){
  composite3D=false;px=bgra;now=time;mx=x;my=y;held=down;pressed=edges;click=true;
+ if(webArchive&&Seat::active&&Seat::page==Seat::Cover){
+  // Consume the launch key before rendering a resumed puzzle or field visit.
+  // A second Enter here would answer a question or advance the dialogue.
+  if(keyhit('J')){
+   North::open();
+   if(North::exists)North::resumeCase();else North::go(North::Opening);
+  }else if(keyhit('G'))Seat::legacy(true);
+  else if(keyhit(13)){
+   if(Seat::hasSlot)Seat::load();else Seat::go(Seat::Pick);
+  }else{host_quit();return;}
+  pressed['J']=pressed['G']=pressed[13]=0;click=false;
+ }
  if(North::active){North::frame();return;}
- if(Seat::active&&Seat::page==Seat::Cover&&keyhit('J')){North::open();click=false;North::frame();return;}
+ if(!webArchive&&Seat::active&&Seat::page==Seat::Cover&&keyhit('J')){North::open();click=false;North::frame();return;}
  if(Seat::active){Seat::frame();return;}
  bool backkey=keyhit(27)||keyhit(2);
  if(keyhit('M'))mute();
@@ -605,6 +627,9 @@ extern "C" void game_frame(U *bgra,U time,int x,int y,B *down,B *edges){
   else if(mode==End)change(Title);
   else layer(Pause);
  }
+ // The only shared screens reachable from the web outside a case are
+ // free roam, its photo album and the pause menu. Never open a legacy title.
+ if(webArchive&&(!Field::roam||(mode!=Explore&&mode!=Album&&mode!=Pause))){host_quit();return;}
  switch(mode){
   case Title:intro();break;case Finding:finding();break;case Album:album();break;case Report:report();break; case Choose:choose();break;case Letter:letter();break;
   case Explore:camera();break;case Inspect:inspect();break;case Puzzle:puzzle();break;

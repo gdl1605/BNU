@@ -243,7 +243,11 @@ static void introScene(){
  gradient(0,0,950,H,deep,251,0,false);
  gradient(0,520,W,200,deep,0,181);
 }
+static void leaveCase(){
+ if(webArchive)host_quit();else go(Cover);
+}
 static void cover(){
+ if(webArchive){host_quit();return;}
  introScene();
  text(84,112,"木铎疑声",2,cream,0,5);text(85,147,"第一章    第十七格",14,dim,0,2);
  text(80,240,"第十三个座位",16,cream,0,3);
@@ -285,7 +289,7 @@ static void pick(){
  handPlate(focus,537,498,242,222);
  text(760,612,specialty[focus],12,cream);
  text(760,644,"信封上只写着一个年份。",14,dim);
- if(label(75,638,110,"返回",27))go(Cover);
+ if(label(75,638,110,"返回",27))leaveCase();
  text(1188,664,"1 – 4    选择身份",6,cream,2);
  if(selected>=0){p.role=selected;go(Prologue);fx(0);}
 }
@@ -501,9 +505,14 @@ static void credits(){
  text(81,255,roles[p.role],1,amber);
  text(81,323,p.ending?"第二排的来电":"补上的名字",3);
  para(82,378,608,p.ending?"“我画得慢，麻烦你，先别挂电话。”":"“看得见。”\n我把椅子往旁边挪了半尺。",2,cream,38);
- if(label(82,502,180,"重选展签",13,true)){go(Decision);return;}
+ if(webArchive){
+  if(label(82,502,180,"回到档案室",13,true)||take(keyhit(27))){leaveCase();return;}
+  if(label(469,502,180,"重选展签",'R')){go(Decision);return;}
+ }else{
+  if(label(82,502,180,"重选展签",13,true)){go(Decision);return;}
+  if(label(469,502,180,"回到封面",27)){go(Cover);return;}
+ }
  if(label(276,502,180,"换一个身份",'N')){pauseFor(Restart);return;}
- if(label(469,502,180,"回到封面",27)){go(Cover);return;}
  if((p.used&63)==63){
   S trace[]={"借展簿的骑缝里，多了一份给你的入社申请。","冲洗余下的半格，背后有人写着你的社员编号。","缺了铎舌的印章，影子里多了一颗移动的星。","信封里的印章，和奶奶笔记本第一页那枚一模一样。"};
   text(83,469,trace[p.role],0,amber);
@@ -521,7 +530,7 @@ static void menu(){
   if(label(175,578,196,"返回",13,true)||take(keyhit(27)))unpause();
  }else if(page==Restart){
   text(640,295,"重新选择身份？",3,cream,1);
-  text(640,352,"选定身份后会替换本案的存档。旧案单独保存。",1,light,1);
+  text(640,352,"选定身份后会替换本案的存档。其他案件单独保存。",1,light,1);
   if(label(432,406,198,"保留进度",27))unpause();
   if(label(650,406,198,"重新选择",13,true))go(Pick);
  }else{
@@ -532,7 +541,7 @@ static void menu(){
   if(label(483,315,314,enabled?"声音    /    开":"声音    /    关",'M')){enabled=!enabled;slot.muted=!enabled;stored=host_save(&slot,sizeof slot);}
   if(label(483,370,314,"操作说明",'H'))page=Guide;
   if(label(483,425,314,"重新选择身份",'N'))page=Restart;
-  if(label(483,480,314,"回到封面",'G'))go(Cover);
+  if(label(483,480,314,webArchive?"回到档案室":"回到封面",'G'))leaveCase();
   text(640,596,stored?"进度已保存在此设备":"存档写入失败，请保持本局开启",0,dim,1);
  }
 }
@@ -556,7 +565,7 @@ static void frame(){
  else if((page==Menu||page==Guide||page==Restart)&&back)unpause();
  else if(page>=Prologue&&page<=Credit&&keyhit(9))pauseFor(Journal);
  else if(back&&page>=Prologue&&page<Credit)pauseFor(Menu);
- else if(back&&page==Pick)go(Cover);
+ else if(back&&page==Pick){leaveCase();return;}
  if(page>=Prologue&&page<=Credit){
   if(pinnedItem>=0&&keyhit('B')){pinnedItem=-1;persist();}
   if(pinnedItem>=0&&page==Prologue&&hit(801,26,222,42))inspectCard(pinnedItem);

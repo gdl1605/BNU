@@ -1,7 +1,7 @@
-"""Stage the two Muduo clients using the campus site's static asset format.
+"""Stage the Muduo case files using the campus site's static asset format.
 
 Each .js payload is a single JSON string of base64 bytes. The web client
-parses it as data. The browser and desktop download share the same archive.
+parses it as data. Only the asset stream is published. Keep the legacy native clients in source control.
 """
 import base64
 import hashlib
@@ -60,17 +60,26 @@ def stage(root, assets, scene):
     parts = []
     digest = hashlib.sha256()
     with archive.open("rb") as source:
-        while block := source.read(_CHUNK):
+        source.seek(game_data["offset"])
+        remaining = game_data["compressed"]
+        while remaining:
+            block = source.read(min(_CHUNK, remaining))
+            if not block:
+                raise ValueError("Unexpected end of assets.nw")
+            remaining -= len(block)
             digest.update(block)
             parts.append(_stage_data(assets, block))
-        size = source.tell()
+        size = game_data["compressed"]
+        game_data["offset"] = 0
     wasm_path = _stage_data(assets, wasm)
-    photo = (root / "reading-room.jpg").read_bytes()
-    name = hashlib.sha256(photo).hexdigest()[:24] + ".jpg"
-    (assets / name).write_bytes(photo)
-    cover = "assets/" + name
-    scene["game"] = {"title": "木铎疑声", "version": "v6", "cover": cover, "size": size,
-                     "sha256": digest.hexdigest(), "parts": parts,
+    art = {}
+    for file in sorted((root / "art").glob("*.jpg")):
+        photo = file.read_bytes()
+        name = hashlib.sha256(photo).hexdigest()[:24] + ".jpg"
+        (assets / name).write_bytes(photo)
+        art[file.stem] = "assets/" + name
+    scene["game"] = {"title": "木铎疑声", "version": "archive-1", "cover": art["desk"],
+                     "art": art, "size": size, "sha256": digest.hexdigest(), "parts": parts,
                      "wasm": wasm_path, "wasmSha256": hashlib.sha256(wasm).hexdigest(),
                      "assets": game_data}
-    return set(parts) | {wasm_path, cover}
+    return set(parts) | {wasm_path, *art.values()}
