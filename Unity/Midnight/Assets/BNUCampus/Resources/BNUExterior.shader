@@ -20,6 +20,7 @@ Shader "Campus/Exteriors" {
    #include "UnityCG.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
+   #include "CampusLamp.cginc"
 
    sampler2D _StoneTex;
    sampler2D _TurfTex;
@@ -196,6 +197,11 @@ Shader "Campus/Exteriors" {
     half surface=saturate(abs(n.y)*2.-.65)*saturate(1.-abs(i.worldPos.y)*.48);
     half grain=dot(gravelDet,half3(.3,.6,.1));
     lit+=half3(.045,.060,.090)*surface*(.82+grain);
+    // Nearby paving, steps and lamp posts share the same spill as the pedestrians.
+    if (tag < 248.0h && i.worldPos.y < 4.2 && camDist < 110.0h) {
+      half fade = saturate((110.0h-camDist)*.025h);
+      lit += CampusLamp(i.worldPos,n) * (albedo*.72h+.055h) * fade;
+    }
     // Subtle sun-tinted aerial perspective haze at far distances
     half haze = saturate(1.0h - exp(-camDist * 0.0014h));
     half sunScatter = pow(saturate(dot(-V, L)), 6.0h) * 0.22h;

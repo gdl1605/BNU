@@ -169,8 +169,8 @@ namespace Bnu
             if(reserve.Count==0)return SpawnWalker(p,Fur[Random.Range(0,Fur.Length)],true);
             var a=reserve.Pop();a.health=100;a.id=++entityId;
             a.pos=a.home=p;a.phase=R(0,6.28f);a.birth=time;a.frozenUntil=0;a.next=null;
-            a.attackTimer=0f;a.attackDur=0f;
-            if(a.atkPoseActive&&a.naiwaRenderer){Students.SetNaiwaPose(a.naiwaRenderer,0f,0f,0f);a.atkPoseActive=false;}
+            StopCritter(a);
+            a.stepPhase=a.phase;a.attackDur=0;
             a.body.transform.SetPositionAndRotation(p,Quaternion.identity);
             a.body.SetActive(true);crowd.Add(a);
             return a;

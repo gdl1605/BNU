@@ -29,8 +29,11 @@ namespace MidnightServer
         }
     }
 
-    public sealed class RoomSim
+    public sealed partial class RoomSim
     {
+        // Implemented only by the optional Unity integration fixture in Tests~.
+        partial void OnPlayerAdded(Runner player);
+
         public const int Version = 2178;
         const double Dusk = Round.NightAt, WaveInterval = 40;
         const float StudyDuration = 12f;
@@ -115,6 +118,7 @@ namespace MidnightServer
             while (Players.Exists(p => p.id == id)) id++;
             var p = new Runner(id, Seed, TeamCount, SharedClock);
             Players.Add(p);
+            OnPlayerAdded(p);
             p.Tell("已进入房间 " + Code + " · 第 " + (p.team + 1) + " 队", 5f);
             foreach (var other in Players)
                 if (other != p) other.Tell("P" + (id + 1) + " 加入第 " + (p.team + 1) + " 队", 3f);

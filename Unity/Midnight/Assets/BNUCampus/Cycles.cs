@@ -5,7 +5,8 @@ namespace Bnu {
  public sealed partial class CampusGame {
     GameObject[] bikeViews;
     Mesh[] frames=new Mesh[2];
-    Mesh wheelMesh;
+    Mesh wheelMesh,crankMesh;
+    float[] crankAngles;
     Material bikeMat;
     sealed class Tubes {
         readonly List<Vector3> vertices=new List<Vector3>();
@@ -30,7 +31,7 @@ namespace Bnu {
         }
     }
     static readonly Color Tyre=new Color(.065f,.075f,.098f),Alloy=new Color(.56f,.59f,.61f);
-    static Mesh Wheels(){
+    public static Mesh Wheels(){
         var m=new Tubes();
         Vector3 Rim(float j,float r){float t=j*Mathf.PI/16;return new Vector3(0,Mathf.Sin(t)*r,Mathf.Cos(t)*r);}
         for(int i=0;i<32;i++){
@@ -41,7 +42,7 @@ namespace Bnu {
         m.Tube(Vector3.left*.066f,Vector3.right*.066f,.043f,Tyre);
         return m.Bake();
     }
-    Mesh FrameMesh(bool motor){
+    public static Mesh FrameMesh(bool motor){
         var m=new Tubes();
         var accent=motor?Coral:PubgTeal;
         Vector3 A=new Vector3(0,.33f,-.56f),B=new Vector3(0,.33f,.56f),
@@ -61,20 +62,56 @@ namespace Bnu {
         for(int s=-1;s<=1;s+=2){
             var end=bar+Vector3.right*.28f*s;
             m.Tube(end,end-Vector3.right*.108f*s,.026f,accent);
-            var foot=C+Vector3.forward*.135f*s;
-            m.Tube(C,foot,.017f,Alloy);
-            m.Tube(foot,foot+Vector3.right*.16f*s,.026f,Tyre);
+            if(motor)m.Tube(C+Vector3.forward*.135f,C+Vector3.right*.205f*s+Vector3.forward*.135f,.026f,Tyre);
             m.Tube(B+Vector3.right*.05f*s,E,.018f,accent);
         }
         return m.Bake();
     }
+    public static readonly Vector3 CrankCentre=new Vector3(0,.33f,-.04f);
+    public static Mesh CrankMesh(){
+        var m=new Tubes();
+        for(int s=-1;s<=1;s+=2){
+            var inner=new Vector3(.056f*s,0,0);
+            var pin=inner+Vector3.forward*.135f*s;
+            m.Tube(Vector3.zero,inner,.025f,Tyre);
+            m.Tube(inner,pin,.017f,Alloy);
+            m.Tube(pin,pin+Vector3.right*.121f*s,.026f,Tyre);
+        }
+        return m.Bake();
+    }
+    // Two-link solve in the frame's YZ plane. Angles are local to the parent.
+    static void Reach(Transform upper,Transform hinge,Transform shoe,float down,float forward,float parentPitch){
+        bool leg=shoe!=null;
+        float a=-hinge.localPosition.y,b=leg?-shoe.localPosition.y:.301f;
+        float bend=Mathf.Acos(Mathf.Clamp((down*down+forward*forward-a*a-b*b)/(2*a*b),-1,1))*(leg?1:-1);
+        float pitch=-Mathf.Atan2(forward,down)-Mathf.Atan2(b*Mathf.Sin(bend),a+b*Mathf.Cos(bend));
+        upper.localRotation=Quaternion.Euler(pitch*Mathf.Rad2Deg-parentPitch,0,0);
+        hinge.localRotation=Quaternion.Euler(bend*Mathf.Rad2Deg,0,0);
+        if(shoe)shoe.localRotation=Quaternion.Euler(-(pitch+bend)*Mathf.Rad2Deg,0,0);
+    }
+    public static void RiderPose(RigJoints rig,bool motor,float crank){
+        const float lean=16;
+        rig.torso.localPosition=Vector3.up*.89f;
+        rig.torso.localRotation=Quaternion.Euler(lean,0,0);
+        rig.head.localRotation=Quaternion.Euler(-lean,0,0);
+        Vector3 shoulder=RiderSeat+rig.torso.localPosition+rig.torso.localRotation*rig.leftArm.localPosition;
+        for(int s=-1;s<=1;s+=2){
+            Vector3 pedal=CrankCentre+Quaternion.Euler(motor?0:crank,0,0)*Vector3.forward*(motor?1:s)*.135f;
+            Vector3 ankle=pedal+new Vector3(0,.158f,-.069f);
+            var hip=s<0?rig.leftLeg:rig.rightLeg;
+            var origin=RiderSeat+hip.localPosition;
+            Reach(hip,s<0?rig.kneeL:rig.kneeR,s<0?rig.ankleL:rig.ankleR,origin.y-ankle.y,ankle.z-origin.z,0);
+            Reach(s<0?rig.leftArm:rig.rightArm,s<0?rig.elbowL:rig.elbowR,null,shoulder.y-1.103f,.366f-shoulder.z,lean);
+        }
+    }
+    public static readonly Vector3 RiderSeat=new Vector3(0,.108f,-.17f);
     GameObject BikeModel(Mesh mesh,Transform parent){
         var go=new GameObject("Cycle");go.transform.SetParent(parent,false);
         go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=bikeMat;return go;
     }
     void ShowBikes(float dt){
         if(bikeViews==null){
-            bikeViews=new GameObject[Map.bikes.Length];wheelMesh=Wheels();
+            bikeViews=new GameObject[Map.bikes.Length];wheelMesh=Wheels();crankMesh=CrankMesh();crankAngles=new float[bikeViews.Length];
             frames[0]=FrameMesh(false);frames[1]=FrameMesh(true);
             bikeMat=new Material(Resources.Load<Shader>("CampusCloth"));
         }
@@ -86,12 +123,17 @@ namespace Bnu {
             if(!go){
                 bikeViews[i]=go=BikeModel(frames[bike.electric?1:0],transform);
                 for(int j=-1;j<=1;j+=2)BikeModel(wheelMesh,go.transform).transform.localPosition=new Vector3(0,.33f,j*.56f);
+                if(!bike.electric)BikeModel(crankMesh,go.transform).transform.localPosition=CrankCentre;
                 go.transform.position=bike.pos;
             }
             go.SetActive(true);
             var t=go.transform;
             float travel=Vector3.Distance(t.position,bike.pos);
             t.SetPositionAndRotation(bike.pos, Quaternion.Euler(0,bike.yaw,bike.rider<0?6:0));
+            if(!bike.electric&&bike.rider>=0&&travel<4){
+                crankAngles[i]=Mathf.Repeat(crankAngles[i]+travel*72,360);
+                t.GetChild(2).localRotation=Quaternion.Euler(crankAngles[i],0,0);
+            }
             if(travel>0)for(int j=0;j<2;j++)t.GetChild(j).Rotate(Vector3.right,travel*175);
         }
     }
@@ -112,7 +154,7 @@ namespace Bnu {
         }
     }
     void ReleaseCycles(){
-        if(wheelMesh)Destroy(wheelMesh);foreach(var m in frames)if(m)Destroy(m);if(bikeMat)Destroy(bikeMat);
+        if(crankMesh)Destroy(crankMesh);if(wheelMesh)Destroy(wheelMesh);foreach(var m in frames)if(m)Destroy(m);if(bikeMat)Destroy(bikeMat);
     }
  }
 }

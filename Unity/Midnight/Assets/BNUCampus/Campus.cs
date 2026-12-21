@@ -72,6 +72,7 @@ namespace Bnu
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
             exteriorPaint=new Material(Resources.Load<Shader>("BNUExterior"));
             BindSurfaceMaps();
+            CampusLamps.Bind();
             assets.Add(exteriorPaint);
             var skySh=Resources.Load<Shader>("BNUSky");
             if(skySh){
@@ -84,6 +85,22 @@ namespace Bnu
             Boundaries();Decorate();Classroom();
             CampusFoliage.Build(root.transform,exteriorPaint,assets);
             if(loadSync) LoadLegacySync();
+        }
+        Material footShadow;
+        internal void GroundContact(Transform owner,bool dog=false){
+            if(!footShadow){
+                footShadow=new Material(Resources.Load<Shader>("FootShadow"));
+                assets.Add(footShadow);
+            }
+            var quad=new GameObject("Contact");
+            quad.transform.SetParent(owner,false);
+            quad.transform.localRotation=Quaternion.Euler(90,0,0);
+            quad.transform.localScale=new Vector3(1.04f,dog?2.15f:1.18f,1);
+            quad.AddComponent<MeshFilter>().sharedMesh=GetPrimitiveMesh(PrimitiveType.Quad);
+            var renderer=quad.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial=footShadow;
+            renderer.shadowCastingMode=ShadowCastingMode.Off;
+            renderer.receiveShadows=false;
         }
         void BindSurfaceMaps(){
             BindTex("_StoneTex","BNUStone");

@@ -18,7 +18,7 @@ namespace Bnu
         readonly List<(GameObject go, float age, Vector3 start, Vector3 end)> scBolts = new List<(GameObject, float, Vector3, Vector3)>();
 
         int scTab;        // 0 = Models/Monsters, 1 = Critter Guns, 2 = Gear & Bikes
-        int scModelIdx;   // 0..9
+        int scModelIdx = 4;   // index into ScRoles
         int scModelAnim;  // 0=Idle, 1=Walk, 2=Run/Chase, 3=Hop/Jump, 4=Stun/Frozen, 5=Attack
         bool scShowScaleRef = true;
         int scCritIdx = 2; // Default to 奶狗 (2) so user immediately sees 奶狗双耳开镜与挤压换弹!
@@ -33,11 +33,11 @@ namespace Bnu
 
         static readonly ActorRole[] ScRoles = {
             ActorRole.BeastDog, ActorRole.Beast, ActorRole.BeastPink, ActorRole.BeastMouse,
-            ActorRole.PlayerAlly, ActorRole.PlayerEnemy, ActorRole.Monitor, ActorRole.Student, ActorRole.Assistant, ActorRole.Teacher
+            ActorRole.Player, ActorRole.PlayerAlly, ActorRole.PlayerEnemy, ActorRole.Monitor, ActorRole.Student, ActorRole.Assistant, ActorRole.Teacher
         };
         static readonly string[] ScRoleNames = {
             "奶狗 (2.04m)", "奶蛙·黄 (2.03m)", "奶蛙·粉 (2.03m)", "奶鼠 (2.00m)",
-            "玩家·同队", "玩家·对手", "班委", "学生", "助教", "班主任"
+            "玩家", "队友", "对手", "班委", "学生", "助教", "班主任"
         };
         static readonly string[] ScModelAnims = { "待机", "行走", "追击/奔跑", "跳跃/蹦跳", "眩晕/定身", "攻击动画" };
         static readonly string[] ScCritLabels = { "奶蛙·黄 枪", "奶蛙·粉 枪", "奶狗 枪", "奶鼠 喷子" };
@@ -111,14 +111,14 @@ namespace Bnu
                 showcaseActor.transform.position = ShowcaseOrigin;
                 showcaseRig = Students.Make(showcaseActor.transform, role);
                 float sz = scModelIdx == 0 ? 1.38f : scModelIdx == 3 ? 1.22f : isBeast ? 1.18f : 1f;
-                showcaseActor.transform.localScale = Vector3.one * sz;
+                if (isBeast) showcaseActor.transform.localScale = Vector3.one * sz;
                 SetLayerRecursive(showcaseActor, ShowcaseLayer);
                 if (isBeast && scShowScaleRef)
                 {
                     showcaseRefHuman = new GameObject("ShowcaseScaleRef");
                     showcaseRefHuman.layer = ShowcaseLayer;
                     showcaseRefHuman.transform.position = ShowcaseOrigin + new Vector3(-1.35f, 0f, -0.25f);
-                    Students.Make(showcaseRefHuman.transform, ActorRole.PlayerAlly);
+                    Students.Make(showcaseRefHuman.transform, ActorRole.Player);
                     SetLayerRecursive(showcaseRefHuman, ShowcaseLayer);
                 }
             }
@@ -171,8 +171,10 @@ namespace Bnu
                 if (showcaseStage) showcaseStage.SetActive(true);
                 showcaseCam.fieldOfView = 46f;
                 Vector3 focus = ShowcaseOrigin + new Vector3(scShowScaleRef && scModelIdx < 4 ? -0.35f : 0f, 1.02f, 0f);
-                Quaternion orbit = Quaternion.Euler(scPitch, scYaw, 0f);
-                showcaseCam.transform.position = focus - orbit * Vector3.forward * scDist;
+                // A longer, three-quarter view keeps the dog's forepaws in frame.
+                bool dog=scModelIdx==0;
+                Quaternion orbit = Quaternion.Euler(scPitch, scYaw-(dog?21f:0f), 0f);
+                showcaseCam.transform.position = focus - orbit * Vector3.forward * scDist * (dog?1.23f:1f);
                 showcaseCam.transform.LookAt(focus);
 
                 bool isBeast = scModelIdx < 4;
@@ -196,13 +198,15 @@ namespace Bnu
                     }
                     else
                     {
-                        Students.SetNaiwaPose(showcaseRig.meshRenderer, 0f, 0f, 0f);
-                        float freq = scModelAnim == 2 ? (scModelIdx == 0 ? 9.5f : 8.0f) : scModelAnim == 1 ? 5.6f : scModelAnim == 3 ? 4.2f : scModelAnim == 4 ? 0f : 2.8f;
-                        float amp = scModelAnim == 3 ? 0.42f : scModelAnim == 2 ? 0.28f : scModelAnim == 1 ? 0.16f : scModelAnim == 4 ? 0f : 0.06f;
-                        float hop = freq > 0 ? Mathf.Max(0f, Mathf.Sin(t * freq)) : 0f;
-                        showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * (hop * hop * amp * showcaseActor.transform.localScale.y);
-                        float tilt = scModelAnim == 4 ? 18f : scModelAnim == 2 ? 10f * hop : 0f;
-                        showcaseActor.transform.rotation = Quaternion.Euler(tilt, 0f, scModelAnim == 4 ? 14f * Mathf.Sin(t * 16f) : Mathf.Sin(t * 4.5f) * (scModelAnim == 2 ? 7f : 2f));
+                        bool running=scModelAnim==2;
+                        bool stunned=scModelAnim==4;
+                        float hop=scModelAnim==3?Mathf.Max(0f,Mathf.Sin(t*4.2f)):0;
+                        showcaseActor.transform.position=ShowcaseOrigin+Vector3.up*(hop*hop*.42f*showcaseActor.transform.localScale.y);
+                        showcaseActor.transform.rotation=stunned?Quaternion.Euler(18,0,14*Mathf.Sin(t*16)):Quaternion.identity;
+                        if(scModelAnim==1||running){
+                            float frequency=scModelIdx==3?1.8f:scModelIdx==0?1.35f:1.55f;
+                            CharacterRig.CritterStride(showcaseRig.meshRenderer,t*2*Mathf.PI*frequency*(running?2:1),running?1:.63f);
+                        }else Students.SetNaiwaPose(showcaseRig.meshRenderer,0,0,0);
                     }
                 }
                 else
@@ -214,6 +218,16 @@ namespace Bnu
                     float atkWave = scModelAnim == 5 ? Mathf.Sin(((t % 0.85f) / 0.85f) * Mathf.PI) : 0f;
                     showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * jumpH;
                     showcaseActor.transform.rotation = Quaternion.identity;
+                    if (speedAmp > 0 && showcaseRig.ankleL)
+                    {
+                        CharacterRig.Stride(showcaseRig, t * freq, speedAmp);
+                        return;
+                    }
+                    if (showcaseRig.ankleL)
+                    {
+                        showcaseRig.ankleL.localRotation = showcaseRig.ankleR.localRotation = Quaternion.identity;
+                        showcaseRig.torso.localRotation = Quaternion.identity;
+                    }
                     float swing = 32f * sVal;
                     if (showcaseRig.leftLeg) showcaseRig.leftLeg.localRotation = scModelAnim == 0 ? Quaternion.Euler(-7, 0, -3) : Quaternion.Euler(swing, 0, 0);
                     if (showcaseRig.rightLeg) showcaseRig.rightLeg.localRotation = scModelAnim == 0 ? Quaternion.Euler(6, 0, 4) : Quaternion.Euler(-swing, 0, 0);
@@ -416,12 +430,12 @@ namespace Bnu
                 Label(lx + 72, 168, 196, ScRoleNames[scModelIdx], 15, White, true);
                 if (Tap(lx + 272, 162, 54, 36, ">", InkSoft, White, 18)) { scModelIdx = (scModelIdx + 1) % ScRoles.Length; RebuildShowcaseSubject(); }
 
-                // Quick grid of all 10 models
+                // Quick grid of the entire cast
                 for (int i = 0; i < ScRoles.Length; i++)
                 {
                     int col = i % 2, row = i / 2;
                     bool sel = scModelIdx == i;
-                    if (Tap(lx + 14 + col * 158, 210 + row * 38, 152, 32, ScRoleNames[i], sel ? new Color(.30f, .24f, .06f, .95f) : InkSoft, sel ? Gold : White, 13))
+                    if (Tap(lx + 14 + col * 158, 208 + row * 33, 152, 30, ScRoleNames[i], sel ? new Color(.30f, .24f, .06f, .95f) : InkSoft, sel ? Gold : White, 13))
                     {
                         scModelIdx = i; RebuildShowcaseSubject();
                     }
@@ -439,7 +453,7 @@ namespace Bnu
 
                 if (scModelIdx < 4)
                 {
-                    if (Tap(lx + 14, 570, lw - 28, 34, scShowScaleRef ? "● 已显示玩家身高参照 (1.76m)" : "○ 显示玩家身高参照 (1.76m)", InkSoft, scShowScaleRef ? Gold : Fog, 13))
+                    if (Tap(lx + 14, 570, lw - 28, 34, scShowScaleRef ? "● 已显示玩家身高参照" : "○ 显示玩家身高参照", InkSoft, scShowScaleRef ? Gold : Fog, 13))
                     {
                         scShowScaleRef = !scShowScaleRef; RebuildShowcaseSubject();
                     }

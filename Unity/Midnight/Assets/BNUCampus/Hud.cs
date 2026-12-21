@@ -499,13 +499,11 @@ namespace Bnu
             }
             foreach(var a in crowd){
                 float sq=(a.pos-Position).sqrMagnitude;
-                if(a.wild&&sq<22f*22f&&Map.Clear(a.pos,Position))
-                    Pin(a.pos+Vector3.up*1.35f,a.Title,Gold,76);
-                else if(!a.monster&&!a.wild&&sq<144&&Map.Clear(a.pos,Position))
+                if(!a.monster&&!a.wild&&sq<144&&Map.Clear(a.pos,Position))
                     Pin(a.pos+Vector3.up*2.25f,a.frozenUntil>time?(a.rooted?"定身":"眩晕"):a.Title,a.student?PubgTeal:Danger,72);
             }
-            foreach(var g in loot)if(Vector3.Distance(Position,g.pos)<14)
-                Pin(g.pos+Vector3.up*1.3f,g.kind==Item.Critter?Students.CritterNames[Mathf.Clamp(g.value,0,3)]+"模型":Gear[(int)g.kind],Gold,88);
+            foreach(var g in loot)if(g.kind!=Item.Critter&&Vector3.Distance(Position,g.pos)<14)
+                Pin(g.pos+Vector3.up*1.3f,Gear[(int)g.kind],Gold,88);
 
             // Clean center dot crosshair (replaces 4-arm cross)
             Color dotCol=me.aiming?Gold:new Color(1f,1f,1f,.95f);

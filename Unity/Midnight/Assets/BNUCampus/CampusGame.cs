@@ -212,7 +212,7 @@ namespace Bnu
                     if(Mathf.Abs(dy)>0.001f)me.yaw=Mathf.Repeat(me.yaw+dy,360f);
                 }
             }
-            ShowPlayers(dt);ShowBikes(dt);UpdateChalkArc();UpdateMinimapCam();
+            ShowBikes(dt);ShowPlayers(dt);UpdateChalkArc();UpdateMinimapCam();
             foreach(var l in loot)if((l.pos-Position).sqrMagnitude<625){
                 l.view.transform.position=l.pos+Vector3.up*(.65f+.035f*Mathf.Sin(time*2+l.id));
                 l.view.transform.rotation=Quaternion.Euler(-7,me.yaw+12*Mathf.Sin(time),9);

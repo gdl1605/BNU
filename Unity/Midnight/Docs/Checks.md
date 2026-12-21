@@ -1,0 +1,45 @@
+# 验证与知识库维护
+
+## 换会话或交接
+
+从 Unity 工程根目录运行以下命令。工具只使用 Python 标准库，默认只读。独立工程也可运行前三项。
+
+```sh
+python Tools/check_knowledge.py --brief
+python Tools/check_knowledge.py
+python Tools/check_knowledge.py --protocol
+python Tools/check_knowledge.py --base HEAD
+```
+
+- 简报输出 [当前进度](State.md) 和地图。默认检查页间链接、源码引用、计划字段和关键规则是否与实现一致。结果不替代 Unity 测试。
+- 协议模式比较版本号、玩家跳跃高度、九项个人字段的写入顺序和读取类型。它按源码片段匹配，重命名或重构后应复核。其余字段、实际二进制类型与连接结果仍需联测。见[架构](Architecture.md)。
+- 在 Git 工作树里，提交前用 --base HEAD 检查当前变化。检查已提交分支可改用 --base origin/project/midnight。若实现更新却没有同步对应专题，会报告需复核的文档。按影响修改正文或在对应页记录复核依据。
+- 持续维护 [决策](Decisions.md) 和 [当前进度](State.md)。新决定取代旧方案时说明原因和影响。跨会话计划放在 Plans，每项保留目标、状态、进展、验证、下一步和风险。新计划要从当前进度链接。只保留一个当前进度页。历史交接用于溯源。
+
+## 按改动选检查
+
+| 改动 | 检查 | 成功的证据 |
+| --- | --- | --- |
+| 外观、材质和动作 | Unity 菜单 BNU → Review campus cast，再打开 WebGL 图鉴逐项旋转 | [人物规范](Cast.md) 中的图片和日志，加实际画面目检 |
+| 课程、移动、拾取、房间 | 参考 [回归测试](../README.md#回归测试) 在独立副本运行 Trial.Start | 退出码 0，核对玩法、满房、双端和分块日志 |
+| WebGL 和部署包 | 按 [联机指南](../WebAndOnline.md) 构建打包，浏览器打开大厅、角色展示和单机，检查控制台及实际画面 | 加载成功，操作生效，程序包与对应构建一致 |
+| 独立房间服务 | 先检查快照，再跑服务端自测。将 BNU_TEST_WS 指向隔离测试服务的 ws 地址，执行 Trial.Start，另做两客户端实测 | 需要客户端读写和实际加入、移动、技能、救援结果。健康检查只能证明进程在线 |
+
+在实际工程中不要直接安装回归脚本。测试副本的 Trial.Start 会控制编辑器播放和退出。在共享仓库版本可从 Tests~ 获取测试脚本。
+
+## 复跑独立服联测
+
+1. 常规房间用[联机指南](../WebAndOnline.md)的构建和自测命令。启动回环服务后，在启动隔离副本 Trial.Start 的终端设置 `$env:BNU_TEST_WS="ws://127.0.0.1:8080/ws"`，保持 BNU_ROOM_SCENARIO 未设置。查看 BNU ONLINE WS UNITY PASS，检查两端能否同时看到客人移动。
+2. 技能和救援用 Git 工程的 Tests~ 文件。先按 README 更新隔离副本的 TestTools.cs 与 Trial.cs。在 Git 工程根目录执行以下命令，单独输出到临时目录。只在本机运行这个测试版本。
+
+```powershell
+$stage = Join-Path $env:TEMP "MidnightRoomScenario"
+dotnet build Server/MidnightServer.csproj -c Release -p:RoomScenario=true --artifacts-path "$stage/obj-test" -o "$stage"
+dotnet "$stage/MidnightServer.dll" --host 127.0.0.1 --port 18876
+```
+
+3. 在启动隔离 Unity 的终端设置 `$env:BNU_TEST_WS="ws://127.0.0.1:18876/ws"` 和 `$env:BNU_ROOM_SCENARIO="1"`，再运行 Trial.Start。检查 BNU WS SCENARIO PASS、BNU ONLINE WS UNITY PASS 和退出码 0。测试完成后关闭该服务，清除两个环境变量。
+
+场景编译时额外包含 Tests~/RoomScenario.cs，在四队房第二位玩家加入时安排两名玩家、课程、弹匣和一名阵亡队友。常规构建不包含该文件，编译器会移除无实现的 OnPlayerAdded 调用。场景测试使用真实 WebSocket，预置状态不代表玩家已跑过获取道具、修课和阵亡的完整流程。\n\n## 人物实景复查
+
+有完整桌面 campus.bnu 的工程可按[角色检查](Cast.md)的批处理命令，将执行方法换成 NightReview.Run。该入口先运行七人检查，再以真实校园、灯光和三个行人导出 evening、late、lamps、square 四张 PNG。前两张使用同一机位，后两张检查暖光方向、地面和脚下阴影。需要同时看到 BNU CAST PASS 和 BNU NIGHT REVIEW PASS。改变 CampusGame.Lighting 时同步复核 NightReview 的采样参数。\n\nNightReview.Run 还会导出 critters.png、critters-lamp.png 与 stride-0.png 至 stride-7.png。检查两侧落脚、奶狗对角腿、奶鼠尾巴、暗处脸部及灯下反光。Trial.Start 的 BNU CRITTER GAIT PASS 4 验证四种动物的场内与武器材质隔离、移动相位、停止、攻击接管和清除姿态。浏览器可从大厅进入动画展示，切换怪物的行走、追击和攻击。
