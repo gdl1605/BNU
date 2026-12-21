@@ -43,11 +43,18 @@ namespace Bnu
         public static RigJoints BuildHuman(Campus map,Transform root,ActorRole role,Material glowMat=null)
         {
             var rig=Students.Make(root,role);
-            map?.GroundHuman(root);
+            map?.GroundContact(root);
             return rig;
         }
         public static RigJoints BuildBeast(Campus map, Transform root, Color coat, Material eyeGlow, ActorRole role = ActorRole.Beast)
-            => Students.Make(root, role);
+        {
+            var rig=Students.Make(root,role,true);
+            map?.GroundContact(root,role==ActorRole.BeastDog);
+            return rig;
+        }
+        public static void CritterStride(Renderer skin,float phase,float amplitude){
+            Students.SetNaiwaPose(skin,-1,Mathf.Sin(phase),amplitude,Mathf.Cos(phase));
+        }
         // The game, replicas, showcase and editor all sample this same stride.
         public static void Stride(RigJoints rig,float phase,float speed)
         {

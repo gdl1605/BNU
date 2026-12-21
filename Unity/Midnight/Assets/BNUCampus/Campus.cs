@@ -87,7 +87,7 @@ namespace Bnu
             if(loadSync) LoadLegacySync();
         }
         Material footShadow;
-        internal void GroundHuman(Transform owner){
+        internal void GroundContact(Transform owner,bool dog=false){
             if(!footShadow){
                 footShadow=new Material(Resources.Load<Shader>("FootShadow"));
                 assets.Add(footShadow);
@@ -95,7 +95,7 @@ namespace Bnu
             var quad=new GameObject("Contact");
             quad.transform.SetParent(owner,false);
             quad.transform.localRotation=Quaternion.Euler(90,0,0);
-            quad.transform.localScale=new Vector3(1.04f,1.18f,1);
+            quad.transform.localScale=new Vector3(1.04f,dog?2.15f:1.18f,1);
             quad.AddComponent<MeshFilter>().sharedMesh=GetPrimitiveMesh(PrimitiveType.Quad);
             var renderer=quad.AddComponent<MeshRenderer>();
             renderer.sharedMaterial=footShadow;

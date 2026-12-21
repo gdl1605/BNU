@@ -2,10 +2,11 @@
 
 ## 当前任务
 
-[人物夜景与京师广场灯光](Plans/Night-light.md)已在本机完成。七类人形随校园光线变化，图鉴保留原亮度。共享主线 1005f68 没有新增校园精修模型。当前分支 task/midnight/campus-cast，目标 project/midnight。工作树以 git status 和 git log 为准。未更新公网。
+[夜怪照明与步态](Plans/Night-crowd.md)已在本机完成。四种场内动物随夜色变化，按位移迈步。取消动物与掉落小模型的悬浮名称。当前分支 task/midnight/campus-cast，目标 project/midnight。工作树以 git status 和 git log 为准。未更新公网。
 
 ## 已完成
 
+- 8b1be5f 完成[人物夜景与京师广场灯光](Plans/Night-light.md)，图鉴保留原亮度。共享主线 1005f68 没有新增校园精修模型。
 - [七人造型与动作复核](Plans/Campus-cast.md)完成。4979d08 接入七种校园身份与图鉴，3a43daa 统一步态、骑行和衣摆，建立项目知识库。
 - 2026-12-21 [独立房间服同步与回归](Plans/Room-sync.md)完成。补充协议检查和真实 WebSocket 双客户端回归。[架构](Architecture.md)记录了旧版同号协议缺少跳跃高度和九项个人字段的原因。
 

@@ -171,8 +171,10 @@ namespace Bnu
                 if (showcaseStage) showcaseStage.SetActive(true);
                 showcaseCam.fieldOfView = 46f;
                 Vector3 focus = ShowcaseOrigin + new Vector3(scShowScaleRef && scModelIdx < 4 ? -0.35f : 0f, 1.02f, 0f);
-                Quaternion orbit = Quaternion.Euler(scPitch, scYaw, 0f);
-                showcaseCam.transform.position = focus - orbit * Vector3.forward * scDist;
+                // A longer, three-quarter view keeps the dog's forepaws in frame.
+                bool dog=scModelIdx==0;
+                Quaternion orbit = Quaternion.Euler(scPitch, scYaw-(dog?21f:0f), 0f);
+                showcaseCam.transform.position = focus - orbit * Vector3.forward * scDist * (dog?1.23f:1f);
                 showcaseCam.transform.LookAt(focus);
 
                 bool isBeast = scModelIdx < 4;
@@ -196,13 +198,15 @@ namespace Bnu
                     }
                     else
                     {
-                        Students.SetNaiwaPose(showcaseRig.meshRenderer, 0f, 0f, 0f);
-                        float freq = scModelAnim == 2 ? (scModelIdx == 0 ? 9.5f : 8.0f) : scModelAnim == 1 ? 5.6f : scModelAnim == 3 ? 4.2f : scModelAnim == 4 ? 0f : 2.8f;
-                        float amp = scModelAnim == 3 ? 0.42f : scModelAnim == 2 ? 0.28f : scModelAnim == 1 ? 0.16f : scModelAnim == 4 ? 0f : 0.06f;
-                        float hop = freq > 0 ? Mathf.Max(0f, Mathf.Sin(t * freq)) : 0f;
-                        showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * (hop * hop * amp * showcaseActor.transform.localScale.y);
-                        float tilt = scModelAnim == 4 ? 18f : scModelAnim == 2 ? 10f * hop : 0f;
-                        showcaseActor.transform.rotation = Quaternion.Euler(tilt, 0f, scModelAnim == 4 ? 14f * Mathf.Sin(t * 16f) : Mathf.Sin(t * 4.5f) * (scModelAnim == 2 ? 7f : 2f));
+                        bool running=scModelAnim==2;
+                        bool stunned=scModelAnim==4;
+                        float hop=scModelAnim==3?Mathf.Max(0f,Mathf.Sin(t*4.2f)):0;
+                        showcaseActor.transform.position=ShowcaseOrigin+Vector3.up*(hop*hop*.42f*showcaseActor.transform.localScale.y);
+                        showcaseActor.transform.rotation=stunned?Quaternion.Euler(18,0,14*Mathf.Sin(t*16)):Quaternion.identity;
+                        if(scModelAnim==1||running){
+                            float frequency=scModelIdx==3?1.8f:scModelIdx==0?1.35f:1.55f;
+                            CharacterRig.CritterStride(showcaseRig.meshRenderer,t*2*Mathf.PI*frequency*(running?2:1),running?1:.63f);
+                        }else Students.SetNaiwaPose(showcaseRig.meshRenderer,0,0,0);
                     }
                 }
                 else

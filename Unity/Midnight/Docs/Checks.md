@@ -42,4 +42,4 @@ dotnet "$stage/MidnightServer.dll" --host 127.0.0.1 --port 18876
 
 场景编译时额外包含 Tests~/RoomScenario.cs，在四队房第二位玩家加入时安排两名玩家、课程、弹匣和一名阵亡队友。常规构建不包含该文件，编译器会移除无实现的 OnPlayerAdded 调用。场景测试使用真实 WebSocket，预置状态不代表玩家已跑过获取道具、修课和阵亡的完整流程。\n\n## 人物实景复查
 
-有完整桌面 campus.bnu 的工程可按[角色检查](Cast.md)的批处理命令，将执行方法换成 NightReview.Run。该入口先运行七人检查，再以真实校园、灯光和三个行人导出 evening、late、lamps、square 四张 PNG。前两张使用同一机位，后两张检查暖光方向、地面和脚下阴影。需要同时看到 BNU CAST PASS 和 BNU NIGHT REVIEW PASS。改变 CampusGame.Lighting 时同步复核 NightReview 的采样参数。
+有完整桌面 campus.bnu 的工程可按[角色检查](Cast.md)的批处理命令，将执行方法换成 NightReview.Run。该入口先运行七人检查，再以真实校园、灯光和三个行人导出 evening、late、lamps、square 四张 PNG。前两张使用同一机位，后两张检查暖光方向、地面和脚下阴影。需要同时看到 BNU CAST PASS 和 BNU NIGHT REVIEW PASS。改变 CampusGame.Lighting 时同步复核 NightReview 的采样参数。\n\nNightReview.Run 还会导出 critters.png、critters-lamp.png 与 stride-0.png 至 stride-7.png。检查两侧落脚、奶狗对角腿、奶鼠尾巴、暗处脸部及灯下反光。Trial.Start 的 BNU CRITTER GAIT PASS 4 验证四种动物的场内与武器材质隔离、移动相位、停止、攻击接管和清除姿态。浏览器可从大厅进入动画展示，切换怪物的行走、追击和攻击。

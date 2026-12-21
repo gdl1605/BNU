@@ -67,6 +67,28 @@ namespace Bnu {
    players.Remove(mate);
    // Verify pre-21:30 wild critters, mini model drop, critter-gun 1s TTK / 1.5-kill mag, ADS & R squish reload
    Ensure(crowd.Any(x=>x.wild),"wild daytime critters spawned");
+   var pose=new MaterialPropertyBlock();
+   float ModeOf(Walker animal){
+    animal.naiwaRenderer.GetPropertyBlock(pose);
+    return pose.GetVector("_Atk").x;
+   }
+   for(int kind=0;kind<4;kind++){
+    var animal=crowd.First(x=>x.wild&&x.critterKind==kind);
+    Ensure(animal.naiwaRenderer.sharedMaterial.GetFloat("_CampusActor")==1,"roaming material");
+    Ensure(Students.GetNaiwaVisual(kind,out _,out var prop)&&prop.GetFloat("_CampusActor")==0,"weapon material");
+    float startPhase=animal.stepPhase;
+    WalkCritter(animal,.12f,.05f);
+    Ensure(ModeOf(animal)==-1&&animal.stepPhase!=startPhase,"stride");
+    float movedPhase=animal.stepPhase;
+    WalkCritter(animal,0,.2f);
+    Ensure(animal.stepPhase==movedPhase&&animal.stepWeight==0,"idle drift");
+    TriggerMonsterAttack(animal);UpdateMonsterAttackPose(animal,.1f);
+    WalkCritter(animal,.12f,.05f);
+    Ensure(ModeOf(animal)==(kind==2?2:1)&&animal.stepPhase==movedPhase,"attack overrides stride");
+    StopCritter(animal);
+    Ensure(ModeOf(animal)==0&&animal.attackTimer==0&&!animal.atkPoseActive,"freeze reset");
+   }
+   Debug.Log("BNU CRITTER GAIT PASS 4");
    var wc=crowd.First(x=>x.wild);wc.health=0;TickCrowd(.02f);
    var cDrop=loot.FirstOrDefault(l=>l.kind==Item.Critter);Ensure(cDrop!=null,"critter drop");
    me.pos=cDrop.pos;Ensure(Pickup(me,true)&&me.weapon==Item.Critter&&me.critterMag==Runner.CritterMagCap(me.critterKind),"pickup critter");

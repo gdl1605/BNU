@@ -47,4 +47,6 @@ Unity 房主和 RoomSim 共用协议 2178。客户端按 Network.ReadSnapshot �
 
 本机旧 RoomSim 与 bbc3fbc 一致，缺少上述跳跃高度和九项个人状态。Git 版已包含这些逻辑。本次补齐本机源码及服务端项目对 CampusTrunks、CampusWalls 的引用。验证范围见[房间联测](Plans/Room-sync.md)和[复跑方法](Checks.md)。\n\n## 京师广场灯位
 
-[CampusLamps.cs](../Assets/BNUCampus/CampusLamps.cs) 按本机 campus.bnu 中材质标签 252 的顶点位置记录灯位。广场 24 组灯的中心高约 4.1 米，南侧两排共 30 处灯具高约 2.39 米。首次建图生成 256×320 的线性 RGBA 纹理，记录相对水平位移、灯高和衰减。相邻灯位取较强者。[CampusLamp.cginc](../Assets/BNUCampus/Resources/CampusLamp.cginc) 供人形、车和 [BNUExterior](../Assets/BNUCampus/Resources/BNUExterior.shader) 共用。没有增加实时点光源。若更新 GLB 中的灯位，需要按新坐标复核这组数据。
+[CampusLamps.cs](../Assets/BNUCampus/CampusLamps.cs) 按本机 campus.bnu 中材质标签 252 的顶点位置记录灯位。广场 24 组灯的中心高约 4.1 米，南侧两排共 30 处灯具高约 2.39 米。首次建图生成 256×320 的线性 RGBA 纹理，记录相对水平位移、灯高和衰减。相邻灯位取较强者。[CampusLamp.cginc](../Assets/BNUCampus/Resources/CampusLamp.cginc) 供人形、车和 [BNUExterior](../Assets/BNUCampus/Resources/BNUExterior.shader) 共用。没有增加实时点光源。若更新 GLB 中的灯位，需要按新坐标复核这组数据。\n\n## 怪物移动表现
+
+Crowd.WalkCritter 按当帧实际移动距离与体型推进步态，相位与寻路参数分开。联机客户端在 Network.RenderReplica 中取插值后的位移，使用快照提供的缩放系数。独立服继续模拟原移动和攻击，步态无需传输。原协议用 5 表示夜怪，用 6 到 9 区分四种野生动物，夜怪的具体外观由客户端本地创建。

@@ -416,7 +416,7 @@ namespace Bnu
                         a.student=kind==4;a.warden=kind==3;a.rank=(Rank)kind;
                     }
                     a.id=id;replicas.Add(id,a);
-                    a.body.transform.localScale=Vector3.one*size;
+                    a.size=size;a.body.transform.localScale=Vector3.one*size;
                 }
                 a.style=stamp;a.pos=pos;a.frozenUntil=frozen;a.rooted=rooted;
                 if(attacking)TriggerMonsterAttack(a);
@@ -446,14 +446,17 @@ namespace Bnu
         }
         void RenderReplica(float dt){
             foreach(var a in crowd){
-                if(a.monster||a.wild)UpdateMonsterAttackPose(a,dt);
                 var t=a.body.transform;
-                var y=(a.monster||a.wild)&&a.attackTimer<=0f?.24f*Mathf.Max(0,Mathf.Sin(time*10+a.phase)):0;
-                t.position=Vector3.Lerp(t.position,a.pos+Vector3.up*y,dt*22);
-                float speed=a.monster?1:Mathf.Clamp01(Vector3.Distance(t.position,a.pos)*10);
-                float phase=time*10+a.phase;
-                if(a.monster||a.wild)CritterStride(a,30*Mathf.Sin(phase)*speed,.8f);
-                else CharacterRig.Stride(a.rig,phase,speed);
+                var previous=t.position;
+                t.position=Vector3.Lerp(previous,a.pos,dt*22);
+                if(a.monster||a.wild){
+                    if(a.frozenUntil>time){StopCritter(a);continue;}
+                    UpdateMonsterAttackPose(a,dt);
+                    WalkCritter(a,Vector3.Distance(t.position,previous),dt);
+                }else{
+                    float speed=Mathf.Clamp01(Vector3.Distance(t.position,a.pos)*10);
+                    CharacterRig.Stride(a.rig,time*10+a.phase,speed);
+                }
             }
             Lighting();CameraPose();
         }

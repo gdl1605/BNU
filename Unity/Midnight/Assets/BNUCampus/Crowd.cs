@@ -19,7 +19,7 @@ namespace Bnu
             public Vector3 other,stuckOrigin;
             public float size=1,stride,stuckTimer,attackTimer,attackDur;
             public Walker next;
-            public float phase,speed,frozenUntil,birth;
+            public float phase,speed,frozenUntil,birth,stepPhase,stepWeight;
             public List<Vector3> road;
             public bool HasRoute=>road!=null;
             public string Title=>(monster||wild)?Students.CritterNames[Mathf.Clamp(critterKind,0,3)]:student?"学生":warden?"楼管":rank==Rank.Monitor?"班委":rank==Rank.Assistant?"助教":"班主任";
@@ -45,7 +45,7 @@ namespace Bnu
             int cKind=beast?(kindOverride>=0?kindOverride%NightCast.Length:id%NightCast.Length):-1;
             var a=new Walker {id=id,body=g,pos=pos,home=pos,stuckOrigin=pos,detourSign=(id%2==0?1:-1),phase=Random.Range(0,6.28f),birth=time,monster=beast,critterKind=cKind};
             var rig=beast?CharacterRig.BuildBeast(Map,g.transform,coat,EnsureGlow(),NightCast[cKind]):CharacterRig.BuildHuman(Map,g.transform,role,EnsureGlow());
-            a.rig=rig;a.naiwaRenderer=rig.meshRenderer;
+            a.rig=rig;a.naiwaRenderer=rig.meshRenderer;a.stepPhase=a.phase;
             crowd.Add(a);return a;
         }
         const float DogAttackDur=0.78f,LaughAttackDur=1.28f;
@@ -69,6 +69,7 @@ namespace Bnu
                     float env=Mathf.Sin(Mathf.Clamp01(u/0.14f)*Mathf.PI*0.5f)*Mathf.Sin(Mathf.Clamp01((1f-u)/0.18f)*Mathf.PI*0.5f);
                     Students.SetNaiwaPose(a.naiwaRenderer,1f,time*20f+a.phase,env);
                 }
+                a.stepWeight=0;
                 a.atkPoseActive=true;
             }else if(a.atkPoseActive){
                 Students.SetNaiwaPose(a.naiwaRenderer,0f,0f,0f);
@@ -138,7 +139,7 @@ namespace Bnu
                     crowd.RemoveAt(i);continue;
                 }
                 if(a.frozenUntil>time){
-                    if(a.attackTimer>0f){a.attackTimer=0f;UpdateMonsterAttackPose(a,0f);}
+                    if(a.wild||a.monster)StopCritter(a);
                     continue;
                 }
                 Runner focus=null,nearTarget=null;float dist=13,nearDist=2.45f;
@@ -172,9 +173,8 @@ namespace Bnu
                     Vector3 prevP=a.pos;
                     a.pos=Map.SteerMove(a.pos,wv,ref a.detourSign);
                     Vector3 moved=a.pos-prevP;
-                    float hopRate=aggro?(isDog?9.5f:8.0f):5.6f;
-                    float hop=attacking?0f:Mathf.Max(0,Mathf.Sin(time*hopRate+a.phase));
-                    a.body.transform.position=a.pos+Vector3.up*(hop*hop*.24f*a.size);
+                    a.body.transform.position=a.pos;
+                    WalkCritter(a,moved.magnitude,dt);
                     Vector3 faceDir=attacking&&(focus!=null||nearTarget!=null)?((focus??nearTarget).pos-a.pos):moved;
                     faceDir.y=0f;
                     if(faceDir.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(faceDir),dt*(attacking?14f:8f));
@@ -235,27 +235,35 @@ namespace Bnu
                     }
                 }
                 if(a.monster){
-                    float leap=mAttacking?0f:Mathf.Max(0,Mathf.Sin(time*7.2f+a.phase));
                     var t=a.body.transform;
-                    t.position=a.pos+Vector3.up*(leap*leap*.34f*a.size);
+                    t.position=a.pos;
+                    WalkCritter(a,v.magnitude,dt);
                     Vector3 faceDir=mAttacking&&(focus!=null||nearTarget!=null)?((focus??nearTarget).pos-a.pos):v;
                     faceDir.y=0f;
-                    if(faceDir.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(faceDir)*Quaternion.Euler(8*leap,0,mAttacking?0:Mathf.Sin(time*5+a.phase)*7),dt*(mAttacking?14f:8f));
+                    if(faceDir.sqrMagnitude>.00001f)t.rotation=Quaternion.Slerp(t.rotation,Quaternion.LookRotation(faceDir),dt*(mAttacking?14f:8f));
                 }else a.body.transform.position=a.pos;
                 if(!a.monster && v.sqrMagnitude>.00001f)a.body.transform.rotation=Quaternion.Slerp(a.body.transform.rotation,Quaternion.LookRotation(v),dt*10f);
-                float moveAmp=a.monster?1f:Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*3.0f));
-                float cyc=time*(a.monster?7.5f:6.2f)+a.phase;
-                if(a.monster||a.wild)CritterStride(a,32f*Mathf.Sin(cyc)*moveAmp);
-                else CharacterRig.Stride(a.rig,cyc,moveAmp);
+                if(!a.monster)CharacterRig.Stride(a.rig,time*6.2f+a.phase,Mathf.Clamp01(v.magnitude/(Mathf.Max(dt,.001f)*3f)));
             }
         }
-        void CritterStride(Walker a,float angle,float armScale=.9f){
-            var rig=a.rig;
-            rig.leftLeg.localRotation=Quaternion.Euler(angle,0,0);
-            rig.rightLeg.localRotation=Quaternion.Euler(-angle,0,0);
-            if(rig.leftArm)rig.leftArm.localRotation=Quaternion.Euler(-angle*armScale,0,0);
-            if(rig.rightArm)rig.rightArm.localRotation=Quaternion.Euler(angle*armScale,0,0);
-            if(rig.tail)rig.tail.localRotation=Quaternion.Euler(0,Mathf.Sin(time*8+a.phase)*22,0);
+        static void StopCritter(Walker a){
+            if(a.stepWeight>0||a.atkPoseActive)Students.SetNaiwaPose(a.naiwaRenderer,0,0,0);
+            a.stepWeight=a.attackTimer=0;
+            a.atkPoseActive=false;
+        }
+        static void WalkCritter(Walker a,float distance,float dt){
+            if(a.atkPoseActive||dt<=0)return;
+            // Ground travel in unscaled model metres, independent of steering and spawn phase.
+            float travel=distance/Mathf.Max(.1f,a.size);
+            float speed=travel/dt;
+            float target=Mathf.SmoothStep(0,.50f,Mathf.InverseLerp(.04f,.8f,speed))
+                        +.5f*Mathf.InverseLerp(.8f,3.5f,speed);
+            if(a.stepWeight<=0&&target<=0)return;
+            a.stepWeight=Mathf.MoveTowards(a.stepWeight,target,dt*9);
+            float length=a.critterKind==2?1.32f:a.critterKind==3?.84f:1.10f;
+            float cycles=travel/(length*Mathf.Max(.5f,a.stepWeight));
+            a.stepPhase=Mathf.Repeat(a.stepPhase+Mathf.Min(cycles,dt*3.8f)*2*Mathf.PI,2*Mathf.PI);
+            CharacterRig.CritterStride(a.naiwaRenderer,a.stepPhase,a.stepWeight);
         }
     }
 }

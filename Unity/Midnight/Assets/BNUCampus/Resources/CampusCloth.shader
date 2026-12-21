@@ -12,7 +12,6 @@ SubShader {
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
  #include "CampusLamp.cginc"
- half4 _GlobalSkyHorizon;
  struct V {float4 vertex:POSITION;float3 n:NORMAL;float4 c:COLOR;};
  struct F {
     float4 pos:SV_POSITION;
@@ -51,21 +50,7 @@ SubShader {
     if(_WorldSpaceCameraPos.y>=400){
         lit=StudioLight(i,n,v);
     }else{
-        half3 l=normalize(_WorldSpaceLightPos0.xyz);
-        half shadow=SHADOW_ATTENUATION(i);
-        half up=saturate(n.y*.5+.5);
-        half3 sky=half3(.095,.114,.155)+_GlobalSkyHorizon.rgb*.46;
-        half3 indirect=sky*lerp(.52,1.15,up);
-        half diffuse=saturate((dot(n,l)+.24)/1.24);
-        half3 moon=_LightColor0.rgb*shadow*diffuse;
-        half3 warm=CampusLamp(i.world,n);
-        half edge=pow(1-saturate(dot(n,v)),3);
-        half sheen=pow(saturate(dot(n,normalize(l+v))),24);
-        half3 light=indirect+moon+warm;
-        #ifdef UNITY_COLORSPACE_GAMMA
-        light=sqrt(light);
-        #endif
-        lit=i.c*light+moon*(.025*sheen+.035*edge);
+        lit=CampusActorLight(i.c,i.world,n,v,SHADOW_ATTENUATION(i));
     }
     half4 c=half4(lit,1);
     UNITY_APPLY_FOG(i.fogCoord,c);

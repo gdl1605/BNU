@@ -55,6 +55,29 @@ public static class NightReview {
             Capture("late",1,Campus.P(19,30),view);
             Capture("lamps",1,Campus.P(21,39),view);
             Capture("square",1,Campus.P(21,39),new Vector3(-6,4,-10));
+            group.gameObject.SetActive(false);
+            group=new GameObject("Critters").transform;
+            var kinds=new[]{ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
+            var beasts=new RigJoints[kinds.Length];
+            for(int j=0;j<kinds.Length;j++){
+                var actor=new GameObject(kinds[j].ToString()).transform;
+                actor.SetParent(group,false);
+                actor.localPosition=Campus.P((j-1.5f)*1.65f,0);
+                actor.localRotation=Quaternion.Euler(0,158,0);
+                var rig=beasts[j]=CharacterRig.BuildBeast(map,actor,Color.white,null,kinds[j]);
+                if(!rig.meshRenderer||!rig.meshRenderer.sharedMaterial.shader.isSupported)
+                    throw new System.InvalidOperationException("Missing critter "+kinds[j]);
+            }
+            var front=new Vector3(0,1.3f,-4.5f);
+            Capture("critters",1,Campus.P(19,30),front);
+            Capture("critters-lamp",1,Campus.P(20,39),front);
+            for(int frame=0;frame<8;frame++){
+                foreach(var rig in beasts){
+                    rig.torso.parent.localRotation=Quaternion.Euler(0,119,0);
+                    CharacterRig.CritterStride(rig.meshRenderer,frame*Mathf.PI/4,1);
+                }
+                Capture("stride-"+frame,1,Campus.P(20,39),front);
+            }
             Debug.Log("BNU NIGHT REVIEW PASS "+QualitySettings.activeColorSpace+" "+map.MeshCount);
         }finally{
             cam.targetTexture=null;

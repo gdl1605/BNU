@@ -2,17 +2,25 @@
 // Extended with GPU-driven attack & held-reload poses via per-renderer MaterialPropertyBlock (_Atk).
 Shader "Campus/NaiwaSkin" {
  Properties {
+  _CampusActor ("In world", Float) = 0
   _Kind ("Pet Kind (0=YellowFrog 1=PinkFrog 2=Dog 3=Mouse)", Float) = 0
   _Atk ("Attack/Reload Pose (x=mode 1:laugh 2:headbutt 3:flick, y=phase, z=strength, w=extra)", Vector) = (0,0,0,0)
  }
  SubShader {
   Tags { "RenderType"="Opaque" }
   Pass {
+   Tags { "LightMode"="ForwardBase" }
    CGPROGRAM
    #pragma vertex vert
    #pragma fragment frag
    #pragma multi_compile_fog
+   #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "Lighting.cginc"
+   #include "AutoLight.cginc"
+   #include "CampusLamp.cginc"
+
+   float _CampusActor;
 
    float _Kind;
    float4 _Atk;
@@ -28,10 +36,11 @@ Shader "Campus/NaiwaSkin" {
    struct v2f {
     float4 pos : SV_POSITION;
     half3 n : TEXCOORD0;
-    half3 v : TEXCOORD1;
+    float3 world : TEXCOORD1;
     half3 c : COLOR;
     float4 rest : TEXCOORD2;
     UNITY_FOG_COORDS(3)
+    SHADOW_COORDS(4)
    };
 
    float3 rotX(float3 v, float a) {
@@ -56,8 +65,35 @@ Shader "Campus/NaiwaSkin" {
     float ph = _Atk.y;
     float str = saturate(_Atk.z);
 
+    // Mode -1 receives sine, stride strength and cosine once per actor.
+    // The imported mesh is continuous, so blend over the hips and keep the sole flat.
+    if (mode < -0.5) {
+     float dog = step(1.5,_Kind)*(1.0-step(2.5,_Kind));
+     float mouse = step(2.5,_Kind);
+     float side = smoothstep(-.08,.08,p.x)*2.0-1.0;
+     float paw = side*lerp(1.0,smoothstep(-.18,.18,p.z)*2.0-1.0,dog);
+     float swing = ph*paw;
+     float lift = max(0.0,_Atk.w*paw);
+     float leg = 1.0-smoothstep(.105,lerp(.40,.245,mouse),p.y);
+     float tail = mouse*max(smoothstep(.365,.55,p.x),smoothstep(.16,.32,-p.z))
+                  *(1.0-smoothstep(.23,.38,p.y));
+     leg *= 1.0-tail;
+     float reach = lerp(lerp(.213,.123,mouse),.241,dog);
+     float body = smoothstep(.12,.50,p.y);
+     float hand = a.tangent.w*(1.0-dog);
+     float bounce = _Atk.w*_Atk.w;
+     p.z += str*(reach*leg*swing - .185*hand*side*ph);
+     p.y += str*(leg*lift*lift*lerp(.115,.085,mouse) + body*bounce*lerp(.046,.026,dog)
+            + hand*.033*ph*ph + tail*.05*(_Atk.w+1.0));
+     p.x -= body*str*_Atk.w*lerp(.045,.018,dog);
+     p.z += tail*str*ph*.10;
+     float roll = str*_Atk.w*body*lerp(.052,.021,dog);
+     p.xy += float2(.7-p.y,p.x)*roll;
+     nrm.xy += float2(-nrm.y,nrm.x)*roll;
+     nrm.y += nrm.z*str*(.27*leg*swing-.24*hand*side*ph);
+    }
     // Mode 1: 奶蛙/奶鼠 捧腹大笑 (exact Catmull-Clark subdivided belly-hug morph target in tangent.xyz + laugh rock)
-    if (mode > 0.5 && mode < 1.5 && str > 0.001) {
+    else if (mode > 0.5 && mode < 1.5 && str > 0.001) {
      float pulse = sin(ph);
      float rock = sin(ph * 0.45);
      // 1) True sculpted morph: both arms fold symmetrically across the front of the belly!
@@ -209,7 +245,8 @@ Shader "Campus/NaiwaSkin" {
     float4 w = mul(unity_ObjectToWorld, float4(p, 1.0));
     o.pos = UnityObjectToClipPos(float4(p, 1.0));
     o.n = UnityObjectToWorldNormal(nrm);
-    o.v = normalize(_WorldSpaceCameraPos - w.xyz);
+    o.world = w.xyz;
+    TRANSFER_SHADOW(o)
     o.c = a.color.rgb;
     o.rest = float4(a.uv0.x, a.uv0.y, a.uv1.x, a.uv1.y);
     UNITY_TRANSFER_FOG(o, o.pos);
@@ -222,7 +259,7 @@ Shader "Campus/NaiwaSkin" {
 
    half4 frag(v2f i) : SV_Target {
     half3 n = normalize(i.n);
-    half3 v = normalize(i.v);
+    half3 v = normalize(_WorldSpaceCameraPos-i.world);
     half3 albedo = i.c;
     float4 vRest = i.rest;
     float isPink = step(0.5, _Kind) * step(_Kind, 1.5);
@@ -242,14 +279,15 @@ Shader "Campus/NaiwaSkin" {
      albedo = lerp(albedo, half3(1.0, 0.88, 0.74) * max(albedo.r, 0.72), cream);
     }
 
-    // Soft satin studio/night campus shading (matches CampusCloth readability in both Lobby & Night campus)
+    // Keep the preview, dropped items and held weapons on the original lighting.
     half3 l = normalize(half3(0.55, 0.85, 0.38) + v * 0.65);
     half d = dot(n, l);
     half3 light = lerp(half3(0.66, 0.68, 0.82), half3(1.12, 1.04, 0.96), smoothstep(-0.20, 0.28, d)) * (0.92 + 0.14 * max(d, 0.0));
     half rim = pow(1.0 - saturate(dot(n, v)), 2.8) * saturate(n.y * 0.45 + 0.55);
     half spec = pow(saturate(dot(n, normalize(l + v))), 18.0) * 0.06;
     float studio = step(400.0, _WorldSpaceCameraPos.y);
-    half3 lit = albedo * light * lerp(0.76, 1.0, studio) + half3(0.95, 0.72, 0.48) * rim * 0.32 + spec;
+    half3 lit = _CampusActor>.5 ? albedo :
+        albedo * light * lerp(0.76, 1.0, studio) + half3(0.95, 0.72, 0.48) * rim * 0.32 + spec;
 
     // Verbatim naiwa-bath eyes, green/gold iris, catchlight & smile + dynamic laugh/wince expressions
     if (vRest.w > -10.0) {
@@ -327,6 +365,13 @@ Shader "Campus/NaiwaSkin" {
      }
     }
 
+    // Shade the completed face too, including the belly, teeth and eye reflections.
+    if(_CampusActor>.5){
+     #ifndef UNITY_COLORSPACE_GAMMA
+     lit=GammaToLinearSpace(lit);
+     #endif
+     lit=CampusActorLight(lit,i.world,n,v,SHADOW_ATTENUATION(i));
+    }
     half4 col = half4(lit, 1.0);
     UNITY_APPLY_FOG(i.fogCoord, col);
     return col;

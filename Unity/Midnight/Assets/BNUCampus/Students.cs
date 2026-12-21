@@ -10,6 +10,7 @@ static partial class Students {
  static Material cloth;
  static Mesh[] naiwaMeshes;
  static Material[] naiwaMats;
+ static readonly Material[] roaming=new Material[4];
  static int NaiwaIndex(ActorRole role)=>role==ActorRole.Beast?0:role==ActorRole.BeastPink?1:role==ActorRole.BeastDog?2:role==ActorRole.BeastMouse?3:-1;
  public static readonly string[] CritterNames={"奶蛙·黄","奶蛙·粉","奶狗","奶鼠"};
  static MaterialPropertyBlock naiwaMpb;
@@ -72,6 +73,7 @@ static partial class Students {
                 if(hasHug)m.tangents=tans;
                 m.SetTriangles(inds,0,true);
                 m.RecalculateBounds();
+                var bounds=m.bounds;bounds.Expand(new Vector3(.24f,.32f,1.6f));m.bounds=bounds;
                 m.UploadMeshData(true);
                 naiwaMeshes[mode]=m;
                 var mat=new Material(sh);
@@ -84,7 +86,7 @@ static partial class Students {
  static Transform Joint(Transform parent,string name,float x,float y,float z=0){
     var t=new GameObject(name).transform;t.SetParent(parent,false);t.localPosition=new Vector3(x,y,z);return t;
  }
- public static RigJoints Make(Transform root,ActorRole role){
+ public static RigJoints Make(Transform root,ActorRole role,bool inWorld=false){
     int ni=NaiwaIndex(role);
     if(ni>=0){
         EnsureNaiwa();
@@ -95,7 +97,12 @@ static partial class Students {
             meshGo.transform.SetParent(body,false);
             meshGo.transform.localPosition=new Vector3(0,-.82f,0);
             meshGo.AddComponent<MeshFilter>().sharedMesh=naiwaMeshes[ni];
-            var nr=meshGo.AddComponent<MeshRenderer>();nr.sharedMaterial=naiwaMats[ni];
+            var nr=meshGo.AddComponent<MeshRenderer>();
+            if(inWorld&&!roaming[ni]){
+                roaming[ni]=new Material(naiwaMats[ni]);
+                roaming[ni].SetFloat("_CampusActor",1);
+            }
+            nr.sharedMaterial=inWorld?roaming[ni]:naiwaMats[ni];
             if(root.gameObject.layer!=30&&root.gameObject.layer!=29)nr.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             var head=Joint(body,"Head",0,.55f);
             var legL=Joint(body,"Hip L",-.22f,-.45f);var legR=Joint(body,"Hip R",.22f,-.45f);
