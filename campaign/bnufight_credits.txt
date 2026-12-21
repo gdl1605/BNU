@@ -1,0 +1,17 @@
+雾锁京师 · 第一关 · 雾夜突围 / Fog Campus. Local night edition.
+Ground and structures: Xiang-Sanshan, 风过木铎 / A Lesson Remembered and 木铎金声 · 京师广场, v2.0.0.
+Campus v2 GLB conversion and campus edits: BNU team, https://github.com/gdl1605/BNU
+https://github.com/Xiang-Sanshan/bnu-jingshi-blender/tree/v2.0.0
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ on licensable parts. Original exceptions and attribution:
+https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt
+https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt
+https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt
+Modifications: re-meshed, re-lit, original campus geometry projected onto terrain, new materials, reconstruction of Four Seasons Hall from reference photographs, boundary and navigation authoring.
+Environment: Greg Zaal and Jarod Guest, Kloppenheim 07 (Pure Sky), https://polyhaven.com/a/kloppenheim_07_puresky CC0. Reprojected, tone-mapped and graded. Ground maps from original campus (Poly Haven CC0).
+Rob Tuytel, Concrete Floor 02, https://polyhaven.com/a/concrete_floor_02
+Charlotte Baglioni, Leafy Grass, https://polyhaven.com/a/leafy_grass
+Dario Barresi, Gravelly Sand, https://polyhaven.com/a/gravelly_sand
+Wayfinding, reconstructed atrium and synthesized soundscape: Fog Campus.
+No endorsement by BNU or Valve. Names, emblems, artwork and other third-party rights remain with their respective owners. Noncommercial local preview.
+Changes: matte paving, night fog and lighting, original soundscape, telescopic entrance, planted beds, battle navigation, battery retrieval and powered shelter.
+Gate reference only: Flsxx, 12 Oct 2010, https://commons.wikimedia.org/wiki/File:BNU_Gate.jpg. The photograph is not packaged.

@@ -1,4 +1,10 @@
-# BNU 校园共建
+# 雾锁京师 · 雾夜突围
+
+从大南门出发，在京师广场和牡丹园搜集八块应急电池，穿过前主楼的四季厅，与队友在红门后集合。这是一张《求生之路 2》的玩家自制单章合作地图，需安装 Steam 版游戏。
+
+[战役介绍与交互地图](https://snapulse.cn/bnu/p/fog-campus/) · [下载 Windows 版战役包](https://github.com/gdl1605/BNU/releases/download/fog-campus-v3/FogCampus-v3-Windows.zip) · [23 秒实机短片](https://github.com/gdl1605/BNU/releases/download/fog-campus-v3/FogCampus-v3-Intro.mp4) · [一页图文教程](https://github.com/gdl1605/BNU/releases/download/fog-campus-v3/FogCampus-v3-Guide.pdf) · [安装与署名](campaign/README.md)
+
+## BNU 校园共建
 
 **校园模型署名** · Xiang-Sanshan [《风过木铎》与《木铎金声 · 京师广场》项目](https://github.com/Xiang-Sanshan/bnu-jingshi-blender) [v2.0.0](https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0)。我们将外景分组压缩、重新渲染 12 张静帧并整理了校园布局。原作可授权的模型和布局沿用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。详见[第三方许可与修改记录](THIRD_PARTY_NOTICES.md)。
 
