@@ -58,9 +58,16 @@ import {
   clamp,
 } from './crow-dash/art.js';
 import { createAngel } from './crow-dash/angel.js';
+import { createLate } from './crow-dash/late.js';
+import { rankNames, onlineRank, normalizeNick, requestTicket, sendResult, fetchBoard, rowScore } from './crow-dash/rank.js';
 import { createBonus } from './crow-dash/bonus.js';
 import { extraStories, extraArt } from './crow-dash/extraPress.js';
 const stories = [...originalStories, ...extraStories];
+const isBrief = (id) => id >= 21 && id <= 26;
+const bitOf = (id) => 1n << BigInt(id);
+const readBits = (key) => {
+  try { return BigInt(readVal(key, '0')) & ((1n << BigInt(stories.length)) - 1n); } catch { return 0n; }
+};
 const { abs, floor, round, min, max, cos, sin, PI } = Math;
 
 let mode = 'ready',
@@ -111,10 +118,10 @@ function saveVal(k, v) {
 let stamps = Number(readVal('stamps-v2', '0')) & 15;
 let visited = (Number(readVal('visited-v2', '1')) & 15) | 1 | stamps;
 let issues =
-  (Number(readVal('news-v3', 0)) | Number(readVal('news-v4', 0)) | stamps) & ((1 << stories.length) - 1);
-let readIssues = (Number(readVal('read-v3', 0)) | Number(readVal('read-v4', 0))) & issues;
+  readBits('news-v5') | readBits('news-v4') | readBits('news-v3') | BigInt(stamps);
+let readIssues = (readBits('read-v3') | readBits('read-v4') | readBits('read-v5')) & issues;
 let latest = -1,
-  runIssues = 0,
+  runIssues = 0n,
   pressUntil = -1,
   signs = 0,
   jumps = 0,
@@ -132,21 +139,24 @@ let dispatchQueue = [],
 let section = 'all',
   visibleIssues = [],
   lastArtFrame = -1;
-const issueMask = (1 << stories.length) - 1;
-const baseMask = (1 << originalStories.length) - 1;
-const has = (mask, id) => !!(mask & (1 << id));
+const issueMask = (1n << BigInt(stories.length)) - 1n;
+const v4Mask = (1n << 27n) - 1n;
+const baseMask = (1n << BigInt(originalStories.length)) - 1n;
+const has = (mask, id) => !!(BigInt(mask) & bitOf(id));
 const count = (mask) => stories.filter((_, i) => has(mask, i)).length;
 function commitPaper() {
-  issues |= (Number(readVal('news-v4', 0)) | Number(readVal('news-v3', 0))) & issueMask;
-  readIssues |= (Number(readVal('read-v4', 0)) | Number(readVal('read-v3', 0))) & issues;
-  saveVal('news-v4', issues);
-  saveVal('read-v4', readIssues);
+  issues |= (readBits('news-v5') | readBits('news-v4') | readBits('news-v3')) & issueMask;
+  readIssues |= (readBits('read-v5') | readBits('read-v4') | readBits('read-v3')) & issues;
+  saveVal('news-v5', issues);
+  saveVal('read-v5', readIssues);
+  saveVal('news-v4', issues & v4Mask);
+  saveVal('read-v4', readIssues & v4Mask);
   saveVal('news-v3', issues & baseMask);
   saveVal('read-v3', readIssues & baseMask);
   refreshBook();
 }
 function resetPaper() {
-  runIssues = 0;
+  runIssues = 0n;
   edition = [];
   dispatchQueue = [];
   delivery = null;
@@ -196,7 +206,7 @@ function selectIssue(id) {
   const [title, clue, hint, copy, history, url] = stories[id],
     unlocked = has(issues, id);
   if (unlocked && !has(readIssues, id)) {
-    readIssues |= 1 << id;
+    readIssues |= bitOf(id);
     commitPaper();
   }
   for (const i of visibleIssues) {
@@ -212,7 +222,7 @@ function selectIssue(id) {
   $('sheetNo').textContent = '第 ' + String(id + 1).padStart(2, '0') + ' 期　← → 翻阅';
   const where = edition.find((item) => item.id === id);
   $('issueTag').textContent = unlocked
-    ? (id >= 21 ? '校园短讯' : id >= 13 ? '挑战特刊' : '鸦编故事') +
+    ? (isBrief(id) ? '校园短讯' : id >= 13 ? '挑战特刊' : '鸦编故事') +
       ' · ' +
       clue +
       (where && section === 'run' ? '　' + where.distance + ' m' : '')
@@ -298,8 +308,8 @@ function publish(id) {
   if (has(runIssues, id)) return;
   const entry = { id, first: !has(issues, id), distance: score, at: runTime };
   edition.push(entry);
-  runIssues |= 1 << id;
-  issues |= 1 << id;
+  runIssues |= bitOf(id);
+  issues |= bitOf(id);
   latest = id;
   if (entry.first) commitPaper();
   else refreshBook();
@@ -310,7 +320,7 @@ function publish(id) {
   if (!challenge) dust(px, G - alt - 15, 6, true);
 }
 function publishBrief() {
-  const pool = stories.map((_, i) => i).filter((i) => i >= 21 && !has(runIssues, i));
+  const pool = stories.map((_, i) => i).filter((i) => isBrief(i) && !has(runIssues, i));
   const fresh = pool.filter((i) => !has(issues, i));
   const last = Number(readVal('last-brief-v4', -1));
   const options = fresh.length ? fresh : pool.length > 1 ? pool.filter((i) => i !== last) : pool;
@@ -332,7 +342,7 @@ function tickPaper() {
   delivery = { ...item, shown: runTime };
   nextDispatch = runTime + (item.first ? 6.6 : 9.2);
   $('miniTag').textContent =
-    (item.first ? '新刊' : item.id >= 21 ? '短讯' : '再版') +
+    (item.first ? '新刊' : isBrief(item.id) ? '短讯' : '再版') +
     ' · 第 ' +
     String(item.id + 1).padStart(2, '0') +
     ' 期';
@@ -421,12 +431,12 @@ const lanes = [
     subtitle: '7:58',
     art: 16,
     unit: '最多余时',
-    desc: '还剩两分钟。穿过人流，赶在铃响前进教室。',
-    control: '↑ 跨车和人群　↓ 躲横幅　↑↑ 接钟加 3 秒',
+    desc: '离铃响只剩两分钟！借到单车、甩开人潮，早餐吃不吃？',
+    control: '↑ 跨人群　↓ 借车 / 吃早餐　↑↑ 接钟 +3 秒',
     tips: [
-      ['赶在上课前进门', '倒计时 120 秒，碰撞一次扣 4 秒。'],
-      ['看清路况', '↑ 跨过单车或人群，按住 ↓ 钻过横幅。'],
-      ['跟闹钟借时间', '二段跳接住闹钟加 3 秒。横幅上方有钟时也能从下面通过。'],
+      ['冲进教室，拒绝迟到', '120 秒倒计时。碰撞扣 4 秒，还会让你减速。'],
+      ['借车冲刺', '看到车位提示时按 ↓，骑行 6 秒提速；遇到人群照样要跳。↓ 也可钻横幅。'],
+      ['早餐诱惑', '经过摊位按 ↓ 吃早餐，停步 5 秒，随后短暂恢复体力。二段跳接钟 +3 秒。'],
     ],
   },
   {
@@ -435,23 +445,113 @@ const lanes = [
     subtitle: '1902 至今',
     art: 18,
     unit: '最多集印',
-    desc: '每个年代各取两种印章，凑齐四代双印。',
-    control: '↑↑ 取名章或 ↓ 取书印　↑ 跨过告示牌',
+    desc: '穿行五段京师往事，凑齐五代双印。',
+    control: '↑↑ 取名章　↓ 取书印 / 翻名牌　↑ 跨路障',
     tips: [
-      ['一路从 1902 跑来', '四段校园时光，共有 12 次集印机会。'],
-      ['一处只能取一枚', '二段跳取名章，下蹲取书印。每个年代各取一种，凑齐四代双印。'],
-      ['听讲地点又换了', '遇到横幅请下蹲。1932 年连续越过三块告示有特刊。'],
+      ['从 1902 一路跑回今天', '穿过五个时代，共有 15 次集印机会。'],
+      ['一处可取一枚', '二段跳取名章，下蹲取书印。每个年代两种都取到，即获一对。'],
+      ['留心历史往事', '翻名牌、追赶演讲会场、跨过教室里的小白兔。每个年代都有专属趣事。'],
     ],
   },
 ];
+
+// Lobby registration is opt-in. Guests and offline players start on the same tick.
+const rankEnabled = onlineRank();
+let nickname = rankEnabled ? normalizeNick(readVal('nickname-v5', '')) : '';
+let boardMode = 'classic', boardReturn = null, boardSeq = 0, ticket = null;
+let startSeq = 0, starting = false, resultSeq = 0, resultRankText = '';
+const rankMode = () => lane?.id === 'time' ? 'history' : lane?.id || 'classic';
+function rankHome() {
+  $('rankHome').hidden = !rankEnabled;
+  $('rankName').textContent = nickname ? '鸦名 · ' + nickname : '取个鸦名';
+}
+function setRankResult(message) {
+  resultRankText = message;
+  $('rankResultText').textContent = message;
+}
+function rankSave() {
+  const value = normalizeNick($('rankNick').value);
+  if (!value) {
+    $('rankStatus').textContent = '鸦名限 2–12 个汉字、字母、数字或常见分隔符。';
+    return;
+  }
+  nickname = value;
+  saveVal('nickname-v5', value);
+  rankHome();
+  $('rankStatus').textContent = '已登记，下局成绩可入榜。';
+}
+function useGuest() {
+  nickname = '';
+  $('rankNick').value = '';
+  saveVal('nickname-v5', '');
+  rankHome();
+  $('rankStatus').textContent = '游客模式，仅保留本机纪录。';
+}
+async function showRankRows(kind) {
+  boardMode = kind;
+  const seq = ++boardSeq;
+  for (const btn of $('rankTabs').querySelectorAll('button')) btn.setAttribute('aria-pressed', String(btn.dataset.board === kind));
+  $('rankTitle').textContent = rankNames[kind][1];
+  $('rankRule').textContent = rankNames[kind][2] + ' · V5';
+  $('rankRows').replaceChildren();
+  $('rankBoardStatus').textContent = '乌鸦正在抄榜…';
+  try {
+    const data = await fetchBoard(kind);
+    if (seq !== boardSeq || overlay !== 'rank') return;
+    $('rankBoardStatus').textContent = data.entries.length ? '' : '尚无人上榜，第一只鸦在等你。';
+    for (const item of data.entries) {
+      const row = document.createElement('div');
+      row.className = 'rankRow';
+      for (const value of [String(item.rank).padStart(2,'0'), item.nick, rowScore(kind,item)]) {
+        const cell = document.createElement('span');
+        cell.textContent = value;
+        row.append(cell);
+      }
+      $('rankRows').append(row);
+    }
+  } catch {
+    if (seq === boardSeq && overlay === 'rank') $('rankBoardStatus').textContent = '鸦群暂时失联。可重试，仍可照常跑步。';
+  }
+}
+function openRank() {
+  if (!rankEnabled || starting) return;
+  if (overlay === 'rank') return;
+  boardReturn = overlay;
+  dialog('rank');
+  $('rankNick').value = nickname;
+  $('rankStatus').textContent = nickname ? '已登记 · 成绩按鸦名公开展示。' : '自取绰号，不需要账号；游客也可直接玩。';
+  showRankRows(rankMode());
+}
+function closeRank() {
+  boardSeq++;
+  const back = boardReturn;
+  boardReturn = null;
+  if (back) dialog(back); else closeModal();
+}
+function finishRank() {
+  if (!rankEnabled) return;
+  const currentTicket = ticket;
+  ticket = null;
+  if (!currentTicket) return setRankResult(nickname ? '本局已保留本机纪录' : '游客成绩 · 本机纪录');
+  const info = challenge?.info();
+  const mode = rankMode();
+  if (mode === 'late' && !info?.arrived) return setRankResult('迟到结算 · 本局未入榜');
+  const seq = ++resultSeq;
+  setRankResult('乌鸦正在上报成绩…');
+  sendResult(currentTicket, mode, info, score, runTime, health).then((r) => {
+    if (seq === resultSeq && r.accepted) setRankResult('已登记入榜 · ' + currentTicket.nick);
+    else if (seq === resultSeq) setRankResult('本局已记本机，榜单未接收。');
+  }).catch(() => { if (seq === resultSeq) setRankResult('鸦群失联 · 本机纪录已保留。'); });
+}
+
 let lane = null,
   challenge = null,
   challengeResult = null,
   lastHUD = '';
 function laneRecord(item) {
-  const v = readVal('record-' + item.id + '-v4', '');
+  const v = readVal('record-' + item.id + (item.id === 'angel' ? '-v4' : '-v5'), '');
   if (v === '') return '';
-  return item.unit + ' ' + v + (item.id === 'angel' ? ' 次' : item.id === 'late' ? ' 秒' : ' / 12');
+  return item.unit + ' ' + v + (item.id === 'angel' ? ' 次' : item.id === 'late' ? ' 秒' : ' / 15');
 }
 function choices() {
   $('choices').replaceChildren();
@@ -502,11 +602,11 @@ function updateHUD() {
     info.combo,
     info.tokens,
     round((info.capacity || 0) * 100),
-    info.phase,
+    info.phase, info.phaseLabel, info.bikes, info.breakfast, info.ride > 0, info.eating > 0,
   ].join(':');
   if (stamp === lastHUD) return;
   lastHUD = stamp;
-  $('sector').textContent = info.phase;
+  $('sector').textContent = info.phase + (info.phaseLabel && info.phaseLabel !== info.phase ? ' · ' + info.phaseLabel : '');
   $('progressFill').style.width = clamp(progress * 100, 0, 100) + '%';
   $('countdown').textContent =
     String(floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
@@ -515,12 +615,12 @@ function updateHUD() {
       ? '中招 ' + info.hits
       : id === 'late'
         ? '还差 ' + (info.total - info.metres) + ' m'
-        : '集印 ' + info.tokens + ' / 12';
+        : '集印 ' + info.tokens + ' / ' + (info.totalTokens || 15);
   $('metric').textContent =
     id === 'angel'
       ? '连躲 ' + info.combo
       : id === 'late'
-        ? '闹钟 ' + info.tokens
+        ? (info.eating > 0 ? '早餐中' : info.ride > 0 ? '骑行中' : '钟 ' + info.tokens + ' · 车 ' + (info.bikes || 0))
         : '名章 ' + info.high + '　书印 ' + info.low;
   if (id === 'angel') {
     $('bagMeter').firstElementChild.style.width = round(info.capacity * 100) + '%';
@@ -549,7 +649,7 @@ function advanceChallenge(step) {
 function recordChallenge() {
   const data = challenge.info(),
     id = lane.id,
-    key = 'record-' + id + '-v4';
+    key = 'record-' + id + (id === 'angel' ? '-v4' : '-v5');
   const old = readVal(key, '');
   const value = id === 'angel' ? data.hits : id === 'late' ? floor(data.remaining) : data.tokens;
   isRecord =
@@ -565,18 +665,18 @@ function recordChallenge() {
   if (id === 'late') {
     return [
       data.arrived ? '余 ' + value + ' 秒' : '差 ' + (data.total - data.metres) + ' 米',
-      '收获 ' + data.tokens + ' 个闹钟　·　碰撞 ' + data.hits + ' 次',
+      '闹钟 ' + data.tokens + ' · 借车 ' + (data.bikes || 0) + ' · 早餐 ' + (data.breakfast || 0) + ' · 碰撞 ' + data.hits,
     ];
   }
   return [
-    data.tokens + ' / 12 枚',
+    data.tokens + ' / ' + (data.totalTokens || 15) + ' 枚',
     '名章 ' +
       data.high +
       '　·　书印 ' +
       data.low +
       '　·　双印 ' +
       data.pairs +
-      ' / 4　·　碰撞 ' +
+      ' / ' + (data.totalPairs || 5) + '　·　碰撞 ' +
       data.hits +
       ' 次',
   ];
@@ -661,16 +761,18 @@ function dialog(kind) {
   const over = kind === 'lost',
     help = kind === 'help',
     book = kind === 'album',
-    picker = kind === 'trial';
+    picker = kind === 'trial', ranking = kind === 'rank';
+  $('rankPanel').hidden = !ranking;
+  $('rankResult').hidden = !(over && rankEnabled);
   $('trial').hidden = !picker;
   $('album').hidden = !book;
-  $('viewBook').hidden = book || picker;
-  $('manual').hidden = over || book || picker;
+  $('viewBook').hidden = book || picker || ranking;
+  $('manual').hidden = over || book || picker || ranking;
   $('result').hidden = !over;
   $('recap').hidden = true;
-  $('home').hidden = help || book || picker;
+  $('home').hidden = help || book || picker || ranking;
   $('close').hidden = over;
-  $('modalTitle').textContent = book
+  $('modalTitle').textContent = ranking ? '乌鸦人事档案处' : book
     ? '校园鸦报'
     : picker
       ? '特色挑战'
@@ -679,7 +781,7 @@ function dialog(kind) {
         : help
           ? '玩法说明'
           : (lane?.title || '经典长跑') + ' · 暂停';
-  $('actionWord').textContent = book
+  $('actionWord').textContent = ranking ? '收起名册' : book
     ? albumReturn
       ? '返回'
       : mode === 'run'
@@ -750,6 +852,7 @@ function resume() {
   }
 }
 function togglePause() {
+  if (overlay === 'rank') return closeRank();
   if (overlay === 'album') return returnFromAlbum();
   if (overlay === 'pause') resume();
   else if (overlay === 'help' || overlay === 'trial') closeModal();
@@ -757,6 +860,7 @@ function togglePause() {
   else if (mode === 'ready') dialog('help');
 }
 function reset() {
+  ticket = null; resultSeq++; setRankResult('');
   closeModal();
   clearInput();
   runTime = 0;
@@ -796,6 +900,7 @@ function reset() {
   paintHi(best);
 }
 function home() {
+  startSeq++; starting = false; $('rankWait').hidden = true;
   reset();
   setControls();
   inform('');
@@ -816,20 +921,41 @@ function end(why) {
   $('telegram').hidden = true;
   switchMode('over');
   sfx.play(challenge && (lane.id !== 'late' || challenge.info().arrived) ? 'milestone' : 'lost');
+  finishRank();
   dialog('lost');
 }
 function mainAction() {
+  if (overlay === 'rank') return closeRank();
   if (overlay === 'album') return returnFromAlbum();
   if (overlay === 'pause') resume();
   else if (overlay === 'trial') closeModal();
   else start(false, lane?.id);
 }
 function start(leap = false, id = 'classic') {
+  if (starting) return;
+  if (rankEnabled && nickname) {
+    const seq = ++startSeq, named = nickname;
+    starting = true;
+    $('rankWait').hidden = false;
+    $('rankWait').textContent = '正在领取跑号…';
+    if (mode === 'over') setRankResult('正在领取下一局跑号…');
+    requestTicket(id === 'time' ? 'history' : id, named).then((t) => {
+      if (seq !== startSeq) return;
+      beginGame(leap, id, { ...t, nick: named });
+    }).catch(() => { if (seq === startSeq) beginGame(leap, id); });
+    return;
+  }
+  beginGame(leap, id);
+}
+function beginGame(leap, id, issued = null) {
+  starting = false;
+  $('rankWait').hidden = true;
   reset();
-  const seed = floor(Math.random() * 4294967296);
+  ticket = issued;
+  const seed = issued ? issued.seed : floor(Math.random() * 4294967296);
   lane = lanes.find((item) => item.id === id) || null;
   if (lane) {
-    challenge = id === 'angel' ? createAngel(seed) : createBonus(id, seed);
+    challenge = id === 'angel' ? createAngel(seed) : id === 'late' ? createLate(seed) : createBonus(id, seed);
     inform(lane.title + '，' + lane.control);
   } else {
     course = makeCourse(
@@ -843,6 +969,7 @@ function start(leap = false, id = 'classic') {
   }
   switchMode('run');
   setControls();
+  if (rankEnabled && nickname && !issued) banner('鸦群失联，本局记在本机');
   if (leap === true) jump(false);
   paint();
   lastTime = performance.now();
@@ -880,7 +1007,7 @@ function jump(withSound = true) {
 }
 function leapPress() {
   if (overlay === 'album') return returnFromAlbum();
-  if (overlay === 'trial') return;
+  if (overlay === 'trial' || overlay === 'rank') return;
   if (overlay === 'pause') return resume();
   if (mode === 'ready' || overlay === 'lost' || overlay === 'help') {
     start(true, lane?.id);
@@ -1443,7 +1570,7 @@ function loop(now) {
   }
   if (overlay === 'album' && previewStamp >= 0) {
     previewClock += dt;
-    if (now - drawnAt >= 32 && (issues | runIssues) & (1 << previewStamp)) {
+    if (now - drawnAt >= 32 && has(issues | runIssues, previewStamp)) {
       picture(previewStamp, reducedMotion.matches ? 1 : previewClock);
       drawnAt = now;
     }
@@ -1473,6 +1600,15 @@ function tap(id, func) {
   });
 }
 tap('play', () => start());
+tap('rankName', openRank);
+tap('rankOpen', openRank);
+tap('rankResultOpen', openRank);
+tap('rankSave', rankSave);
+tap('rankGuest', useGuest);
+tap('rankRefresh', () => showRankRows(boardMode));
+for (const btn of $('rankTabs').querySelectorAll('button')) btn.onclick = () => showRankRows(btn.dataset.board);
+$('rankNick').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); rankSave(); } });
+rankHome();
 tap('mute', toggleSound);
 tap('openBook', openAlbum);
 tap('viewBook', openAlbum);
@@ -1542,6 +1678,11 @@ window.addEventListener(
   (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     let key = e.code;
+    if (overlay === 'rank') {
+      if (key === 'Escape') { e.preventDefault(); closeRank(); }
+      return;
+    }
+    if (starting) { if (key === 'Escape') home(); return; }
     if (key === 'Enter' && document.activeElement?.tagName === 'A') return;
     if (overlay === 'album' && ['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(key)) {
       e.preventDefault();
