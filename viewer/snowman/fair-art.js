@@ -140,7 +140,16 @@ function draw(c,g,i,t,things,{signal,star,progress,portrait,motion}){
   for(const [j,z] of all.entries()){
    if(!z.awake)signal(z.x,z.y-116);
    if(z.awake&&!z.done)path(c,[p,z],'#c3924777',3,[3,12]);
-   put(z.y,()=>{Cast.snow(c,z.x,z.y,[91,103,79][j],{t:t+j,style:[1,2,0][j],walk:z.walk,phase:t*12+j,dir:z.dir||-1,freeze:+!z.awake,carry:z.awake,happy:z.done});if(z.awake&&!z.done)star(z.x+33,z.y-94,.87,'#f5aa29')})
+   put(z.y,()=>{
+    const h=[91,103,79][j],still=!z.awake||(!g.complete&&z.frozen);
+    Cast.snow(c,z.x,z.y,h,{t:still?j:t+j,style:[1,2,0][j],walk:z.walk,phase:t*12+j,dir:z.dir||-1,freeze:+still,carry:z.awake,happy:z.done});
+    if(z.waiting){
+     c.save();c.translate(z.x+31,z.y-h-6);
+     c.fillStyle='#fff9e8';c.beginPath();c.arc(0,0,13,0,tau);c.fill();
+     c.strokeStyle='#8f5b35';c.lineWidth=2;c.stroke();
+     c.fillStyle='#905733';c.fillRect(-5,-6,3.5,12);c.fillRect(1.5,-6,3.5,12);c.restore()
+    }else if(z.awake&&!z.done)star(z.x+33,z.y-94,.87,'#f5aa29')
+   })
   }
   if(all.every(z=>z.awake)&&n<3){signal(end.x,end.y-38)}
  }

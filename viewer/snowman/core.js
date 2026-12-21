@@ -16,6 +16,8 @@ const maxLeaves=limits.length*3;
 const sumLeaves=(count=limits.length)=>saved.records.slice(0,count).reduce((n,_,i)=>n+bestLeaves(i),0);
 const persist=()=>{try{localStorage.setItem(key,JSON.stringify(saved))}catch{}};
 const icons={
+ settings:'M4 6H8M12 6H20M4 12H13M17 12H20M4 18H6M10 18H20M12 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M17 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M10 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+ music:'M9 18V5L20 3V16M9 9L20 7M9 18a3.5 2.7 0 1 1-7 0 3.5 2.7 0 0 1 7 0M20 16a3.5 2.7 0 1 1-7 0 3.5 2.7 0 0 1 7 0',
  bowl:'M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0M6 12Q6 6 12 6M14 15L15 14M17 11V10',
  arrow:'M4 12H20M13 5L20 12L13 19',
  sound:'M3 9H7L12 5V19L7 15H3ZM16 9Q19 12 16 15M19 5Q25 12 19 19',
@@ -115,17 +117,52 @@ function menuScene(){
    Props.leaf(c,x,p*805-30,16+(j%4)*4,p*7+j);
  }
 }
+const tales=SnowTales.make({saved,persist,chapterTitle,levels,icon,motion,resetInput});
+function soundDesk(){
+ const opts=tales.data, fromPause=modal==='rest';
+ const range=(id,label)=>'<label class="sliderrow" for="'+id+'"><span>'+label+'</span><input id="'+id+'" type="range" min="0" max="100" value="'+Math.round(opts[id]*100)+'"><output id="'+id+'Value">'+Math.round(opts[id]*100)+'%</output></label>';
+ const sw=(id,label,on)=>'<button class="switchrow" id="opt'+id+'" role="switch" aria-checked="'+on+'"><span>'+label+'</span><span class="toggle"></span></button>';
+ panel('desk','声音与故事',
+   sw('audio','游戏声音',!saved.mute)+range('music','配乐')+range('effects','环境与音效')+
+   sw('captions','关卡中的短句',opts.captions)+sw('automatic','首次进入章节时播放转场',opts.automatic)+
+   '<button id="settled" class="primary">'+(fromPause?'返回暂停页':'完成')+'</button>');
+ for(let k of ['music','effects']){
+   $(k).oninput=()=>{opts[k]=Number($(k).value)/100;$(k+'Value').textContent=$(k).value+'%';tales.sync();persist()};
+   $(k).onchange=()=>{if(k==='effects')Foley.play('leaf')}
+ }
+ for(let k of ['audio','captions','automatic']){
+   const el=$('opt'+k);
+   el.onclick=()=>{
+     if(k==='audio'){saved.mute=!saved.mute;updateSound();Foley.start()}
+     else opts[k]=!opts[k];
+     el.setAttribute('aria-checked',String(k==='audio'?!saved.mute:opts[k]));
+     tales.sync();persist();Foley.play('tap')
+   }
+ }
+ $('settled').onclick=()=>{close();if(fromPause)pause()};
+}
+$('settings').onclick=()=>{tap();soundDesk()};
+function chapterNotes(ch){
+ panel('notes',chapters[ch],
+   '<div class="trackName">'+icon('music')+'《'+tales.titles[ch]+'》</div>'+
+   tales.reader(ch)+'<div class="actions"><button class="plain" id="toAlbum">回手记</button><button class="plain" id="repeatProse">重看章序</button>'+
+   (ch===4&&saved.records[14]?'<button class="plain" id="lastLetter">重读尾声</button>':'')+'</div>');
+ $('toAlbum').onclick=()=>album(ch);
+ $('repeatProse').onclick=()=>{Foley.play('page');tales.show(ch,true)};
+ if($('lastLetter'))$('lastLetter').onclick=()=>tales.show(5,true);
+}
+
 function updateSound(){Foley.mute(!!saved.mute);$('sound').innerHTML=icon(saved.mute?'mute':'sound');$('sound').setAttribute('aria-label',saved.mute?'开启声音':'关闭声音')}
 function tap(){Foley.start();Foley.play('tap')}
 $('sound').onclick=()=>{saved.mute=!saved.mute;updateSound();persist();tap()};
 let next=()=>levels.findIndex((_,i)=>!saved.records[i]);
 function home(){
- resetInput();close();mode='home';g=null;Foley.scene(0);
+ resetInput();close();mode='home';g=null;tales.clear();Foley.scene(0);$('settings').hidden=false;
  $('home').hidden=$('help').hidden=false;$('pause').hidden=$('hud').hidden=true;
  $('go').textContent=next()<0?'再走一遍':next()>0?'继续游戏':'开始游戏';
  $('book').innerHTML=icon('book')+'章节手记'+(sumLeaves()?'<span class="total">'+marks(1).replace('1 片银杏叶，共 3 片','已收集银杏叶')+sumLeaves()+'/'+maxLeaves+'</span>':'');resize()
 }
-function close(){if(modal==='rest'||modal==='guide')Foley.pause(false);modal='';$('shade').hidden=true;resetInput();if(was?.isConnected&&!was.hidden)was.focus({preventScroll:true});was=null}
+function close(){if(modal==='rest'||modal==='guide'||modal==='desk')Foley.pause(false);modal='';$('shade').hidden=true;resetInput();if(was?.isConnected&&!was.hidden)was.focus({preventScroll:true});was=null}
 function panel(type,heading,body){
  if(!modal)was=document.activeElement;modal=type;resetInput();
  if((type==='rest'||type==='guide')&&mode==='play')Foley.pause(true);
@@ -141,12 +178,12 @@ function help(){
  row('eye','同学回头，立刻松手','听到提示音、看到感叹号时停住。视线内移动会被送回最近的落脚点。躲在树干、长椅后也安全。')+
  row('bell','使用道具','点右下角的按钮或按空格。车铃能引开同学，球场的雪球能击倒球瓶。')+
  row('clock','收集金色银杏叶','首次移动或摇铃开始计时，暂停和看说明停表。每关通关得一叶，越快得叶越多。')+
- '<button class="primary" id="got">知道了</button>');$('got').onclick=()=>{tap();close()}
+ '<small>章节手记可重看章序，通关后还能读到雪人的随笔。留心夹页线索。</small><button class="primary" id="got">知道了</button>');$('got').onclick=()=>{tap();close()}
 }
 function pause(){
- if(modal||mode!=='play'||g.complete)return;
- panel('rest','歇一会儿','<p>'+levels[idx].place+' · '+levels[idx].name+'</p><small>'+levels[idx].hint+'</small><div class="criteria">'+marks(3)+' ≤ '+limits[idx][0]+' 秒　'+marks(2)+' ≤ '+limits[idx][1]+' 秒</div><button class="primary" id="resume">继续游戏</button><div class="actions"><button id="retry" class="plain">'+icon('retry')+'重来</button><button id="quit" class="plain">'+icon('home')+'回首页</button></div><button class="plain" id="how">玩法说明</button>');
- $('resume').onclick=()=>{tap();close()};$('quit').onclick=()=>{tap();home()};$('retry').onclick=()=>start(idx);$('how').onclick=help;
+ if(tales.active||modal||mode!=='play'||g.complete)return;
+ panel('rest','歇一会儿','<p>'+levels[idx].place+' · '+levels[idx].name+'</p><small>'+levels[idx].hint+'</small><div class="criteria">'+marks(3)+' ≤ '+limits[idx][0]+' 秒　'+marks(2)+' ≤ '+limits[idx][1]+' 秒</div><button class="primary" id="resume">继续游戏</button><div class="actions"><button id="retry" class="plain">'+icon('retry')+'重来</button><button id="quit" class="plain">'+icon('home')+'回首页</button></div><button class="plain" id="how">玩法说明</button><button class="plain" id="mix">声音与故事</button>');
+ $('resume').onclick=()=>{tap();close()};$('quit').onclick=()=>{tap();home()};$('retry').onclick=()=>start(idx);$('how').onclick=help;$('mix').onclick=soundDesk;
 }
 $('pause').onclick=()=>{tap();pause()};$('help').onclick=()=>{tap();help()};
 $('shade').onclick=e=>{if(e.target===$('shade')&&modal!=='win'){tap();close()}};
@@ -175,7 +212,7 @@ function album(page=Math.floor((next()===-1?levels.length-1:next())/3)){
  tap();
  panel('album','章节手记','<div id="totals">'+marks(1)+'<b>'+sumLeaves()+'</b> / '+maxLeaves+'</div>'+
  '<nav id="tabs" aria-label="章节">'+chapters.map((ch,i)=>'<button id="tab'+i+'">'+ch+'</button>').join('')+'</nav>'+
- '<div id="cards"></div><small id="albumTip"></small>'+
+ '<div id="cards"></div><div id="storyShelf"></div><small id="albumTip"></small>'+
  '<div class="downloads">'+
  (saved.records.slice(0,9).every(Boolean)?'<button id="legacyBook" class="plain">'+icon('cam')+'九关纪念册</button>':'')+
  (next()<0?'<button id="downloadBook" class="plain">'+icon('cam')+'全十五关纪念册</button>':'')+'</div>');
@@ -193,6 +230,15 @@ function album(page=Math.floor((next()===-1?levels.length-1:next())/3)){
   }).join('');
   for(let i=n*3;i<n*3+3;i++){
    const el=$('card'+i);postcard(el.querySelector('canvas'),i,true);el.onclick=()=>start(i)
+  }
+  const open=!n||saved.records[n*3-1],written=saved.records.slice(n*3,n*3+3).filter(Boolean).length;
+  $('storyShelf').innerHTML=open?
+    '<button id="readStory" class="plain">'+icon('music')+'重看章序</button><button id="readNotes" class="plain">'+icon('book')+'雪人随笔 '+written+'/3'+(tales.discovered(n)?' · 已拾夹页':'')+'</button>'+
+    (n===4&&saved.records[14]?'<button id="readLetter" class="plain">重读尾声</button>':''):'';
+  if(open){
+    $('readStory').onclick=()=>{Foley.play('page');tales.show(n,true)};
+    $('readNotes').onclick=()=>{Foley.play('page');chapterNotes(n)};
+    if($('readLetter'))$('readLetter').onclick=()=>tales.show(5,true);
   }
   $('albumTip').textContent=chapterTitle(n)+'　'+count+' / 9 叶';
  }
@@ -254,9 +300,11 @@ function finish(){
    '<div id="reward" data-leaves="'+score+'">'+marks(score,true)+'</div>'+
    '<div class="result"><b id="roundtime">'+seconds(a.time)+'</b> <span>'+(improved?'新纪录 · '+target:target)+'</span></div>'+
    '<small>个人最佳 '+seconds(saved.records[idx].time)+'　·　'+(a.found?'被发现 '+a.found+' 次':'全程没被发现')+'</small>'+
-   '<p>'+l.text+'</p><button class="primary" id="next">'+nextLabel+icon('arrow')+'</button>'+
+   '<p class="memory">'+tales.line(idx)+'</p><button class="primary" id="next">'+nextLabel+'</button>'+
    '<div class="actions"><button class="plain" id="again">重玩</button><button class="plain" id="savePhoto">保存合影</button><button class="plain" id="shelf">手记</button><button class="plain" id="end">首页</button></div>');
- Foley.play('score'+score);
+ tales.clear();
+ if(idx===14&&tales.shouldShow(5))tales.show(5,false,()=>Foley.play('score'+score));
+ else Foley.play('score'+score);
  postcard($('postcard'),idx);$('savePhoto').onclick=savePicture;
  $('next').onclick=()=>{if(idx<levels.length-1)start(idx+1);else{home();album(ch)}};
  $('shelf').onclick=()=>{home();album(ch)};$('again').onclick=()=>start(idx);$('end').onclick=()=>{tap();home()}
@@ -277,7 +325,7 @@ function goal(){
  if($('goal').textContent!==task)$('goal').textContent=task;
 }
 function start(i){
- close();mode='play';idx=i;let l=levels[i],p={x:l.hero[0],y:l.hero[1]};
+ close();tales.clear();$('settings').hidden=true;mode='play';idx=i;let l=levels[i],p={x:l.hero[0],y:l.hero[1]};
  g={p,spawn:{...p},dir:1,walk:0,step:0,trail:[],friends:[],track:[],meters:0,time:0,
     items:l.items.map(([x,y])=>({x,y,done:false})),end:{x:l.end[0],y:l.end[1]},people:[],fx:[],caught:0,found:0,
     grace:0,complete:0,eye:0,still:false,ring:0,cool:0,moved:false,look:0,elapsed:0};
@@ -292,7 +340,10 @@ function start(i){
  $('bell').setAttribute('aria-label',i===9?'投雪球':'摇车铃');
  $('bell').hidden=i===0||(i!==9&&!l.people.length);$('bell').disabled=false;$('bell').querySelector('span').textContent='';
  $('hud').className=$('bell').hidden?'':'activeBell';goal();clock();resize();setPeople();
- Foley.start();Foley.scene(i);Foley.play('start');setupTip(l.hint,3);
+ Foley.start();Foley.scene(i);setupTip(l.hint,3);
+ const chapter=Math.floor(i/3);
+ if(tales.shouldShow(chapter)){drawGame(0);tales.show(chapter)}
+ else Foley.play('start');
 }
 function setPeople(){
  const old=g.people;
@@ -325,15 +376,20 @@ function sees(p,a){
  const d=dist(a,p);
  return d<a.radius&&((p.x-a.x)*Math.cos(a.angle)+(p.y-a.y)*Math.sin(a.angle)>d*Math.cos(.59)||d<26)&&!hidden(p,a);
 }
+// Companions react to the same committed glance and cover as the player.
+// They stop on the yellow cue, before a moving snowman would be discovered.
+function inSight(p){
+ return g.people.some(a=>(a.state==='warn'||a.state==='watch')&&sees(p,a))
+}
 function particle(x,y,type){
  const many=type==='snow'?9:19;
  for(let k=0;k<many;k++)g.fx.push({x,y,vx:(Math.random()-.5)*188,vy:-Math.random()*156-30,life:1,size:2+Math.random()*4,type})
 }
 function ring(){
- if(!g||mode!=='play'||$('bell').hidden||modal||g.cool>0||g.complete||g.caught)return;
+ if(tales.active||!g||mode!=='play'||$('bell').hidden||modal||g.cool>0||g.complete||g.caught)return;
  if(idx===9){Fair.aim(g);return}
  g.started=true;
- Foley.start();Foley.play('bell');g.ring=3.1;g.cool=9;g.eye=0;setupTip('叮铃！趁现在溜走',1.8)
+ Foley.start();Foley.play('bell');g.ring=3.1;g.cool=9;g.eye=0;setupTip(idx===14&&g.items.some(f=>f.awake&&!f.done)?'叮铃！停下来，等伙伴跟上':'叮铃！趁现在溜走',1.8)
 }
 $('bell').onclick=ring;
 const isDown=(a,b)=>keys.has(a)||keys.has(b);
@@ -381,7 +437,7 @@ function move(dt){
  return moving
 }
 function tick(dt,wall){
- if(modal||!g)return;
+ if(tales.active||modal||!g)return;
  if(g.complete){g.complete+=dt;if(g.complete>=(idx===14?2.95:1.42))finish();return}
  if(!g.started){
    if(!pointer&&!keys.size){$('tip').textContent=levels[idx].hint;$('tip').className='';return}
@@ -389,7 +445,7 @@ function tick(dt,wall){
  }
  g.elapsed+=wall;clock();
  if(g.caught>0){
-   g.caught-=dt;
+   g.caught=Math.max(0,g.caught-dt);
    if(g.caught<=0){Object.assign(g.p,g.spawn);g.grace=1.38;g.trail=[];g.track=[];g.friends.forEach((f,j)=>Object.assign(f,{x:g.p.x-31*(j+1),y:g.p.y+18}));g.walk=0;g.eye=0;resetInput();setupTip('再试一次，松开就能装静止',1.65)}
    return;
  }
@@ -406,7 +462,7 @@ function tick(dt,wall){
  g.still=(watch||warn)&&!moving;
  g.eye=watch&&moving&&!g.grace?g.eye+dt:Math.max(0,g.eye-dt*3);
  if(g.eye>.27){
-  g.caught=.96;g.found++;g.walk=0;resetInput();Foley.play('caught');
+  tales.clear();g.caught=.96;g.found++;g.walk=0;resetInput();Foley.play('caught');
   $('tip').className='warn';$('tip').textContent='被发现了！回到落脚点';return;
  }
  let prompt='';
@@ -418,12 +474,10 @@ function tick(dt,wall){
  else if(g.time<12&&idx===0)prompt='同学回头时松开，装作普通雪人';
  else if(idx>=3&&g.time<9)prompt=g.ready?levels[idx].finish:levels[idx].hint;
  else if((idx===1||idx===2)&&g.time<15)prompt=touch?'点一下右下角的铃，引开同学':'按空格摇铃，引开同学';
- $('tip').className=(warn||watch)&&!g.grace?'warn':'';
- if($('tip').textContent!==prompt)$('tip').textContent=prompt;
  if(idx>=3){
    if(g.ringing)g.ringing.age+=dt;
    if(g.flash>0)g.flash-=dt;
-   if(!g.ready)(idx>=9?Fair:Stories).interact(g,idx,dt,moving,{goal,setupTip,particle});
+   if(!g.ready)(idx>=9?Fair:Stories).interact(g,idx,dt,moving,{goal,setupTip,particle,inSight});
  }else g.items.forEach((a,j)=>{
    if(a.done||dist(a,g.p)>(idx===2?78:idx===1?69:54))return;
    a.done=true;g.spawn={...g.p};particle(a.x,a.y-38,'leaf');
@@ -431,12 +485,17 @@ function tick(dt,wall){
    Foley.play(idx===1?'friend':idx===2?'bell':'leaf');goal();
    setupTip(g.ready?levels[idx].finish:['又暖和了一点','伙伴跟上啦','路灯亮了'][idx],2)
  });
+ const waiting=idx===14&&!moving&&g.items.some(f=>f.waiting);
+ if(waiting)prompt=g.cool>0?'嘘，伙伴在等同学转身…':'嘘，伙伴停住了。摇铃能引开同学';
+ $('tip').className=(warn||watch)&&!g.grace?'warn':'';
+ if($('tip').textContent!==prompt)$('tip').textContent=prompt;
  if(idx>=9?Fair.finish(g,idx):dist(g.end,g.p)<76){
     if(g.ready){
      g.finalTime=tenths(g.elapsed);g.complete=.001;g.walk=0;g.still=false;resetInput();Foley.play('win');
      $('tip').textContent=levels[idx].win||['送你一片秋天！','一起冲线！','看镜头！'][idx];$('tip').className='';particle(g.p.x,g.p.y-70,'leaf')
     }else if(idx<9&&g.until<g.time)setupTip(levels[idx].hint,1.9)
  }
+ tales.onStep(g,idx,dt,moving,waiting||!!((warn||watch)&&!g.grace));
  g.trail=g.trail.filter(v=>g.time-v.t<8);
 }
 function drawView(a){
@@ -662,15 +721,21 @@ function drawGame(dt){
  if(g.complete>.96&&idx!==14&&motion){c.fillStyle='rgba(255,252,231,'+(.62*Math.sin(Math.PI*clamp((g.complete-.96)/.44)))+')';c.fillRect(-2000,-2000,5440,4840)}
 }
 function draw(now){
- const delta=Math.max(0,(now-raf)/1000),dt=Math.min(.06,delta);raf=now;
+ const delta=Math.max(0,(now-raf)/1000),dt=Math.min(.30,delta);raf=now;
+ if(tales.active){tales.paint(Math.min(delta,.35));requestAnimationFrame(draw);return}
  if(!modal)t+=dt;
- if(mode==='home')menuScene();else{tick(dt,delta);drawGame(modal?0:dt)}
+ if(mode==='home')menuScene();else{
+   // Keep each movement and line-of-sight check short even on slow displays.
+   const count=Math.max(1,Math.ceil(dt/.06));
+   for(let i=0;i<count&&!modal&&!tales.active;i++)tick(dt/count,delta/count);
+   drawGame(modal?0:Math.min(dt,.08))
+ }
  c.setTransform(dpr,0,0,dpr,0,0);
  if(motion)Art.flakes(c,t,w,h,Math.min(w/930+.24,1.25));
  requestAnimationFrame(draw)
 }
 canvas.onpointerdown=e=>{
- if(mode!=='play'||modal||g.caught||pointer||e.button!==0)return;
+ if(tales.active||mode!=='play'||modal||g.caught||pointer||e.button!==0)return;
  canvas.setPointerCapture(e.pointerId);pointer={id:e.pointerId,x:e.clientX,y:e.clientY};
 };
 canvas.onpointermove=e=>{if(pointer?.id===e.pointerId){pointer.x=e.clientX;pointer.y=e.clientY}};
@@ -678,8 +743,9 @@ canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>{if(poi
 canvas.oncontextmenu=e=>e.preventDefault();
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(tales.key(e))return;
  if(modal&&e.code==='Tab'){
-   const list=[...$('panel').querySelectorAll('button:enabled')],i=list.indexOf(document.activeElement);
+   const list=[...$('panel').querySelectorAll('button:enabled,input:enabled')],i=list.indexOf(document.activeElement);
    list[(i+(e.shiftKey?-1:1)+list.length)%list.length].focus();e.preventDefault();return
  }
  if(e.code==='Escape'&&!e.repeat){

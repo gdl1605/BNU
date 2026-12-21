@@ -28,7 +28,7 @@ const levels=[
  text:'寄件人是三秒前的我，收件人是明年冬天的你。',people:[],props:[['tree',41,458,296,2],['lamp',1343,342,33],['drift',309,781,124],['bench',1185,316,160]]},
  {place:'银杏路尽头',name:'把秋天还给树',hero:[125,727],want:'唤醒伙伴',
  items:[[319,385],[1166,364],[1244,699]],end:[720,627],
- hint:'靠近伙伴唤醒它们。你停下时，它们才会追上来',finish:'在树下停住，等大家到齐',win:'我们把秋天带回来了！',
+ hint:'靠近唤醒伙伴，停下等它们跟上。同学看过来，它们就停',finish:'在树下停住，等大家到齐',win:'我们把秋天带回来了！',
  text:'雪人第一次见到满树金黄。原来这就是秋天。',people:[[1127,492,346,6.15,1.1,1],[369,719,1053,6.8,0,1]],
  props:[['tree',41,430,323],['tree',1410,461,318,3],['bench',312,736,161],['drift',1341,283,134],['hedge',1051,796,180]]}
 ].map(l=>({count:0,...l}));
@@ -40,7 +40,7 @@ const clamp=x=>Math.min(1,Math.max(0,x));
 function init(g,i){
  g.extra={ball:null,shots:0,echo:{...g.p},history:[],wait:0,fall:0,bloom:0,roots:0};
  if(i===13)g.items.forEach((a,j)=>{const v=levels[4].items[j];a.bx=v[2];a.by=v[3]});
- if(i===14)g.items.forEach(a=>{a.awake=false;a.home=false});
+ if(i===14)g.items.forEach(a=>{a.awake=false;a.walk=0;a.frozen=false;a.waiting=false});
 }
 function aim(g){
  if(g.complete||g.extra.ball)return;
@@ -74,7 +74,7 @@ function hint(g,i){
  if(i===14&&g.items.every(a=>a.awake))return levels[5].finish;
  return levels[i-9].hint
 }
-function interact(g,i,dt,moving,{goal,particle,setupTip}){
+function interact(g,i,dt,moving,{goal,particle,setupTip,inSight}){
  const e=g.extra,p=g.p,a=next(g);
  function hit(b,sound='leaf',y=0){
   b.done=true;b.when=g.time;Foley.play(sound);
@@ -132,24 +132,34 @@ function interact(g,i,dt,moving,{goal,particle,setupTip}){
    const f=g.items[k];
    if(!f.awake&&d(p,f)<82){
     f.awake=true;g.spawn={...p};Foley.play('friend');particle(f.x,f.y-58,'leaf');
-    setupTip('松手，我就能追上你！',1.2);goal()
+    setupTip('你停下，我就偷偷跟上！',1.2);goal()
    }
-   if(!f.awake||f.done)continue;
-   f.walk=0;
-   if(!moving){
-    const end=d(p,g.end)<100;
-    const dest=end?{x:720+[-101,93,12][k],y:[623,631,701][k]}:p;
-    const dist=d(f,dest),reach=end?1:55+24*k;
-    if(dist>reach){
-      const rate=Math.min(1,(dist-reach)/dist,dt*239/dist);
-      f.dir=dest.x>f.x?1:-1;f.walk=1;
-      f.x+=(dest.x-f.x)*rate;f.y+=(dest.y-f.y)*rate
+   if(!f.awake)continue;
+   f.walk=0;f.waiting=false;
+   f.frozen=inSight(f);
+   if(moving||f.done)continue;
+   const end=d(p,g.end)<100;
+   const dest=end?{x:720+[-101,93,12][k],y:[623,631,701][k]}:p;
+   const dist=d(f,dest),reach=end?1:55+24*k;
+   if(dist>reach){
+    const rate=Math.min(dist-reach,dt*239)/dist;
+    const dx=(dest.x-f.x)*rate,dy=(dest.y-f.y)*rate;
+    // Check the entire short stride before committing it. A companion may be
+    // in cover while the very next step would be beyond the edge of the bench.
+    const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/2));
+    for(let j=1;j<=steps&&!f.frozen;j++){
+     f.frozen=inSight({x:f.x+dx*j/steps,y:f.y+dy*j/steps});
     }
-    if(end&&d(f,dest)<6){hit(f,'bloom',-48);f.walk=0;f.dir=k===0?1:-1}
+    if(f.frozen){f.waiting=true;continue}
+    if(rate>0){
+     f.dir=dest.x>f.x?1:-1;f.walk=1;
+     f.x+=dx;f.y+=dy
+    }
    }
+   if(end&&d(f,dest)<6){hit(f,'bloom',-48);f.walk=0;f.dir=k===0?1:-1}
   }
   e.bloom+=Math.min(dt*.76,Math.max(0,total(g)/3-e.bloom));
-  if(g.items.every(o=>o.awake)&&d(p,g.end)<100&&!moving)setupTip('再等一等，树在慢慢变金色…',.45);
+  if(g.items.every(o=>o.awake)&&d(p,g.end)<100&&!moving&&!g.ready&&!g.ring)setupTip('再等一等，树在慢慢变金色…',.45);
  }
 }
 function finish(g,i){
