@@ -29,7 +29,7 @@
 | 午夜之前 | [snapulse.cn/bnu/p/midnight/](https://snapulse.cn/bnu/p/midnight/) | `v20` | 2026-12-20 01:19 | [`project/midnight`](https://github.com/gdl1605/BNU/tree/project/midnight) |
 | 奶蛙洗澡 · 泡泡浴场 | [snapulse.cn/bnu/p/naiwa-bath/](https://snapulse.cn/bnu/p/naiwa-bath/) | `v2` | 2026-12-19 19:50 | [`project/naiwa-bath`](https://github.com/gdl1605/BNU/tree/project/naiwa-bath) |
 | 模拟山羊 · 四姑娘山 | [snapulse.cn/bnu/p/siguniang-goat/](https://snapulse.cn/bnu/p/siguniang-goat/) | `v1` | 2026-12-19 17:34 | [`project/siguniang-goat`](https://github.com/gdl1605/BNU/tree/project/siguniang-goat) |
-| 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v4` | 2026-12-20 18:09 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
+| 快跑鸦！ | [snapulse.cn/bnu/p/crow-dash/](https://snapulse.cn/bnu/p/crow-dash/) | `v6` | 2026-12-21 13:17 | [`project/crow-dash`](https://github.com/gdl1605/BNU/tree/project/crow-dash) |
 | 第十三声 | [snapulse.cn/bnu/p/night-bell/](https://snapulse.cn/bnu/p/night-bell/) | `v4` | 2026-12-19 21:22 | [`project/night-bell`](https://github.com/gdl1605/BNU/tree/project/night-bell) |
 | 京师秋日 | [snapulse.cn/bnu/p/jingshi-autumn/](https://snapulse.cn/bnu/p/jingshi-autumn/) | `v2` | 2026-12-19 20:42 | [`project/jingshi-autumn`](https://github.com/gdl1605/BNU/tree/project/jingshi-autumn) |
 | 早八！快跑 · 双人 PK | [snapulse.cn/bnu/p/morning-rush-pk/](https://snapulse.cn/bnu/p/morning-rush-pk/) | `v2` | 2026-12-19 20:35 | [`project/morning-rush-pk`](https://github.com/gdl1605/BNU/tree/project/morning-rush-pk) |
