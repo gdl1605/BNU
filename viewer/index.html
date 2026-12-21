@@ -1,99 +1,90 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-edition="offline">
 <head>
-  <meta charset="utf-8">
-  <meta name="campus" content="scene.json">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>BNU · 校园共建</title>
-  <link rel="icon" href="data:,">
-  <style>__CSS__</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>快跑鸦-离线版</title>
+<meta name="theme-color" content="#fafafa">
+<meta name="description" content="四条京师跑道和三十三期校园鸦报。保存这份单文件游戏后，断网也能跑。">
+<link rel="icon" href="data:,">
+<style>__CSS__</style>
 </head>
 <body>
+<main id="game" aria-label="快跑鸦！北师大校园跑酷游戏" data-phase="ready">
+  <canvas id="world" aria-label="北京师范大学校园跑道，按 ↑ 或空格跳跃，向下方向键下蹲或举包，P 暂停，B 翻报。"></canvas>
   <header>
-    <div class="brand">
-      <svg width="41" height="41" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="10" fill="#932E38"/>
-        <path d="M6 29V14l9-5 10 5 9-5v17l-9 5-10-5-9 5zm9-20v17m10-12v17" stroke="white" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M10.5 17v6m9.5-7v6m9.5-5v6" stroke="#fff" stroke-width="1.5"/>
-      </svg>
-      <div><h1 id="title">BNU 校园共建</h1><span id="note">三维校园</span></div>
+    <div id="specialHUD" hidden>
+    <div class="challengeLabel"><b id="laneName"></b><span id="sector"></span></div>
+    <div id="slimTrack"><div id="progressFill"></div></div>
+    <div id="vital"><b id="tally"></b> <span id="metric"></span><span id="bagMeter" hidden><i></i></span></div>
+    <strong id="countdown"></strong>
+  </div><div id="life" aria-label="三颗心"><canvas id="hearts" width="53" height="13"></canvas><canvas id="amulet" width="22" height="23" hidden></canvas></div>
+    <div class="scores">
+      <canvas id="hi" width="62" height="9" aria-label="最高纪录 0 米"></canvas>
+      <canvas id="meter" width="48" height="9" aria-label="已跑 0 米"></canvas>
     </div>
-    <div class="actions">
-      <a id="home" href="./" hidden>← 全部地点</a>
-      <button id="source" aria-label="模型来源与许可">模型来源</button>
-    <nav aria-label="视角">
-      <button id="orbit" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5v9l-9 5-9-5V8zm0 19v-9M3 8l9 5 9-5"/></svg>漫游</button>
-      <button id="plan" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zm7 0v9m0-4h6m0 4v5"/></svg>俯视</button>
-      <button id="stills" aria-pressed="false" hidden>成片对照</button>
-    </nav>
-      <button id="quality" aria-pressed="false" title="切换到完整周边环境" hidden>轻量预览</button>
-      <button id="single" class="primary" hidden><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3z"/><circle cx="12" cy="13" r="4"/></svg>渲染单张</button>
+    <div class="tools">
+      <button id="mute" class="tool" aria-label="关闭声音" title="关闭声音 (M)"><canvas width="18" height="18"></canvas></button>
+      <button id="more" class="tool" aria-label="玩法说明" title="玩法说明"><canvas width="18" height="18"></canvas></button>
     </div>
   </header>
-  <dialog id="credits">
-    <form method="dialog"><button aria-label="关闭来源">×</button></form>
-    <small>模型来源与许可</small>
-    <h2>风过木铎</h2>
-    <p>《风过木铎》与《木铎金声 · 京师广场》项目<br>A Lesson Remembered and Muduo · Jingshi Square projects</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender" target="_blank" rel="noopener">Xiang-Sanshan · 原作</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/tag/v2.0.0" target="_blank" rel="noopener">v2.0.0</a>　<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p>
-    <p>成片由原始工程的 12 台相机经 Blender 5.3.1 Cycles 重新渲染。实时三维取第 1272 帧的外景几何、材质与实例，按相机切换天空和日照。程序纹理、透射和景深以成片为准。建筑尺寸为估算。</p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/releases/download/v2.0.0/BNU-Campus-v2.0.0.zip" target="_blank" rel="noopener">下载原版 Blender 工程 · 869 MB</a></p>
-    <p><a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/LICENSE.txt" target="_blank" rel="noopener">许可范围</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Credits.txt" target="_blank" rel="noopener">第三方来源</a>　<a href="https://github.com/Xiang-Sanshan/bnu-jingshi-blender/blob/v2.0.0/campus/Iterations.txt" target="_blank" rel="noopener">原作修改记录</a></p>
-  </dialog>
-  <section id="places" hidden>
-    <div class="listing-head"><h2>选择地点</h2><div id="filters" role="group" aria-label="地点类型"></div></div>
-    <div id="cards"></div>
-    <p class="byline">《风过木铎》 · Xiang-Sanshan　/　Blender Cycles</p>
+  <div id="telegram" hidden>
+    <canvas id="messenger" width="40" height="32"></canvas>
+    <canvas id="miniArt" width="140" height="66"></canvas>
+    <div><span id="miniTag"></span><strong id="miniHead"></strong></div>
+  </div>
+  <section id="intro" aria-label="游戏开始">
+    <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
+    <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
+    <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
+    <button type="button" id="saveOffline" title="保存为单个 HTML 文件，断网后用浏览器打开" hidden>
+      <span class="saveIcon" aria-hidden="true"></span><span id="saveLabel" aria-live="polite">保存离线版</span>
+    </button>
   </section>
-  <dialog id="exporter">
-    <form method="dialog"><button aria-label="关闭渲染窗口">×</button></form>
-    <small>BLENDER　/　CYCLES</small>
-    <h2>渲染单张</h2>
-    <p id="camera-info"></p>
-    <div class="sizes"><label><input type="radio" name="edge" value="1920" checked> 高清 · 1920 px</label><label><input type="radio" name="edge" value="3840"> 4K · 3840 px</label></div>
-    <p>长边按所选分辨率输出，比例跟随取景框。Blender 使用渲染电脑上的精模输出 16 位 PNG。</p>
-    <p id="job-note" role="status"></p>
-    <div class="render-actions"><a id="save-view" download="BNU-camera.json">下载机位</a><button id="submit-render" class="primary">本机开始渲染</button><a id="save-image" class="primary" hidden>下载 PNG</a></div>
-    <details><summary>连接本机 Blender</summary><p>在项目目录双击「启动单张渲染.command」，浏览器提示访问本地网络时选择允许。图片保存在本机 output/stills。异机出图时，渲染电脑先同步分区精模，再读取下载的机位文件。</p></details>
-  </dialog>
-  <main>
-    <section id="gallery" aria-label="原作机位" hidden>
-      <img id="render" alt="" fetchpriority="high">
-      <button id="format" aria-pressed="false">全幅</button>
-      <button id="previous" aria-label="上一镜">‹</button>
-      <button id="next" aria-label="下一镜">›</button>
-      <div id="caption">
-        <div><small id="sequence"></small><h2 id="place"></h2></div>
-        <button id="enter">返回漫游</button>
-      </div>
-    </section>
-    <canvas id="tour-canvas" aria-label="交互式校园模型"></canvas>
-    <div id="pins"></div>
-    <div id="notice" role="status">正在读取校园场景</div>
-    <div id="pilot" hidden><span>拖动转向　WASD 移动　Q / E 升降　Shift 加速</span><small>单指转向　双指移动</small></div>
-    <div id="flight" hidden>
-      <button id="ascend" title="上升 (E)" aria-label="上升">↑</button>
-      <button id="descend" title="下降 (Q)" aria-label="下降">↓</button>
-    </div>
-    <div id="toolbar" aria-label="地图操作">
-      <button id="reset" aria-label="回到全景" title="回到全景"><svg viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/></svg></button>
-      <button id="in" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
-      <button id="out" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-    </div>
-    <aside id="details" hidden>
-      <button id="close" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-      <small id="category"></small>
-      <h2 id="label"></h2>
-      <p id="location"></p>
-      <p id="stats"></p>
-      <p id="budget"></p>
-    </aside>
-  </main>
-  <footer>
-    <div id="switcher" role="group" aria-label="定位校园模块"><button id="all" aria-pressed="true">全景</button></div>
-    <div id="shotlist" role="group" aria-label="切换镜头" hidden></div>
-    <div class="hint">拖动旋转　右键平移　滚轮缩放</div>
+  <footer id="keys">
+    <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
+    <span class="divider"></span>
+    <button id="duckKey" aria-label="下蹲"><kbd class="arr"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><span id="duckWord">下蹲</span></button>
+    <span class="divider"></span>
+    <button id="pauseKey" aria-label="暂停"><kbd>P</kbd><span id="pauseWord">暂停</span></button>
+    <span class="divider"></span>
+    <button id="openBook" title="打开校园鸦报 (B)" aria-label="校园鸦报"><canvas id="bookIcon" width="18" height="16"></canvas>校园鸦报 <span id="bookCount"></span></button>
   </footer>
-  <script type="module" src="__ENTRY__"></script>
+  <div id="curtain" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="paper">
+      <button id="close" aria-label="关闭" class="tool"><canvas width="18" height="18"></canvas></button>
+      <div id="modalHead"><canvas width="32" height="26" id="birdmark"></canvas><h2 id="modalTitle"></h2></div>
+      <div id="manual">
+        <div><canvas width="38" height="26" id="sample1"></canvas><p><b>单跳过路障，二段跳过书塔</b><span id="hint1"></span></p></div>
+        <div><canvas width="38" height="26" id="sample2"></canvas><p><b>低飞乌鸦，蹲下躲</b><span id="hint2"></span></p></div>
+        <div><canvas width="38" height="26" id="sample3"></canvas><p><b>跳起接住木铎</b><span>木铎能替你挡一次撞击。</span></p></div>
+      </div>
+      <div id="album" hidden>
+        <div class="pressLine"><span>京师校园 · 乌鸦通讯社</span><span id="sheetNo"></span></div>
+        <div id="sections"><button id="currentEdition">本局</button><button id="allEditions">馆藏</button><button id="onlyUnread">未读</button><span id="collectionCount"></span></div><div class="columns">
+          <nav id="issues" aria-label="故事目录"></nav>
+          <article>
+            <div id="issueTag"></div>
+            <canvas id="souvenir" width="140" height="66"></canvas>
+            <h3 id="headline"></h3>
+            <p id="bookHint"></p>
+            <aside id="history"><span id="fact"></span> <a id="source" target="_blank" rel="noopener noreferrer">查看出处 ↗</a></aside>
+          </article>
+        </div>
+      </div>
+      <div id="trial" hidden>
+
+        <div id="choices"></div>
+      </div>
+
+      <div id="result" hidden><div id="distance"></div><p id="summary"></p><div id="resultRecord"></div></div>
+      <div id="recap" hidden><div class="recapline"><b>本局鸦报</b><span id="recapCount"></span></div><div id="recapList"></div></div>
+      <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
+      <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
+    </section>
+  </div>
+  <output role="status" aria-live="polite" id="say"></output>
+</main>
+<script id="gameBundle" type="module" src="__ENTRY__"></script>
 </body>
 </html>
