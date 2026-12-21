@@ -1,11 +1,12 @@
+using System.IO;
 using UnityEngine;
 
 namespace Bnu {
     // Positions in Unity metres, grouped by the diffuser vertices (tag 252) in campus.bnu.
     // One shared texture for ground, bicycles and clothing. No per-frame light search.
     static class CampusLamps {
-        const int Width=256, Height=320;
-        const float West=-64, South=-56, Scale=2;
+        const int Width=928, Height=896;
+        const float West=-740, South=-64, Scale=1;
         static Texture2D field;
         public static void Bind(){
             if(!field){
@@ -21,7 +22,7 @@ namespace Bnu {
                         float weight=energy*(1-t)*(1-t)/(1+3*t);
                         int index=j*Width+i;
                         if(weight*255<=pixels[index].a)continue;
-                        pixels[index]=new Color(.5f+dx/16,.5f+dz/16,y/5,weight);
+                        pixels[index]=new Color(.5f+dx/22,.5f+dz/22,y/9,weight);
                     }
                 }
                 for(int s=-1;s<=1;s+=2){
@@ -31,8 +32,16 @@ namespace Bnu {
                     for(int k=0;k<15;k++)Lamp(s*(14.65f+3.12f*k),-44.15f,2.39f,3.8f,.5f);
                 }
                 Lamp(-40.26f,4.05f); Lamp(-40.26f,19.15f);
+                // Recessed entrance and threshold of the main building.
+                for(int x=-6;x<=6;x+=3)Lamp(x,126.8f,3.7f,6.8f,.75f);
+                var data=Resources.Load<TextAsset>("BNUVerges");
+                if(data){
+                    using var r=new BinaryReader(new MemoryStream(data.bytes,false));
+                    int count=r.ReadInt32();
+                    for(int i=0;i<count;i++)Lamp(r.ReadSingle(),r.ReadSingle(),8.05f,10.8f,.46f);
+                }
                 field=new Texture2D(Width,Height,TextureFormat.RGBA32,false,true){
-                    name="Jingshi lamp field",wrapMode=TextureWrapMode.Clamp,
+                    name="Campus lamp field",wrapMode=TextureWrapMode.Clamp,
                     filterMode=FilterMode.Bilinear,hideFlags=HideFlags.HideAndDontSave
                 };
                 field.SetPixels32(pixels);

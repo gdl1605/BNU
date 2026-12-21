@@ -10,7 +10,7 @@ namespace Bnu
     // Builds spatially chunked realistic campus trees & shrubs at the exact GitHub campus/v2 coordinates:
     // - 3D solid limewashed + rough-bark trunks & scaffold limbs (rendered with exteriorMat)
     // - Multi-card volumetric alpha-cutout leaf canopies baked directly from GitHub trees.glb & hedge.glb
-    static class CampusFoliage
+    static partial class CampusFoliage
     {
         const int Magic = 0x46554E42; // "BNUF"
 
@@ -42,7 +42,9 @@ namespace Bnu
         static readonly Rect UvCedar = new Rect(0.003f, 0.003f, 0.494f, 0.494f);
         static readonly Rect UvShrub = new Rect(0.503f, 0.003f, 0.494f, 0.494f);
 
-        public static void Build(Transform root, Material exteriorMat, List<UnityEngine.Object> assets)
+        static int CellKey(float x, float z) => Mathf.FloorToInt((x+800)/160)*32 + Mathf.FloorToInt((z+120)/160);
+
+        public static void Build(Transform root, Material exteriorMat, List<UnityEngine.Object> assets, Bike[] bikes)
         {
             var asset = Resources.Load<TextAsset>("BNUFoliage");
             if (!asset || asset.bytes == null || asset.bytes.Length < 8) return;
@@ -57,6 +59,9 @@ namespace Bnu
                 leafMat = new Material(leafShader);
                 leafMat.SetTexture("_MainTex", atlasTex);
                 leafMat.SetFloat("_Cutoff", 0.40f);
+                var grass=GrassMask();
+                leafMat.SetTexture("_GrassMask",grass);
+                assets.Add(grass);
                 assets.Add(leafMat);
             }
 
@@ -73,9 +78,7 @@ namespace Bnu
                     float x = br.ReadSingle(), y = br.ReadSingle(), z = br.ReadSingle();
                     float yaw = br.ReadSingle(), sc = br.ReadSingle();
 
-                    int cx = Mathf.FloorToInt((x + 800f) / 160f);
-                    int cz = Mathf.FloorToInt((z + 120f) / 160f);
-                    int key = cx * 32 + cz;
+                    int key = CellKey(x,z);
                     if (!cells.TryGetValue(key, out var cb)) cells[key] = cb = new CellBuilder();
 
                     uint h = (uint)(i * 2654435761u ^ 0x9E3779B9u);
@@ -90,6 +93,7 @@ namespace Bnu
                 }
             }
 
+            PlantRoads(cells,bikes);
             var foliageRoot = new GameObject("Campus Foliage");
             foliageRoot.transform.SetParent(root, false);
             int cellIdx = 0;

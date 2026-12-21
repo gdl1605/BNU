@@ -65,8 +65,15 @@ namespace Bnu
             Sun.shadowNormalBias=0.22f;
             QualitySettings.shadows=ShadowQuality.All;
             QualitySettings.shadowResolution=ShadowResolution.VeryHigh;
+            // Browser shadow passes redraw dense campus meshes. Reserve the first split for close play.
+#if UNITY_WEBGL && !UNITY_EDITOR
+            QualitySettings.shadowCascades=2;
+            QualitySettings.shadowCascade2Split=.22f;
+            QualitySettings.shadowDistance=100f;
+#else
             QualitySettings.shadowCascades=4;
             QualitySettings.shadowDistance=170f;
+#endif
             RenderSettings.sun=Sun;
             RenderSettings.ambientMode=AmbientMode.Flat;
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.ExponentialSquared;
@@ -83,7 +90,7 @@ namespace Bnu
             }
             solidShader=Resources.Load<Shader>("BNUSolid")??Shader.Find("Standard");
             Boundaries();Decorate();Classroom();
-            CampusFoliage.Build(root.transform,exteriorPaint,assets);
+            CampusFoliage.Build(root.transform,exteriorPaint,assets,bikes);
             if(loadSync) LoadLegacySync();
         }
         Material footShadow;
@@ -119,6 +126,7 @@ namespace Bnu
             Shader.SetGlobalColor("_GlobalSkyHorizon",new Color(horizon.r,horizon.g,horizon.b,1));
             Shader.SetGlobalColor("_GlobalGroundBounce",new Color(ground.r,ground.g,ground.b,1));
             if(exteriorPaint){
+                exteriorPaint.SetFloat("_Late",Mathf.InverseLerp(.86f,1f,night));
                 exteriorPaint.SetColor("_SkyZenith",zenith);
                 exteriorPaint.SetColor("_SkyHorizon",horizon);
                 exteriorPaint.SetColor("_GroundBounce",ground);
@@ -145,7 +153,55 @@ namespace Bnu
 #endif
             }
         }
+        // Convert isolated rectangular glass faces to local pane UV + a constant room seed.
+        // Reuse the existing color stream before GPU upload, on both .bnu and WebGL paths.
+        static void PrepareFacade(byte[] data){
+            const int stride=28;
+            for(int o=0;o<data.Length;o+=stride){
+                byte tag=data[o+27];
+                if(tag==14 && data[o+24]==205 && data[o+25]==200 && data[o+26]==183){
+                    float y=BitConverter.ToSingle(data,o+4);
+                    if(y>8.02f && y<8.09f)data[o+27]=252;
+                    continue;
+                }
+                if((tag!=96 && tag!=112) || o+4*stride>data.Length)continue;
+                if(data[o+stride+27]!=tag || data[o+2*stride+27]!=tag || data[o+3*stride+27]!=tag)continue;
+                int u=Mathf.Abs(BitConverter.ToSingle(data,o+12))>.65f ? 8 : 0;
+                int depth=8-u;
+                float coord=BitConverter.ToSingle(data,o+depth);
+                float left=float.MaxValue,right=float.MinValue,bottom=float.MaxValue,top=float.MinValue;
+                bool planar=true;
+                for(int j=o;j<o+4*stride;j+=stride){
+                    float x=BitConverter.ToSingle(data,j+u),y=BitConverter.ToSingle(data,j+4);
+                    left=Mathf.Min(left,x);right=Mathf.Max(right,x);
+                    bottom=Mathf.Min(bottom,y);top=Mathf.Max(top,y);
+                    if(Mathf.Abs(BitConverter.ToSingle(data,j+depth)-coord)>.16f)planar=false;
+                }
+                if(!planar || top-bottom<.3f || top-bottom>5 || right-left<.21f || right-left>6 || top<1.2f)continue;
+                int corners=0;
+                for(int j=o;j<o+4*stride;j+=stride){
+                    float x=BitConverter.ToSingle(data,j+u),y=BitConverter.ToSingle(data,j+4);
+                    if(Mathf.Min(x-left,right-x)>.04f || Mathf.Min(y-bottom,top-y)>.04f)break;
+                    corners |= 1 << ((x-left<.05f?0:1)+(y-bottom<.05f?0:2));
+                }
+                if(corners!=15)continue;
+                // Group neighbouring lights on the same floor. Opposite wings get distinct seeds.
+                int bay=Mathf.FloorToInt((left+right)*.5f/(tag==112?3.5f:5.4f));
+                int floor=Mathf.FloorToInt((bottom+top)*.5f/(tag==112?3:3.6f));
+                uint h=unchecked((uint)(bay*73856093 ^ floor*19349663 ^ Mathf.RoundToInt(coord*.5f)*83492791));
+                h=unchecked((h^(h>>16))*0x7feb352du);
+                byte seed=(byte)((h^(h>>15))&255);
+                for(int j=o;j<o+4*stride;j+=stride){
+                    data[j+24]=(byte)(BitConverter.ToSingle(data,j+u)-left<.05f?0:255);
+                    data[j+25]=(byte)(BitConverter.ToSingle(data,j+4)-bottom<.05f?0:255);
+                    data[j+26]=seed;
+                    data[j+27]=(byte)(tag+4);
+                }
+                o+=3*stride;
+            }
+        }
         void AddMesh(int v,int k,byte[] verts,byte[] inds,bool use16){
+            PrepareFacade(verts);
             var flags=MeshUpdateFlags.DontRecalculateBounds|MeshUpdateFlags.DontValidateIndices;
             var m=new Mesh {name="Campus "+MeshCount++}; assets.Add(m);
             m.SetVertexBufferParams(v,Layout);

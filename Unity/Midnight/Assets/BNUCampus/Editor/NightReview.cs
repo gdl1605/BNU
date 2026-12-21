@@ -56,6 +56,22 @@ public static class NightReview {
             Capture("lamps",1,Campus.P(21,39),view);
             Capture("square",1,Campus.P(21,39),new Vector3(-6,4,-10));
             group.gameObject.SetActive(false);
+            // Street-level comparisons use fixed world positions, with no actors in front of the lens.
+            Capture("dorm",0,Campus.P(-549,90),new Vector3(-5,1.7f,-11));
+            Capture("lane",0,Campus.P(-528,83),new Vector3(-26,1.65f,-4));
+            Capture("verge",1,Campus.P(-532,85),new Vector3(-11,1.58f,-2));
+            Capture("west",.3f,Campus.P(-350,124),new Vector3(2,1.68f,-29));
+            Capture("hall",.5f,Campus.P(0,126)+Vector3.up*9,new Vector3(8,-7,-47));
+            Capture("plaza",1,Campus.P(26,67),new Vector3(-5,1.65f,-18));
+            long faces=0,verts=0;
+            var filters=Object.FindObjectsOfType<MeshFilter>();
+            foreach(var mf in filters){
+                var m=mf.sharedMesh;
+                if(!m)continue;
+                verts+=m.vertexCount;
+                for(int j=0;j<m.subMeshCount;j++)faces+=m.GetIndexCount(j)/3;
+            }
+            Debug.Log($"BNU LANDSCAPE meshes={filters.Length} vertices={verts} triangles={faces}");
             group=new GameObject("Critters").transform;
             var kinds=new[]{ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
             var beasts=new RigJoints[kinds.Length];

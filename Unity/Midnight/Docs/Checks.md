@@ -40,6 +40,18 @@ dotnet "$stage/MidnightServer.dll" --host 127.0.0.1 --port 18876
 
 3. 在启动隔离 Unity 的终端设置 `$env:BNU_TEST_WS="ws://127.0.0.1:18876/ws"` 和 `$env:BNU_ROOM_SCENARIO="1"`，再运行 Trial.Start。检查 BNU WS SCENARIO PASS、BNU ONLINE WS UNITY PASS 和退出码 0。测试完成后关闭该服务，清除两个环境变量。
 
-场景编译时额外包含 Tests~/RoomScenario.cs，在四队房第二位玩家加入时安排两名玩家、课程、弹匣和一名阵亡队友。常规构建不包含该文件，编译器会移除无实现的 OnPlayerAdded 调用。场景测试使用真实 WebSocket，预置状态不代表玩家已跑过获取道具、修课和阵亡的完整流程。\n\n## 人物实景复查
+场景编译时额外包含 Tests~/RoomScenario.cs，在四队房第二位玩家加入时安排两名玩家、课程、弹匣和一名阵亡队友。常规构建不包含该文件，编译器会移除无实现的 OnPlayerAdded 调用。场景测试使用真实 WebSocket，预置状态不代表玩家已跑过获取道具、修课和阵亡的完整流程。
 
-有完整桌面 campus.bnu 的工程可按[角色检查](Cast.md)的批处理命令，将执行方法换成 NightReview.Run。该入口先运行七人检查，再以真实校园、灯光和三个行人导出 evening、late、lamps、square 四张 PNG。前两张使用同一机位，后两张检查暖光方向、地面和脚下阴影。需要同时看到 BNU CAST PASS 和 BNU NIGHT REVIEW PASS。改变 CampusGame.Lighting 时同步复核 NightReview 的采样参数。\n\nNightReview.Run 还会导出 critters.png、critters-lamp.png 与 stride-0.png 至 stride-7.png。检查两侧落脚、奶狗对角腿、奶鼠尾巴、暗处脸部及灯下反光。Trial.Start 的 BNU CRITTER GAIT PASS 4 验证四种动物的场内与武器材质隔离、移动相位、停止、攻击接管和清除姿态。浏览器可从大厅进入动画展示，切换怪物的行走、追击和攻击。
+## 人物实景复查
+
+有完整桌面 campus.bnu 的工程可按[角色检查](Cast.md)的批处理命令，将执行方法换成 NightReview.Run。该入口先运行七人检查，再以真实校园、灯光和三个行人导出 evening、late、lamps、square 四张 PNG。前两张使用同一机位，后两张检查暖光方向、地面和脚下阴影。需要同时看到 BNU CAST PASS 和 BNU NIGHT REVIEW PASS。改变 CampusGame.Lighting 时同步复核 NightReview 的采样参数。
+
+NightReview.Run 还会导出 critters.png、critters-lamp.png 与 stride-0.png 至 stride-7.png。检查两侧落脚、奶狗对角腿、奶鼠尾巴、暗处脸部及灯下反光。Trial.Start 的 BNU CRITTER GAIT PASS 4 验证四种动物的场内与武器材质隔离、移动相位、停止、攻击接管和清除姿态。浏览器可从大厅进入动画展示，切换怪物的行走、追击和攻击。
+
+## 楼窗与路边绿化
+
+NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机位检查单块窗玻璃上的亮度是否连续，前主楼门厅是否可辨，草带是否避开路口、停车位和建筑。对照 BNU LANDSCAPE 的网格、顶点和三角面统计。该统计包含场景中的静态网格，不等同于第一人称每帧提交量。
+
+重新生成道路位置数据时，安装 NumPy 后运行 `python Tools/bake_verges.py Assets/StreamingAssets/BNUCampus/campus.bnu`，核对位置与 [场景记录](Plans/Campus-landscape.md)。复用仓库中的 BNUVerges.bytes 时不需要运行此命令。
+
+浏览器用相同分辨率和镜头，对比大厅及进入单人后仍在停车点的画面。记录 WebGL2 的 drawArrays、drawElements 和对应 Instanced 调用，计入阴影等重复绘制。排除已切换进教室的样本。不要将调用数量变化直接折算成帧率。
