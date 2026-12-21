@@ -6194,7 +6194,7 @@
     }
   ],
   "viewer": "assets/viewer-EODGHIXX.js",
-  "commit": "f1707a69a4a4f64e26cca5ed76c1bc2c9162434f",
+  "commit": "0655020bd800bd900c96d5ad5d6ccac13dce0e42",
   "project": "main",
   "projects": {
     "horror": {
@@ -6280,8 +6280,12 @@
     "crow-dash-offline": {
       "title": "快跑鸦-离线版",
       "path": "p/crow-dash-offline/"
+    },
+    "fog-campus": {
+      "title": "雾锁京师 · 雾夜突围",
+      "path": "p/fog-campus/"
     }
   },
-  "run": 310,
+  "run": 323,
   "attempt": 1
 }
