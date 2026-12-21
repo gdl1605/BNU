@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>快跑鸦！ · BNU RUN V4</title>
+<title>快跑鸦！ · BNU RUN V5</title>
 <meta name="theme-color" content="#fafafa">
 <meta name="description" content="在黑白像素的北师大校园里一路狂奔，躲开乌鸦的突袭，接住小木铎。">
 <link rel="icon" href="data:,">
@@ -1387,6 +1387,38 @@ body {
     top: 5px;
   }
 }
+
+
+/* V5 public scores — typeset like the campus crow newspaper. */
+#rankHome { display:flex; gap:12px; align-items:center; margin-top:clamp(8px,1.8vh,18px); pointer-events:auto; font:600 clamp(12px,1.8vh,17px)/1.4 'Noto Serif CJK SC','Songti SC',serif; }
+#rankHome[hidden] {display:none}
+#rankHome button {border-bottom:1px dotted #111; padding:2px 3px;}
+#rankHome button:hover,#rankHome button:focus-visible {color:white;background:#111;}
+#rankWait {position:absolute; z-index:20; top:2.5%; left:50%; transform:translateX(-50%); padding:8px 15px; border:1px solid #111; box-shadow:3px 3px #111; background:white; font-weight:700; color:#111; pointer-events:none;}
+#paper[data-page='rank'] { width:min(560px,94vw); max-height:94%; text-align:left; padding:24px 28px 26px; }
+#rankPanel {margin:20px 0 18px}
+.rankRegistration {border:1px solid #111;padding:12px}
+.rankRegistration label {display:block;font-size:12px;letter-spacing:.12em;font-weight:700;margin-bottom:8px}
+.rankForm {display:flex;gap:6px}
+.rankForm input {min-width:0; flex:1; border:2px solid #111; background:white; color:#111;font:inherit; font-size:15px;padding:7px 9px;border-radius:0;}
+.rankForm button,#rankRefresh,#rankResultOpen {border:1px solid; padding:6px 10px; font-weight:700; font-size:13px;white-space:nowrap}
+.rankForm #rankSave {background:#111;color:white;}
+#rankStatus,#rankBoardStatus,.rankFine,#rankRule {font-size:12px; color:#555; margin:8px 0 0; line-height:1.5}
+#rankTabs {display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:18px 0 0;border-bottom:2px solid}
+#rankTabs button {font-size:14px;padding:8px 2px;font-weight:700;border:1px solid #999;border-bottom:0}
+#rankTabs button[aria-pressed=true] {background:#111;color:white;border-color:#111}
+.rankBand {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0 9px;border-bottom:3px double}
+.rankBand h3 {margin:0;font:700 clamp(17px,3.1vh,23px)/1.3 'Noto Serif CJK SC','Songti SC',serif}
+#rankRule {margin-top:3px}
+#rankRows {max-height:28vh;overflow-y:auto;margin:0}
+.rankRow {display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:9px;align-items:baseline;border-bottom:1px dotted #999;padding:9px 2px;font-size:14px}
+.rankRow span:nth-child(1) {font:700 13px monospace;color:#555}
+.rankRow span:nth-child(2) {font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rankRow span:last-child {font-size:13px;text-align:right}
+.rankFine {border-top:1px solid #999;padding-top:7px}
+#rankResult {display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#555;gap:6px;padding:4px 0 8px}
+#rankResult[hidden] {display:none}
+@media (max-height:480px) and (orientation:landscape) { #rankHome {margin-top:3px; font-size:11px} #paper[data-page='rank'] {padding:10px 18px} #rankPanel {margin:8px 0} #rankRows {max-height:23vh} }
 </style>
 </head>
 <body>
@@ -1417,6 +1449,7 @@ body {
     <h1 aria-label="快跑鸦！"><canvas id="logo" width="126" height="38"></canvas></h1>
     <div class="en" aria-label="BNU RUN"><i></i><canvas width="53" height="7" id="en"></canvas><i></i></div>
     <div class="startRow"><button class="primary" id="play"><span class="triangle"></span><span>经典长跑</span></button><button id="challenge" class="minor" title="特色挑战 (T)"><span class="skip"><span class="triangle"></span><span class="triangle"></span></span>特色挑战</button></div>
+      <div id="rankHome" hidden><button id="rankName">取个鸦名</button><span>·</span><button id="rankOpen">查鸦籍名册</button></div>
   </section>
   <footer id="keys">
     <button id="jumpKey" aria-label="跳跃，空中再按一次二段跳"><kbd class="arr rise"><svg viewBox="0 0 13 13"><path d="M5 0h3v7h2V5h2v3h-2v2H8v2H5v-2H3V8H1V5h2v2h2z" fill="currentColor"/></svg></kbd><small>或</small><kbd class="space">SPACE</kbd>二段跳</button>
@@ -1454,14 +1487,29 @@ body {
         <div id="choices"></div>
       </div>
 
+      <section id="rankPanel" hidden>
+        <div class="rankRegistration">
+          <label for="rankNick">登记鸦名</label>
+          <div class="rankForm"><input id="rankNick" maxlength="16" placeholder="例如：不想上早八" autocomplete="off"><button id="rankSave">登记</button><button id="rankGuest">游客</button></div>
+          <p id="rankStatus" aria-live="polite"></p>
+        </div>
+        <div id="rankTabs" role="group" aria-label="榜单类别">
+          <button data-board="classic" aria-pressed="true">长跑</button><button data-board="angel">天使路</button><button data-board="late">早八</button><button data-board="history">时空跑</button>
+        </div>
+        <div class="rankBand"><div><h3 id="rankTitle">人类逃跑样本</h3><p id="rankRule"></p></div><button id="rankRefresh">重新抄榜 ↻</button></div>
+        <p id="rankBoardStatus" role="status"></p><div id="rankRows" aria-live="polite"></div>
+        <p class="rankFine">同一鸦名保留各模式最佳成绩；名册与分数公开展示。</p>
+      </section>
       <div id="result" hidden><div id="distance"></div><p id="summary"></p><div id="resultRecord"></div></div>
+      <div id="rankResult" hidden><span id="rankResultText"></span><button id="rankResultOpen">查名册</button></div>
       <div id="recap" hidden><div class="recapline"><b>本局鸦报</b><span id="recapCount"></span></div><div id="recapList"></div></div>
       <button id="viewBook" class="viewBook">翻阅校园鸦报</button>
       <div class="actions"><button id="home" class="minor">回到首页</button><button id="mainAction" class="primary"><span class="triangle"></span><span id="actionWord">继续游戏</span></button></div>
     </section>
   </div>
+  <small id="rankWait" hidden aria-live="polite"></small>
   <output role="status" aria-live="polite" id="say"></output>
 </main>
-<script type="module" src="assets/viewer-UEWFXF5M.js"></script>
+<script type="module" src="assets/viewer-TPA6HM5Z.js"></script>
 </body>
 </html>
