@@ -48,7 +48,7 @@ export function recoil(b, normal) {
   b.v.addScaledVector(normal, 1.23 * force)
   return true
 }
-export function fly(b, keys, world, dt) {
+export function fly(b, keys, world, dt, stick) {
   const k = (s) => +keys.has(s),
     m = b.held?.mass || 0,
     drag = b.held?.drag || 0
@@ -60,12 +60,12 @@ export function fly(b, keys, world, dt) {
   const climb = k('Space') && b.stamina > 0,
     fast = (k('ShiftLeft') || k('ShiftRight')) && b.stamina > 0,
     dive = k('KeyC')
-  const z = k('KeyW') - k('KeyS'),
-    x = k('KeyD') - k('KeyA')
+  const z = k('KeyW') - k('KeyS') || stick?.y || 0,
+    x = k('KeyD') - k('KeyA') || stick?.x || 0
   const dir = facing(b.look)
     .multiplyScalar(z)
     .addScaledVector(facing(b.look - Math.PI / 2), x)
-    .normalize()
+    .clampLength(0, 1)
   const moving = !!(z || x)
   if (!b.air && climb && b.stamina > 4) action(b, 'Space', world)
   const delta = Math.atan2(Math.sin(b.look - b.yaw), Math.cos(b.look - b.yaw))

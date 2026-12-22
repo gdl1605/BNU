@@ -1286,3 +1286,717 @@ body[data-page='closet'] .season:hover {
     transition: none;
   }
 }
+/* Landscape touch */
+#turn-phone,
+#touch-controls,
+#touch-full {
+  display: none;
+}
+.touch {
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --l: calc(13px + var(--safe-l));
+  --r: calc(13px + var(--safe-r));
+  --bottom: max(9px, calc(var(--safe-b) + 4px));
+  --target: clamp(45px, min(14vh, 7.6vw), 67px);
+  --inkpad: linear-gradient(150deg, #253b33eb, #13241ed9);
+  --u: min(1vw, 1.7vh);
+  overscroll-behavior: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.touch body {
+  font: 14px/1.4 var(--sans);
+  overscroll-behavior: none;
+}
+.touch button {
+  touch-action: manipulation;
+}
+.touch #view,
+.touch #hud,
+.touch #touch-controls,
+.touch #touch-controls * {
+  touch-action: none;
+}
+.touch #play-tools,
+.touch kbd {
+  display: none !important;
+}
+.touch #boot {
+  font-size: clamp(14px, 3.6vh, 22px);
+  padding: 0 var(--r) 0 var(--l);
+}
+.touch #boot h1 {
+  font-size: 3em;
+}
+.touch #boot span {
+  font: 14px/1.6 var(--sans);
+  letter-spacing: 0.05em;
+}
+.touch #boot button {
+  min-height: 44px;
+}
+.touch body[data-page='play'] #touch-controls {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#touch-controls button,
+#touch-full {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: var(--inkpad);
+  color: #f5ead1;
+  border: 1px solid #e9d3a297;
+  box-shadow:
+    0 2px 6px #0c1b1942,
+    inset 0 0 0 2px #ffffff08;
+  gap: 1px;
+  font: 600 clamp(11px, 2.8vh, 14px) / 1.2 var(--sans);
+  text-shadow: 0 1px 2px #10171369;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#touch-controls button[hidden],
+#touch-controls.countdown > :not(#touch-pause) {
+  display: none;
+}
+#touch-controls button.on,
+#touch-controls button.active,
+#touch-controls button:active,
+#touch-full:active {
+  background: #efd7a7;
+  color: #1b3027;
+  border-color: #fff4da;
+  text-shadow: none;
+}
+#touch-controls button:disabled {
+  opacity: 0.48;
+}
+#touch-controls svg,
+#touch-full svg {
+  width: calc(0.39 * var(--target));
+  height: calc(0.39 * var(--target));
+  color: inherit;
+}
+#touch-full {
+  display: none;
+}
+#touch-controls #touch-pause,
+.touch body[data-page='home'] #touch-full {
+  position: absolute;
+  top: 6px;
+  right: var(--r);
+  display: flex;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+}
+#touch-controls #touch-pause svg {
+  stroke-width: 4;
+  width: 20px;
+}
+#stick {
+  --size: calc(2.3 * var(--target));
+  position: absolute;
+  left: calc(var(--l) + 11px);
+  bottom: calc(var(--bottom) + 11px);
+  width: var(--size);
+  height: var(--size);
+  pointer-events: auto;
+  border-radius: 50%;
+  border: 1.5px solid #f6e3bfaa;
+  box-shadow:
+    0 2px 8px #07191754,
+    inset 0 0 10px #0b191953;
+  background: radial-gradient(circle, #10252229 28%, #14292147 30%, #1b332e87 53%, #162b24bc 54%);
+}
+#stick b {
+  position: absolute;
+  inset: 30%;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f6e6c6, #c5a872);
+  border: 2px solid #fff2cb;
+  box-shadow:
+    0 2px 6px #0c171a6e,
+    inset 0 0 0 3px #c79d6422;
+}
+#stick.on b {
+  background: #ffe8ac;
+}
+#stick i {
+  position: absolute;
+  left: 46.5%;
+  top: 6%;
+  width: 7%;
+  height: 7%;
+  border-top: 2px solid #fff2d1;
+  border-left: 2px solid #fff2d1;
+  transform: rotate(45deg);
+}
+#stick i:nth-child(2) {
+  inset: 46.5% 6% auto auto;
+  transform: rotate(135deg);
+}
+#stick i:nth-child(3) {
+  top: 86%;
+  transform: rotate(225deg);
+}
+#stick i:nth-child(4) {
+  left: 6%;
+  top: 46.5%;
+  transform: rotate(-45deg);
+}
+.flight-pad {
+  position: absolute;
+  right: calc(var(--r) + 6px);
+  bottom: calc(var(--bottom) + 5px);
+  width: calc(var(--target) * 3.95);
+  height: calc(var(--target) * 3);
+}
+.flight-pad button,
+#touch-controls .touch-speed {
+  position: absolute;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  padding: 0;
+}
+#touch-controls .touch-speed {
+  bottom: calc(var(--bottom) + var(--target) * 1.7);
+  left: calc(var(--l) + 2.47 * var(--target));
+}
+#touch-controls .touch-lift {
+  right: 0;
+  bottom: calc(0.17 * var(--target));
+  width: calc(1.32 * var(--target));
+  height: calc(1.32 * var(--target));
+  background: linear-gradient(148deg, #f6dfb5f5, #d4af71f5);
+  color: #1b322a;
+  border: 2px solid #fff1cf;
+  font-size: clamp(13px, 3.2vh, 17px);
+  text-shadow: none;
+  box-shadow:
+    0 2px 9px #0d201c50,
+    inset 0 0 0 3px #9679474d;
+}
+#touch-controls .touch-lift.on {
+  background: #fff2d5;
+  transform: scale(0.94);
+}
+.touch-drop {
+  right: calc(0.24 * var(--target));
+  bottom: calc(1.65 * var(--target));
+}
+.touch-aim {
+  right: calc(1.43 * var(--target));
+  bottom: calc(1.21 * var(--target));
+}
+.touch-land {
+  right: calc(1.5 * var(--target));
+  bottom: 0;
+}
+.touch-dive {
+  right: calc(2.68 * var(--target));
+  bottom: calc(0.25 * var(--target));
+}
+.touch-strip,
+.touch-context,
+.touch-hint {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: var(--bottom);
+  display: flex;
+  gap: 6px;
+}
+#touch-controls .touch-strip button {
+  min-height: 40px;
+  min-width: 45px;
+  padding: 0 7px;
+  flex-direction: row;
+  border-radius: 15px;
+  gap: 4px;
+  background-color: #1b2d27d1;
+}
+#touch-controls .touch-strip svg {
+  width: 16px;
+  height: 16px;
+}
+.touch-context {
+  bottom: calc(var(--bottom) + 50px);
+  gap: 7px;
+}
+#touch-controls .touch-context button {
+  min-height: 44px;
+  min-width: 65px;
+  padding: 0 13px;
+  background: #f9e5bfff;
+  color: #18261f;
+  text-shadow: none;
+  border: 1px solid #fff4ca;
+  border-radius: 22px;
+  font-size: 14px;
+}
+#touch-controls .touch-context button.on {
+  background: #d9b777;
+}
+.touch-hint {
+  bottom: calc(var(--bottom) + 51px);
+  font: 12px/1.2 var(--sans);
+  color: #fff6df;
+  white-space: nowrap;
+  border-radius: 12px;
+  background: #162925b3;
+  padding: 5px 11px;
+  text-shadow: 0 1px 3px #0008;
+}
+.touch-hint:empty,
+.touch-context:has(button:not([hidden])) ~ .touch-hint {
+  display: none;
+}
+.touch .screen {
+  animation: none;
+}
+.touch .back,
+.touch body[data-page='closet'] .back {
+  top: 4px;
+  left: var(--l);
+  font: 14px var(--sans);
+  min-height: 40px;
+  z-index: 3;
+  gap: 5px;
+  padding: 0 10px;
+}
+.touch .back:before {
+  content: '‹';
+  font: 29px/1 var(--sans);
+  color: var(--sun);
+}
+.touch .bottom {
+  left: calc(var(--l) + 9px);
+  right: calc(var(--r) + 8px);
+  bottom: var(--bottom);
+  font: 13px var(--sans);
+}
+.touch .bottom button {
+  padding: 0 10px;
+  min-height: 38px;
+}
+.touch .panel {
+  left: calc(var(--l) + 4vw);
+  width: 47vw;
+}
+.touch .kicker {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+}
+.touch h1 {
+  font-size: clamp(34px, 11vh, 72px);
+  margin: 3px 0;
+}
+.touch .engrave {
+  font-size: 9px;
+  letter-spacing: 0.21em;
+}
+.touch h2 {
+  font-size: clamp(22px, 6.5vh, 46px);
+  margin: 5px 0 10px;
+}
+.touch body[data-page='home'] nav {
+  margin-top: clamp(9px, 4vh, 26px);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: clamp(4px, 1.7vh, 12px) 7px;
+  max-width: min(41vw, 353px);
+  justify-items: stretch;
+}
+.touch nav button {
+  min-height: clamp(35px, 10vh, 53px);
+  font: 15px/1.15 var(--serif);
+  letter-spacing: 0.06em;
+  justify-content: center;
+  color: #f9efd9;
+  border: 1px solid #f0dfb558;
+  border-radius: 8px;
+  background: #182c25a6;
+  transition: none;
+  transform: none;
+}
+.touch nav button svg,
+.touch nav button.active:after,
+.touch body[data-page='home'] .keys span {
+  display: none;
+}
+.touch nav button[data-to='play'] {
+  grid-column: span 2;
+  background: #f0d9ab;
+  color: #1a3026;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  min-height: clamp(40px, 11.8vh, 58px);
+  font-size: 18px;
+  gap: 5px;
+}
+.touch nav button[data-to='play'] svg {
+  display: block;
+  position: static;
+  opacity: 1;
+  transform: none;
+  width: 21px;
+}
+.touch nav button[data-to='exit'] {
+  display: none;
+}
+.touch nav button:active,
+.touch .action:active {
+  filter: brightness(1.2);
+  border-color: #ffe0a2;
+}
+.touch body[data-page='home'] .panel {
+  top: 46%;
+}
+.touch body[data-page='home'] .bottom button {
+  background: #182c25ba;
+  border-radius: 9px;
+  border: 1px solid #e5d1a74d;
+  font-size: 13px;
+}
+.touch body[data-page='settings'] .panel {
+  width: min(66vw, 570px);
+  left: calc(var(--l) + 2vw);
+  top: 44px;
+  bottom: calc(var(--bottom) + 38px);
+  transform: none;
+  overflow: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+  padding-right: 10px;
+}
+.touch .settings {
+  display: grid;
+  max-width: 100%;
+  gap: 0;
+  font-size: 14px;
+}
+.touch body[data-page='settings'] .settings label,
+.touch .settings .grades {
+  min-height: clamp(34px, 9.2vh, 51px);
+  letter-spacing: 0;
+}
+.touch .grades button {
+  padding: 3px 6px;
+  min-height: 30px;
+}
+.touch .settings input[type='range'] {
+  min-height: 32px;
+}
+.touch body[data-page='settings'] .kicker,
+.touch body[data-page='settings'] h2 {
+  display: none;
+}
+.touch body[data-page='settings'] .bottom {
+  font-size: 12px;
+}
+.touch body[data-page='settings'] .bottom button {
+  color: var(--sun);
+  border: 1px solid #f0dfb560;
+  border-radius: 8px;
+}
+.touch .action {
+  font: 16px/1.15 var(--serif);
+  min-height: 42px;
+  margin: 0.6em 0.8em 0 0;
+  letter-spacing: 0;
+}
+.touch .desc,
+.touch .details {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 5px 0;
+}
+.touch body[data-page='arena'] .panel,
+.touch body[data-page='result'] .panel {
+  top: 44px;
+  bottom: var(--bottom);
+  transform: none;
+  width: 57vw;
+  overflow: auto;
+  touch-action: pan-y;
+  pointer-events: auto;
+}
+.touch body[data-page='result'] .panel {
+  top: 10px;
+  bottom: calc(var(--bottom) + 40px);
+}
+.touch .row {
+  font-size: 13px;
+  padding: 4px 0;
+}
+.touch .book {
+  width: min(89vw, 850px);
+  height: calc(100dvh - 68px - var(--bottom));
+  top: 45%;
+  font: 14px/1.4 var(--serif);
+  pointer-events: auto;
+}
+.touch .leaf,
+.touch .leaf + .leaf {
+  padding: 5% 7%;
+  overflow: auto;
+  touch-action: pan-y;
+}
+.touch .leaf .illustration {
+  max-height: 24vh;
+}
+.touch .book:after {
+  pointer-events: none;
+}
+.touch .entry {
+  font-size: 14px;
+}
+.touch .entry small {
+  font-size: 12px;
+}
+.touch body[data-page='closet'] .wardrobe {
+  top: 42px;
+  bottom: var(--bottom);
+  left: calc(var(--l) + 6px);
+  width: min(40vw, 420px);
+  transform: none;
+  font: 13px var(--sans);
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 0 3px;
+}
+.touch .wardrobe .kicker,
+.touch .wardrobe h2,
+.touch .outfit-name small,
+.touch body[data-page='closet'] .keys {
+  display: none;
+}
+.touch .categories button {
+  min-height: 40px;
+  padding: 0 3px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.touch .collection {
+  height: clamp(160px, 54vh, 315px);
+  gap: 6px;
+  padding: 7px 0;
+}
+.touch .piece {
+  gap: 3px;
+}
+.touch .piece-name {
+  font-size: 12px;
+}
+.touch .specimen {
+  height: clamp(48px, 17vh, 105px);
+  width: clamp(48px, 17vh, 105px);
+}
+.touch .tailor {
+  padding: 0;
+}
+.touch .tailor button {
+  min-height: 40px;
+  font-size: 12px;
+  gap: 3px;
+}
+.touch .outfit-name {
+  right: var(--r);
+  top: 4px;
+  font-size: 14px;
+}
+.touch .outfit-name button {
+  min-height: 40px;
+}
+.touch .closet-note {
+  position: static;
+}
+.touch .inspect {
+  bottom: calc(var(--bottom) + 44px);
+  font: 12px var(--sans);
+  left: 71%;
+  gap: 3px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: #13261ed6;
+}
+.touch .inspect button {
+  height: 36px;
+  padding: 0 6px;
+  gap: 0;
+}
+.touch .inspect svg,
+.touch .inspect i {
+  display: none;
+}
+.touch body[data-page='closet'] .bottom {
+  left: 45%;
+  bottom: var(--bottom);
+  right: var(--r);
+  justify-content: center;
+}
+.touch body[data-page='closet'] .season {
+  background: #e8d5a9;
+  color: #14251f;
+  font-size: 14px;
+  border-radius: 9px;
+  padding-inline: 15px;
+}
+.touch #guide {
+  width: min(92vw, 810px);
+  max-height: 94dvh;
+  padding: 12px 20px;
+  font: 14px/1.5 var(--sans);
+  touch-action: pan-y;
+}
+.touch #guide header {
+  padding: 0 0 6px;
+}
+.touch #guide header small {
+  display: none;
+}
+.touch #guide h2 {
+  font-size: 25px;
+  margin: 0;
+}
+.touch #guide .guide-body {
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding: 9px 0;
+}
+.touch #guide h3 {
+  font: 600 15px var(--serif);
+  margin: 0 0 5px;
+}
+.touch #guide p {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.touch #guide .guide-tip {
+  font-size: 12px;
+}
+.touch #guide .guide-actions {
+  gap: 4px;
+  margin-top: 4px;
+  padding-top: 6px;
+  position: sticky;
+  bottom: -12px;
+  background: #172922;
+  padding-bottom: 5px;
+}
+.touch #guide .guide-actions button {
+  min-height: 40px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.touch #guide .credits {
+  margin-top: 4px;
+  font-size: 10px;
+}
+@media (max-width: 740px), (max-height: 345px) {
+  .touch #touch-controls .touch-strip button {
+    min-width: 39px;
+    padding: 0 4px;
+  }
+  .touch #touch-controls .touch-strip svg {
+    display: none;
+  }
+  .touch .touch-strip {
+    gap: 4px;
+  }
+  .touch .touch-hint {
+    font-size: 11px;
+  }
+  .touch #touch-controls .touch-context button {
+    padding: 0 8px;
+    font-size: 12px;
+    min-width: 47px;
+  }
+  .touch .wardrobe .categories button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .touch .inspect button {
+    padding-inline: 4px;
+  }
+  .touch .bottom .season {
+    letter-spacing: 0;
+  }
+  .touch body[data-page='home'] nav {
+    gap: 4px;
+    margin-top: 7px;
+  }
+  .touch .engrave,
+  .touch .panel .kicker {
+    display: none;
+  }
+  .touch .panel {
+    font-size: 13px;
+  }
+  .touch #guide .guide-body {
+    gap: 10px;
+  }
+  .touch #guide .guide-actions button {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
+.touch body[data-page='home'] .keys {
+  gap: 8px;
+}
+.touch body[data-page='home'] .keys button[data-to='exit'] {
+  font-size: 12px;
+  color: #eadcc1;
+}
+.touch #touch-controls .touch-strip button.on,
+.touch #touch-controls .touch-context button:active {
+  color: #193126;
+  background: #ffebc3;
+}
+@media (orientation: portrait) {
+  .touch #turn-phone {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(ellipse at 75% 0%, #415747, #14271f 72%);
+    color: #f5e5c6;
+    text-align: center;
+    font: 16px/1.75 var(--sans);
+  }
+  #turn-phone svg {
+    width: 100px;
+    color: #eccb8b;
+  }
+  #turn-phone h2 {
+    font: 34px var(--script);
+    margin: 30px 0 12px;
+  }
+  #turn-phone small {
+    margin-top: 44px;
+    color: #d6bd8b;
+    letter-spacing: 0.15em;
+  }
+  .touch #guide[open] {
+    visibility: hidden;
+  }
+  .touch #guide::backdrop {
+    backdrop-filter: none;
+    background: transparent;
+  }
+}

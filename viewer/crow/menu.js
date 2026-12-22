@@ -35,12 +35,12 @@ function sign() {
  <path d="M42 36q15-10 21 5 9-17 22-13m249 18q10-5 16 3 2-13 16-11"/>
  </svg>`
 }
-export function settings() {
+export function settings(touch = false) {
   let saved = {}
   try {
     saved = JSON.parse(localStorage.getItem('bnu.settings')) || {}
   } catch {}
-  const prefs = { ...defaults, ...saved }
+  const prefs = { ...defaults, quality: touch ? 0.56 : 1, ...saved }
   for (const [key, min, max] of [
     ['quality', 0.56, 1],
     ['volume', 0, 100],
@@ -90,7 +90,9 @@ export function menu(game, effects) {
     <nav>${listing.map(([id, text], i) => `<button data-to="${id}" class="${i === chosen ? 'active' : ''}">${svg('feather', 25)}${i === 0 && started ? '继续游戏' : text}</button>`).join('')}</nav>
    </section>` +
         foot(
-          '<span><kbd>↑ ↓</kbd>选择</span><span><kbd>Enter</kbd>确认</span><button data-to="guide"><kbd>H</kbd>操作指南</button>',
+          game.touch
+            ? '<button data-to="guide">操作指南</button><button data-to="exit">退出</button>'
+            : '<span><kbd>↑ ↓</kbd>选择</span><span><kbd>Enter</kbd>确认</span><button data-to="guide"><kbd>H</kbd>操作指南</button>',
           `<button class="season" data-to="closet">${svg('feather', 19)}${season}</button>`,
         )
     }
@@ -106,7 +108,7 @@ export function menu(game, effects) {
         `<section class="panel"><div class="kicker">京师广场　 /　校 园 竞 技</div><h2>鸟屎轰炸大赛</h2>
    <p class="desc">和三只乌鸦同场竞技，限时 60 秒。<br>命中学生和伞面得分，分数最高者捧杯。</p>
    <div class="details">普通学生　10　 骑车　30　 用餐　50<br>外卖骑手　80　 伞面　100</div>
-   <p class="desc">按住右键或按 Z 俯视，按 Q 投放。<br>靠近食物按 E 叼起，再按 X 进食。</p>
+   <p class="desc">${game.touch ? '点俯视瞄准，再点投放。<br>靠近食物点叼起，再点进食。' : '按住右键或按 Z 俯视，按 Q 投放。<br>靠近食物按 E 叼起，再按 X 进食。'}</p>
    ${action('join', '进入赛场')}</section>`
     }
     if (page === 'result') {
@@ -128,11 +130,11 @@ export function menu(game, effects) {
       body =
         (previous === 'play' ? '<button class="back" data-to="back"><kbd>Esc</kbd>返回游戏</button>' : back) +
         `<section class="panel"><div class="kicker">校园漫游</div><h2>游戏设置</h2><div class="settings">
-   ${range('volume', '音量', 0, 100, 1)}${range('mouse', '鼠标灵敏度', 0.3, 2, 0.05)}
+   ${range('volume', '音量', 0, 100, 1)}${range('mouse', game.touch ? '滑动灵敏度' : '鼠标灵敏度', 0.3, 2, 0.05)}
    <div class="grades">场景画质<div role="group" aria-label="场景画质">${grades
      .map(([q, name]) => `<button data-grade="${q}" aria-pressed="${q === s.quality}">${name}</button>`)
      .join('')}</div></div>
-   ${range('quality', '渲染精度', 0.56, 1, 0.01)}${check('auto', '低帧率时自动降档')}${check('quick', '显示快捷操作')}${check('snow', '圣诞菜单飘雪')}
+   ${range('quality', '渲染精度', 0.56, 1, 0.01)}${check('auto', '低帧率时自动降档')}${check('quick', game.touch ? '显示操作提示' : '显示快捷操作')}${check('snow', '圣诞菜单飘雪')}
    </div></section>` +
         foot(
           '<span role="status" data-save>设置自动保存到此浏览器</span>',
@@ -170,7 +172,7 @@ export function menu(game, effects) {
   function open(page) {
     if (page === 'guide') return game.controls.show()
     if (page === 'defaults') {
-      Object.assign(game.settings, defaults)
+      Object.assign(game.settings, defaults, { quality: game.touch ? 0.56 : 1 })
       effects.setVolume(game.settings.volume / 100)
       game.adjustQuality(game.settings.quality, true)
       draw()

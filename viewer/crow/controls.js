@@ -1,4 +1,5 @@
 import { action } from './flight.js'
+import { phoneGuide, touchControls } from './mobile.js'
 import { svg } from './theme.js'
 
 const movement = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' }
@@ -18,6 +19,7 @@ const commands = new Set([
   'KeyG',
   'KeyR',
   'KeyV',
+  'KeyT',
   'KeyF',
   'Space',
 ])
@@ -34,6 +36,7 @@ const reference = [
       ['F', '降落或栖息，再按取消'],
       ['Shift / C', '加速 / 俯冲'],
       ['V', '切换第一、第三人称'],
+      ['T', '回正镜头，退出俯视'],
     ],
   ],
   [
@@ -133,7 +136,7 @@ export function controls(game, effects) {
   panel.innerHTML = `
     <header><div><small>北京师范大学　/　海淀校园</small><h2 id="guide-title"></h2></div>
       <button data-guide="close" aria-label="关闭指南">×</button></header>
-    <div class="guide-body">${guide()}</div>
+    <div class="guide-body">${game.touch ? phoneGuide() : guide()}</div>
     <p class="guide-tip"></p>
     <div class="guide-actions">
       <button data-guide="resume" autofocus></button>
@@ -148,12 +151,14 @@ export function controls(game, effects) {
   const row = bar.querySelector('.quick-row'),
     tip = bar.querySelector('.quick-tip')
   const pressed = new Map()
+  const phone = game.touch ? touchControls(game, effects, { press, release, pause: show, suspend }) : null
   let click = null,
     locked = false,
     aiming = false,
     heldButton = null,
     lastLayout = ''
   function clear() {
+    phone?.clear()
     keys.clear()
     pressed.clear()
     heldButton = click = null
@@ -176,9 +181,11 @@ export function controls(game, effects) {
         ? '比赛已暂停'
         : '游戏已暂停'
       : '操作指南'
-    panel.querySelector('.guide-tip').textContent = play
-      ? 'Esc、H 或 P 继续游戏。单击画面可重新锁定鼠标。'
-      : '进入校园后，按 Esc、H 或 P 可暂停并查看按键。'
+    panel.querySelector('.guide-tip').textContent = game.touch
+      ? '切到后台或转回竖屏会暂停。横屏后点继续游戏。'
+      : play
+        ? 'Esc、H 或 P 继续游戏。单击画面可重新锁定鼠标。'
+        : '进入校园后，按 Esc、H 或 P 可暂停并查看按键。'
     panel.querySelector('[data-guide="resume"]').innerHTML =
       svg('feather', 20) + (play ? '继续游戏' : '返回主菜单') + ' <kbd>Esc</kbd>'
     for (const btn of panel.querySelectorAll('.guide-actions button:not([autofocus])')) btn.hidden = !play
@@ -214,6 +221,12 @@ export function controls(game, effects) {
       return
     }
     if (code === 'KeyG') game.vehicle.toggle()
+    if (code === 'KeyT') {
+      b.look = b.yaw
+      b.pitch = b.driving ? -0.34 : -0.16
+      aiming = game.aimMode = false
+      return
+    }
     if (b.driving && !['KeyR', 'KeyX', 'KeyE', 'KeyQ'].includes(code)) return
     if (code === 'KeyR') game.sound('caw')
     if (code === 'KeyZ') {
@@ -279,6 +292,7 @@ export function controls(game, effects) {
     if (game.page === 'play' && !game.paused) show()
   }
   window.addEventListener('blur', suspend)
+  canvas.addEventListener('webglcontextlost', suspend)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) suspend()
   })
@@ -294,6 +308,7 @@ export function controls(game, effects) {
   })
   canvas.oncontextmenu = (e) => e.preventDefault()
   canvas.onmousedown = (e) => {
+    if (game.touch && e.sourceCapabilities?.firesTouchEvents) return
     if (game.page !== 'play' || game.paused) return
     effects.unlock()
     if (e.button === 2 && !b.driving) {
@@ -335,6 +350,7 @@ export function controls(game, effects) {
     release('keyboardButton')
   })
   function draw() {
+    if (phone) return phone.draw()
     if (quick.hidden !== !game.settings.quick) quick.hidden = !game.settings.quick
     if (!game.settings.quick) return
     const actions = shortcuts(game)

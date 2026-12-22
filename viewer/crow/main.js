@@ -17,10 +17,13 @@ import { competition } from './race.js'
 import { menu, settings } from './menu.js'
 import { bird, fly, cameraFollow } from './flight.js'
 import { controls } from './controls.js'
+import { isTouchDevice } from './mobile.js'
 import { wardrobe, presetId } from './wardrobe.js'
 
 const boot = document.querySelector('#boot'),
   canvas = document.querySelector('#view')
+const touch = isTouchDevice()
+document.documentElement.classList.toggle('touch', touch)
 async function start() {
   if (location.search === '?closed') {
     document.body.dataset.page = 'closed'
@@ -30,7 +33,7 @@ async function start() {
   }
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !touch,
     reversedDepthBuffer: true,
     alpha: true,
     powerPreference: 'high-performance',
@@ -50,7 +53,7 @@ async function start() {
   sun.shadow.radius = 1.13
   scene.add(sun, new T.HemisphereLight(0xd6e9ff, 0xc0aa88, 0.55))
   renderer.shadowMap.autoUpdate = false
-  const prefs = settings()
+  const prefs = settings(touch)
   const world = await loadCampus(
     scene,
     (name, t) => {
@@ -59,6 +62,7 @@ async function start() {
     },
     renderer,
     prefs.quality,
+    touch,
   )
   boot.querySelector('span').textContent = '正在准备角色与画面…'
   boot.querySelector('i').style.width = '96%'
@@ -81,6 +85,8 @@ async function start() {
     sound: effects.sound,
     sun,
     settings: prefs,
+    touch,
+    stick: { x: 0, y: 0 },
   }
   variables()
   journal(game)
@@ -113,11 +119,22 @@ async function start() {
     frozen = false
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
-    const shadowSize = game.quality < 0.7 ? 896 : game.quality < 0.9 ? 1152 : 1536
+    const shadowSize = touch
+      ? game.quality < 0.7
+        ? 512
+        : 768
+      : game.quality < 0.7
+        ? 896
+        : game.quality < 0.9
+          ? 1152
+          : 1536
     sun.shadow.camera.far = game.quality < 0.7 ? 96 : game.quality < 0.9 ? 119 : 146
     world.materials.shadowEnd.value = sun.shadow.camera.far
     sun.shadow.mapSize.set(shadowSize, shadowSize)
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35, 1650 / innerWidth) * (0.16 + 0.84 * game.quality))
+    const ratio = touch
+      ? Math.min(devicePixelRatio, 1.6, 1260 / innerWidth) * (0.46 + 0.54 * game.quality)
+      : Math.min(devicePixelRatio, 1.35, 1650 / innerWidth) * (0.16 + 0.84 * game.quality)
+    renderer.setPixelRatio(ratio)
     renderer.setSize(innerWidth, innerHeight, false)
   }
   resize()
@@ -148,7 +165,7 @@ async function start() {
     game.race.tick(dt)
     if (game.race.count > 0 || game.page === 'result') return
     game.vehicle.tick(dt)
-    if (!b.driving) fly(b, keys, world, dt)
+    if (!b.driving) fly(b, keys, world, dt, game.stick)
     if (b.impact > before) game.sound('thud')
     people(dt)
     bombs.tick(dt)
@@ -163,6 +180,10 @@ async function start() {
     contour(game.page === 'play' ? game.quality : 1)
     updateFlightShadow(dt, game.t, game.page === 'play')
     if (game.page !== 'play') {
+      if (touch && game.page === 'home' && (update -= dt) <= 0) {
+        update = 0.25
+        world.stream(b.p, true)
+      }
       effects.tick(b, false, true)
       if (game.page === 'closet') ui.fitting.draw()
       ui.view.draw(dt)
@@ -188,7 +209,7 @@ async function start() {
     world.wind.value = game.t
     world.birdPoint.value.copy(b.p)
     shadowFrames++
-    const shadowHz = game.quality < 0.7 ? 12 : game.quality < 0.9 ? 16 : 21
+    const shadowHz = touch ? 9 : game.quality < 0.7 ? 12 : game.quality < 0.9 ? 16 : 21
     if (
       game.t - shadow > 1 / shadowHz &&
       (shadowFrames >= 2 || b.v.lengthSq() > 55 || game.t - shadow > 0.135)
@@ -205,7 +226,12 @@ async function start() {
     game.controls.draw()
   }
   function frame(now) {
-    if (document.hidden) {
+    if (document.hidden || (touch && innerHeight > innerWidth)) {
+      last = now
+      requestAnimationFrame(frame)
+      return
+    }
+    if (touch && now - last < (game.page === 'play' ? 15 : 31)) {
       requestAnimationFrame(frame)
       return
     }

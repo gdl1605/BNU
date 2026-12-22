@@ -4,7 +4,9 @@
     <meta name="campus" content="scene.json" />
     <meta charset="utf-8" />
     <title>模拟乌鸦 · BNU</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14251f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23bca477' d='M2 30L8 14Q17 2 31 1Q29 26 9 24L26 6Z'/%3E%3C/svg%3E"
@@ -16,6 +18,15 @@
     <canvas id="view"></canvas>
     <canvas id="hud"></canvas>
     <main id="menus"></main>
+    <aside id="turn-phone" aria-label="横屏提示">
+      <svg viewBox="0 0 100 90" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round">
+        <g transform="rotate(-30 50 45)"><rect x="12" y="25" width="76" height="40" rx="8"/><path d="M79 39v12"/></g>
+        <path d="M10 32Q18 7 48 6m-8-5 8 5-8 8M90 58Q82 83 52 84m8 5-8-5 8-8"/>
+      </svg>
+      <h2>请横屏游玩</h2>
+      <p>将手机横过来，双手操控乌鸦。<br>如果画面没转动，请关闭竖屏锁定。</p>
+      <small>模拟乌鸦　·　北京师范大学</small>
+    </aside>
     <div id="boot">
       <small>北京师范大学　 /　 海淀校园</small>
       <h1>模拟乌鸦 <em>BNU</em></h1>

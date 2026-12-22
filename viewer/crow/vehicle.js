@@ -187,13 +187,13 @@ export function vehicle(game) {
     b.call = Math.max(0, b.call - dt * 2.6)
     b.peck = Math.max(0, b.peck - dt * 2.4)
     const k = (x) => +keys.has(x),
-      gas = k('KeyW') - k('KeyS'),
-      turn = k('KeyD') - k('KeyA')
+      gas = k('KeyW') - k('KeyS') || game.stick?.y || 0,
+      turn = k('KeyD') - k('KeyA') || game.stick?.x || 0
     const drift = (k('ShiftLeft') || k('ShiftRight')) && state.kmh > 11
     steer = damp(steer, turn, 7, dt)
     const old = v.dot(facing(yaw)),
       speed =
-        clamp(old + (gas > 0 ? 6.4 : gas < 0 ? (old > 0 ? -11 : -4) : 0) * dt, -3.8, 13.45) *
+        clamp(old + gas * (gas > 0 ? 6.4 : old > 0 ? 11 : 4) * dt, -3.8, 13.45) *
         Math.exp(-dt * (gas ? 0.064 : 1.05))
     const previousYaw = yaw
     if (ground)
