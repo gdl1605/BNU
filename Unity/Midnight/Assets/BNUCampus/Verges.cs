@@ -131,6 +131,162 @@ namespace Bnu
                 Tuft(At(p),p,.17f+Rand()*.17f,Rand()*6);
                 if (j%12<6) AddShrub(At(p),p,Quaternion.Euler(0,j*30,0),.54f+Rand()*.28f,true,.09f,(uint)j);
             }
+
+            // Dorm forecourt south of the spawn road. Leave the two breaks
+            // in the verge open, and step back where the east wing projects.
+            DormLawn(-574,-559,63.8f);
+            DormLawn(-554,-535,63.8f);
+            DormLawn(-529,-521,63.8f);
+            DormLawn(-518,-502,65.7f);
+
+            void DormLawn(float west,float east,float south)
+            {
+                const float north=69.7f;
+                float halfDepth=(north-south)*.5f;
+                float halfWidth=(east-west)*.5f;
+                var center=new Vector3((west+east)*.5f,.057f,south+halfDepth);
+                var cell=At(center);
+                var x=Vector3.right*halfWidth;
+                var z=Vector3.forward*halfDepth;
+                Turf(cell,center,x,z);
+                // 145 selects stone detail without the continuous paving grid.
+                var edge=new Color32(180,174,161,145);
+                for(int s=-1;s<=1;s+=2)
+                {
+                    Strip(cell,center+x*s+Vector3.up*.006f,z,Vector3.right*.075f,edge);
+                    Strip(cell,center+z*s+Vector3.up*.006f,Vector3.forward*.075f,x,edge);
+                }
+
+                // Twin rows of precast stepping stones, with grass joints.
+                int rows=Mathf.RoundToInt(halfDepth*2/.75f);
+                float pitch=(north-south)/rows;
+                for(int j=0;j<rows;j++)
+                for(int side=-1;side<=1;side+=2)
+                {
+                    var p=new Vector3(center.x+side*.56f,.068f,south+pitch*(j+.5f));
+                    byte grey=(byte)rng.Next(195,216);
+                    Strip(cell,p,Vector3.forward*(pitch*.37f),Vector3.right*.39f,
+                        new Color32(grey,(byte)(grey-3),(byte)(grey-10),145));
+                }
+                var tree=center-Vector3.right*(halfWidth*.59f);
+                StreetTree(cell,tree,Quaternion.Euler(0,180*Rand(),0),6.8f+Rand()*1.4f,(int)-west);
+                // Sparse planting on the outer edges keeps the crossing visible.
+                for(float px=west+.45f;px<east-.25f;px+=.38f+Rand()*.32f)
+                {
+                    if(Mathf.Abs(px-center.x)<1.34f) continue;
+                    var p=new Vector3(px,.057f,south+.25f+Rand()*.43f);
+                    Tuft(cell,p,.15f+Rand()*.17f,Rand()*6);
+                    if(Rand()<.32f)
+                        AddShrub(cell,p,Quaternion.Euler(0,180*Rand(),0),.43f+.25f*Rand(),true,.08f,(uint)(px-west));
+                    if(Rand()<.5f)
+                        Tuft(cell,new Vector3(px,.057f,north-.33f),.13f+Rand()*.09f,Rand()*6);
+                }
+            }
+            Districts(At,Reserved);
+        }
+
+        // BNL1 is baked against the desktop source used by both map formats.
+        // The material index belongs to the whole triangle, positions are in 1/32 m.
+        static void Districts(Func<Vector3,CellBuilder> at, Func<Vector3,bool> reserved)
+        {
+            var data=Resources.Load<TextAsset>("BNULandscape");
+            if(!data) throw new InvalidDataException("Missing BNULandscape");
+            using var r=new BinaryReader(new MemoryStream(data.bytes,false));
+            if(r.ReadUInt32()!=0x314c4e42) throw new InvalidDataException("Expected BNL1");
+            int faces=r.ReadInt32(), plants=r.ReadInt32(), sections=r.ReadInt32();
+            var colors=new[] {
+                new Color32(103,143,76,175), new Color32(112,148,79,175),
+                new Color32(100,139,80,175), new Color32(154,150,138,145),
+                new Color32(178,159,141,140)
+            };
+            Vector3 ReadPoint(float height) => new Vector3(r.ReadInt16()/32f,height,r.ReadInt16()/32f);
+            for(int i=0;i<faces;i++)
+            {
+                int kind=r.ReadByte();
+                float h=kind==4 ? .036f : .048f;
+                Vector3 a=ReadPoint(h), b=ReadPoint(h), c=ReadPoint(h);
+                var cell=at((a+b+c)/3);
+                void Vertex(Vector3 p)
+                {
+                    cell.woodI.Add(cell.woodV.Count);
+                    cell.woodV.Add(new WoodVtx{p=p,n=Vector3.up,c=colors[kind]});
+                }
+                Vertex(a);
+                Vertex(b);
+                Vertex(c);
+            }
+
+            var rng=new System.Random(9391);
+            float Rand() => (float)rng.NextDouble();
+            int trees=0, shrubs=0;
+            for(int i=0;i<plants;i++)
+            {
+                byte kind=r.ReadByte();
+                var p=Point(r);
+                if(reserved(p) || CampusWalls.Solid(p.x,p.z,1) || HedgeCover.Shared.Contains(p,.8f)) continue;
+                p.y=.048f;
+                var cell=at(p);
+                var yaw=Quaternion.Euler(0,Rand()*360,0);
+                if(kind==1)
+                {
+                    StreetTree(cell,p,yaw,6.4f+Rand()*3.1f,i);
+                    trees++;
+                }
+                else
+                {
+                    AddShrub(cell,p,yaw,.39f+Rand()*.26f,false,.08f,(uint)i);
+                    Tuft(cell,p+yaw*Vector3.forward*.45f,.16f+Rand()*.12f,Rand()*6);
+                    shrubs++;
+                }
+            }
+            for(int i=0;i<sections;i++)
+            {
+                float from=r.ReadSingle(), to=r.ReadSingle(), z=r.ReadSingle();
+                var cell=at(Campus.P((from+to)/2,z));
+                ExtendWalk(cell,from,to,z,r.ReadSingle(),r.ReadSingle());
+            }
+#if UNITY_EDITOR
+            Debug.Log($"BNU DISTRICTS triangles={faces} trees={trees} shrubs={shrubs} sections={sections}");
+#endif
+        }
+
+        // Only straight segments with verified curb lines. Taper back to the
+        // original carriageway before each junction and keep its centre line.
+        static void ExtendWalk(CellBuilder cell,float from,float to,float z,float width,float inset)
+        {
+            var paving=new Color32(174,154,138,140);
+            var curb=new Color32(230,154,60,140);
+            var granite=new Color32(155,150,140,19);
+            void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color32 color,Vector3 normal)
+            {
+                int index=cell.woodV.Count;
+                cell.woodV.Add(new WoodVtx{p=a,n=normal,c=color});
+                cell.woodV.Add(new WoodVtx{p=b,n=normal,c=color});
+                cell.woodV.Add(new WoodVtx{p=c,n=normal,c=color});
+                cell.woodV.Add(new WoodVtx{p=d,n=normal,c=color});
+                cell.woodI.Add(index);cell.woodI.Add(index+1);cell.woodI.Add(index+2);
+                cell.woodI.Add(index);cell.woodI.Add(index+2);cell.woodI.Add(index+3);
+            }
+            for(int side=-1;side<=1;side+=2)
+            {
+                Vector3 Edge(float x,float shift,float height) => new Vector3(x,height,z+side*(width-shift));
+                const float top=.068f;
+                // A shallow bevel conceals the former kerb beneath the new paving.
+                Quad(Edge(from,-.38f,.036f),Edge(to,-.38f,.036f),
+                     Edge(to,-.19f,top),Edge(from,-.19f,top),granite,Vector3.up);
+                for(int part=0;part<3;part++)
+                {
+                    float x0=part==0 ? from : part==1 ? from+2 : to-2;
+                    float x1=part==0 ? from+2 : part==1 ? to-2 : to;
+                    float left=part==0 ? .01f : inset, right=part==2 ? .01f : inset;
+                    var a=Edge(x0,left,top);
+                    var b=Edge(x1,right,top);
+                    var lip=Vector3.forward*(side*.12f);
+                    Quad(Edge(x0,-.19f,top),Edge(x1,-.19f,top),b+lip,a+lip,paving,Vector3.up);
+                    Quad(a+lip,b+lip,b,a,curb,Vector3.up);
+                    Quad(a,b,b-Vector3.up*.09f,a-Vector3.up*.09f,curb,Vector3.back*side);
+                }
+            }
         }
 
         // Each low flowering group shares the existing vegetation mesh. The centre

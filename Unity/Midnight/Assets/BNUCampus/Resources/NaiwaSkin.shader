@@ -16,6 +16,7 @@ Shader "Campus/NaiwaSkin" {
    #pragma multi_compile_fog
    #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
    #include "CampusLamp.cginc"
@@ -374,6 +375,7 @@ Shader "Campus/NaiwaSkin" {
     }
     half4 col = half4(lit, 1.0);
     UNITY_APPLY_FOG(i.fogCoord, col);
+    col.rgb = CampusMist(col.rgb, i.world);
     return col;
    }
    ENDCG

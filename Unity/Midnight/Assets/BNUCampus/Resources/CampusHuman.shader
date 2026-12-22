@@ -11,6 +11,7 @@ Shader "Campus/HumanSkin" {
    #pragma fragment frag
    #pragma multi_compile_fog
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
 
    sampler2D _MainTex;
 
@@ -24,6 +25,7 @@ Shader "Campus/HumanSkin" {
     half3 n : TEXCOORD0;
     half3 v : TEXCOORD1;
     float2 uv : TEXCOORD2;
+    float3 world : TEXCOORD4;
     UNITY_FOG_COORDS(3)
    };
 
@@ -32,6 +34,7 @@ Shader "Campus/HumanSkin" {
     float4 w = mul(unity_ObjectToWorld, a.vertex);
     o.pos = UnityObjectToClipPos(a.vertex);
     o.n = UnityObjectToWorldNormal(a.normal);
+    o.world = w.xyz;
     o.v = normalize(_WorldSpaceCameraPos - w.xyz);
     o.uv = a.uv;
     UNITY_TRANSFER_FOG(o, o.pos);
@@ -51,6 +54,7 @@ Shader "Campus/HumanSkin" {
     half3 lit = albedo * light * lerp(0.76, 1.0, studio) + half3(0.88, 0.72, 0.58) * rim * 0.34 + spec;
     half4 col = half4(lit, 1.0);
     UNITY_APPLY_FOG(i.fogCoord, col);
+    col.rgb = CampusMist(col.rgb, i.world);
     return col;
    }
    ENDCG

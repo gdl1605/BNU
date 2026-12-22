@@ -57,3 +57,7 @@ Unity.exe -batchmode -quit -projectPath "项目绝对路径" -executeMethod Camp
 Lobby.StudioFrame 在图鉴页按 cast[uniform] 展示，其他展示页使用黄色奶蛙 ActorRole.Beast。portraitRole 变化时重建模型并清空转角，保留图鉴索引。四种夜怪沿用原模型。
 
 [早期三版试装](Plans/Campus-paths.md)保留作设计记录。最终按用户手稿改用空心线条，并纳入普通学生。
+
+## 雾中辨识
+
+手绘角色、楼管、动物在场内完成受光后使用 [CampusMist](../Assets/BNUCampus/Resources/CampusMist.cginc) 叠加同一处的低雾。高处图鉴和大厅保留原来显示。参见[夜间对照](Plans/Campus-mist.md)。

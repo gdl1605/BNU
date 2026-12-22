@@ -67,8 +67,16 @@ Campus.Free 和 FreeAI 预留角色半径及寻路间距。Slide 检查整段位
 
 BNUExterior.shader 用世界坐标区分人行道错缝砖和广场方砖，对远处接缝做抗锯齿，并调整沥青、标线和草坪。Verges.PlantRoads 在已有分区拼入边石和草簇。CycleBay 使用原始停车行两端定位，Flowers 沿广场东侧四块草坪的两条长边分组生成。更新广场模型或停车排列时复核[实景机位](Plans/Campus-paths.md)。没有改动绿篱判定、导航或房间协议。
 
+[影像复核](Plans/Campus-ground.md)后，Verges.cs 的 DormLawn 在已有种植循环之后生成四块绿地并沿用分区网格。石板、边石使用 145 取石材细节，跳过 140 的连续砖缝。BNUExterior.shader 按世界坐标定位主草坪边缘、花坛和半径 11.55 米的圆形广场。底模换坐标时联动复核。草坪额外采样一次已有贴图，无新增纹理文件。
+
+Tools/bake_landscape.py 在离线环境中把六区多边形扣除建筑、道路、球场、停车点及原绿化等保留范围，裁切步道并三角化。BNULandscape.bytes（BNL1）依次记录材质与 1/32 米坐标的地面三角形、种植点、路缘区间。Verges.cs 的 Districts 在原种植循环之后拼入现有分区，ExtendWalk 扩宽人行道，端部渐变回原路缘。新树和低灌为装饰，无新增碰撞。专用房间服不载入这些数据。
+
 ## 手绘角色与地图路人
 
 Students.Make 先处理夜怪，再按 DrawInInk 选择七种手绘人形或旧版楼管。手绘角色共享材质，每个身份缓存一份带骨骼权重的网格。CampusInk.shader 在视图空间用 UV 的前两项定位头圈中心线、后两项控制笔画宽度。该材质使用深度测试、雾和 CampusActorLight。角色动画与现有房间数据的关系见[角色](Cast.md)。
 
 Campus.AddMesh 仍逐个统计桌面和 WebGL 地图源记录。life.glb 中的 Walker 被烘焙成独立静态网格，导出时丢失名称。IsSceneryWalker 依据三种已核实原型的顶点数、索引数和首末顶点颜色跳过这些装饰网格，避免与 Crowd 生成的可互动学生混淆。网格更新时检查 SceneryWalkers 和广场图，不影响实际行人数量与导航。
+
+## 室外低雾
+
+CampusGame.Lighting 以 Match.Seconds 和夜色进度调用 Campus.SetMist，写入全局 _CampusMist。各室外着色器在原有雾之后调用 CampusMist.cginc，按视线上的世界坐标和高度近似漂移雾层，BNUSky 在地平线混合相同远雾色。无额外贴图、透明粒子、全屏绘制或逐帧网络字段。实景检查见[夜雾](Plans/Campus-mist.md)。

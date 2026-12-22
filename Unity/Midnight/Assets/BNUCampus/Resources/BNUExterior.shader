@@ -19,6 +19,7 @@ Shader "Campus/Exteriors" {
    #pragma multi_compile_fog
    #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
    #include "CampusLamp.cginc"
@@ -151,6 +152,25 @@ Shader "Campus/Exteriors" {
       finish = lerp(half3(1,1,1),tint*(1+valueShift),min(fade.x,fade.y))*(1-.52h*groove);
     }
 
+    float2 ground = i.worldPos.xz;
+    if (stone && low && !yellowEdge && abs(ground.x)<56 && ground.y>-39 && ground.y<83) {
+      // Warm granite forecourt. Follow the inlaid rings on the existing 11.55 m disc.
+      half blend = saturate(min(56-abs(ground.x), min(ground.y+39,83-ground.y))*.24);
+      half3 granite = half3(1.55h,1.36h,1.13h);
+      float radius = length(ground);
+      if (radius<11.55) {
+        float band = min(abs(radius-10.22)-.14,abs(radius-11.11)-.11);
+        band = min(band,abs(radius-6.18)-.085);
+        float aa = max(.003,length(footprint)*.48);
+        half inlay = (1-smoothstep(-aa,aa,band))*saturate(.42/aa);
+        granite *= lerp(half3(1,1,1),half3(.66h,.66h,.70h),inlay);
+      }
+      finish *= lerp(half3(1,1,1),granite,blend);
+    }
+    // Retain the modelled seasonal flower bed and its golden border under moonlight.
+    if (abs(tag-18)<.5 && abs(ground.x)<7.6 && abs(ground.y-64)<7.6 && i.worldPos.y<.45)
+      finish *= half3(1.91h,1.03h,.94h);
+
     half ndotl = saturate(dot(n, L));
     half ndotv = max(saturate(dot(n, V)), 0.001h);
     half3 H = normalize(L + V);
@@ -246,11 +266,23 @@ Shader "Campus/Exteriors" {
       // Break up repetition across the broad lawns and keep the margins in shade.
       half fieldSample = tex2Dgrad(_TurfTex, i.worldPos.xz*.067 + float2(.18,.43),dx*.067,dz*.067).g;
       half margin = saturate(i.color.g*3.6h+.12h);
-      half3 field = lerp(half3(.72h,.81h,.74h),half3(1.24h,1.18h,.88h),saturate(fieldSample*2.9h));
+      // Patchy moisture on mown grass. Sample the existing turf at a second,
+      // rotated scale to avoid a repeated square motif on the central lawn.
+      float2 axis = float2(.023,.017);
+      float2 ortho = float2(-axis.y,axis.x);
+      half patchG = tex2Dgrad(_TurfTex, float2(dot(ground,axis),dot(ground,ortho)),
+        float2(dot(dx,axis),dot(dx,ortho)),float2(dot(dz,axis),dot(dz,ortho))).g;
+      half dry = smoothstep(.20h,.46h,patchG*.73h+fieldSample*.27h);
+      half3 field = lerp(half3(.90h,.86h,.80h),half3(1.36h,1.10h,.83h),dry);
+      field *= .81h+saturate(fieldSample*.93h);
+      float apron = min(21.7-abs(ground.x),min(ground.y-49,80.5-ground.y));
+      if (apron>=0)
+        field *= lerp(half3(.71h,.63h,.62h),half3(1,1,1),smoothstep(.0,1.36,apron));
       lit = (lit*half3(.82h,.75h,.73h)+half3(.014,.036,.020)*(.45h+turfDet.g*2.4h+grain*.55h))*field*margin;
     } else if (tag<225) {
       lit += half3(.029,.040,.062)*surface*(.82+grain);
     }
+    if (abs(tag-145.0h)<.5h) finish *= half3(1.52h,1.40h,1.25h);
     if (yellowEdge) {
       // Ochre curb paint remains visible on the narrow vertical face at night.
       lit += half3(.091,.042,.009)*(.7+grain);
@@ -259,7 +291,7 @@ Shader "Campus/Exteriors" {
         lit += half3(.078,.088,.097)*(.74+grain);
       } else if (i.worldPos.y<-.01 && i.color.r<.15h) {
         half aggregate = tex2Dgrad(_GravelTex, i.worldPos.xz*1.92,dx*1.92,dz*1.92).g;
-        finish = (.68h+aggregate*.61h+stoneDet.r*.32h)*half3(.94h,.94h,.93h);
+        finish = (.49h+aggregate*.79h+stoneDet.r*.38h)*half3(.97h,.96h,.96h);
       }
     }
     // Nearby paving, steps and lamp posts share the same spill as the pedestrians.
@@ -276,6 +308,7 @@ Shader "Campus/Exteriors" {
 
     half4 c = half4(ACESFilm(lit * 1.04h), 1.0h);
     UNITY_APPLY_FOG(i.fogCoord, c);
+    c.rgb = CampusMist(c.rgb, i.worldPos);
     return c;
    }
    ENDCG

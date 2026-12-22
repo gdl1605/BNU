@@ -15,6 +15,7 @@ Shader "Campus/FoliageCutout" {
    #pragma multi_compile_fog
    #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
    #include "CampusLamp.cginc"
@@ -105,6 +106,7 @@ Shader "Campus/FoliageCutout" {
 
     half4 c = half4(ACESFilm(lit * 1.08h), 1.0h);
     UNITY_APPLY_FOG(i.fogCoord, c);
+    c.rgb = CampusMist(c.rgb, i.worldPos);
     return c;
    }
    ENDCG

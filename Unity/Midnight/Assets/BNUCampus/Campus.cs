@@ -122,6 +122,12 @@ namespace Bnu
             tex.anisoLevel=8;
             exteriorPaint.SetTexture(prop,tex);
         }
+        static readonly int MistId=Shader.PropertyToID("_CampusMist");
+        public static void SetMist(double seconds,float late){
+            RenderSettings.fogDensity=.0022f+late*.001f;
+            Shader.SetGlobalVector(MistId,new Vector4((float)seconds,late,
+                Mathf.Lerp(.009f,.015f,late),0));
+        }
         public void SetSkyPalette(Color zenith,Color horizon,Color ground,Vector3 sunDir,Color sunCol,float night){
             Shader.SetGlobalColor("_GlobalSkyZenith",new Color(zenith.r,zenith.g,zenith.b,1));
             Shader.SetGlobalColor("_GlobalSkyHorizon",new Color(horizon.r,horizon.g,horizon.b,1));
