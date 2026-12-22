@@ -91,7 +91,8 @@ Shader "Campus/FoliageCutout" {
     half wrap = saturate((dot(n, L) + 0.35h) / 1.35h) * (0.28h + 0.72h * shadow);
     half backTrans = pow(saturate(dot(V, -L)), 3.0h) * (0.25h + 0.75h * shadow) * 0.30h;
     half ndotv = max(saturate(abs(dot(n, V))), 0.001h);
-    half leafRim = pow(1.0h - ndotv, 2.5h) * 0.11h;
+    // Suppress bright, flat card seams in low shrubs at grazing angles.
+    half leafRim = pow(1.0h - ndotv, 2.5h) * lerp(.012h,.11h,smoothstep(2.2h,4.0h,i.worldPos.y));
 
     half3 lit = albedo * (indirect + _LightColor0.rgb * (wrap * 0.95h + backTrans) + half3(0.035h, 0.055h, 0.048h))
               + skyHor * leafRim * saturate(n.y * 0.5h + 0.65h);

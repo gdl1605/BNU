@@ -45,7 +45,7 @@ namespace Bnu
                 // The original planter fill is below the tiled walk. Fit the top between its raised stones.
                 p.y = .064f;
                 Turf(cell, p, Vector3.right * .79f, Vector3.forward * .79f);
-                float size = .28f + Rand() * .27f;
+                float size = .45f + Rand() * .26f;
                 var yaw = Quaternion.Euler(0, Rand()*180, 0);
                 // Leave space around the existing tree rows at Jingshi Square.
                 bool avenue = p.x < -215 || p.z > 355 || p.x > 78;
@@ -70,7 +70,7 @@ namespace Bnu
                 for (int j = 0; j < steps; j++)
                 {
                     Vector3 p = start + along * (half * (2*j+1));
-                    if ((j+3)%gate==0 || Reserved(p) || CampusWalls.Solid(p.x,p.z,1.35f)) continue;
+                    if (((j+3)%gate==0 && !HedgeCover.Shared.Contains(p,0)) || Reserved(p) || CampusWalls.Solid(p.x,p.z,1.35f)) continue;
                     var cell = At(p);
                     p.y = .058f;
                     Turf(cell,p,along*half,across*width);
@@ -82,13 +82,14 @@ namespace Bnu
                         Tuft(cell,basePos+along*.42f,h*.72f,Rand()*6);
                         if (Rand()<.27f)
                         {
-                            float sc = .26f + .2f * Rand();
+                            float sc = .53f + .30f * Rand();
                             AddShrub(cell,basePos,Quaternion.Euler(0,Rand()*180,0),sc,true,.04f,(uint)j);
                             AddShrub(cell,basePos+along*.49f,Quaternion.identity,sc*.81f,false,.12f,(uint)i);
                         }
                     }
                 }
             }
+            foreach (var box in HedgeCover.Shared.boxes) Hedge(At(box.center),box);
             // Existing lawns along the two walks beside the flagpole. Keep the central path clear.
             for (int side=-1;side<=1;side+=2)
             for (int j=0;j<62;j++)
@@ -96,7 +97,51 @@ namespace Bnu
                 if (j>=22 && j<=30) continue;
                 Vector3 p = new Vector3(side*(20.9f-Rand()*.9f),.044f,49+j*.48f);
                 Tuft(At(p),p,.17f+Rand()*.17f,Rand()*6);
-                if (j%12<6) AddShrub(At(p),p,Quaternion.Euler(0,j*30,0),.31f+Rand()*.24f,true,.09f,(uint)j);
+                if (j%12<6) AddShrub(At(p),p,Quaternion.Euler(0,j*30,0),.54f+Rand()*.28f,true,.09f,(uint)j);
+            }
+        }
+
+        // A solid shaded interior keeps cover opaque even at distant leaf mip levels.
+        // The overlapping leaf cards share the existing atlas, wind and cell batches.
+        static void Hedge(CellBuilder c, HedgeCover.Box box)
+        {
+            var p=box.center;
+            var along=box.east?Vector3.right:Vector3.forward;
+            var across=Vector3.Cross(along,Vector3.up);
+            var length=along*HedgeCover.HalfLength;
+            var width=across*HedgeCover.HalfWidth;
+            var up=Vector3.up*HedgeCover.Height;
+            var dark=new Color32(24,47,26,240);
+            var light=new Color32(62,100,45,240);
+            void Face(Vector3 foot,Vector3 span,Vector3 rise,Vector3 normal,Color32 bottom)
+            {
+                int i=c.woodV.Count;
+                c.woodV.Add(new WoodVtx{p=foot-span,n=normal,c=bottom});
+                c.woodV.Add(new WoodVtx{p=foot+span,n=normal,c=bottom});
+                c.woodV.Add(new WoodVtx{p=foot+span+rise,n=normal,c=light});
+                c.woodV.Add(new WoodVtx{p=foot-span+rise,n=normal,c=light});
+                c.woodI.Add(i);c.woodI.Add(i+1);c.woodI.Add(i+2);
+                c.woodI.Add(i);c.woodI.Add(i+2);c.woodI.Add(i+3);
+            }
+            Face(p+up+width,length,-width*2,Vector3.up,light);
+            var bottom=TintCol(.48f,.57f,.46f,.01f);
+            var top=TintCol(.88f,.97f,.77f,.24f);
+            var center=p+up*.5f;
+            for (int side=-1;side<=1;side+=2)
+            {
+                Face(p+width*side,length*side,up,across*side,dark);
+                Face(p+length*side,-width*side,up,along*side,dark);
+                AddLeafCard(c,center+length*(side*1.025f),across*.83f,up*.65f,center,UvShrub,side>0,bottom,top);
+                for(int i=-2;i<=2;i++)
+                {
+                    var mid=center+along*(i*.72f);
+                    var edge=mid+width*(side*1.1f);
+                    AddLeafCard(c,edge,along*.93f,up*(.65f+.012f*((i+side)&3)),mid-across*side,UvShrub,i%2==0,bottom,top);
+                    // Stagger the crown above the seams, with the roots inside the core.
+                    var crown=mid+up*.35f+width*(side*.91f)-along*(i*.11f);
+                    AddLeafCard(c,crown,along*.77f,across*(side*.19f)+Vector3.up*.54f,
+                        mid,UvShrub,i%2==0,bottom,top);
+                }
             }
         }
 

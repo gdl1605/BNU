@@ -397,7 +397,9 @@ namespace Bnu
         void Boundaries(){
             // Building footprints are baked directly from campus/v2 GLBs into CampusWalls (1m grid).
         }
-        public bool Free(Vector3 p){
+        public bool Free(Vector3 p) => GroundFree(p) && !HedgeCover.Shared.Contains(p,.35f);
+        public bool ProjectileClear(Vector3 a,Vector3 b) => GroundFree(b) && HedgeCover.Shared.Hit(a,b)>1;
+        static bool GroundFree(Vector3 p){
             if(p.x < -738 || p.x > 174 || p.z < -54 || p.z > 816) return false;
             if(CampusWalls.Solid(p.x, p.z)) return false;
             var tr=CampusTrunks.Data;
@@ -409,8 +411,8 @@ namespace Bnu
         }
         // Extra safety clearance around walls & tree trunks for AI pathfinding nodes and shortcuts.
         public bool FreeAI(Vector3 p){
-            if(!Free(p))return false;
             const float pad=0.52f;
+            if(!GroundFree(p)||HedgeCover.Shared.Contains(p,.35f+pad))return false;
             if(CampusWalls.Solid(p.x,p.z,0.35f+pad))return false;
             var tr=CampusTrunks.Data;
             for(int i=0;i<tr.Length;i+=3){
@@ -420,9 +422,19 @@ namespace Bnu
             }
             return true;
         }
+        // Patrol and wave starts may be random points on a path, including a new hedge.
+        public Vector3 WalkerStart(Vector3 p){
+            if(!HedgeCover.Shared.Contains(p,.35f))return p;
+            for(int step=1;step<=8;step++){
+                float d=step*.5f;
+                foreach(var offset in new[]{P(d,0),P(-d,0),P(0,d),P(0,-d)})
+                    if(Free(p+offset))return p+offset;
+            }
+            return p;
+        }
         public Vector3 Slide(Vector3 p,Vector3 delta){
-            var q=p+P(delta.x,0);if(Free(q))p=q;
-            q=p+P(0,delta.z);return Free(q)?q:p;
+            var q=p+P(delta.x,0);if(GroundFree(q)&&HedgeCover.Shared.Hit(p,q,.35f)>1)p=q;
+            q=p+P(0,delta.z);return GroundFree(q)&&HedgeCover.Shared.Hit(p,q,.35f)>1?q:p;
         }
         // Universal obstacle-avoiding step for all AI (students, patrols, wild critters, night monsters):
         // smoothly glides tangentially around circular tree trunks and steers around building corners.
@@ -471,8 +483,16 @@ namespace Bnu
             return next;
         }
         public bool Clear(Vector3 a,Vector3 b){
+            if(HedgeCover.Shared.Hit(a,b)<=1)return false;
+            return ClearGround(a,b);
+        }
+        public float ShotRange(Vector3 origin,Vector3 direction,float range){
+            float hit=HedgeCover.Shared.Hit(origin,origin+direction*range);
+            return hit>1?range:hit*range;
+        }
+        public bool ClearGround(Vector3 a,Vector3 b){
             int n=Math.Max(1,Mathf.CeilToInt(Vector3.Distance(a,b)/0.45f));
-            for(int i=1;i<n;i++)if(!Free(Vector3.Lerp(a,b,i/(float)n)))return false;
+            for(int i=1;i<n;i++)if(!GroundFree(Vector3.Lerp(a,b,i/(float)n)))return false;
             return true;
         }
         public bool ClearAI(Vector3 a,Vector3 b){

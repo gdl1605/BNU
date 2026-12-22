@@ -55,3 +55,7 @@ NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机�
 重新生成道路位置数据时，安装 NumPy 后运行 `python Tools/bake_verges.py Assets/StreamingAssets/BNUCampus/campus.bnu`，核对位置与 [场景记录](Plans/Campus-landscape.md)。复用仓库中的 BNUVerges.bytes 时不需要运行此命令。
 
 浏览器用相同分辨率和镜头，对比大厅及进入单人后仍在停车点的画面。记录 WebGL2 的 drawArrays、drawElements 和对应 Instanced 调用，计入阴影等重复绘制。排除已切换进教室的样本。不要将调用数量变化直接折算成帧率。
+
+## 对战绿篱
+
+在隔离副本运行 Trial.Start，查找 BNU HEDGE UNITY PASS 并检查单机、满房、双端与 WebSocket。独立服 --self-test 应出现 BNU HEDGE PVP PASS。检查宿舍路正面、侧翼、粉笔越顶、骑车与出生点。更换路缘数据后重新核对[固定机位](Plans/Hedge-cover.md)及盒子数量。

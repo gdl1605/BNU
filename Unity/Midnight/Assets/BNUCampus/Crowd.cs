@@ -39,6 +39,7 @@ namespace Bnu
         }
         static readonly ActorRole[] NightCast={ActorRole.Beast,ActorRole.BeastPink,ActorRole.BeastDog,ActorRole.BeastMouse};
         Walker SpawnWalker(Vector3 pos,Color coat,bool beast=false,ActorRole role=ActorRole.Monitor,int kindOverride=-1){
+            pos=Map.WalkerStart(pos);
             var g=new GameObject(beast?"夜怪":"校园行人");
             g.transform.SetParent(transform);g.transform.position=pos;
             int id=++entityId;

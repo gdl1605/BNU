@@ -15,6 +15,15 @@ namespace Bnu {
    Ensure(Map.Clear(P(-728,206),P(-56,206)),"west road");
    Ensure(!Map.Free(P(-278,174))&&!Map.Free(P(-416,46))&&!Map.Free(P(-430,135)),"exact building walls");
    Ensure(Map.Free(P(-428,365)),"north campus open");
+   var hedge=P(-534,86.47f);
+   var near=hedge-P(0,2);
+   var far=hedge+P(0,2);
+   var gap=P(3,0);
+   Ensure(!Map.Free(hedge)&&!Map.FreeAI(hedge)&&!Map.Clear(near,far),"hedge occupancy");
+   Ensure(Map.Slide(near,far-near)==near&&Map.Clear(near+gap,far+gap),"hedge flank");
+   Ensure(!Map.ProjectileClear(near,far)&&Map.ProjectileClear(near+Vector3.up*2,far+Vector3.up*2),"hedge height");
+   Ensure(Map.ShotRange(near+Vector3.up*1.62f,Vector3.forward,4)<1.4f,"hedge shot");
+   Debug.Log("BNU HEDGE UNITY PASS");
    // Verify A/D bike steering (mouse yaw must not steer bike; input.x must steer bike)
    me.pos=Map.bikes[0].pos;me.input=new Command{buttons=Command.Ride|Command.Look};me.Move(.05f,Map);
    Ensure(me.ride==0,"mount bike");

@@ -56,7 +56,7 @@ namespace Bnu
                 v.y-=ChalkGravity*stepT;
                 Vector3 next=p+v*stepT;
                 float seg=Vector3.Distance(p,next);
-                if(next.y<=0.05f||!Map.Free(next))break;
+                if(next.y<=0.05f||!Map.ProjectileClear(p,next))break;
                 while(placed<N&&dist+seg>=nextDist&&nextDist<=ChalkPreviewMaxLen){
                     float f=seg>1e-5f?(nextDist-dist)/seg:0f;
                     var dot=arcDots[placed];
