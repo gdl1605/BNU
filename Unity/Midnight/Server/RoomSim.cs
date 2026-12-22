@@ -489,7 +489,7 @@ namespace MidnightServer
                     s.age += h;
                     s.vel.y -= ChalkGravity * h;
                     Vector3 next = s.pos + s.vel * h;
-                    if (next.y <= 0.04f || s.age > 3.0f || !Map.Free(next)) { done = true; break; }
+                    if (next.y <= 0.04f || s.age > 3.0f || !Map.ProjectileClear(s.pos,next)) { done = true; break; }
                     foreach (var target in Players)
                     {
                         if (target == s.owner || target.team == s.owner.team || !target.Walking || target.grace > 0) continue;
@@ -574,7 +574,7 @@ namespace MidnightServer
                     for (int k = 0; k < 3; k++)
                     {
                         var rFwd = Quaternion.Euler(p.pitch + pitchOff[k] * spread, p.yaw + yawOff[k] * spread, 0) * Vector3.forward;
-                        float rBest = 42f;
+                        float rBest = Map.ShotRange(cOrigin,rFwd,42f);
                         bool PLock(Vector3 pos, float radius, float height)
                         {
                             Vector3 diff = pos + Vector3.up * height - cOrigin;
@@ -582,7 +582,7 @@ namespace MidnightServer
                             if (d < 0 || d > rBest) return false;
                             var offset = diff - rFwd * d;
                             offset.y = Mathf.Sign(offset.y) * Mathf.Max(0, Mathf.Abs(offset.y) - height * .72f);
-                            if (offset.magnitude > radius + sTol || !Map.Clear(p.pos, pos)) return false;
+                            if (offset.magnitude > radius + sTol || !Map.ClearGround(p.pos, pos)) return false;
                             rBest = d; return true;
                         }
                         Runner rPlayer = null; Walker rNpc = null;
@@ -619,7 +619,7 @@ namespace MidnightServer
                 p.critterMag--;
                 p.cooldown = catk.interval; p.attackAnim = .10f; p.ranged = true; p.serial++;
                 var cFwd = Quaternion.Euler(p.pitch, p.yaw, 0) * Vector3.forward;
-                float cBest = catk.reach;
+                float cBest = Map.ShotRange(cOrigin,cFwd,catk.reach);
                 float tol = p.aiming ? .06f : .12f;
                 bool CLock(Vector3 pos, float radius, float height)
                 {
@@ -628,7 +628,7 @@ namespace MidnightServer
                     if (d < 0 || d > cBest) return false;
                     var offset = diff - cFwd * d;
                     offset.y = Mathf.Sign(offset.y) * Mathf.Max(0, Mathf.Abs(offset.y) - height * .72f);
-                    if (offset.magnitude > radius + tol || !Map.Clear(p.pos, pos)) return false;
+                    if (offset.magnitude > radius + tol || !Map.ClearGround(p.pos, pos)) return false;
                     cBest = d; return true;
                 }
                 Runner cPlayer = null; Walker cNpc = null;
@@ -746,6 +746,7 @@ namespace MidnightServer
 
         Walker SpawnWalker(Vector3 pos, bool beast = false, int kindOverride = -1)
         {
+            pos = Map.WalkerStart(pos);
             int id = ++entityId;
             int cKind = beast ? (kindOverride >= 0 ? kindOverride % 4 : id % 4) : -1;
             var a = new Walker { id = id, pos = pos, home = pos, stuckOrigin = pos, detourSign = (id % 2 == 0 ? 1 : -1), phase = RandRange(0, 6.28f), birth = TimeSeconds, monster = beast, critterKind = cKind };
@@ -965,6 +966,7 @@ namespace MidnightServer
         Walker TakeBeast(Vector3 p)
         {
             if (reserve.Count == 0) return SpawnWalker(p, true);
+            p = Map.WalkerStart(p);
             var a = reserve.Pop(); a.health = 100; a.id = ++entityId;
             a.pos = a.home = p; a.phase = RandRange(0, 6.28f); a.birth = TimeSeconds; a.frozenUntil = 0; a.attackTimer = 0f; a.next = null;
             crowd.Add(a);

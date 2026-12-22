@@ -41,3 +41,7 @@ Unity.exe -batchmode -quit -projectPath "项目绝对路径" -executeMethod Camp
 [Students.cs](../Assets/BNUCampus/Students.cs) 为场内四种动物分别缓存材质。NaiwaSkin 完成眼睛、腹部与嘴部着色后，调用与人形共用的 CampusActorLight。模型枪和图鉴继续使用原材质。BuildBeast 创建近距离脚下阴影。
 
 [CharacterRig.CritterStride](../Assets/BNUCampus/CharacterRig.cs) 将步态相位的正弦、余弦和幅度传给 [NaiwaSkin](../Assets/BNUCampus/Resources/NaiwaSkin.shader) 的 _Atk 模式 -1。奶狗对角腿配对，奶蛙和奶鼠反向摆臂，奶鼠缩小步幅并单独处理尾巴。攻击动作优先，定身和回收复用时清除残留姿态。对照记录见[夜怪计划](Plans/Night-crowd.md)。
+
+## 对战绿篱
+
+[NightReview.cs](../Assets/BNUCampus/Editor/NightReview.cs) 的 cover 和 flank 在宿舍路同一段绿篱后摆放三名角色。用 1.62 米视高检查正面遮挡，转到侧翼确认人物露出。角色比例与受光保持原样，低灌木降低侧视轮廓光，减少叶片接缝。

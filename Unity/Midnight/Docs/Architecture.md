@@ -56,3 +56,9 @@ Crowd.WalkCritter 按当帧实际移动距离与体型推进步态，相位与�
 Campus.AddMesh 是桌面和 WebGL 解码汇合点。PrepareFacade 在上传前按连续四个顶点检查矩形玻璃，96 与 112 分别是普通和宿舍玻璃。符合条件的玻璃改用 100 与 116 标签，RGB 保存局部坐标和房间种子，由 BNUExterior 处理窗帘与光照。Campus.SetSkyPalette 驱动熄灯进度。
 
 CampusLamps 与 CampusLamp.cginc 共同定义灯光场的编码，RG 是相对灯位，B 是灯高，A 是强度。BNUVerges.bytes 依次存放灯头、树池和路缘。每组从小端 int32 数量开始，前两组每条为 X、Z 两个 float32，最后一组为两端点的四个 float32。Verges.cs 向 Foliage.cs 已有网格追加草坪、草丛和行道树。叶片网格负 U 对应草丛遮罩。没有新增导航障碍或联机数据。更新方法见[检查](Checks.md)。
+
+## 对战绿篱
+
+[HedgeCover.cs](../Assets/BNUCampus/HedgeCover.cs) 从 BNUVerges.bytes 的路缘段生成轴对齐包围盒。Unity 经 Resources 加载，独立服通过 MidnightServer.csproj 内嵌相同资源。布局绕开门口、停车位和出生点，无需发送额外快照。12 米网格索引限制查询范围，Verges.cs 使用同一批盒子在原有 160 米分区内合并绘制。
+
+Campus.Free 和 FreeAI 预留角色半径及寻路间距。Slide 检查整段位移。WalkerStart 为巡逻和怪潮修正落在绿篱里的生成点。Clear 处理视线及近战，ShotRange 限制每条直射射线和曳光轨迹，ClearGround 保留墙体与树干检查。粉笔和预览共用 ProjectileClear，按三维线段判断能否越顶。

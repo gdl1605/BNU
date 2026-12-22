@@ -167,6 +167,7 @@ namespace Bnu
         readonly Stack<Walker> reserve=new Stack<Walker>();
         Walker TakeBeast(Vector3 p){
             if(reserve.Count==0)return SpawnWalker(p,Fur[Random.Range(0,Fur.Length)],true);
+            p=Map.WalkerStart(p);
             var a=reserve.Pop();a.health=100;a.id=++entityId;
             a.pos=a.home=p;a.phase=R(0,6.28f);a.birth=time;a.frozenUntil=0;a.next=null;
             StopCritter(a);

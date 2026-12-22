@@ -142,12 +142,43 @@ namespace MidnightServer
             Ensure(sim.Map.Route(Campus.Spawn, Campus.Doors[0]).Count > 0, "route");
             var campus=sim.Map;
             foreach(var door in Campus.Doors) Ensure(campus.Free(door),"blocked landmark "+door);
-            foreach(var b in campus.bikes)Ensure(campus.Free(b.pos),"blocked cycle "+b.pos);
+            foreach(var bike in campus.bikes)Ensure(campus.Free(bike.pos),"blocked cycle "+bike.pos);
             foreach(int count in new[]{3,4})for(int id=0;id<(count==3?18:12);id++){
                 var test=new Runner(id,18,count);
                 Ensure(campus.Free(test.pos),"spawn");
                 Ensure(campus.Route(test.pos,Campus.Doors[5]).Count>0,"exit path");
             }
+            // Same line across a dorm verge, then through its adjacent opening.
+            var hedge=Campus.P(-534,86.47f);
+            var a=hedge-Campus.P(0,2);
+            var b=hedge+Campus.P(0,2);
+            var gap=Campus.P(3,0);
+            var high=UnityEngine.Vector3.up*2;
+            Ensure(!campus.Free(hedge)&&!campus.FreeAI(hedge),"hedge occupancy");
+            Ensure(campus.Free(a)&&campus.Free(b)&&campus.Slide(a,b-a).z==a.z,"swept hedge collision");
+            Ensure(!campus.Clear(a,b)&&!campus.ClearAI(a,b),"hedge occlusion");
+            Ensure(campus.Clear(a+gap,b+gap)&&campus.Slide(a+gap,b-a).z==b.z,"open flank");
+            Ensure(!campus.ProjectileClear(a,b)&&campus.ProjectileClear(a+high,b+high),"finite cover height");
+            foreach (var box in HedgeCover.Shared.boxes)
+                Ensure(!campus.Free(box.center)&&campus.Free(campus.WalkerStart(box.center)),"cover index and spawn");
+            foreach (int kind in new[]{-1,1,3})
+            {
+                var weapon=kind<0?Item.Chalk:Item.Critter;
+                var duel=new RoomSim("COVER1",4,42);
+                var shooter=duel.AddPlayer(out _);
+                var target=duel.AddPlayer(out _);
+                shooter.pos=a; target.pos=b;
+                shooter.grace=target.grace=0;
+                shooter.weapon=weapon; shooter.ammo=4;
+                shooter.critterKind=kind; shooter.critterMag=6;
+                shooter.input=new Command { buttons=Command.Hit|Command.Look, yaw=0,pitch=0 };
+                duel.Simulate(.25f);
+                Ensure(shooter.serial>0 && target.health==100,"blocked "+weapon);
+                shooter.pos+=gap; target.pos+=gap; shooter.cooldown=0;
+                duel.Simulate(.25f);
+                Ensure(target.health<100,"exposed "+weapon);
+            }
+            Console.WriteLine("BNU HEDGE PVP PASS "+HedgeCover.Shared.boxes.Count);
             var clock=new Round(42);
             for(int i=0;i<6;i++){
                 Ensure(clock.Slot==i,"lesson start");

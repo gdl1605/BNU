@@ -55,6 +55,13 @@ public static class NightReview {
             Capture("late",1,Campus.P(19,30),view);
             Capture("lamps",1,Campus.P(21,39),view);
             Capture("square",1,Campus.P(21,39),new Vector3(-6,4,-10));
+            var cover=Campus.P(-534,86.47f);
+            if(map.Free(cover) || map.Clear(cover-Vector3.forward*2,cover+Vector3.forward*2)
+                || !map.Free(cover+Vector3.right*3))
+                throw new System.InvalidOperationException("Dorm hedge or opening missing");
+            Debug.Log("BNU HEDGE PASS");
+            Capture("cover",0,cover+Campus.P(1.25f,2),new Vector3(-1.25f,1.62f,-8));
+            Capture("flank",0,cover+Campus.P(1.25f,2),new Vector3(5,1.62f,-6));
             group.gameObject.SetActive(false);
             // Street-level comparisons use fixed world positions, with no actors in front of the lens.
             Capture("dorm",0,Campus.P(-549,90),new Vector3(-5,1.7f,-11));

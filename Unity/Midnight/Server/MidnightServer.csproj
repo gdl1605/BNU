@@ -7,6 +7,8 @@
     <Optimize>true</Optimize>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Assets\BNUCampus\HedgeCover.cs" Link="Shared\HedgeCover.cs" />
+    <EmbeddedResource Include="..\Assets\BNUCampus\Resources\BNUVerges.bytes" LogicalName="BNUVerges.bytes" />
     <Compile Include="..\Assets\BNUCampus\Round.cs" Link="Shared\Round.cs" />
     <Compile Include="..\Assets\BNUCampus\Runner.cs" Link="Shared\Runner.cs" />
     <Compile Include="..\Assets\BNUCampus\CampusTrunks.cs" Link="Shared\CampusTrunks.cs" />
