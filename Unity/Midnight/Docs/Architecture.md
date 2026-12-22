@@ -62,3 +62,13 @@ CampusLamps 与 CampusLamp.cginc 共同定义灯光场的编码，RG 是相对�
 [HedgeCover.cs](../Assets/BNUCampus/HedgeCover.cs) 从 BNUVerges.bytes 的路缘段生成轴对齐包围盒。Unity 经 Resources 加载，独立服通过 MidnightServer.csproj 内嵌相同资源。布局绕开门口、停车位和出生点，无需发送额外快照。12 米网格索引限制查询范围，Verges.cs 使用同一批盒子在原有 160 米分区内合并绘制。
 
 Campus.Free 和 FreeAI 预留角色半径及寻路间距。Slide 检查整段位移。WalkerStart 为巡逻和怪潮修正落在绿篱里的生成点。Clear 处理视线及近战，ShotRange 限制每条直射射线和曳光轨迹，ClearGround 保留墙体与树干检查。粉笔和预览共用 ProjectileClear，按三维线段判断能否越顶。
+
+## 铺装和草坪
+
+BNUExterior.shader 用世界坐标区分人行道错缝砖和广场方砖，对远处接缝做抗锯齿，并调整沥青、标线和草坪。Verges.PlantRoads 在已有分区拼入边石和草簇。CycleBay 使用原始停车行两端定位，Flowers 沿广场东侧四块草坪的两条长边分组生成。更新广场模型或停车排列时复核[实景机位](Plans/Campus-paths.md)。没有改动绿篱判定、导航或房间协议。
+
+## 手绘角色与地图路人
+
+Students.Make 先处理夜怪，再按 DrawInInk 选择七种手绘人形或旧版楼管。手绘角色共享材质，每个身份缓存一份带骨骼权重的网格。CampusInk.shader 在视图空间用 UV 的前两项定位头圈中心线、后两项控制笔画宽度。该材质使用深度测试、雾和 CampusActorLight。角色动画与现有房间数据的关系见[角色](Cast.md)。
+
+Campus.AddMesh 仍逐个统计桌面和 WebGL 地图源记录。life.glb 中的 Walker 被烘焙成独立静态网格，导出时丢失名称。IsSceneryWalker 依据三种已核实原型的顶点数、索引数和首末顶点颜色跳过这些装饰网格，避免与 Crowd 生成的可互动学生混淆。网格更新时检查 SceneryWalkers 和广场图，不影响实际行人数量与导航。

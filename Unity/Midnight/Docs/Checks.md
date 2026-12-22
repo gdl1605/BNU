@@ -59,3 +59,11 @@ NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机�
 ## 对战绿篱
 
 在隔离副本运行 Trial.Start，查找 BNU HEDGE UNITY PASS 并检查单机、满房、双端与 WebSocket。独立服 --self-test 应出现 BNU HEDGE PVP PASS。检查宿舍路正面、侧翼、粉笔越顶、骑车与出生点。更换路缘数据后重新核对[固定机位](Plans/Hedge-cover.md)及盒子数量。
+
+## 铺装与大厅
+
+对照 NightReview.Run 的 lane、walk、gardens 和 dorm，检查路缘、步道接缝、停车位以及花丛与草坪的对齐。比较 WebGL 时等待大厅提交量稳定，再记录相同镜头的多个连续帧。进入角色图鉴，从玩家开始逐一拖动切换，返回大厅应见黄色奶蛙。参见[本轮验证](Plans/Campus-paths.md)。
+
+## 手绘火柴人
+
+[七人复查](Plans/Ink-cast.md)要求 CampusCastCheck 检查手绘路径、骨骼、网格、着色器和骑行握点。检查 front、run、ride 和 WebGL 旋转图鉴中的头圈，烘焙网格的包围盒检查无法替代实际着色器渲染。NightReview 额外输出 lineup 和 distance。核对 BNU SCENERY WALKERS 的数量，当前地图两种格式均有 12 个静态路人。重新打包 life.glb 后复查原型特征。

@@ -30,6 +30,7 @@ public static class CampusCastCheck {
         var poses=new Mesh[roles.Length];
         bool fog=RenderSettings.fog;
         var parts=new List<Mesh>();
+        var bikeMat=new Material(Resources.Load<Shader>("CampusCloth"));
         try{
             RenderSettings.fog=false;
             camera.targetTexture=target;
@@ -39,10 +40,10 @@ public static class CampusCastCheck {
                 actor.transform.position=new Vector3((i-3)*1.045f,500,0);
                 var rig=cast[i]=CharacterRig.BuildHuman(null,actor.transform,roles[i]);
                 var skin=actor.GetComponent<SkinnedMeshRenderer>();
-                if(!skin||skin.bones.Length!=12||!skin.sharedMaterial.shader.isSupported||!seen.Add(skin.sharedMesh))
+                if(!rig.ink||!skin||skin.bones.Length!=12||!skin.sharedMaterial.shader.isSupported||!seen.Add(skin.sharedMesh))
                     throw new InvalidOperationException("Missing or shared character "+roles[i]);
                 int count=skin.sharedMesh.vertexCount;
-                if(count>18000||count<500)throw new InvalidOperationException("Vertex budget "+count);
+                if(count>1200||count<500)throw new InvalidOperationException("Vertex budget "+count);
                 Debug.Log("BNU CAST "+roles[i]+" vertices="+count);
             }
             foreach(string mode in new[]{"front","run","back","night","ride"}){
@@ -56,18 +57,7 @@ public static class CampusCastCheck {
                     actor.position=new Vector3((i-3)*1.045f,night?0:500,0);
                     actor.rotation=Quaternion.Euler(0,mode=="back"?19:mode=="run"?132:165,0);
                     bool run=mode=="run";
-                    rig.head.localRotation=Quaternion.Euler(0,run?4:10,run?0:2-i%3*2);
-                    rig.leftArm.localRotation=Quaternion.Euler(run?-35:3,0,-5);
-                    rig.rightArm.localRotation=Quaternion.Euler(run?36:-4,0,5);
-                    rig.leftLeg.localRotation=Quaternion.Euler(run?30:0,0,-3);
-                    rig.rightLeg.localRotation=Quaternion.Euler(run?-37:0,0,3);
-                    rig.kneeL.localRotation=Quaternion.Euler(run?47:0,0,0);
-                    rig.elbowL.localRotation=rig.elbowR.localRotation=Quaternion.Euler(run?-50:-9,0,0);
-                    if(run)CharacterRig.Stride(rig,1.45f,1);
-                    else {
-                        rig.torso.localRotation=rig.ankleL.localRotation=rig.ankleR.localRotation=rig.kneeR.localRotation=Quaternion.identity;
-                        rig.torso.localPosition=Vector3.up*.89f;
-                    }
+                    CharacterRig.Stride(rig,run?1.45f+i*.67f:0,run?1:0);
                     if(ride){
                         if(i>=3){actor.gameObject.SetActive(false);continue;}
                         bool motor=i==2;
@@ -75,7 +65,7 @@ public static class CampusCastCheck {
                         Vector3 origin=new Vector3((i-1)*2.46f,500,0);
                         Quaternion turn=Quaternion.Euler(0,i==0?92:i==1?135:74,0);
                         actor.SetPositionAndRotation(origin+turn*CampusGame.RiderSeat,turn);
-                        var mat=actor.GetComponent<SkinnedMeshRenderer>().sharedMaterial;
+                        var mat=bikeMat;
                         void Add(Mesh mesh,Vector3 offset,float angle=0){
                             parts.Add(mesh);
                             var go=new GameObject("Frame part");
@@ -117,9 +107,34 @@ public static class CampusCastCheck {
                             throw new InvalidOperationException(actor.name+" outside bounds in "+mode+" "+point);
                 }
                 camera.Render();RenderTexture.active=target;
+                if(ShaderUtil.ShaderHasError(Resources.Load<Shader>("CampusInk")))
+                    throw new InvalidOperationException("Ink shader failed in "+mode);
                 var tex=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
                 tex.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
                 tex.Apply();
+                // The shader expands the loop after skinning. A valid baked mesh
+                // alone cannot detect a missing or filled-in head in the render.
+                if(mode=="front" || mode=="back"){
+                    var background=tex.GetPixel(0,0);
+                    for(int i=0;i<roles.Length;i++){
+                        var centre=cast[i].head.position+Vector3.up*.30f;
+                        var pt=camera.WorldToViewportPoint(centre);
+                        int y=Mathf.RoundToInt(pt.y*tex.height);
+                        int x=Mathf.RoundToInt(pt.x*tex.width);
+                        int crossings=0;
+                        bool last=false;
+                        for(int dx=-127;dx<=127;dx++){
+                            var c=tex.GetPixel(x+dx,y)-background;
+                            bool mark=Mathf.Max(Mathf.Abs(c.r),Mathf.Abs(c.g),Mathf.Abs(c.b))>.15f;
+                            if(mark&&!last)crossings++;
+                            if(mark&&Mathf.Abs(dx)<24)
+                                throw new InvalidOperationException("Filled loop "+roles[i]);
+                            last=mark;
+                        }
+                        if(crossings!=2)throw new InvalidOperationException("Broken loop "+roles[i]+" "+crossings);
+                    }
+                    Debug.Log("BNU INK LOOPS PASS "+mode);
+                }
                 File.WriteAllBytes(Path.Combine(dest,mode+".png"),tex.EncodeToPNG());
                 UnityEngine.Object.DestroyImmediate(tex);
             }
@@ -127,6 +142,7 @@ public static class CampusCastCheck {
         }finally{
             RenderSettings.fog=fog;camera.targetTexture=null;RenderTexture.active=prev;
             RenderTexture.ReleaseTemporary(target);
+            UnityEngine.Object.DestroyImmediate(bikeMat);
             foreach(var part in parts)UnityEngine.Object.DestroyImmediate(part);
             foreach(var mesh in poses)if(mesh)UnityEngine.Object.DestroyImmediate(mesh);
             UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
