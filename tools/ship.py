@@ -5,9 +5,10 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from time import sleep
 from urllib.error import HTTPError
 from urllib.parse import quote, urlsplit
@@ -427,6 +428,50 @@ def initialize(key):
     print('项目分支已创建。首次交付站点内容后发布并同步 README。')
 
 
+def archive_local_files(primary, number):
+    # Git removes ignored files even without --force. Keep local results, including
+    # output/claims, renders, ignored Blender sources and Unity builds.
+    generated = ['dist', '.venv', 'node_modules', '.cache/modules', '.cache/uv']
+    for unity in ('unity', 'Unity/Midnight'):
+        generated.extend(f'{unity}/{folder}' for folder in ('Library', 'Temp', 'obj'))
+    files = subprocess.check_output([
+        'git', 'ls-files', '--others', '--ignored', '--exclude-standard', '-z', '--', '.',
+        *(':(exclude,top,icase)' + path for path in generated),
+        ':(exclude,glob)**/__pycache__/**', ':(exclude,glob)**/.DS_Store',
+    ], cwd=ROOT)
+    if not files:
+        return
+    folder = primary / 'output' / datetime.now().strftime('工作树归档-%Y%m%d')
+    folder.mkdir(parents=True, exist_ok=True)
+    archive = Path(mkdtemp(prefix=f'pr-{number}-', dir=folder))
+    for name in files.rstrip(b'\0').split(b'\0'):
+        relative = Path(os.fsdecode(name))
+        target = archive / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / relative, target, follow_symlinks=False)
+    print('本地成果已归档', archive)
+
+
+def recycle_worktree(pr):
+    first = git('worktree', 'list', '--porcelain', '-z').partition('\0')[0]
+    primary = Path(first.removeprefix('worktree ')).resolve()
+    branch = git('branch', '--show-current')
+    if ROOT == primary or not branch.startswith('task/'):
+        print('保留主目录或长期分支', ROOT)
+        return
+    if (pr['isCrossRepository'] or branch != pr['headRefName']
+            or git('rev-parse', 'HEAD') != pr['headRefOid']):
+        print('当前目录与已交付的任务或版本有差异，保留', ROOT)
+        return
+    if git('status', '--porcelain', '--untracked-files=normal'):
+        print('工作区还有改动或新文件，保留', ROOT)
+        return
+    archive_local_files(primary, pr['number'])
+    os.chdir(primary)
+    subprocess.run(['git', 'worktree', 'remove', str(ROOT)], check=True)
+    print('已回收临时工作树', ROOT, '· 保留本地分支', branch)
+
+
 def main():
     os.chdir(ROOT)
     p = argparse.ArgumentParser(description='创建或复用 PR，交给对应负责人合并。负责人运行时等待 campus-check 通过并跟踪发布')
@@ -444,6 +489,8 @@ def main():
     mode.add_argument('--status', type=int, metavar='N', help='只读查询 PR 和线上生效状态')
     p.add_argument('--head', help='指定本次审查过的完整 PR 提交号，与 --merge 同用')
     p.add_argument('--body-file', help='新 PR 的正文文件')
+    p.add_argument('--recycle-worktree', action='store_true',
+                   help='交付成功后归档本地成果，回收本次临时任务工作树并保留分支')
     p.add_argument('--issue', type=int, metavar='N', help='将本分支的 PR 关联到认领 Issue，合并后关闭')
     args = p.parse_args()
     if args.issue is not None and (args.start or args.create or args.register or args.init or args.sync_readme or args.list):
@@ -501,6 +548,11 @@ def main():
         subprocess.run([sys.executable, '-B', 'tools/board.py'])
     if not gh.receipt(pr, True):
         raise SystemExit(2)
+    if args.recycle_worktree:
+        try:
+            recycle_worktree(pr)
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f'交付已完成，工作树回收遇到问题 · {ROOT} · {error}', file=sys.stderr)
 
 
 if __name__ == '__main__':
