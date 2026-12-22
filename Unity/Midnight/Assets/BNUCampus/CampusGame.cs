@@ -269,7 +269,7 @@ namespace Bnu
             Map.SetSkyPalette(zenith,horizon,new Color(.08f,.068f,.07f),-(moon*Vector3.forward),light,.86f+.14f*t);
             Map.View.backgroundColor=RenderSettings.fogColor=horizon;
             Map.View.clearFlags=RenderSettings.skybox?CameraClearFlags.Skybox:CameraClearFlags.SolidColor;
-            RenderSettings.fogDensity=.0022f+t*.001f;
+            Campus.SetMist(Match.Seconds,t);
             RenderSettings.ambientLight=new Color(.12f,.16f,.26f);
             Map.Sun.transform.rotation=moon;
             Map.Sun.color=light;

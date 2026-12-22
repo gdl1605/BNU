@@ -10,6 +10,7 @@ Shader "Campus/Ink" {
    #pragma multi_compile_fog
    #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
    #include "CampusLamp.cginc"
@@ -56,6 +57,7 @@ Shader "Campus/Ink" {
        }
        half4 c=half4(ink,1);
        UNITY_APPLY_FOG(i.fogCoord,c);
+       c.rgb = CampusMist(c.rgb, i.world);
        return c;
    }
    ENDCG

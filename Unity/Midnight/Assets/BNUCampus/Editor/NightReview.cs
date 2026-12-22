@@ -29,14 +29,14 @@ public static class NightReview {
             var rig=CharacterRig.BuildHuman(map,person,roles[i]);
             CharacterRig.Stride(rig,.8f+i*2,.55f);
         }
-        void Capture(string name,float t,Vector3 at,Vector3 offset){
+        void Capture(string name,float t,Vector3 at,Vector3 offset,float seconds=-1){
             var moon=Quaternion.Euler(28+18*t,-35+90*t,0);
             var light=new Color(.64f,.78f,1);
             var horizon=Color.Lerp(new Color(.27f,.32f,.46f),new Color(.079f,.124f,.228f),t);
             map.SetSkyPalette(Color.Lerp(new Color(.035f,.076f,.18f),new Color(.012f,.024f,.08f),t),
                 horizon,new Color(.08f,.068f,.07f),-(moon*Vector3.forward),light,.86f+.14f*t);
             cam.backgroundColor=RenderSettings.fogColor=horizon;
-            RenderSettings.fogDensity=.0022f+t*.001f;
+            Campus.SetMist(seconds<0 ? 700*t : seconds,t);
             map.Sun.transform.rotation=moon;
             map.Sun.color=light;
             map.Sun.intensity=.42f-.16f*t;
@@ -77,6 +77,9 @@ public static class NightReview {
                 CharacterRig.Stride(rig,i*.92f,0);
             }
             Capture("lineup",.24f,Campus.P(0,21),new Vector3(0,1.48f,-5.8f));
+            group.rotation=Quaternion.Euler(0,90,0);
+            Capture("mist-actors",1,Campus.P(-530,79),new Vector3(-50,1.62f,0));
+            group.rotation=Quaternion.identity;
             Capture("distance",1,Campus.P(0,21),new Vector3(0,1.62f,-28));
             group.gameObject.SetActive(false);
             group=trio;
@@ -90,6 +93,38 @@ public static class NightReview {
             Capture("walk",.3f,Campus.P(-109,58),new Vector3(12,1.62f,-10));
             Capture("hall",.5f,Campus.P(0,126)+Vector3.up*9,new Vector3(8,-7,-47));
             Capture("plaza",1,Campus.P(26,67),new Vector3(-5,1.65f,-18));
+            // North-up comparison and eye-level checks of the same ground.
+            // Compare protected places, street widths and planting in each district.
+            Capture("track-edge",0,Campus.P(-489,253),new Vector3(-10,7,-27));
+            Capture("track-plan",0,Campus.P(-495,283),new Vector3(0,202,-.1f));
+            Capture("west-court",0,Campus.P(-657,306),new Vector3(0,113,-.1f));
+            Capture("north-row",0,Campus.P(-82,696),new Vector3(0,131,-.1f));
+            Capture("north-path",0,Campus.P(-90,674),new Vector3(14,2.2f,-.8f));
+            Capture("garden",0,Campus.P(-254,269),new Vector3(0,112,-.1f));
+            Capture("garden-view",0,Campus.P(-273,270),new Vector3(2,3,-20));
+            Capture("boulevard",0,Campus.P(-192,146),new Vector3(2,3,-32));
+            Capture("east-plan",0,Campus.P(8,540),new Vector3(0,134,-.1f));
+            Capture("east-court",0,Campus.P(70,550),new Vector3(5,3,-17));
+            Capture("east-walk",0,Campus.P(25,555),new Vector3(4,3,-15));
+            Capture("research",0,Campus.P(-253,696),new Vector3(0,124,-.1f));
+            Capture("track-gate",0,Campus.P(-554,263),new Vector3(-12,5,-4));
+            Capture("west-walk",0,Campus.P(-654,271),new Vector3(15,3,4));
+            Capture("south-walk",0,Campus.P(-419,69),new Vector3(-13,5,12));
+            Capture("joint",0,Campus.P(-560,206),new Vector3(-18,4,-2));
+            Capture("corner",0,Campus.P(-561,206),new Vector3(0,57,-.1f));
+            Capture("quad",0,Campus.P(0,57),new Vector3(0,66,-.1f));
+            Capture("roundel",0,Campus.P(0,4),new Vector3(0,55,-.1f));
+            Capture("dorm-top",0,Campus.P(-530,83),new Vector3(0,79,-.1f));
+            Capture("lawn",0,Campus.P(0,62),new Vector3(13,3.15f,-16));
+            Capture("court",0,Campus.P(0,1),new Vector3(-8,4,-13));
+            Capture("stepping",0,Campus.P(-544,67),new Vector3(8,3,-6));
+            Capture("dorm-crossing",0,Campus.P(-523,68),new Vector3(-9,2,4));
+            var street=Campus.P(-539,84);
+            var eye=new Vector3(-13,2.2f,-5);
+            Capture("mist-night",1,street,eye);
+            Capture("mist-drift",1,street,eye,740);
+            Capture("mist-court",1,Campus.P(25,555),new Vector3(4,2,-15));
+            Capture("avenue",0,Campus.P(-539,84),new Vector3(-13,2.2f,-5));
             long faces=0,verts=0;
             var filters=Object.FindObjectsOfType<MeshFilter>();
             foreach(var mf in filters){

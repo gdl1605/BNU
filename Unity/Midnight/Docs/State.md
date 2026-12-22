@@ -2,12 +2,11 @@
 
 ## 当前任务
 
-[手绘火柴人](Plans/Ink-cast.md)已替换七种人形，普通学生包括在内。夜怪、楼管和大厅黄色奶蛙保持原样。与[道路、草坪与大厅展示](Plans/Campus-paths.md)一同交付至 project/midnight。发布状态以[公网版本记录](https://snapulse.cn/bnu/p/midnight/release.json)为准。未部署独立房间服。
+[校园地面复核](Plans/Campus-ground.md)已完成广场铺装和六区重建（226 块绿地、43 处步道、17 段局部路宽变化）。[室外迷雾](Plans/Campus-mist.md)已接入。对战碰撞和微缩地图未改。Unity 和本地网页版试玩通过。交付前公网为 v26，当前版本以[发布记录](https://snapulse.cn/bnu/p/midnight/release.json)为准。独立房间服未部署。
 
 ## 已完成
 
-- 2026-12-22 完成七种手绘角色、第一人称握持、图鉴与夜间实景验证。移除了地图中不参与玩法的 12 个静态路人显示。
-- 2026-12-22 完成[实景索引](Campus-photos.md)、路面铺装、草坪花境、自行车位标线和大厅黄色奶蛙。已检查图鉴切换和场景开销。
+- v26 于 2026-12-22 经 PR #315 合入 project/midnight（863a0d0），#316 同步版本登记。已核验公网启动和 31 个分块。[七种手绘火柴人](Plans/Ink-cast.md)含普通学生，夜怪、楼管保留。[道路、草坪和大厅奶蛙](Plans/Campus-paths.md)附[实景索引](Campus-photos.md)。
 - v25 [对战绿篱](Plans/Hedge-cover.md)于 2026-12-22 经 PR #312 合入 project/midnight，提交 347ea17，PR #313 同步登记。高绿篱、侧翼通道和碰撞已接入 Unity 及房间模拟。隔离玩法、满房、双端、地图分块和回环 WebSocket 测试通过。
 - v24 [楼窗和道路绿化](Plans/Campus-landscape.md)于 2026-12-21 经 PR #307 合入 project/midnight，提交 b81a43c，已验证公网游戏，PR #308 同步登记。
 - v23 已于 2026-12-21 通过 PR #305 合入 project/midnight，合并提交 1da0301。公网已回读并进入单人游戏。[夜怪照明与步态](Plans/Night-crowd.md)包括随环境受光、按位移迈步及取消动物与掉落小模型的悬浮名称。

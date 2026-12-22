@@ -67,3 +67,15 @@ NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机�
 ## 手绘火柴人
 
 [七人复查](Plans/Ink-cast.md)要求 CampusCastCheck 检查手绘路径、骨骼、网格、着色器和骑行握点。检查 front、run、ride 和 WebGL 旋转图鉴中的头圈，烘焙网格的包围盒检查无法替代实际着色器渲染。NightReview 额外输出 lineup 和 distance。核对 BNU SCENERY WALKERS 的数量，当前地图两种格式均有 12 个静态路人。重新打包 life.glb 后复查原型特征。
+
+## 广场和宿舍地面
+
+运行 NightReview.Run，用 quad、roundel、dorm-top 三张北向俯视图核对[影像参照](Plans/Campus-ground.md)。用 lawn、court 看花坛和圆形镶边，用 stepping、dorm-crossing 检查石板与墙脚、绿篱开口，用 avenue 检查沥青和路缘。记录 BNU LANDSCAPE，确认 BNU HEDGE PASS，在网页端进入单人局复查地面。
+
+## 六区布局
+
+在有 NumPy 和 Shapely 2.1.2 的环境下运行 `python Tools/bake_landscape.py Assets/StreamingAssets/BNUCampus/campus.bnu --output Build/repeat.bin`，对比 Resources/BNULandscape.bytes。底模变化时先复核设施编号、边界、楼门与路宽，再更新数据。核对 BNU DISTRICTS 与[六区统计](Plans/Campus-ground.md)，看 north-row、west-court、south-walk、research、east-plan 的通路，重点检查 east-court、track-plan 和 track-gate 内无新树，joint 和 corner 过渡回原路缘。重建 WebGL 后实走出生点附近路段。
+
+## 迷雾
+
+运行 NightReview.Run。avenue、mist-night 对比黄昏与入夜，mist-night、mist-drift 相差 40 秒，核对远雾有变而近处路缘清晰。看 distance、mist-actors 中 28 和 50 米的人物，再检查 mist-court 和夜怪。WebGL 进大厅和单人局，查看远方路口、绿篱与灯下步道，确认无着色器报错。

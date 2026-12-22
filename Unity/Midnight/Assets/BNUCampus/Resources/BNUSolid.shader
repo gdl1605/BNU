@@ -13,6 +13,7 @@ Shader "Campus/Solid" {
    #pragma multi_compile_fog
    #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap novertexlight
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
    #include "Lighting.cginc"
    #include "AutoLight.cginc"
    fixed4 _Color;
@@ -63,6 +64,7 @@ Shader "Campus/Solid" {
     half3 lit = _Color.rgb * (indirect + _LightColor0.rgb * (ndotl * shadow * 0.95h)) + _LightColor0.rgb * spec + skyH * rim + _EmissionColor.rgb;
     half4 c = half4(ACESFilm(lit * 1.04h), 1.0h);
     UNITY_APPLY_FOG(i.fogCoord, c);
+    c.rgb = CampusMist(c.rgb, i.worldPos);
     return c;
    }
    ENDCG

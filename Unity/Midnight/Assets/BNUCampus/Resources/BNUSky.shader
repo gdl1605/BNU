@@ -15,6 +15,7 @@ Shader "Campus/Sky" {
    #pragma vertex vert
    #pragma fragment frag
    #include "UnityCG.cginc"
+   #include "CampusMist.cginc"
 
    half4 _Zenith, _Horizon, _Ground, _SunCol;
    float4 _SunDir;
@@ -79,6 +80,8 @@ Shader "Campus/Sky" {
       col += half3(0.85, 0.92, 1.0) * _Night * twinkle * smoothstep(0.06, 0.35, d.y);
      }
     }
+    if (_CampusMist.z>0 && _WorldSpaceCameraPos.y<45.)
+     col = lerp(col,CampusMistHorizon(),(1.-smoothstep(0.,.16,abs(d.y)))*(1.-smoothstep(10.,45.,_WorldSpaceCameraPos.y)));
     return half4(col, 1.0);
    }
    ENDCG
