@@ -13,9 +13,10 @@ description: 交付 BNU 工作分支。创建或复用 PR，按项目归属交�
 
 按[分支约定](../../../AGENTS.md#分支与交付)识别当前项目。个人 Fork 走[网页 PR 流程](../../../docs/试跑.md#通过-fork-贡献)。协作者从 `bash tools/ship.sh --start 项目编号 任务名` 开始。按[节点完成约定](../../../AGENTS.md#节点完成时)处理发布提醒。看 Demo 用 `bash tools/ship.sh --demo`，只在本机构建并提供试玩链接。
 
-1. 查看工作区和暂存区，用明确路径提交本次修改。`git fetch origin` 后用 `bash tools/ship.sh --plan` 读取目标，用 `git log --oneline origin/归属分支..HEAD` 核对整条分支。脚本会推送分支上的全部提交。其他任务的提交单独留在原分支。
+1. 串行任务在同一工作目录切换任务分支。并行或隔离在途工作时按需使用独立工作树。查看工作区和暂存区，用明确路径提交本次修改。`git fetch origin` 后用 `bash tools/ship.sh --plan` 读取目标，用 `git log --oneline origin/归属分支..HEAD` 核对整条分支。脚本会推送分支上的全部提交。其他任务的提交单独留在原分支。
 2. 按 [PR 模板](../../../.github/pull_request_template.md) 写明部位、依据和实际预览。完整解决认领任务时给交付命令加 `--issue 编号`，由脚本关联并在合并后关闭 Issue。部分完成时正文用 `Refs #编号`。复用 PR 时核对已有正文和关联。
-3. 在任务分支运行 `git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s -- --body-file output/pr.md`。出现「等待 @账号 审核合并」时返回负责人、PR 地址和 HEAD，交付停在待审核。负责人和 Gary 执行时等待 `campus-check` 通过，按提交号合并并回读结果。遇到冲突、检查失败或审查阻塞，报告具体原因和 PR 地址。
+3. 在任务分支运行 `git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s -- --body-file output/pr.md`。本轮由 Agent 创建的临时工作树在最终交付时追加 `--recycle-worktree`。先结束该任务的临时预览，把需保留的构建成品放进 `output/`。用户仍在使用的目录留到任务结束再回收。
+4. 出现「等待 @账号 审核合并」时返回负责人、PR 地址和 HEAD，保留工作树。负责人和 Gary 执行时等待 `campus-check` 通过，按提交号合并并回读结果。遇到冲突、检查失败或审查阻塞，报告具体原因和 PR 地址。最终交付后回到主目录，按回执报告[本地成果路径和工作树状态](../../../docs/上线.md#临时工作树回收)，本地分支保留。
 
 ## 玩法项目
 

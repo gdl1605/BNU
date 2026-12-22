@@ -5,7 +5,9 @@
 ## 分支与交付
 
 - 先确认用户的项目。真实校园归 `main`。每个玩法、游戏或平行宇宙长期维护在 `project/<id>`，映射以 `origin/main` 的 [projects.json](projects.json) 为准。命令与授权见 [项目分支](docs/exec-plans/active/玩法项目.md)。
-- 每次开工用 `bash tools/ship.sh --start <id> <任务名>` 从对应远端归属分支创建 `task/<id>/<任务名>`。切换后读取该分支自己的 AGENTS.md、Skill 和工具。已有任务在原任务分支继续。历史个人分支按真实校园处理。
+- 串行任务复用现有目录，用 `bash tools/ship.sh --start <id> <任务名>` 从对应远端归属分支切到新的 `task/<id>/<任务名>`。已有任务在原工作树继续。切换后读取该分支自己的 AGENTS.md、Skill 和工具。历史个人分支按真实校园处理。
+- 需要并行开发或隔离其他人的在途修改时，先用 `git worktree list` 查找可复用的目录，再按需创建独立 worktree。同一任务的开发、预览、修订和交付共用一个目录。
+- 本轮由 Agent 新建的临时工作树在最后一次 ship 时加 `--recycle-worktree`，交付成功后归档本地成果并移除该工作树，保留本地 Git 分支。主目录、用户长期工作树、在用的预览和待审核任务保持原位。交付时报告[归档和回收结果](docs/上线.md#临时工作树回收)。
 - 归属分支在授权初始化后只接收 PR。用户要求 ship、提 PR 或发布时核对整条任务分支。协作者通过 [bnu-ship](.agents/skills/bnu-ship/SKILL.md) 创建或复用 PR。项目负责人和 Gary 等待 campus-check 通过后合并指定提交并回读网址。跨项目贡献在提交 PR 后交给负责人，返回 PR 链接和负责人。普通贡献者走 [Fork 流程](docs/试跑.md#通过-fork-贡献)。只读请求保持原范围。
 - 每次 ship 在当前任务分支运行 `git fetch -q origin main && git show origin/main:tools/ship.sh | bash -s --`，参数接在末尾。先更新并运行主站交付工具；main 的任务分支合入最新主线后再提 PR，独立项目继续使用自己的构建规则和归属分支。
 - 受委托创建玩法时，具有仓库写权限的成员用自己的 GitHub 账号执行 `bash tools/ship.sh --create <id> <标题>`。主站 PR 检查新条目属于 PR 作者；已有项目的登记由主站维护人管理。
