@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>午夜之前 · BNU 海淀校园</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #06101c; color: #eef5f8;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    }
+    #stage { position: fixed; inset: 0; width: 100%; height: 100%; }
+    #unity-canvas {
+      width: 100%; height: 100%; display: block;
+      background: #06101c; outline: none;
+    }
+    #boot {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 30% 20%, #0d2238 0%, #06101c 70%);
+      z-index: 10; transition: opacity 0.35s ease;
+    }
+    #boot.hidden { opacity: 0; pointer-events: none; }
+    .card {
+      width: min(520px, 90vw); padding: 34px 36px;
+      background: rgba(6, 16, 26, 0.94);
+      border-top: 4px solid #61fad1;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .tag { font-size: 13px; letter-spacing: 0.25em; color: #61fad1; margin-bottom: 12px; }
+    h1 { font-size: 36px; font-weight: 600; margin-bottom: 10px; }
+    .sub { font-size: 15px; color: #ffd063; margin-bottom: 22px; line-height: 1.5; }
+    .bar-bg { width: 100%; height: 10px; background: #1d3545; overflow: hidden; margin-bottom: 12px; }
+    .bar-fill { width: 0%; height: 100%; background: #61fad1; transition: width 0.12s linear; }
+    .meta { display: flex; justify-content: space-between; font-size: 13px; color: #9eb7c4; }
+    .room-pill {
+      margin-top: 16px; padding: 10px 14px;
+      background: rgba(97, 250, 209, 0.1); border-left: 3px solid #61fad1;
+      font-size: 14px; color: #61fad1; display: none;
+    }
+    .err { margin-top: 16px; color: #ff694a; font-size: 14px; display: none; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="unity-canvas" tabindex="0"></canvas>
+  </div>
+  <div id="boot">
+    <div class="card">
+      <div class="tag">BNU / 海淀校园</div>
+      <h1>午夜之前</h1>
+      <div class="sub">浏览器即点即玩 · 21:30 后从东门撤离</div>
+      <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+      <div class="meta">
+        <span id="status">正在加载引擎模块…</span>
+        <span id="pct">0%</span>
+      </div>
+      <div class="room-pill" id="room-pill"></div>
+      <div class="err" id="err"></div>
+    </div>
+  </div>
+  <script src="Build/{{{ LOADER_FILENAME }}}"></script>
+  <script>
+    (function () {
+      var canvas = document.getElementById("unity-canvas");
+      var boot = document.getElementById("boot");
+      var bar = document.getElementById("bar");
+      var pct = document.getElementById("pct");
+      var status = document.getElementById("status");
+      var errEl = document.getElementById("err");
+      var roomPill = document.getElementById("room-pill");
+
+      try {
+        var params = new URLSearchParams(window.location.search || "");
+        var room = (params.get("room") || "").trim().toUpperCase();
+        if (room) {
+          roomPill.style.display = "block";
+          roomPill.textContent = "检测到邀请房间号：" + room + "，加载完成后将自动加入";
+        }
+      } catch (e) {}
+
+      var buildUrl = "Build";
+      var config = {
+        dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+        frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+        codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "{{{ COMPANY_NAME }}}",
+        productName: "{{{ PRODUCT_NAME }}}",
+        productVersion: "{{{ PRODUCT_VERSION }}}",
+        matchWebGLToCanvasSize: true
+      };
+
+      createUnityInstance(canvas, config, function (progress) {
+        var p = Math.round(progress * 100);
+        bar.style.width = p + "%";
+        pct.textContent = p + "%";
+        status.textContent = p < 90 ? "正在加载游戏程序…" : "正在初始化 WebGL 渲染环境…";
+      }).then(function () {
+        boot.classList.add("hidden");
+        setTimeout(function () { boot.style.display = "none"; }, 400);
+        canvas.focus();
+      }).catch(function (message) {
+        status.textContent = "启动失败";
+        errEl.style.display = "block";
+        errEl.textContent = String(message || "未知错误");
+      });
+    })();
+  </script>
+</body>
+</html>
