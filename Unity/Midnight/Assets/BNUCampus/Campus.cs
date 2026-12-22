@@ -35,7 +35,8 @@ namespace Bnu
         Shader solidShader;
         public Camera View;
         public Light Sun;
-        public int MeshCount;
+        public int MeshCount; // Decoded source records, including decorative walkers.
+        public int SceneryWalkers {get;private set;}
         public int TotalChunks {get;private set;}
         public int LoadedChunks {get;private set;}
         public bool AllChunksLoaded=>TotalChunks==0||LoadedChunks>=TotalChunks;
@@ -200,10 +201,22 @@ namespace Bnu
                 o+=3*stride;
             }
         }
+        static bool IsSceneryWalker(int v,int k,byte[] verts){
+            bool RGB(int offset,int r,int g,int b)=>verts[offset]==r&&verts[offset+1]==g&&verts[offset+2]==b;
+            int end=v*28-4;
+            return (v==3708 && k==21480 && RGB(24,50,49,53) && RGB(end,220,219,208)) ||
+                   (v==3942 && k==22776 && RGB(24,138,134,122) && RGB(end,198,197,192)) ||
+                   (v==4159 && k==23994 && RGB(24,67,86,105) && RGB(end,198,197,192));
+        }
         void AddMesh(int v,int k,byte[] verts,byte[] inds,bool use16){
+            // life.glb contains three static Walker prototypes. Both map formats
+            // retain the topology and colours, but lose the source object names.
+            // Only simulated students should appear as pedestrians in a match.
+            int number=MeshCount++;
+            if(IsSceneryWalker(v,k,verts)){SceneryWalkers++;return;}
             PrepareFacade(verts);
             var flags=MeshUpdateFlags.DontRecalculateBounds|MeshUpdateFlags.DontValidateIndices;
-            var m=new Mesh {name="Campus "+MeshCount++}; assets.Add(m);
+            var m=new Mesh {name="Campus "+number}; assets.Add(m);
             m.SetVertexBufferParams(v,Layout);
             m.SetVertexBufferData(verts,0,0,v*28,0,flags);
             m.SetIndexBufferParams(k,use16?IndexFormat.UInt16:IndexFormat.UInt32);

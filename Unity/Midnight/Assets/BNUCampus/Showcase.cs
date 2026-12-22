@@ -218,7 +218,7 @@ namespace Bnu
                     float atkWave = scModelAnim == 5 ? Mathf.Sin(((t % 0.85f) / 0.85f) * Mathf.PI) : 0f;
                     showcaseActor.transform.position = ShowcaseOrigin + Vector3.up * jumpH;
                     showcaseActor.transform.rotation = Quaternion.identity;
-                    if (speedAmp > 0 && showcaseRig.ankleL)
+                    if ((speedAmp > 0 || (showcaseRig.ink && scModelAnim == 0)) && showcaseRig.ankleL)
                     {
                         CharacterRig.Stride(showcaseRig, t * freq, speedAmp);
                         return;

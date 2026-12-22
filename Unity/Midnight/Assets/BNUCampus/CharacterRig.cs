@@ -10,13 +10,13 @@ namespace Bnu
     {
         public Transform leftLeg, rightLeg, kneeL, kneeR, ankleL, ankleR, leftArm, rightArm, elbowL, elbowR, torso, head, tail;
         public Renderer meshRenderer;
+        public bool ink;
     }
 
     public static class CharacterRig
     {
-        static readonly Color Skin=new Color(.98f,.7f,.49f);
+        static readonly Color PenColour=Students.InkColour(ActorRole.Player);
         static readonly Color Indigo=new Color(.09f,.23f,.58f);
-        static readonly Color Ivory=new Color(1,.94f,.79f);
         static readonly Color Yellow=new Color(1,.67f,.12f);
         static Transform Box(Campus map, Transform parent, float x, float y, float z, float w, float h, float l, Color c, float rx = 0, float ry = 0, float rz = 0)
         {
@@ -66,15 +66,22 @@ namespace Bnu
                 float thigh=-34*reach-15*recovery;
                 float knee=4+Mathf.Max(0,-reach)*24+recovery*54;
                 float foot=32*Mathf.Max(0,-reach)+22*recovery-9*Mathf.Max(0,reach);
-                (side<0?rig.leftLeg:rig.rightLeg).localRotation=Quaternion.Euler(thigh,0,side*2);
+                (side<0?rig.leftLeg:rig.rightLeg).localRotation=Quaternion.Euler(thigh,0,side*(rig.ink?16-10*speed:2));
                 (side<0?rig.kneeL:rig.kneeR).localRotation=Quaternion.Euler(knee,0,0);
                 (side<0?rig.ankleL:rig.ankleR).localRotation=Quaternion.Euler(foot-thigh-knee,0,0);
-                (side<0?rig.leftArm:rig.rightArm).localRotation=Quaternion.Euler(31*reach,0,side*(6+3*speed));
+                (side<0?rig.leftArm:rig.rightArm).localRotation=Quaternion.Euler(31*reach,0,side*(rig.ink?18-9*speed:6+3*speed));
                 (side<0?rig.elbowL:rig.elbowR).localRotation=Quaternion.Euler(-12-35*speed+9*reach,0,0);
             }
             rig.torso.localPosition=Vector3.up*(.89f+.012f*Mathf.Abs(swing));
             rig.torso.localRotation=Quaternion.Euler(7*speed,6*swing,0);
             rig.head.localRotation=Quaternion.Euler(-5*speed,-4*swing,0);
+        }
+
+        // A rounded pen stroke terminates at the existing grip pivot.
+        static void PenArm(Campus map, Transform grip, float length) {
+            const float width=.041f;
+            Cyl(map,grip,0,-length*.5f,0,width,length*.5f,width,PenColour);
+            Sph(map,grip,0,0,0,width,width,width,PenColour);
         }
 
         public static GameObject BuildHeldWeapon(Campus map, Item weapon, Transform camParent)
@@ -83,15 +90,15 @@ namespace Bnu
             var held = new GameObject(CampusGame.Gear[(int)weapon]);
             held.transform.SetParent(camParent, false);
 
-            // Bare fingers and the cuff of the blue and cream college jacket.
-            var hand=Pivot("Hand",held.transform,.023f,-.087f,-.042f);
+            // Keep the item pose and end the stroke at the grip.
+            // The old finger meshes reached forward from the wrist. Seat the
+            // rounded line end against each prop now that there are no fingers.
+            var hand=Pivot("Hand",held.transform,0,0,0);
+            hand.localPosition=weapon==Item.Book ? new Vector3(.052f,-.087f,-.033f)
+                              :weapon==Item.Pen ? new Vector3(.012f,-.068f,-.012f)
+                              :new Vector3(.012f,-.03f,-.012f);
             hand.localRotation=Quaternion.Euler(43,-8,15);
-            Cyl(map,hand,0,-.156f,0,.104f,.094f,.111f,Ivory);
-            Cyl(map,hand,0,-.066f,0,.098f,.032f,.098f,Indigo);
-            Cyl(map,hand,0,-.067f,0,.10f,.005f,.10f,Ivory);
-            Sph(map,hand,0,.012f,.003f,.088f,.117f,.066f,Skin);
-            for(int i=0;i<4;i++)Sph(map,hand,-.013f,.061f-i*.018f,.032f,.085f-i*.006f,.025f,.032f,Skin);
-            Sph(map,hand,-.039f,.039f,.012f,.035f,.073f,.036f,Skin);
+            PenArm(map,hand,.28f);
             if (weapon == Item.Book)
             {
                 // Textbook
@@ -149,20 +156,12 @@ namespace Bnu
             float hzB = dog ? -.095f : -.065f;
             handL = Pivot("LeftHand", root.transform, -.085f, .02f, hzF);
             handL.localRotation = Quaternion.Euler(28f, 34f, -38f);
-            Cyl(map, handL, -.04f, -.16f, -.03f, .082f, .085f, .088f, Ivory, 12f, 0, 18f);
-            Cyl(map, handL, -.02f, -.075f, -.01f, .078f, .028f, .078f, Indigo, 10f, 0, 14f);
-            Sph(map, handL, .012f, .010f, .005f, .072f, .092f, .056f, Skin);
-            for (int i = 0; i < 4; i++) Sph(map, handL, .035f, .042f - i * .016f, .022f, .062f, .021f, .028f, Skin);
-            Sph(map, handL, .032f, .032f, -.016f, .030f, .055f, .028f, Skin);
+            PenArm(map,handL,.27f);
 
             // Right hand gripping the hind two legs (-Z rear side)
             handR = Pivot("RightHand", root.transform, .085f, .02f, hzB);
             handR.localRotation = Quaternion.Euler(26f, -32f, 36f);
-            Cyl(map, handR, .04f, -.16f, -.03f, .082f, .085f, .088f, Ivory, 12f, 0, -18f);
-            Cyl(map, handR, .02f, -.075f, -.01f, .078f, .028f, .078f, Indigo, 10f, 0, -14f);
-            Sph(map, handR, -.012f, .010f, .005f, .072f, .092f, .056f, Skin);
-            for (int i = 0; i < 4; i++) Sph(map, handR, -.035f, .042f - i * .016f, .022f, .062f, .021f, .028f, Skin);
-            Sph(map, handR, -.032f, .032f, -.016f, .030f, .055f, .028f, Skin);
+            PenArm(map,handR,.27f);
 
             return root;
         }
@@ -195,7 +194,7 @@ namespace Bnu
                 Box(map, rig.transform, .118f, -.045f, .095f, .012f, .012f, .12f, dark);
             }
 
-            // Left & right grips, brake levers, and student hands with college jacket sleeves
+            // Left & right grips, brake levers, and pen strokes
             for (int s = -1; s <= 1; s += 2)
             {
                 Cyl(map, rig.transform, s * .235f, 0, -.004f, .034f, .085f, .034f, gripCol, 0, s * 10, 90);
@@ -203,15 +202,7 @@ namespace Bnu
 
                 var hand = Pivot(s < 0 ? "HandL" : "HandR", rig.transform, s * .235f, .008f, -.018f);
                 hand.localRotation = Quaternion.Euler(78, s * -16, s * -10);
-                // Cream college jacket forearm + indigo ribbed cuff + cream stripe
-                Cyl(map, hand, s * .025f, -.22f, -.01f, .092f, .145f, .096f, Ivory);
-                Cyl(map, hand, s * .010f, -.088f, -.004f, .084f, .032f, .086f, Indigo);
-                Cyl(map, hand, s * .010f, -.089f, -.004f, .086f, .005f, .088f, Ivory);
-                // Palm + wrapped fingers + thumb gripping the handlebar
-                Sph(map, hand, 0, -.002f, .008f, .078f, .092f, .056f, Skin);
-                for (int i = 0; i < 4; i++)
-                    Sph(map, hand, s * (-.028f + i * .018f), .036f, .022f, .022f, .056f, .042f, Skin);
-                Sph(map, hand, -s * .038f, .018f, -.006f, .030f, .052f, .030f, Skin);
+                PenArm(map,hand,.37f);
             }
             return rig;
         }

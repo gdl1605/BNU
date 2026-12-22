@@ -3,6 +3,7 @@ namespace Bnu {
  public sealed partial class CampusGame {
     GameObject subject;
     RigJoints portrait;
+    ActorRole portraitRole;
     Camera lens;
     RenderTexture film;
     Texture2D dusk,shade,contact;
@@ -33,16 +34,23 @@ namespace Bnu {
         }
         Map.View.transform.SetPositionAndRotation(new Vector3(-13,1.48f,37),Quaternion.Euler(-7,3,0));
         lens.enabled=true;
+        // The lobby mascot is independent of the selected campus guide entry.
+        var curRole=page==3 ? cast[uniform] : ActorRole.Beast;
+        if(subject && portraitRole!=curRole){
+            Destroy(subject);
+            subject=null;
+            turn=0;
+        }
         if(!subject){
             subject=new GameObject("Uniform");subject.layer=30;
-            portrait=Students.Make(subject.transform,cast[uniform]);
+            portraitRole=curRole;
+            portrait=Students.Make(subject.transform,curRole);
             subject.transform.position=Vector3.up*500;
         }
         float t=Time.unscaledTime;
         if(Input.GetMouseButton(0)&&Input.mousePosition.x>Screen.width*.52f&&Input.mousePosition.x<Screen.width*.87f)
             turn-=Input.GetAxisRaw("Mouse X")*3f;
         subject.transform.rotation=Quaternion.Euler(0,166+turn+Mathf.Sin(t*.65f)*6,0);
-        var curRole=cast[uniform];
         if(curRole==ActorRole.Beast||curRole==ActorRole.BeastPink||curRole==ActorRole.BeastDog||curRole==ActorRole.BeastMouse){
             subject.transform.localScale=Vector3.one*.88f;
             portrait.torso.localPosition=Vector3.up*(.82f+.08f*Mathf.Abs(Mathf.Sin(t*3)));
@@ -51,12 +59,12 @@ namespace Bnu {
         }
         portrait.torso.localPosition=new Vector3(0,.89f+.009f*Mathf.Sin(t*2),0);
         portrait.head.localRotation=Quaternion.Euler(1+2*Mathf.Sin(t),7+Mathf.Sin(t*.7f)*4,-2);
-        portrait.leftArm.localRotation=Quaternion.Euler(-5+2*Mathf.Sin(t*2),0,-6);
-        portrait.rightArm.localRotation=Quaternion.Euler(10,0,8);
+        portrait.leftArm.localRotation=Quaternion.Euler(-5+2*Mathf.Sin(t*2),0,-19);
+        portrait.rightArm.localRotation=Quaternion.Euler(10,0,16);
         portrait.elbowL.localRotation=Quaternion.Euler(-13,0,0);
         portrait.elbowR.localRotation=Quaternion.Euler(-13,0,0);
-        portrait.leftLeg.localRotation=Quaternion.Euler(-2,0,-4);
-        portrait.rightLeg.localRotation=Quaternion.Euler(2,0,5);
+        portrait.leftLeg.localRotation=Quaternion.Euler(-2,0,-17);
+        portrait.rightLeg.localRotation=Quaternion.Euler(2,0,15);
     }
     static readonly Color Paper=new Color(.995f,.953f,.846f),Coral=new Color(1f,.47f,.30f),Ocean=new Color(.036f,.075f,.14f,1);
     bool Tap(float x,float y,float w,float h,string label,Color bg,Color fg,int size=16){
@@ -205,6 +213,6 @@ namespace Bnu {
         if(status!="")ShadowLabel(x,y+543,490,status,15,Gold);
         if(joining&&Tap(x,y+591,106,35,"取消",Ink,White))BackToMenu("已取消连接");
     }
-    void Switch(int d){uniform=(uniform+d+cast.Length)%cast.Length;turn=0;if(subject)Destroy(subject);}
+    void Switch(int d){uniform=(uniform+d+cast.Length)%cast.Length;turn=0;}
  }
 }

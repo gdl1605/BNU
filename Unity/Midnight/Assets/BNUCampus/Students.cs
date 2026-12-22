@@ -1,4 +1,4 @@
-// Original stylised campus cast. One cached skinned mesh per uniform.
+// Original stylised campus cast. One cached skinned mesh per role.
 #if !MIDNIGHT_SERVER
 using UnityEngine;
 using System.Collections.Generic;
@@ -128,14 +128,17 @@ static partial class Students {
             bones[i+6].localPosition=new Vector3(sign*.49f,.04f,.04f);
         }
     }
+    bool ink=DrawInInk(role);
+    if(ink)bones[1].localPosition=Vector3.up*.287f;
     if(!cache.TryGetValue(role,out var mesh)||!mesh){
-        mesh=new Tailor().Sew(root,bones,role);cache[role]=mesh;
+        mesh=ink ? new InkDrawing().Build(root,bones,role) : new Tailor().Sew(root,bones,role);cache[role]=mesh;
     }
-    if(!cloth)cloth=new Material(Resources.Load<Shader>("CampusCloth"));
+    if(ink&&!inkMaterial)inkMaterial=new Material(Resources.Load<Shader>("CampusInk"));
+    if(!ink&&!cloth)cloth=new Material(Resources.Load<Shader>("CampusCloth"));
     var skin=root.gameObject.AddComponent<SkinnedMeshRenderer>();
-    skin.sharedMesh=mesh;skin.bones=bones;skin.rootBone=root;skin.sharedMaterial=cloth;
+    skin.sharedMesh=mesh;skin.bones=bones;skin.rootBone=root;skin.sharedMaterial=ink?inkMaterial:cloth;
     skin.localBounds=new Bounds(Vector3.up, new Vector3(2.2f,2.5f,2.5f));
-    return new RigJoints{torso=t,head=bones[1],leftLeg=bones[2],rightLeg=bones[3],kneeL=bones[4],kneeR=bones[5],leftArm=bones[6],rightArm=bones[7],elbowL=bones[8],elbowR=bones[9],ankleL=bones[10],ankleR=bones[11]};
+    return new RigJoints{ink=ink,torso=t,head=bones[1],leftLeg=bones[2],rightLeg=bones[3],kneeL=bones[4],kneeR=bones[5],leftArm=bones[6],rightArm=bones[7],elbowL=bones[8],elbowR=bones[9],ankleL=bones[10],ankleR=bones[11]};
  }
  sealed partial class Tailor{
     readonly List<Vector3> v=new List<Vector3>();

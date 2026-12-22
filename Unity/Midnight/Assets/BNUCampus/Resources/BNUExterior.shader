@@ -13,6 +13,7 @@ Shader "Campus/Exteriors" {
    Tags { "LightMode"="ForwardBase" }
    Cull Off
    CGPROGRAM
+   #pragma target 3.0
    #pragma vertex vert
    #pragma fragment frag
    #pragma multi_compile_fog
@@ -121,6 +122,35 @@ Shader "Campus/Exteriors" {
      }
     }
 
+    // Only the near-horizontal campus paving gets joints. Use world metres so mesh
+    // boundaries and the streamed WebGL chunks agree. Filter before the grid aliases.
+    float2 dx=ddx(i.worldPos.xz), dz=ddy(i.worldPos.xz);
+    float2 footprint=abs(dx)+abs(dz);
+    half3 finish = half3(1,1,1);
+    bool low = i.worldPos.y < .07 && i.worldPos.y > -.04 && n.y > .8h;
+    bool stone = abs(tag-140.0h)<.5h;
+    bool yellowEdge = stone && i.color.r > i.color.g*1.42h && i.color.b < i.color.g*.53h;
+    if (stone && low && !yellowEdge && camDist < 48.0) {
+      // Small permeable pavers on raised walks, larger granite flags in the forecourt.
+      bool walk = i.worldPos.y>.028;
+      bool dorm = i.worldPos.x < -215;
+      float2 size = walk ? float2(.30,.16) : float2(.8,.53);
+      float2 tile = i.worldPos.xz / size;
+      tile.x += walk ? frac(floor(tile.y)*.5) : 0;
+      float2 cell = floor(tile);
+      float2 edge = (.5-abs(frac(tile)-.5))*size;
+      float2 aa = max(footprint*.55,.0007);
+      float2 joint = 1-smoothstep(.004-aa,.004+aa,edge);
+      float2 fade = saturate(1-footprint*3/size);
+      half groove = max(joint.x*fade.x,joint.y*fade.y);
+      float2 h = frac(cell*float2(.1031,.11369));
+      h += dot(h,h.yx+19.19);
+      half variation = frac((h.x+h.y)*h.y);
+      half valueShift = (variation-.5h)*.21h;
+      half3 tint = walk && dorm && variation>.65h ? half3(1.14h,.82h,.74h) : half3(1,1,1);
+      finish = lerp(half3(1,1,1),tint*(1+valueShift),min(fade.x,fade.y))*(1-.52h*groove);
+    }
+
     half ndotl = saturate(dot(n, L));
     half ndotv = max(saturate(dot(n, V)), 0.001h);
     half3 H = normalize(L + V);
@@ -151,6 +181,8 @@ Shader "Campus/Exteriors" {
      half backTrans = pow(saturate(dot(V, -L)), 3.0h) * (0.25h + 0.75h * shadow) * 0.34h;
      half leafRim = pow(1.0h - ndotv, 3.0h) * 0.08h;
      lit = albedo * (indirect * 1.15h + _LightColor0.rgb * (wrap * 0.92h + backTrans)) + _SkyHorizon.rgb * leafRim * ao;
+     // Thin petals transmit a little of the ambient skylight even in deep shade.
+     if (abs(tag-244.0h)<.5h) lit += albedo * (_SkyHorizon.rgb*.32h + half3(.034h,.021h,.012h));
     } else if (tag >= 64.0h && tag < 124.0h) {
      // Architectural glass & bronze/metallic trim
      bool isGlass = tag >= 88.0h;
@@ -211,16 +243,31 @@ Shader "Campus/Exteriors" {
     half grain=dot(gravelDet,half3(.3,.6,.1));
     bool turf = tag>=159 && tag<193;
     if (turf) {
-      // Keep the lawn green in the shadow of the buildings. Reuse existing turf and gravel samples.
-      lit = lit*half3(.87h,.71h,.92h) + half3(.018,.032,.029)*(.52h+turfDet.g*1.9h+grain*.4h);
+      // Break up repetition across the broad lawns and keep the margins in shade.
+      half fieldSample = tex2Dgrad(_TurfTex, i.worldPos.xz*.067 + float2(.18,.43),dx*.067,dz*.067).g;
+      half margin = saturate(i.color.g*3.6h+.12h);
+      half3 field = lerp(half3(.72h,.81h,.74h),half3(1.24h,1.18h,.88h),saturate(fieldSample*2.9h));
+      lit = (lit*half3(.82h,.75h,.73h)+half3(.014,.036,.020)*(.45h+turfDet.g*2.4h+grain*.55h))*field*margin;
     } else if (tag<225) {
       lit += half3(.029,.040,.062)*surface*(.82+grain);
+    }
+    if (yellowEdge) {
+      // Ochre curb paint remains visible on the narrow vertical face at night.
+      lit += half3(.091,.042,.009)*(.7+grain);
+    } else if (low && abs(tag-208.0h)<.5h) {
+      if (i.color.r > .52h) {
+        lit += half3(.078,.088,.097)*(.74+grain);
+      } else if (i.worldPos.y<-.01 && i.color.r<.15h) {
+        half aggregate = tex2Dgrad(_GravelTex, i.worldPos.xz*1.92,dx*1.92,dz*1.92).g;
+        finish = (.68h+aggregate*.61h+stoneDet.r*.32h)*half3(.94h,.94h,.93h);
+      }
     }
     // Nearby paving, steps and lamp posts share the same spill as the pedestrians.
     if (tag < 248.0h && i.worldPos.y < 4.2 && camDist < 110.0h) {
       half fade = saturate((110.0h-camDist)*.025h);
       lit += CampusLamp(i.worldPos,n) * (albedo*.72h+.055h) * fade;
     }
+    lit *= finish;
     // Subtle sun-tinted aerial perspective haze at far distances
     half haze = saturate(1.0h - exp(-camDist * 0.0014h));
     half sunScatter = pow(saturate(dot(-V, L)), 6.0h) * 0.22h;

@@ -12,6 +12,7 @@ public static class NightReview {
         var dest=System.Environment.GetEnvironmentVariable("BNU_CAST_OUTPUT")??Path.GetFullPath("Build/Cast");
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var map=new Campus(new GameObject("Night review"));
+        Debug.Log("BNU SCENERY WALKERS "+map.SceneryWalkers);
         var cam=map.View;
         cam.fieldOfView=55;
         var rt=RenderTexture.GetTemporary(1440,810,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default,4);
@@ -63,11 +64,30 @@ public static class NightReview {
             Capture("cover",0,cover+Campus.P(1.25f,2),new Vector3(-1.25f,1.62f,-8));
             Capture("flank",0,cover+Campus.P(1.25f,2),new Vector3(5,1.62f,-6));
             group.gameObject.SetActive(false);
+            var trio=group;
+            group=new GameObject("Ink lineup").transform;
+            var cast=new[]{ActorRole.Player,ActorRole.PlayerAlly,ActorRole.PlayerEnemy,
+                          ActorRole.Monitor,ActorRole.Student,ActorRole.Teacher,ActorRole.Assistant};
+            for(int i=0;i<cast.Length;i++){
+                var actor=new GameObject(cast[i].ToString()).transform;
+                actor.SetParent(group,false);
+                actor.localPosition=Campus.P((i-3)*1.34f,0);
+                actor.localRotation=Quaternion.Euler(0,176,0);
+                var rig=CharacterRig.BuildHuman(map,actor,cast[i]);
+                CharacterRig.Stride(rig,i*.92f,0);
+            }
+            Capture("lineup",.24f,Campus.P(0,21),new Vector3(0,1.48f,-5.8f));
+            Capture("distance",1,Campus.P(0,21),new Vector3(0,1.62f,-28));
+            group.gameObject.SetActive(false);
+            group=trio;
             // Street-level comparisons use fixed world positions, with no actors in front of the lens.
             Capture("dorm",0,Campus.P(-549,90),new Vector3(-5,1.7f,-11));
             Capture("lane",0,Campus.P(-528,83),new Vector3(-26,1.65f,-4));
             Capture("verge",1,Campus.P(-532,85),new Vector3(-11,1.58f,-2));
             Capture("west",.3f,Campus.P(-350,124),new Vector3(2,1.68f,-29));
+            Capture("path",.35f,Campus.P(-526,83.6f),new Vector3(-12,1.68f,0));
+            Capture("gardens",.4f,Campus.P(29,63),new Vector3(-5,2.05f,-11));
+            Capture("walk",.3f,Campus.P(-109,58),new Vector3(12,1.62f,-10));
             Capture("hall",.5f,Campus.P(0,126)+Vector3.up*9,new Vector3(8,-7,-47));
             Capture("plaza",1,Campus.P(26,67),new Vector3(-5,1.65f,-18));
             long faces=0,verts=0;
