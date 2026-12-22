@@ -183,7 +183,11 @@ export function hud(game, places) {
     const r = 80,
       m = 1.06 / (1 + b.p.y * 0.015 + drive * 0.35)
     c.save()
-    c.translate(116, H - 130)
+    if (game.touch) {
+      const r = Math.min(42, H * 0.113)
+      c.translate(left + r + 8, 53 + r)
+      c.scale(r / 90, r / 90)
+    } else c.translate(116, H - 130)
     circle(0, 0, r + 6, '#21251fbd', gold, 1)
     circle(0, 0, r + 2, null, paper, 1)
     circle(0, 0, r, '#677363e8')
@@ -278,9 +282,11 @@ export function hud(game, places) {
     text('N', 0, -82, 13, paper, 'center', numerals)
     c.shadowColor = ink
     c.shadowBlur = 4
-    wash(-91, 89, 182, 27, 0.69)
-    icon('pin', -zone.length * 8.5 - 8, 102, 14, bright)
-    text(zone, 8, 103, 16, paper, 'center', serif, 600)
+    if (!game.touch) {
+      wash(-91, 89, 182, 27, 0.69)
+      icon('pin', -zone.length * 8.5 - 8, 102, 14, bright)
+      text(zone, 8, 103, 16, paper, 'center', serif, 600)
+    }
     c.restore()
   }
   function prompt(content, y = H - 75, tone = paper, x = W / 2) {
@@ -430,13 +436,90 @@ export function hud(game, places) {
     badge = a
     when = game.t
   }
+  let left = 12,
+    right = 12
+  function phoneMeters() {
+    const { race, chaos, vehicle, stamp } = game
+    const result = race.active ? race.player : s
+    function plate(x, y, w, h) {
+      c.fillStyle = '#101f1dd6'
+      c.strokeStyle = '#f1deb449'
+      c.lineWidth = 1
+      c.beginPath()
+      if (c.roundRect) c.roundRect(x, y, w, h, 12)
+      else c.rect(x, y, w, h)
+      c.fill()
+      c.stroke()
+    }
+    const fraction = clamp(b.stamina / rules.stamina.max)
+    plate(left, 7, 147, 40)
+    c.save()
+    c.translate(left - 6, 1)
+    c.scale(0.39, 0.39)
+    portrait()
+    c.restore()
+    icon('feather', left + 49, 18, 14, bright)
+    line(left + 60, 18, left + 135, 18, '#fbf0cd36', 5)
+    line(left + 60, 18, left + 60 + 75 * fraction, 18, fraction < 0.2 ? '#fa9c72' : bright, 5)
+    for (let i = 0; i < rules.capacity; i++)
+      icon('drop', left + 48 + i * 13, 34, 11, i < b.ammo ? paper : '#f9f0d840')
+    text(b.ammo + '/' + rules.capacity, left + 137, 34, 12, bright, 'right', numerals)
+    const edge = W - right - 51
+    plate(edge - 104, 8, 104, 37)
+    text('积分', edge - 94, 27, 12, bright)
+    text(String(result.points).padStart(4, '0'), edge - 11, 26, 22, paper, 'right', numerals, 'italic')
+    if (result.combo > 1) {
+      plate(edge - 90, 51, 90, 23)
+      text('连击 × ' + result.combo, edge - 45, 63, 12, bright, 'center')
+    }
+    if (race.active) {
+      const sec = Math.ceil(race.time)
+      const rank = race.ranks.indexOf(result) + 1
+      plate(W / 2 - 61, 8, 122, 39)
+      text(
+        Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'),
+        W / 2 - 30,
+        27,
+        20,
+        paper,
+        'center',
+        numerals,
+      )
+      text('第 ' + rank + ' 名', W / 2 + 28, 27, 13, bright, 'center')
+      if (race.count > -0.6) {
+        c.save()
+        c.shadowColor = ink
+        c.shadowBlur = 6
+        text(race.count > 0 ? Math.ceil(race.count) : '开赛', W / 2, H * 0.43, 47, bright, 'center', serif)
+        c.restore()
+      }
+    } else if (b.driving || (chaos.level && game.t < chaos.until)) {
+      const title = b.driving
+        ? Math.round(vehicle.kmh) + ' km/h · ' + vehicle.status
+        : ['', '偶尔失手', '广场惯犯', '全校抬头', '雨伞告急', '京师鸦王'][chaos.level]
+      plate(W / 2 - 58, 12, 116, 30)
+      text(title, W / 2, 27, 14, bright, 'center')
+    }
+    const notice =
+      game.t - when < 1.75 ? msg : stamp && game.t - stamp.time < 3.2 ? '已记录 · ' + stamp.text : ''
+    if (notice && race.count <= 0) {
+      const width = Math.max(108, String(notice).length * 14 + 26)
+      plate((W - width) / 2, 54, width, 29)
+      text(notice, W / 2, 69, 13, bright, 'center')
+    }
+  }
   return function draw() {
     const d = Math.min(devicePixelRatio, 2)
     if (canvas.width !== Math.round(innerWidth * d) || canvas.height !== Math.round(innerHeight * d)) {
       canvas.width = Math.round(innerWidth * d)
       canvas.height = Math.round(innerHeight * d)
+      if (game.touch) {
+        const css = getComputedStyle(document.documentElement)
+        left = 12 + (parseFloat(css.getPropertyValue('--safe-l')) || 0)
+        right = 12 + (parseFloat(css.getPropertyValue('--safe-r')) || 0)
+      }
     }
-    scale = Math.min(innerWidth / 1080, innerHeight / 675, 1.25)
+    scale = game.touch ? 1 : Math.min(innerWidth / 1080, innerHeight / 675, 1.25)
     W = innerWidth / scale
     H = innerHeight / scale
     const dt = Math.max(0.001, game.t - lastTime)
@@ -444,10 +527,11 @@ export function hud(game, places) {
     c.setTransform(scale * d, 0, 0, scale * d, 0, 0)
     c.clearRect(0, 0, W, H)
     if (game.page && game.page !== 'play') return
-    meters(dt)
+    if (game.touch) phoneMeters()
+    else meters(dt)
     radar()
     focus()
     hint()
-    extras(dt)
+    if (!game.touch) extras(dt)
   }
 }

@@ -1,6 +1,7 @@
 import { campusAssets } from './assets.js'
 import * as T from 'three'
 import { MeshBVH } from './bvh.js'
+import { campusDetail } from './graphics/campus-detail.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
 import { treeLibrary, treeSpecies } from './graphics/leaves.js'
 import { terrain, reflectPlaza, rootMap } from './graphics/materials.js'
@@ -295,6 +296,7 @@ export class Campus {
     this.tiles.length = 0
     this.birdPoint?.value.copy(p)
     this.grass?.(p, quality)
+    this.nearDetail?.(p, quality)
     this.flowerbed?.(p, quality)
     this.reflections?.tick(p)
     const high = T.MathUtils.smoothstep(p.y, 14, 75)
@@ -527,7 +529,7 @@ export class Campus {
     return best
   }
 }
-export async function loadCampus(scene, progress, renderer, quality = 1) {
+export async function loadCampus(scene, progress, renderer, quality = 1, touch = false) {
   const wind = { value: 0 }
   const birdPoint = { value: new V(0, 5, 8) },
     pending = []
@@ -537,10 +539,12 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
   const maxAniso = renderer?.capabilities.getMaxAnisotropy() || 4
   function load(file, srgb = true, filter = low ? 2 : 8) {
     const tex = new T.Texture()
-    pending.push(texture(file).then(image => {
-      tex.image = image
-      tex.needsUpdate = true
-    }))
+    pending.push(
+      texture(file).then((image) => {
+        tex.image = image
+        tex.needsUpdate = true
+      }),
+    )
     if (srgb) tex.colorSpace = T.SRGBColorSpace
     tex.wrapS = tex.wrapT = T.RepeatWrapping
     tex.anisotropy = Math.min(maxAniso, filter)
@@ -623,8 +627,11 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
       scene.backgroundIntensity = 0.86
     })
     .catch(() => console.warn('HDR unavailable, using daylight only'))
-  const initial =
-    'ground roads square hall furniture gate street canopy trees grove hedge life district bell'.split(' ')
+  // These groups start over 35 m from spawn. Stream them first once the menu is usable.
+  const deferred = touch ? ['gate', 'bell', 'district'] : []
+  const initial = 'ground roads square hall furniture gate street canopy trees grove hedge life district bell'
+    .split(' ')
+    .filter((key) => !deferred.includes(key))
   const read = async (id) => unpack(await model(id), id)
   // Bound concurrent decompression. Publish in the same order on every
   // machine so that colliders and seeds stay stable across quality presets.
@@ -637,14 +644,15 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
       read(key).catch((error) => ({ error })),
     )
   }
-  for (let i = 0; i < 3; i++) prefetch(i)
+  const concurrent = touch ? 2 : 3
+  for (let i = 0; i < concurrent; i++) prefetch(i)
   for (const [i, key] of initial.entries()) {
     progress(groups.find((m) => m.id === 'v2/' + key).name, i / initial.length)
     const data = await pool.get(key)
     if (data.error) throw data.error
     world.add(data)
     pool.delete(key)
-    prefetch(i + 3)
+    prefetch(i + concurrent)
   }
   for (const part of world.parts) {
     if (part.layer === 'square' && part.name.includes('地被与植床')) ground.lawn(part.g)
@@ -659,6 +667,7 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
   signage(world)
   world.flowerbed = border(world)
   world.grass = meadow(world, load)
+  world.nearDetail = campusDetail(world)
   await Promise.all([environment, ...pending])
   if (renderer) {
     if (await capture) world.reflections = reflections
@@ -667,7 +676,7 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
   }
   world.update(home, quality)
   const queue = groups.filter((m) => !initial.includes(m.id.slice(3)))
-  const priority = ['plants', 'details', 'library', 'city', 'stadium', 'homes', 'north']
+  const priority = [...deferred, 'plants', 'details', 'library', 'city', 'stadium', 'homes', 'north']
   const order = (m) => {
     const i = priority.indexOf(m.id.slice(3))
     return i < 0 ? 20 : i
@@ -675,12 +684,13 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
   queue.sort((a, b) => order(a) - order(b))
   const radius = { botany: 32, peony: 89, court: 144, academy: 160, science: 193 }
   let busy = false
-  world.stream = async (p) => {
+  world.stream = async (p, menuOnly = false) => {
     if (busy) return
     const reach = T.MathUtils.smoothstep(p.y, 11, 82)
     const next = queue.findIndex(({ id, bounds: [[x, y], [u, v]] }) => {
       const group = id.slice(3)
-      const r = (radius[group] ?? 235) + (group === 'botany' ? 0 : 390 * reach)
+      if (menuOnly && !deferred.includes(group)) return false
+      const r = (radius[group] ?? (touch ? 146 : 235)) + (group === 'botany' ? 0 : 390 * reach)
       const dx = Math.max(0, x - p.x, p.x - u),
         dz = Math.max(0, y + p.z, -p.z - v)
       return dx * dx + dz * dz < r * r
@@ -690,6 +700,7 @@ export async function loadCampus(scene, progress, renderer, quality = 1) {
     try {
       world.add(await read(queue[next].id.slice(3)))
       queue.splice(next, 1)
+      if (menuOnly) world.update(p, quality)
     } catch (error) {
       // Retry transient failures without blocking the rest of the map.
       const [missed] = queue.splice(next, 1)

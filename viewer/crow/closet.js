@@ -95,7 +95,7 @@ export function closet(game, view) {
         <button data-dress="undo" ${wardrobe.canUndo ? '' : 'disabled'}>${mark('undo')}撤销</button>
         <button data-dress="reset" ${preset === 'classic' ? 'disabled' : ''}>${mark('clear')}还原</button>
       </div>
-      <div class="closet-note" role="status">${notice}</div>
+      <div class="closet-note" role="status">${notice || (game.touch ? '单指旋转 · 双指缩放' : '')}</div>
     </section>
     <div class="outfit-name">
       <small>当前装扮</small><strong>${lookName(current)}</strong>

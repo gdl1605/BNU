@@ -57,9 +57,13 @@ function sprig(map, species, time, bird) {
         breeze +
           `
         leafPoint=wp;
-        float variety=sin(dot(floor(wp.xz*.17),vec2(6.78,3.19)));
+        // Small clusters share a hue. A continuous height term keeps a broad
+        // tree's shaded lower branches cooler than the newly lit upper shoots.
+        float variety=sin(dot(wp.xz,vec2(.73,.42)))*.55+sin(dot(wp.xz,vec2(.42,-.38)))*.45;
         leafLight=clamp(pow(vColor.g*2.15,2.2),.18,1.36);
-        vColor.rgb=vec3(1.+.14*variety,1.-.025*variety,1.-.11*variety)*toneLeaf*leafLight;
+        float young=smoothstep(2.,11.,wp.y+.73*variety);
+        vec3 pigment=mix(vec3(.81,.93,1.03),vec3(1.23,1.07,.79),young);
+        vColor.rgb=pigment*vec3(1.+.18*variety,1.+.038*variety,1.-.11*variety)*toneLeaf*leafLight;
       `,
       )
     s.fragmentShader =
@@ -198,6 +202,8 @@ function bark(diffuse, relief, time) {
       float wash=step(.60,vColor.r)*smoothstep(.02,.42,woodPt.y)*smoothstep(.09,.52,vColor.r-.41+colour.r*.82);
       float crevice=smoothstep(.015,.76,woodPt.y);
       vec3 wood=colour*vec3(1.44,1.56,1.87);
+      float sheltered=smoothstep(.22,.86,n.b)*(1.-smoothstep(.1,.96,woodPt.y));
+      wood=mix(wood,wood*vec3(.77,1.19,.61),sheltered*.65);
       vec3 lime=vec3(.54,.51,.45)*(.62+2.1*colour.g);
       diffuseColor.rgb=mix(wood,lime,wash)*(.44+.56*crevice);
       roughnessFactor=clamp(.38+.63*n.b,.58,.99);`,
