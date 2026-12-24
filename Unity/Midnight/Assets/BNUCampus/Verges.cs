@@ -223,19 +223,67 @@ namespace Bnu
             {
                 byte kind=r.ReadByte();
                 var p=Point(r);
-                if(reserved(p) || CampusWalls.Solid(p.x,p.z,1) || HedgeCover.Shared.Contains(p,.8f)) continue;
+                if(reserved(p) || CampusWalls.Solid(p.x,p.z,.85f) || HedgeCover.Shared.Contains(p,.8f)) continue;
                 p.y=.048f;
                 var cell=at(p);
-                var yaw=Quaternion.Euler(0,Rand()*360,0);
-                if(kind==1)
+                float angle=Rand()*360f;
+                var yaw=Quaternion.Euler(0,angle,0);
+                uint seed=(uint)(i*2654435761u ^ 0x9E3779B9u);
+                float jitter=(Rand()-.5f)*.16f;
+                if(kind>=1 && kind<=4)
                 {
-                    StreetTree(cell,p,yaw,6.4f+Rand()*3.1f,i);
+                    if(CampusWalls.Solid(p.x,p.z,1.15f)) continue;
+                    if(kind==1)
+                        StreetTree(cell,p,yaw,6.4f+Rand()*2.6f,i);
+                    else if(kind==2)
+                        AddBroadTree(cell,p,yaw,.78f+Rand()*.28f,false,jitter,seed);
+                    else if(kind==3)
+                        AddBroadTree(cell,p,yaw,.80f+Rand()*.28f,true,jitter,seed);
+                    else
+                        AddConifer(cell,p,yaw,.76f+Rand()*.28f,i%3!=0,jitter,seed);
+                    Tuft(cell,p+yaw*new Vector3(.34f,0,.22f),.15f+Rand()*.12f,Rand()*6f);
                     trees++;
+                }
+                else if(kind==5)
+                {
+                    // Foundation wall shrub cluster (贴墙灌木丛): dense hedge bush + softer companion + grass tufts.
+                    float sc=.64f+Rand()*.28f;
+                    AddShrub(cell,p,yaw,sc,true,jitter,seed);
+                    var off=yaw*new Vector3(.58f+Rand()*.20f,0,(Rand()-.5f)*.24f);
+                    if(!CampusWalls.Solid(p.x+off.x,p.z+off.z,.72f))
+                        AddShrub(cell,p+off,Quaternion.Euler(0,angle+47f,0),sc*(.76f+Rand()*.18f),false,jitter*.8f,seed^7u);
+                    if(i%2==0)
+                    {
+                        var off2=yaw*new Vector3(-.52f,0,(Rand()-.5f)*.22f);
+                        if(!CampusWalls.Solid(p.x+off2.x,p.z+off2.z,.72f))
+                            AddShrub(cell,p+off2,Quaternion.Euler(0,angle+113f,0),sc*.66f,true,jitter*.6f,seed^19u);
+                    }
+                    Tuft(cell,p+yaw*new Vector3(-.36f,0,.34f),.17f+Rand()*.12f,Rand()*6f);
+                    shrubs++;
+                }
+                else if(kind==6)
+                {
+                    // Open-lawn grass tuft group (草簇), vertex-sunk smoothly beyond 24-47 m.
+                    float h=.15f+Rand()*.15f;
+                    Tuft(cell,p,h,Rand()*6f);
+                    Tuft(cell,p+yaw*new Vector3(.42f,0,.26f),h*.78f,Rand()*6f);
                 }
                 else
                 {
-                    AddShrub(cell,p,yaw,.39f+Rand()*.26f,false,.08f,(uint)i);
-                    Tuft(cell,p+yaw*Vector3.forward*.45f,.16f+Rand()*.12f,Rand()*6);
+                    // Multi-bush courtyard / path-edge shrub cluster (灌木丛).
+                    float sc=.60f+Rand()*.34f;
+                    AddShrub(cell,p,yaw,sc,false,jitter,seed);
+                    var off=yaw*new Vector3(.60f+Rand()*.24f,0,.18f);
+                    if(!CampusWalls.Solid(p.x+off.x,p.z+off.z,.75f))
+                        AddShrub(cell,p+off,Quaternion.Euler(0,angle+63f,0),sc*(.70f+Rand()*.20f),i%2==0,jitter*.7f,seed^13u);
+                    if(i%2==0)
+                    {
+                        var off2=yaw*new Vector3(-.46f,0,.50f);
+                        if(!CampusWalls.Solid(p.x+off2.x,p.z+off2.z,.75f))
+                            AddShrub(cell,p+off2,Quaternion.Euler(0,angle+131f,0),sc*.58f,true,jitter*.5f,seed^29u);
+                    }
+                    Tuft(cell,p+yaw*Vector3.forward*.54f,.18f+Rand()*.13f,Rand()*6f);
+                    Tuft(cell,p-yaw*Vector3.right*.46f,.15f+Rand()*.10f,Rand()*6f);
                     shrubs++;
                 }
             }
@@ -408,6 +456,12 @@ namespace Bnu
                 Vector3 span=yaw*Quaternion.Euler(0,k*60,0)*Vector3.right*(.355f*h);
                 AddLeafCard(c,center,span,Vector3.up*(.32f*h),center,
                     seed%7==0?UvMaple:UvBroad,k%2==0,TintCol(.62f,.71f,.65f,.15f),TintCol(.96f,1,.91f,.85f));
+            }
+            // Overhead umbrella cap card so top-down minimap, M big map and aerial views show a full leafy crown instead of spokes.
+            for (int k=0;k<2;k++) {
+                var capQ=yaw*Quaternion.Euler(k==0?64f:-64f,k*90f+25f,0);
+                AddLeafCard(c,center+Vector3.up*(.06f*h),capQ*Vector3.right*(.31f*h),capQ*Vector3.up*(.29f*h),center,
+                    seed%7==0?UvMaple:UvBroad,k==1,TintCol(.58f,.68f,.62f,.18f),TintCol(.95f,1,.90f,.82f));
             }
         }
 

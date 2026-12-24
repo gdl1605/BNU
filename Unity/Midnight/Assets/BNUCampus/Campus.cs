@@ -124,9 +124,9 @@ namespace Bnu
         }
         static readonly int MistId=Shader.PropertyToID("_CampusMist");
         public static void SetMist(double seconds,float late){
-            RenderSettings.fogDensity=.0022f+late*.001f;
+            RenderSettings.fogDensity=.0036f+late*.0018f;
             Shader.SetGlobalVector(MistId,new Vector4((float)seconds,late,
-                Mathf.Lerp(.009f,.015f,late),0));
+                Mathf.Lerp(.0155f,.0245f,late),0));
         }
         public void SetSkyPalette(Color zenith,Color horizon,Color ground,Vector3 sunDir,Color sunCol,float night){
             Shader.SetGlobalColor("_GlobalSkyZenith",new Color(zenith.r,zenith.g,zenith.b,1));
@@ -417,36 +417,26 @@ namespace Bnu
             // Building footprints are baked directly from campus/v2 GLBs into CampusWalls (1m grid).
         }
         public bool Free(Vector3 p) => GroundFree(p) && !HedgeCover.Shared.Contains(p,.35f);
-        public bool ProjectileClear(Vector3 a,Vector3 b) => GroundFree(b) && HedgeCover.Shared.Hit(a,b)>1;
+        public bool ProjectileClear(Vector3 a,Vector3 b) => GroundFree(b) && HedgeCover.Shared.Hit(a,b)>1 && CampusTrunks.Hit(a,b,.04f)>1;
         static bool GroundFree(Vector3 p){
             if(p.x < -738 || p.x > 174 || p.z < -54 || p.z > 816) return false;
             if(CampusWalls.Solid(p.x, p.z)) return false;
-            var tr=CampusTrunks.Data;
-            for(int i=0;i<tr.Length;i+=3){
-                float dx=p.x-tr[i],dz=p.z-tr[i+1];
-                if(dx*dx+dz*dz<tr[i+2])return false;
-            }
-            return true;
+            return !CampusTrunks.Blocked(p.x, p.z);
         }
         // Extra safety clearance around walls & tree trunks for AI pathfinding nodes and shortcuts.
         public bool FreeAI(Vector3 p){
-            const float pad=0.52f;
-            if(!GroundFree(p)||HedgeCover.Shared.Contains(p,.35f+pad))return false;
+            const float pad=0.46f;
+            if(p.x < -738 || p.x > 174 || p.z < -54 || p.z > 816) return false;
+            if(HedgeCover.Shared.Contains(p,.35f+pad))return false;
             if(CampusWalls.Solid(p.x,p.z,0.35f+pad))return false;
-            var tr=CampusTrunks.Data;
-            for(int i=0;i<tr.Length;i+=3){
-                float dx=p.x-tr[i],dz=p.z-tr[i+1];
-                float r=Mathf.Sqrt(tr[i+2])+pad;
-                if(dx*dx+dz*dz<r*r)return false;
-            }
-            return true;
+            return !CampusTrunks.Blocked(p.x,p.z,pad);
         }
-        // Patrol and wave starts may be random points on a path, including a new hedge.
+        // Patrol and wave starts may land on a hedge or tree trunk; nudge cleanly to nearest open ground.
         public Vector3 WalkerStart(Vector3 p){
-            if(!HedgeCover.Shared.Contains(p,.35f))return p;
-            for(int step=1;step<=8;step++){
+            if(Free(p))return p;
+            for(int step=1;step<=10;step++){
                 float d=step*.5f;
-                foreach(var offset in new[]{P(d,0),P(-d,0),P(0,d),P(0,-d)})
+                foreach(var offset in new[]{P(d,0),P(-d,0),P(0,d),P(0,-d),P(d,d),P(-d,d),P(d,-d),P(-d,-d)})
                     if(Free(p+offset))return p+offset;
             }
             return p;
@@ -463,27 +453,8 @@ namespace Bnu
             Vector3 dir=delta*(1f/len);
             if(detourSign==0)detourSign=1;
 
-            // 1. Proactive tangential steering around nearby tree trunks before touching them
-            var tr=CampusTrunks.Data;
-            Vector3 push=Vector3.zero;
-            for(int i=0;i<tr.Length;i+=3){
-                float tx=tr[i],tz=tr[i+1];
-                float dx=p.x-tx,dz=p.z-tz;
-                float r=Mathf.Sqrt(tr[i+2]);
-                float avoidR=r+0.95f;
-                float sq=dx*dx+dz*dz;
-                if(sq>=avoidR*avoidR)continue;
-                float d=Mathf.Sqrt(Mathf.Max(sq,1e-5f));
-                float nx=dx/d,nz=dz/d;
-                // Only steer if heading toward or skimming this trunk
-                float into=-(dir.x*nx+dir.z*nz);
-                if(into<-0.15f)continue;
-                // Pick tangent side aligned with current heading (or persistent detourSign when head-on)
-                float cross=nx*dir.z-nz*dir.x;
-                float side=Mathf.Abs(cross)>0.12f?(cross>0?1f:-1f):(float)detourSign;
-                float w=Mathf.Clamp01((avoidR-d)/0.95f);
-                push+=P((-nz*side+nx*0.65f)*w*1.35f,(nx*side+nz*0.65f)*w*1.35f);
-            }
+            // 1. Proactive tangential steering around nearby tree trunks via O(1) spatial grid
+            Vector3 push=CampusTrunks.Steer(p,dir,detourSign);
             Vector3 tryDir=push.sqrMagnitude>1e-5f?(dir+push).normalized:dir;
             Vector3 next=Slide(p,tryDir*len);
             if((next-p).sqrMagnitude>=len*len*0.30f)return next;
@@ -506,12 +477,17 @@ namespace Bnu
             return ClearGround(a,b);
         }
         public float ShotRange(Vector3 origin,Vector3 direction,float range){
-            float hit=HedgeCover.Shared.Hit(origin,origin+direction*range);
+            Vector3 end=origin+direction*range;
+            float hit=Mathf.Min(HedgeCover.Shared.Hit(origin,end),CampusTrunks.Hit(origin,end));
             return hit>1?range:hit*range;
         }
         public bool ClearGround(Vector3 a,Vector3 b){
+            if(CampusTrunks.Hit(a,b)<=1f)return false;
             int n=Math.Max(1,Mathf.CeilToInt(Vector3.Distance(a,b)/0.45f));
-            for(int i=1;i<n;i++)if(!GroundFree(Vector3.Lerp(a,b,i/(float)n)))return false;
+            for(int i=1;i<n;i++){
+                Vector3 p=Vector3.Lerp(a,b,i/(float)n);
+                if(p.x < -738 || p.x > 174 || p.z < -54 || p.z > 816 || CampusWalls.Solid(p.x,p.z))return false;
+            }
             return true;
         }
         public bool ClearAI(Vector3 a,Vector3 b){

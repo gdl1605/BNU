@@ -69,7 +69,7 @@ BNUExterior.shader 用世界坐标区分人行道错缝砖和广场方砖，对�
 
 [影像复核](Plans/Campus-ground.md)后，Verges.cs 的 DormLawn 在已有种植循环之后生成四块绿地并沿用分区网格。石板、边石使用 145 取石材细节，跳过 140 的连续砖缝。BNUExterior.shader 按世界坐标定位主草坪边缘、花坛和半径 11.55 米的圆形广场。底模换坐标时联动复核。草坪额外采样一次已有贴图，无新增纹理文件。
 
-Tools/bake_landscape.py 在离线环境中把六区多边形扣除建筑、道路、球场、停车点及原绿化等保留范围，裁切步道并三角化。BNULandscape.bytes（BNL1）依次记录材质与 1/32 米坐标的地面三角形、种植点、路缘区间。Verges.cs 的 Districts 在原种植循环之后拼入现有分区，ExtendWalk 扩宽人行道，端部渐变回原路缘。新树和低灌为装饰，无新增碰撞。专用房间服不载入这些数据。
+Tools/bake_landscape.py 在离线环境中按校园四周围墙内的可用空地扣除建筑散水（约 0.68 米）与外凸台阶、道路、石材广场、球场、停车点及原绿化等保留范围，自动连接楼门入口步道并三角化。BNULandscape.bytes（BNL1）依次记录材质与 1/32 米坐标的地面三角形、7 类种植点（四类乔木、贴墙与庭院灌木丛、草簇）及路缘区间。Verges.cs 的 Districts 在原种植循环之后复用 Foliage.cs 树冠与灌木网格拼入现有 160 米分区，ExtendWalk 扩宽人行道，端部渐变回原路缘。[Tools/bake_trunks.py](../Tools/bake_trunks.py) 将底模乔木、行道树池乔木及草坪新增乔木统一烘焙进 [CampusTrunks.cs](../Assets/BNUCampus/CampusTrunks.cs)（共 3,477 棵实体圆柱树干，内置 8 米空间网格索引供双端移动碰撞、直射弹道遮挡与 AI 切向绕树共用）；低矮灌木丛与草簇保持可穿行、无碰撞。
 
 ## 手绘角色与地图路人
 

@@ -81,7 +81,7 @@ Shader "Campus/Sky" {
      }
     }
     if (_CampusMist.z>0 && _WorldSpaceCameraPos.y<45.)
-     col = lerp(col,CampusMistHorizon(),(1.-smoothstep(0.,.16,abs(d.y)))*(1.-smoothstep(10.,45.,_WorldSpaceCameraPos.y)));
+     col = lerp(col,CampusMistHorizon(),(1.-smoothstep(0.,.22,abs(d.y)))*(1.-smoothstep(10.,45.,_WorldSpaceCameraPos.y)));
     return half4(col, 1.0);
    }
    ENDCG
