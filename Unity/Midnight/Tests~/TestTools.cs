@@ -130,16 +130,21 @@ namespace Bnu {
    TickCrowd(.05f);Ensure(me.health==66&&wcAggro.attackTimer>0f,"wild critter 1st hit + attack anim "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==32,"wild critter 2nd hit "+me.health);
    me.grace=0;TickCrowd(.05f);Ensure(me.health==0,"wild critter 3-hit kill "+me.health);
-   // Verify AI SteerMove navigates cleanly around a real tree trunk without getting stuck
-   for(int ti=0;ti<CampusTrunks.Data.Length;ti+=3){
+   // Verify all v2, street-pit and lawn tree trunks (>3400) block body/shots and AI SteerMove navigates around them
+   Ensure(CampusTrunks.Data.Length/3>=3400,"all trees have trunk colliders "+(CampusTrunks.Data.Length/3));
+   int steeredTrees=0;
+   for(int ti=CampusTrunks.Data.Length-3;ti>=0&&steeredTrees<12;ti-=213){
     float tx=CampusTrunks.Data[ti],tz=CampusTrunks.Data[ti+1];
+    Ensure(!Map.Free(P(tx,tz))&&Map.Free(Map.WalkerStart(P(tx,tz))),"trunk solid & walker nudge "+ti);
     Vector3 sPt=P(tx,tz-2.6f),ePt=P(tx,tz+2.6f);
     if(!Map.Free(sPt)||!Map.Free(ePt))continue;
+    Ensure(Map.ShotRange(sPt+Vector3.up*1.5f,Vector3.forward,5.2f)<3.0f&&!Map.Clear(sPt,ePt),"trunk blocks shot "+ti);
     Vector3 cur=sPt;int dSign=1;
     for(int st=0;st<55;st++)cur=Map.SteerMove(cur,Vector3.ClampMagnitude(ePt-cur,1.8f*0.1f),ref dSign);
     Ensure(cur.z>tz+1.2f,"AI stuck on tree trunk: z="+cur.z+" vs "+tz);
-    break;
+    steeredTrees++;
    }
+   Ensure(steeredTrees>=5,"tested multiple new tree trunks "+steeredTrees);
    // Verify 3x wild critters, 21:30 forced teleport off East Gate back to spawn, and 3x monster sea (216/wave)
    Ensure(crowd.Count(x=>x.wild)>=40,"3x wild critters "+crowd.Count(x=>x.wild));
    Ensure(SwarmSize==216,"3x swarm size");

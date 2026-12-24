@@ -10,12 +10,12 @@
 
 ## 进展
 
-- 雾随 Match.Seconds 漂移，沿用 18:00 到 21:30 的夜色进度。12 米内保留原画面。中远处贴地雾更明显，树冠、楼上窗户衰减较慢，远雾与地平线使用相同混色。
-- 校园场景、植被、火柴人和动物共享 CampusMist.cginc。展示区排除新增低雾。[架构](../Architecture.md)和[角色](../Cast.md)列出入口，攻击、巡逻和绿篱规则未改。
+- 雾随 Match.Seconds 漂移，沿用 18:00 到 21:30 的夜色进度。2026-12-24 增强全时段迷雾浓度：8.5 米内保留原画面（保障近战与瞄准清晰），指数雾密度上调至 0.0036–0.0054，低雾消光率上调至 0.0155–0.0245，贴地雾幕与天际混色同步加厚。中远处贴地雾更明显，树冠、楼上窗户衰减较慢，远雾与地平线使用相同混色。
+- 校园场景、植被、火柴人和动物共享 CampusMist.cginc。展示区与高于 45 米的俯瞰小地图/M 大地图相机排除新增低雾。[架构](../Architecture.md)和[角色](../Cast.md)列出入口，攻击、巡逻和绿篱规则未改。
 
 ## 验证
 
-Unity NightReview 通过角色、绿篱和夜景检查，1,195 个网格，11,837,866 个三角形，与六区版相同。WebGL 零错误，WebPlayer.js.gz 为 9,603,791 字节。本机 Edge 已从大厅进入单人局，转向宿舍路并移动。固定机位与网页证据位于 UnityPrototypeTools/Check/Logs/Landscape 下的 mist-check 和 mist-2。
+Unity NightReview（Linear 861）通过角色、绿篱和夜景检查，随全校成片绿化版合计 1,196 个网格、12,162,465 个三角形。对照 mist-night、avenue、mist-actors、distance、mist-court 确认 8.5 米内路缘清晰，中远距离街道与庭院雾感显著增强且无断层。固定机位证据位于本机 UnityPrototypeTools/Check/Logs/Landscape/mist-linear。
 
 ## 下一步
 

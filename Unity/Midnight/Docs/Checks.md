@@ -72,9 +72,9 @@ NightReview.Run 还输出 dorm、lane、verge、west、hall、plaza。固定机�
 
 运行 NightReview.Run，用 quad、roundel、dorm-top 三张北向俯视图核对[影像参照](Plans/Campus-ground.md)。用 lawn、court 看花坛和圆形镶边，用 stepping、dorm-crossing 检查石板与墙脚、绿篱开口，用 avenue 检查沥青和路缘。记录 BNU LANDSCAPE，确认 BNU HEDGE PASS，在网页端进入单人局复查地面。
 
-## 六区布局
+## 六区与全校成片绿化
 
-在有 NumPy 和 Shapely 2.1.2 的环境下运行 `python Tools/bake_landscape.py Assets/StreamingAssets/BNUCampus/campus.bnu --output Build/repeat.bin`，对比 Resources/BNULandscape.bytes。底模变化时先复核设施编号、边界、楼门与路宽，再更新数据。核对 BNU DISTRICTS 与[六区统计](Plans/Campus-ground.md)，看 north-row、west-court、south-walk、research、east-plan 的通路，重点检查 east-court、track-plan 和 track-gate 内无新树，joint 和 corner 过渡回原路缘。重建 WebGL 后实走出生点附近路段。
+在有 NumPy 和 Shapely 2.1.2 的环境下运行 `python Tools/bake_landscape.py Assets/StreamingAssets/BNUCampus/campus.bnu --output Build/repeat.bin`，对比 Resources/BNULandscape.bytes。底模变化时先复核设施编号、围墙边界、楼门台阶与路宽，再更新数据。核对 BNU DISTRICTS 与[成片绿化统计](Plans/Campus-greening.md)及[早期六区记录](Plans/Campus-ground.md)，看 north-row、west-court、south-walk、research、east-plan、dorm-top、boulevard 的草坪贴墙退距与步道连通，重点检查 east-court、track-plan 和 track-gate 内无新树，cover 与 flank 视线正常，joint 和 corner 过渡回原路缘。重建 WebGL 后实走出生点附近路段。
 
 ## 迷雾
 

@@ -161,6 +161,15 @@ namespace MidnightServer
             Ensure(!campus.ProjectileClear(a,b)&&campus.ProjectileClear(a+high,b+high),"finite cover height");
             foreach (var box in HedgeCover.Shared.boxes)
                 Ensure(!campus.Free(box.center)&&campus.Free(campus.WalkerStart(box.center)),"cover index and spawn");
+            int trunkTotal=CampusTrunks.Data.Length/3;
+            Ensure(trunkTotal>=3400,"all campus trees have trunk colliders "+trunkTotal);
+            for (int ti=0;ti<CampusTrunks.Data.Length;ti+=3)
+            {
+                var tp=Campus.P(CampusTrunks.Data[ti],CampusTrunks.Data[ti+1]);
+                Ensure(!campus.Free(tp),"trunk solid "+ti);
+            }
+            foreach (var sp in Campus.Starts)
+                Ensure(campus.Free(sp)&&campus.Route(sp,Campus.Doors[5]).Count>1,"route through trunks "+sp);
             foreach (int kind in new[]{-1,1,3})
             {
                 var weapon=kind<0?Item.Chalk:Item.Critter;

@@ -2,9 +2,11 @@
 
 ## 当前任务
 
-[校园地面复核](Plans/Campus-ground.md)已完成广场铺装和六区重建（226 块绿地、43 处步道、17 段局部路宽变化）。[室外迷雾](Plans/Campus-mist.md)已接入。对战碰撞和微缩地图未改。Unity 和本地网页版试玩通过。交付前公网为 v26，当前版本以[发布记录](https://snapulse.cn/bnu/p/midnight/release.json)为准。独立房间服未部署。
+v28 [楼前草坪与成片绿化](Plans/Campus-greening.md)及[室外迷雾增强](Plans/Campus-mist.md)已完成：楼体散水退距缩至约 0.68 米，生成 376 块草坪（约 19.45 万平方米）、349 处步道与楼前铺装、2,367 棵多树种草坪乔木及 4,943 组贴墙与庭院灌木丛；全校 3,477 棵乔木与行道树主干均接入 8 米空间网格实体碰撞（双端同步挡人、挡平射子弹、AI 自动绕树，低矮灌木丛保持可穿行）；8.5 米外贴地漂移低雾与远景雾浓度整体增强，俯瞰小地图与 M 大地图保持净空并同步显示新绿地。当前正在发布本版，随后按卫星图与参考建模继续校修楼体造型。
 
 ## 已完成
+
+- v27 于 2026-12-22 经 PR #319 合入 project/midnight（1ae6ae4），完成[校园地面复核](Plans/Campus-ground.md)（广场铺装与六区绿地步道）及[室外迷雾](Plans/Campus-mist.md)。公网版本以[发布记录](https://snapulse.cn/bnu/p/midnight/release.json)为准。独立房间服未部署。
 
 - v26 于 2026-12-22 经 PR #315 合入 project/midnight（863a0d0），#316 同步版本登记。已核验公网启动和 31 个分块。[七种手绘火柴人](Plans/Ink-cast.md)含普通学生，夜怪、楼管保留。[道路、草坪和大厅奶蛙](Plans/Campus-paths.md)附[实景索引](Campus-photos.md)。
 - v25 [对战绿篱](Plans/Hedge-cover.md)于 2026-12-22 经 PR #312 合入 project/midnight，提交 347ea17，PR #313 同步登记。高绿篱、侧翼通道和碰撞已接入 Unity 及房间模拟。隔离玩法、满房、双端、地图分块和回环 WebSocket 测试通过。
