@@ -72,6 +72,10 @@ Shader "Campus/FoliageCutout" {
 
     // The atlas is imported as sRGB, so sampling already decodes it in linear projects.
     half3 albedo = tex.rgb * i.color.rgb;
+    if (i.color.r > i.color.b * 1.45h && i.uv.x >= 0) {
+     half lum = dot(tex.rgb, half3(0.32h, 0.54h, 0.14h));
+     albedo = lerp(albedo, i.color.rgb * (0.34h + lum * 1.72h), saturate((i.color.r - i.color.b) * 1.55h));
+    }
 
     half3 n = i.norm * rsqrt(max(dot(i.norm,i.norm),.24h));
     float3 viewVec = _WorldSpaceCameraPos - i.worldPos;

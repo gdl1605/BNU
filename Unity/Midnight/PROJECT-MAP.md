@@ -8,7 +8,7 @@
 | 玩一局要做什么，技能、救人、撤离如何计算 | [玩法与实现](Docs/Design.md) |
 | 哪些设计已经拍板，哪些只是原型 | [决策与未决问题](Docs/Decisions.md) |
 | 该改哪个类，几种联机方式有什么差别 | [架构与数据流](Docs/Architecture.md) |
-| 地图地面怎么改、哪里查卫星图和校方照片 | [楼前草坪与成片绿化](Docs/Plans/Campus-greening.md) · [地面与固定机位](Docs/Plans/Campus-ground.md) · [实景索引](Docs/Campus-photos.md) · [绿篱掩体](Docs/Plans/Hedge-cover.md) |
+| 地图地面与楼体怎么改、哪里查卫星图和校方照片 | [校园楼体与地标微景观校修](Docs/Plans/Campus-buildings.md) · [楼前草坪与成片绿化](Docs/Plans/Campus-greening.md) · [地面与固定机位](Docs/Plans/Campus-ground.md) · [实景索引](Docs/Campus-photos.md) · [绿篱掩体](Docs/Plans/Hedge-cover.md) |
 | 迷雾随时间、视距如何变化 | [室外低雾与测试](Docs/Plans/Campus-mist.md) |
 | 人物身份、造型、动作和对照图 | [角色规范](Docs/Cast.md) |
 | 怎么启动、怎么和好友玩 | [工程说明](README.md) · [联机指南](WebAndOnline.md) |

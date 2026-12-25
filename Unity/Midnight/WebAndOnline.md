@@ -13,7 +13,7 @@
 
 ## 运行与构建
 
-从 Unity/Midnight 目录执行。当前 web_chunks 包含 31 块 861 个网格，前 16 块为核心区。使用 Unity 2022.3.62f3c1、WebGL Build Support 和 .NET 10。
+从 Unity/Midnight 目录执行。当前 web_chunks 包含 33 块 861 个网格，前 16 块为核心区。使用 Unity 2022.3.62f3c1、WebGL Build Support 和 .NET 10。
 
 ```powershell
 New-Item -ItemType Directory -Force Assets/StreamingAssets/BNUCampus/web

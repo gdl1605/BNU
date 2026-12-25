@@ -448,20 +448,26 @@ namespace Bnu
             for (int side=-1;side<=1;side+=2)
                 AddTaperedTrunk(c,p,yaw,fork*.68f,new Vector3(h*.16f*side,h*.65f,.12f),.073f,.023f,bark,bark,3);
             Vector3 center=p+Vector3.up*(.73f*h);
+            bool ginkgo = IsGinkgoZone(p);
+            Rect leafUv = (ginkgo || seed%7==0) ? UvMaple : UvBroad;
+            var bot1 = ginkgo ? GoldCol(.74f,.54f,.16f,.13f) : TintCol(.47f,.58f,.52f,.13f);
+            var top1 = ginkgo ? GoldCol(.98f,.78f,.22f,.72f) : TintCol(.89f,.98f,.77f,.72f);
+            var bot2 = ginkgo ? GoldCol(.82f,.62f,.18f,.15f) : TintCol(.62f,.71f,.65f,.15f);
+            var top2 = ginkgo ? GoldCol(1f,.84f,.25f,.85f) : TintCol(.96f,1,.91f,.85f);
             for (int k=0;k<3;k++) {
                 var lateral=yaw*Quaternion.Euler(0,k*120,0)*Vector3.right;
                 var branch=center+lateral*(h*.185f)-Vector3.up*((.10f+.025f*((seed+k)%4))*h);
                 AddLeafCard(c,branch,Vector3.Cross(lateral,Vector3.up)*(.235f*h),Vector3.up*(.19f*h),center,
-                    seed%7==0?UvMaple:UvBroad,k==0,TintCol(.47f,.58f,.52f,.13f),TintCol(.89f,.98f,.77f,.72f));
+                    leafUv,k==0,bot1,top1);
                 Vector3 span=yaw*Quaternion.Euler(0,k*60,0)*Vector3.right*(.355f*h);
                 AddLeafCard(c,center,span,Vector3.up*(.32f*h),center,
-                    seed%7==0?UvMaple:UvBroad,k%2==0,TintCol(.62f,.71f,.65f,.15f),TintCol(.96f,1,.91f,.85f));
+                    leafUv,k%2==0,bot2,top2);
             }
             // Overhead umbrella cap card so top-down minimap, M big map and aerial views show a full leafy crown instead of spokes.
             for (int k=0;k<2;k++) {
                 var capQ=yaw*Quaternion.Euler(k==0?64f:-64f,k*90f+25f,0);
                 AddLeafCard(c,center+Vector3.up*(.06f*h),capQ*Vector3.right*(.31f*h),capQ*Vector3.up*(.29f*h),center,
-                    seed%7==0?UvMaple:UvBroad,k==1,TintCol(.58f,.68f,.62f,.18f),TintCol(.95f,1,.90f,.82f));
+                    leafUv,k==1,bot2,top2);
             }
         }
 

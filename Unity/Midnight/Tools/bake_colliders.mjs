@@ -175,6 +175,25 @@ for (const name of LAYERS) {
 }
 
 let rawWallCells = 0;
+// Also rasterize newly added ground-level campus cultural landmarks (北师报亭, 学八楼月洞门两侧矮墙, 曦园月洞门景墙, 敬文讲堂西门廊)
+// leaving moon-gate circular passages 100% open and synced 1:1 with bake_campus.mjs!
+function markBox(x0, z0, x1, z1) {
+  markSeg(x0, z0, x1, z0);
+  markSeg(x1, z0, x1, z1);
+  markSeg(x1, z1, x0, z1);
+  markSeg(x0, z1, x0, z0);
+}
+// 学八楼月洞门两侧院墙 (X=-443.8..-418.4 and -413.6..-388.2 at Z=30.2, central 4.8m passage [-418.3..-413.7] wide open!)
+markSeg(-443.8, 30.2, -418.4, 30.2);
+markSeg(-413.6, 30.2, -388.2, 30.2);
+// 曦园月洞门两侧景墙 (X=-245.6..-242.0 and -238.0..-234.4 at Z=196.5, central 4.0m passage [-241.9..-238.1] wide open!)
+markSeg(-245.6, 196.5, -242.0, 196.5);
+markSeg(-238.0, 196.5, -234.4, 196.5);
+// 北师报亭 (X in [-185.4, -181.4], Z in [89.2, 91.9])
+markBox(-185.4, 89.2, -181.4, 91.9);
+// 敬文讲堂西侧外挑大台阶门廊 (X in [-180.6, -176.4], Z in [242.0, 252.5])
+markBox(-180.6, 242.0, -176.4, 252.5);
+
 for (let i = 0; i < grid.length; i++) if (grid[i]) rawWallCells++;
 console.log(`Rasterized ${wallTris.toLocaleString()} tris -> ${rawWallCells.toLocaleString()} raw wall cells`);
 
