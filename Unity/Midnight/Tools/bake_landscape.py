@@ -49,7 +49,8 @@ def surfaces(path):
             a, b = p[:, [0, 2]].min(0), p[:, [0, 2]].max(0)
             if np.max(np.abs(b - a - sizes[i])) > 0.6:
                 raise ValueError(f"Check v2 facility {i} before rebaking")
-            facilities.append(box(*(a - 0.7), *(b + 0.7)))
+            pad = 0.15 if i in (693, 712) else 0.7
+            facilities.append(box(*(a - pad), *(b + pad)))
         if i in skip_global:
             continue
         if i == 358:
@@ -250,6 +251,8 @@ def exclusions_and_walks(road, stone, grass, facilities, apron):
         (3.0, (-650, 17), (-588, 39)),
         (3.2, (-670, 129), (-614, 129)),
         (3.4, (-278, 176), (-278, 204)),
+        (3.8, (-240, 184), (-240, 204)),
+        (4.2, (-416, 23), (-416, 40)),
         (3.4, (-416, 176), (-416, 204)),
         (3.4, (-550, 80), (-550, 96)),
         (3.4, (-550, 182), (-550, 204)),
@@ -564,6 +567,12 @@ def bake(path, output):
         raise ValueError("Overlapping geometry after quantization")
 
     plants = list(plant_points(beds, paths, raw_bldg, reserved_pts, verge_plant_guard))
+    # Twin Stadium central avenue golden ginkgo rows (03-Ginkgo.jpg & 05-Tracks.jpg)
+    for gz in range(273, 459, 12):
+        plants.append((3, -501.55, float(gz)))
+        if gz < 292 or gz > 438:
+            plants.append((3, -495.35, float(gz)))
+        plants.append((3, -484.85, float(gz)))
     sh.prepare(facilities)
     if any(facilities.intersects(Point(x, z)) for _, x, z in plants):
         raise ValueError("Planting inside an excluded playing field or court")

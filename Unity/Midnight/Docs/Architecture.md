@@ -53,6 +53,8 @@ Crowd.WalkCritter 按当帧实际移动距离与体型推进步态，相位与�
 
 ## 楼窗和道路
 
+[Tools/bake_campus.mjs](../Tools/bake_campus.mjs) 由上游 `campus/v2` GLB 生成 `campus.bnu`（保持 861 个网格槽位），原位补齐北区红瓦坡顶与老虎窗、西南宿舍青灰瓦坡顶与红砖白线脚、老教学楼挑檐琉璃瓦顶、邱季端与京师大厦天窗冠顶、后主楼高区亮窗及学八月洞门廊架、曦园月洞门、敬文讲堂外阶、牡丹园深绿廊架与北师报亭，再由 [Tools/bake_colliders.mjs](../Tools/bake_colliders.mjs) 同步烘焙 1 米精度 [CampusWalls.cs](../Assets/BNUCampus/CampusWalls.cs)，经 `PackWebCampus` 输出 `web_chunks/` 33 个渐进分块。详见[楼体与微景观校修](Plans/Campus-buildings.md)。
+
 Campus.AddMesh 是桌面和 WebGL 解码汇合点。PrepareFacade 在上传前按连续四个顶点检查矩形玻璃，96 与 112 分别是普通和宿舍玻璃。符合条件的玻璃改用 100 与 116 标签，RGB 保存局部坐标和房间种子，由 BNUExterior 处理窗帘与光照。Campus.SetSkyPalette 驱动熄灯进度。
 
 CampusLamps 与 CampusLamp.cginc 共同定义灯光场的编码，RG 是相对灯位，B 是灯高，A 是强度。BNUVerges.bytes 依次存放灯头、树池和路缘。每组从小端 int32 数量开始，前两组每条为 X、Z 两个 float32，最后一组为两端点的四个 float32。Verges.cs 向 Foliage.cs 已有网格追加草坪、草丛和行道树。叶片网格负 U 对应草丛遮罩。没有新增导航障碍或联机数据。更新方法见[检查](Checks.md)。

@@ -223,8 +223,29 @@ namespace Bnu
             cb.leafI.Add(start); cb.leafI.Add(start + 2); cb.leafI.Add(start + 3);
         }
 
+        static bool IsGinkgoZone(Vector3 p)
+        {
+            // Twin Stadium central lane & perimeter ginkgo rows (03-Ginkgo.jpg, 05-Tracks.jpg)
+            if (p.x >= -624f && p.x <= -356f && p.z >= 262f && p.z <= 476f) return true;
+            // 晨曦路 / 邱季端体育馆北侧银杏大道 (F/03 real photo & BNU.mp4 00:16)
+            if (p.x >= -620f && p.x <= -198f && p.z >= 196f && p.z <= 216f) return true;
+            // 教七楼南侧至牡丹园东侧银杏林带 (01-Main-Hall.jpg, 13-Garden.jpg)
+            if (p.x >= -166f && p.x <= -58f && p.z >= 166f && p.z <= 252f) return true;
+            return false;
+        }
+
+        static Color32 GoldCol(float r, float g, float b, float windWeight)
+        {
+            return new Color32(
+                (byte)Mathf.Clamp(Mathf.RoundToInt(r * 255f), 40, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(g * 255f), 40, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(b * 255f), 20, 255),
+                (byte)Mathf.Clamp(Mathf.RoundToInt(windWeight * 255f), 0, 255));
+        }
+
         static void AddBroadTree(CellBuilder cb, Vector3 pos, Quaternion rot, float sc, bool maple, float jitter, uint h)
         {
+            bool ginkgo = IsGinkgoZone(pos) || (maple && ((h & 3) != 0));
             float H = (maple ? 9.6f : 10.8f) * sc;
             float rTrunk = Mathf.Clamp(0.28f * sc, 0.16f, 0.38f);
             float limeH = Mathf.Min(1.18f, H * 0.20f);
@@ -253,9 +274,13 @@ namespace Bnu
             Vector3 cCenter = pos + new Vector3(0, crownBot + halfH, 0);
 
             float t = 0.92f + jitter * 0.7f;
-            Color32 cBot = TintCol(t * 0.88f, t * 0.90f, t * 0.88f, 0.35f);
-            Color32 cTop = TintCol(t, t * 1.02f, t, 1.0f);
-            Rect uv = maple ? UvMaple : UvBroad;
+            Color32 cBot = ginkgo
+                ? GoldCol(t * 0.88f, t * 0.66f, t * 0.19f, 0.35f)
+                : TintCol(t * 0.88f, t * 0.90f, t * 0.88f, 0.35f);
+            Color32 cTop = ginkgo
+                ? GoldCol(Mathf.Min(1f, t * 1.05f), t * 0.84f, t * 0.24f, 1.0f)
+                : TintCol(t, t * 1.02f, t, 1.0f);
+            Rect uv = (maple || ginkgo) ? UvMaple : UvBroad;
 
             for (int k = 0; k < 3; k++)
             {
