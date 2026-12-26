@@ -6194,11 +6194,11 @@
     }
   ],
   "midnight": {
-    "player": "assets/60d8482705bb8cd1511ea992.js",
+    "player": "assets/1e2c49a924735713a4a87c16.js",
     "manifest": {
       "version": 2,
       "totalMeshes": 861,
-      "totalBytes": 42064574,
+      "totalBytes": 42049335,
       "coreChunks": 16,
       "coreBytes": 24293275,
       "chunks": [
@@ -6343,10 +6343,10 @@
           "core": false
         },
         {
-          "file": "assets/313b577b6e5be270ea474cef.glb",
+          "file": "assets/abdc75c1bee0609086183a48.glb",
           "meshes": 20,
-          "bytes": 832471,
-          "verts": 305674,
+          "bytes": 830573,
+          "verts": 304570,
           "core": false
         },
         {
@@ -6399,10 +6399,10 @@
           "core": false
         },
         {
-          "file": "assets/8b386afc744bc7d94c2d477c.glb",
+          "file": "assets/50054c55165184c6b6590cd3.glb",
           "meshes": 49,
-          "bytes": 716960,
-          "verts": 577815,
+          "bytes": 715101,
+          "verts": 576583,
           "core": false
         },
         {
@@ -6413,32 +6413,32 @@
           "core": false
         },
         {
-          "file": "assets/8a80acc44990f0e41cac08da.glb",
-          "meshes": 80,
-          "bytes": 551995,
-          "verts": 559799,
+          "file": "assets/c6fbb9fff95bec3fca3e40b4.glb",
+          "meshes": 79,
+          "bytes": 518457,
+          "verts": 549083,
           "core": false
         },
         {
-          "file": "assets/0b989c742b2c0901649042ad.glb",
+          "file": "assets/4f55604d47dba05394e4576b.glb",
           "meshes": 98,
-          "bytes": 1185343,
-          "verts": 634616,
+          "bytes": 1198815,
+          "verts": 636806,
           "core": false
         },
         {
-          "file": "assets/33e72b68ed2202d1fab6bd47.glb",
-          "meshes": 10,
-          "bytes": 245794,
-          "verts": 126474,
+          "file": "assets/669a8b9ddc4b5febddd2cb84.glb",
+          "meshes": 11,
+          "bytes": 254378,
+          "verts": 137382,
           "core": false
         }
       ]
     }
   },
   "viewer": "assets/viewer-GQEZINUN.js",
-  "commit": "e40fed793ee728b0723c6c8d2ae72d4000e4e1c0",
+  "commit": "619e042980ce583e4be84d1f6c2dea074491d7d3",
   "project": "midnight",
-  "run": 338,
+  "run": 340,
   "attempt": 1
 }
