@@ -244,11 +244,17 @@ def exclusions_and_walks(road, stone, grass, facilities, apron):
         (3.2, (-185, 18), (-64, 18)),
         (3.2, (64, 18), (168, 18)),
         (3.2, (118, -42), (118, 38)),
-        # South & Southwest dormitories (including walk south of DormLawn stepping stones)
+        # South & Southwest dormitories & dining courtyards (新乐群北广场、学五与清真食堂10m中庭通道)
         (3.8, (-578, 61.6), (-496, 61.6)),
+        (5.4, (-619, 60.2), (-595, 60.2)),
+        (4.2, (-610, 59.8), (-610, 74.5)),
+        (4.2, (-583, 28.5), (-490, 28.5)),
+        (3.6, (-570, 24.0), (-570, 61.6)),
         *[(3.4, (x, -45), (x, 76)) for x in (-644, -569, -489, -465, -416, -375, -336, -313, -274, -248, -231)],
         (3.2, (-318, 57), (-274, 53), (-233, 57)),
-        (3.0, (-650, 17), (-588, 39)),
+        (3.2, (-650, 8), (-627, 8)),
+        (3.6, (-83.8, 515.5), (-83.8, 520.2)),
+        (4.0, (-83.2, 552.0), (-83.2, 556.5)),
         (3.2, (-670, 129), (-614, 129)),
         (3.4, (-278, 176), (-278, 204)),
         (3.8, (-240, 184), (-240, 204)),
@@ -386,7 +392,13 @@ def plant_points(beds, paths, raw_bldg, reserved_pts, verge_plant_guard):
         [Point(x, z).buffer(5.8, quad_segs=4) for x, z in reserved_pts]
         + [verge_plant_guard]
     )
-    tree_sightline_guard = box(-538.0, 78.0, -523.0, 91.5)
+    tree_sightline_guard = sh.union_all(
+        [
+            box(-538.0, 78.0, -523.0, 91.5),
+            box(-89.5, 507.0, -78.5, 520.6),
+            box(-616.5, 56.0, -603.5, 73.5),
+        ]
+    )
     sh.prepare(reserved_guard)
     sh.prepare(tree_sightline_guard)
     wall_avoid = raw_bldg.buffer(1.45, quad_segs=2)

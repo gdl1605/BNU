@@ -105,6 +105,11 @@ const LAYERS = [
   'north', 'south', 'stadium', 'gate', 'bell', 'garden', 'square'
 ];
 const SKIP_NODE = /Sign|晨练|传球|旗绸|面层|标线|篮球场|网球场|排球|小操场|球门|围网|照明|中庭和石板路|天际线|铺装|草坪|路灯|门牌|布告栏|芭蕉|叶脉|冷|冷凝/i;
+// Dining & supermarket nodes rebuilt 1:1 from satellite footprints & real photos in Tools/bake_campus.mjs
+const REPLACED_DINING_NODES = new Set([
+  '新乐群食堂', '锅炉房南站', '学五学八食堂', '学子超市', '澡堂',
+  '职工食堂', '实习餐厅', '三食堂', '物美超市', '留学生食堂'
+]);
 
 let wallTris = 0;
 for (const name of LAYERS) {
@@ -145,6 +150,7 @@ for (const name of LAYERS) {
   for (const n of (d.nodes || [])) {
     if (n.mesh === undefined || n.extensions?.EXT_mesh_gpu_instancing) continue;
     if (SKIP_NODE.test(n.name || '')) continue;
+    if (REPLACED_DINING_NODES.has(n.name || '')) continue;
     // For square.glb, only keep major raised monuments/bases, not subtle plaza curbs
     if (name === 'square' && !/旗杆|基座|雕像|校训|碑|台/i.test(n.name || '')) continue;
 
@@ -193,6 +199,32 @@ markSeg(-238.0, 196.5, -234.4, 196.5);
 markBox(-185.4, 89.2, -181.4, 91.9);
 // 敬文讲堂西侧外挑大台阶门廊 (X in [-180.6, -176.4], Z in [242.0, 252.5])
 markBox(-180.6, 242.0, -176.4, 252.5);
+
+// Rebuilt Campus Cafeterias & Supermarkets (1:1 synced with buildReplacedDiningNode in Tools/bake_campus.mjs!)
+// 1. 新乐群食堂 (N-S main body + North L-head + corner towers + vestibule/flowerbed) & 中水站
+markBox(-625.5, -12.5, -594.5, 54.6);
+markBox(-635.5, 38.5, -625.5, 51.5);
+markBox(-625.5, 52.5, -619.0, 56.2);
+markBox(-601.0, 52.5, -594.5, 56.2);
+markBox(-614.2, 54.6, -605.8, 59.5);
+markBox(-639.5, 12.0, -630.0, 26.5);
+// 2. 学五食堂 (South) + 西侧小吃窗口街 & 清真食堂/学八食堂 (North, leaving Z=23.5..33.5 10m courtyard walk open!)
+markBox(-578.0, -12.5, -522.5, 23.5);
+markBox(-579.6, -3.0, -578.0, 18.5);
+markBox(-562.5, 33.5, -522.5, 58.5);
+// 3. 学子超市 & 大浴室
+markBox(-518.0, 36.5, -492.0, 60.0);
+markBox(-518.0, -12.5, -492.0, 31.0);
+// 4. 教工第一食堂(教工之家) & 实习餐厅(含南侧垂花门楼翼墙) & 学三食堂
+markBox(-174.2, 520.2, -119.2, 549.8);
+markBox(-109.0, 520.4, -67.2, 549.4);
+markBox(-87.8, 517.6, -85.7, 520.4);
+markBox(-81.9, 517.6, -79.8, 520.4);
+markBox(-105.8, 556.8, -60.5, 587.0);
+// 5. 物美超市, 留学生食堂 & 励耘超市
+markBox(-125.3, 407.0, -64.5, 427.0);
+markBox(94.5, 261.0, 129.5, 289.0);
+markBox(-219.0, 759.0, -205.0, 770.0);
 
 for (let i = 0; i < grid.length; i++) if (grid[i]) rawWallCells++;
 console.log(`Rasterized ${wallTris.toLocaleString()} tris -> ${rawWallCells.toLocaleString()} raw wall cells`);

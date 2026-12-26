@@ -172,6 +172,102 @@ class ArchBuilder {
       this.addQuad([x0, y0, z], [x0, y1, z], [x1, y1, z], [x1, y0, z], rgba);
     }
   }
+  addFacadeWindowX(z0, z1, y0, y1, x, faceEast, tag = 96) {
+    const rgba = packRGBA(46, 62, 74, tag);
+    if (faceEast) {
+      this.addQuad([x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1], rgba);
+    } else {
+      this.addQuad([x, y0, z1], [x, y1, z1], [x, y1, z0], [x, y0, z0], rgba);
+    }
+  }
+  addWindowRowZ(x0, x1, y0, y1, z, faceNorth, cols, pad = 0.42, tag = 96) {
+    const step = (x1 - x0) / cols;
+    for (let i = 0; i < cols; i++) {
+      const wx0 = x0 + i * step + pad, wx1 = x0 + (i + 1) * step - pad;
+      if (wx1 - wx0 > 0.3) this.addFacadeWindowZ(wx0, wx1, y0, y1, z, faceNorth, tag);
+    }
+  }
+  addWindowRowX(z0, z1, y0, y1, x, faceEast, cols, pad = 0.42, tag = 96) {
+    const step = (z1 - z0) / cols;
+    for (let i = 0; i < cols; i++) {
+      const wz0 = z0 + i * step + pad, wz1 = z0 + (i + 1) * step - pad;
+      if (wz1 - wz0 > 0.3) this.addFacadeWindowX(wz0, wz1, y0, y1, x, faceEast, tag);
+    }
+  }
+  // Double-pitched East-West gable roof (ridge along X) with triangular brick gable walls at X=x0 & X=x1!
+  addGableRoofEW(x0, x1, z0, z1, yBase, rise, overhang, roofRgba, ridgeRgba, fasciaRgba, gableWallRgba) {
+    const cz = 0.5 * (z0 + z1);
+    const yTop = yBase + rise;
+    const ax0 = x0 - overhang, ax1 = x1 + overhang;
+    const az0 = z0 - overhang, az1 = z1 + overhang;
+    // Triangular solid gable walls at West (-X) & East (+X)
+    this.addTri([x0, yBase, z1], [x0, yTop, cz], [x0, yBase, z0], gableWallRgba);
+    this.addTri([x1, yBase, z0], [x1, yTop, cz], [x1, yBase, z1], gableWallRgba);
+    // Overhanging South & North roof slopes
+    this.addQuad([ax0, yBase - 0.18, az0], [ax0, yTop, cz], [ax1, yTop, cz], [ax1, yBase - 0.18, az0], roofRgba);
+    this.addQuad([ax1, yBase - 0.18, az1], [ax1, yTop, cz], [ax0, yTop, cz], [ax0, yBase - 0.18, az1], roofRgba);
+    // White raking gable bargeboards & horizontal eave fascia
+    this.addBox(ax0, yBase - 0.42, az0, ax1, yBase - 0.16, az0 + 0.32, fasciaRgba, fasciaRgba);
+    this.addBox(ax0, yBase - 0.42, az1 - 0.32, ax1, yBase - 0.16, az1, fasciaRgba, fasciaRgba);
+    this.addQuad([ax0, yBase - 0.36, az1], [ax0, yTop + 0.14, cz], [ax0, yTop - 0.14, cz], [ax0, yBase - 0.58, az1], fasciaRgba);
+    this.addQuad([ax0, yTop + 0.14, cz], [ax0, yBase - 0.36, az0], [ax0, yBase - 0.58, az0], [ax0, yTop - 0.14, cz], fasciaRgba);
+    this.addQuad([ax1, yBase - 0.36, az0], [ax1, yTop + 0.14, cz], [ax1, yTop - 0.14, cz], [ax1, yBase - 0.58, az0], fasciaRgba);
+    this.addQuad([ax1, yTop + 0.14, cz], [ax1, yBase - 0.36, az1], [ax1, yBase - 0.58, az1], [ax1, yTop - 0.14, cz], fasciaRgba);
+    this.addBox(ax0 - 0.08, yTop - 0.10, cz - 0.24, ax1 + 0.08, yTop + 0.20, cz + 0.24, ridgeRgba, ridgeRgba, true);
+  }
+  // Sculpted 5x5 Chinese calligraphy character relief (proud 3D strokes on Z or X plane!)
+  addCharReliefZ(cx, cy, z, faceNorth, size, rgba, pattern) {
+    const step = size / 5;
+    const z0 = faceNorth ? z : z - 0.08, z1 = faceNorth ? z + 0.08 : z;
+    for (let r = 0; r < 5; r++) {
+      const row = pattern[r];
+      for (let c = 0; c < 5; c++) {
+        if (row[c] !== '#') continue;
+        const x0 = cx - size * 0.5 + (faceNorth ? (4 - c) : c) * step;
+        const y0 = cy + size * 0.5 - (r + 1) * step;
+        this.addBox(x0, y0, z0, x0 + step * 0.94, y0 + step * 0.94, z1, rgba, rgba);
+      }
+    }
+  }
+  addCharReliefX(cz, cy, x, faceEast, size, rgba, pattern) {
+    const step = size / 5;
+    const x0 = faceEast ? x : x - 0.08, x1 = faceEast ? x + 0.08 : x;
+    for (let r = 0; r < 5; r++) {
+      const row = pattern[r];
+      for (let c = 0; c < 5; c++) {
+        if (row[c] !== '#') continue;
+        const z0 = cz - size * 0.5 + (faceEast ? c : (4 - c)) * step;
+        const y0 = cy + size * 0.5 - (r + 1) * step;
+        this.addBox(x0, y0, z0, x1, y0 + step * 0.94, z0 + step * 0.94, rgba, rgba);
+      }
+    }
+  }
+  // Smooth semicircular round-arch floor-to-ceiling window/door bay along Z (for 学三食堂 & 教工之家, 019.jpeg)
+  addRoundArchBayZ(cx, z, faceNorth, halfW, rectH, archR, wallRgba, frameRgba, glassRgba) {
+    const d = faceNorth ? 0.05 : -0.05;
+    const d2 = faceNorth ? 0.09 : -0.09;
+    // Lower rectangular glass & dark mullions
+    this.addFacadeWindowZ(cx - halfW + 0.14, cx + halfW - 0.14, 0.25, rectH, z + d, faceNorth, 96);
+    this.addBox(cx - halfW, 0.18, Math.min(z, z + d2), cx - halfW + 0.16, rectH, Math.max(z, z + d2), frameRgba, frameRgba, true);
+    this.addBox(cx + halfW - 0.16, 0.18, Math.min(z, z + d2), cx + halfW, rectH, Math.max(z, z + d2), frameRgba, frameRgba, true);
+    this.addBox(cx - halfW, rectH - 0.14, Math.min(z, z + d2), cx + halfW, rectH + 0.04, Math.max(z, z + d2), frameRgba, frameRgba);
+    // Semicircular fanlight arch + dark radial arch ring
+    const segs = 12;
+    for (let s = 0; s < segs; s++) {
+      const a0 = (Math.PI * s) / segs, a1 = (Math.PI * (s + 1)) / segs;
+      const x0 = cx + Math.cos(a0) * (archR - 0.14), y0 = rectH + Math.sin(a0) * (archR - 0.14);
+      const x1 = cx + Math.cos(a1) * (archR - 0.14), y1 = rectH + Math.sin(a1) * (archR - 0.14);
+      const ox0 = cx + Math.cos(a0) * archR, oy0 = rectH + Math.sin(a0) * archR;
+      const ox1 = cx + Math.cos(a1) * archR, oy1 = rectH + Math.sin(a1) * archR;
+      if (faceNorth) {
+        this.addTri([cx, rectH, z + d], [x1, y1, z + d], [x0, y0, z + d], glassRgba);
+        this.addQuad([x0, y0, z + d2], [x1, y1, z + d2], [ox1, oy1, z + d2], [ox0, oy0, z + d2], frameRgba);
+      } else {
+        this.addTri([cx, rectH, z + d], [x0, y0, z + d], [x1, y1, z + d], glassRgba);
+        this.addQuad([x1, y1, z + d2], [x0, y0, z + d2], [ox0, oy0, z + d2], [ox1, oy1, z + d2], frameRgba);
+      }
+    }
+  }
   // Chinese garden screen wall with a smooth polygonal circular Moon Gate (圆形月洞门) along Z = cz.
   addMoonGateScreenZ(cx, cz, halfSpan, thickness, wallH, gateRadius, wallRgba, trimRgba, copingRgba) {
     const z0 = cz - thickness * 0.5, z1 = cz + thickness * 0.5;
@@ -266,6 +362,501 @@ const WEST_HIGHRISE_TOWER_NODES = new Set([
 ]);
 
 const HERITAGE_TEACHING_ADD_ROOF = new Set(['教八楼', '教四楼', '教九楼', '教三楼']);
+
+// Campus dining halls & supermarkets completely rebuilt from 4K satellite footprints + real BNU exterior photos!
+const REPLACED_DINING_NODES = new Set([
+  '新乐群食堂', '锅炉房南站', '学五学八食堂', '学子超市', '澡堂',
+  '职工食堂', '实习餐厅', '三食堂', '物美超市', '留学生食堂'
+]);
+
+function buildReplacedDiningNode(nodeName) {
+  const b = new ArchBuilder();
+  const plinth = packRGBA(118, 122, 126, 16);
+  const whiteTrim = packRGBA(236, 234, 226, 20);
+  const pureWhite = packRGBA(240, 242, 244, 22);
+  const lightDeck = packRGBA(188, 192, 196, 20);
+  const silverDeck = packRGBA(206, 212, 218, 24);
+  const darkFrame = packRGBA(46, 52, 58, 28);
+  const warmGlow = packRGBA(250, 214, 146, 252);
+  const glassLit = packRGBA(78, 112, 134, 96);
+
+  // 5x5 stroke bitmaps for iconic BNU cafeteria calligraphy signage
+  const GLYPHS = {
+    xin:  ['##.##', '#####', '##.#.', '.###.', '#.#.#'],
+    le:   ['#.###', '#####', '..#..', '#####', '.#.#.'],
+    qun:  ['#####', '..#.#', '#####', '#.#.#', '#####'],
+    shi:  ['..#..', '.###.', '#####', '.###.', '.#.##'],
+    tang: ['..#..', '#####', '.###.', '..#..', '#####'],
+    xue:  ['.#.#.', '#####', '..#..', '#####', '..#..'],
+    wu:   ['#####', '..#..', '.###.', '..#.#', '#####'],
+    jiao: ['.#..#', '#####', '.#.#.', '..#..', '#..##'],
+    gong: ['#####', '..#..', '..#..', '..#..', '#####'],
+    zhi:  ['..#..', '#####', '...#.', '.#...', '#####'],
+    jia:  ['..#..', '#####', '.###.', '#.##.', '.#..#']
+  };
+
+  // 1. 新乐群食堂 (002.jpeg & iso_26.jpg & SW Satellite):
+  //    North-South 4-story terracotta-red modern dining complex with N-S silver clerestory spine,
+  //    recessed 2-story glass curtain atrium, triangular space-frame glass canopy, "新樂羣食堂" windbreak vestibule,
+  //    twin granite entrance stairs flanking 3-tier timber flowerbed, and golden "新樂羣" wing signage!
+  if (nodeName === '新乐群食堂') {
+    const redWall = packRGBA(168, 70, 58, 16);
+    const signRed = packRGBA(214, 30, 26, 30);
+    const goldSign = packRGBA(242, 198, 72, 80);
+    const trussSilver = packRGBA(232, 236, 240, 80);
+    const canopyGlass = packRGBA(146, 192, 216, 96);
+    const woodBed = packRGBA(146, 84, 52, 18);
+    const foliage = packRGBA(68, 124, 62, 240);
+
+    // Main N-S lower 3-story crimson mass (X in [-625.5, -594.5], Z in [-12.5, 54.6])
+    b.addBox(-625.5, 0, -12.5, -594.5, 0.85, 54.6, plinth, plinth, true);
+    b.addBox(-625.5, 0.85, -12.5, -594.5, 11.2, 54.6, redWall, lightDeck, true);
+    // Northern West-projecting L-head matching real satellite footprint (X in [-635.5, -625.5], Z in [38.5, 51.5])
+    b.addBox(-635.5, 0, 38.5, -625.5, 0.85, 51.5, plinth, plinth, true);
+    b.addBox(-635.5, 0.85, 38.5, -625.5, 11.2, 51.5, redWall, lightDeck, true);
+    b.addBox(-635.7, 11.2, 38.3, -625.3, 11.55, 51.7, whiteTrim, lightDeck);
+    // Setback white 4th-floor clerestory & N-S silver skylight ridge spine (iso_26.jpg + satellite)
+    b.addBox(-623.0, 11.2, -9.5, -597.0, 14.4, 51.5, whiteTrim, lightDeck, true);
+    b.addGableRoofEW(-615.5, -604.5, -8.5, 50.5, 14.4, 1.35, 0.35, silverDeck, trussSilver, whiteTrim, whiteTrim);
+    // 3F continuous silver-white aluminum horizontal cornice beam (002.jpeg)
+    b.addBox(-625.75, 10.65, -12.7, -594.25, 11.05, 54.8, trussSilver, trussSilver);
+
+    // North Main Entrance (002.jpeg): Twin projecting red 4-story corner towers framing recessed glass hall
+    b.addBox(-625.5, 0, 52.5, -619.0, 14.8, 56.2, redWall, lightDeck, true);
+    b.addBox(-601.0, 0, 52.5, -594.5, 14.8, 56.2, redWall, lightDeck, true);
+    b.addBox(-619.0, 11.2, 51.5, -601.0, 14.1, 54.6, redWall, whiteTrim, true);
+    // Tower 4F windows & recessed 4F 4-window row (002.jpeg)
+    b.addWindowRowZ(-625.0, -619.4, 11.6, 13.7, 56.24, true, 2, 0.45, 96);
+    b.addWindowRowZ(-600.6, -595.0, 11.6, 13.7, 56.24, true, 2, 0.45, 96);
+    b.addWindowRowZ(-618.2, -601.8, 11.5, 13.4, 54.64, true, 4, 0.55, 96);
+
+    // Recessed 2-story dark-framed glass curtain hall (X in [-619.0, -601.0], Y in [0.95, 7.75], Z = 54.65)
+    b.addBox(-619.0, 0.9, 54.45, -601.0, 7.85, 54.65, darkFrame, darkFrame, true);
+    for (const fy of [[1.15, 4.15], [4.45, 7.55]]) {
+      b.addWindowRowZ(-618.7, -613.3, fy[0], fy[1], 54.68, true, 2, 0.22, 96);
+      b.addWindowRowZ(-612.5, -607.5, fy[0], fy[1], 54.68, true, 2, 0.22, 96);
+      b.addWindowRowZ(-606.7, -601.3, fy[0], fy[1], 54.68, true, 2, 0.22, 96);
+    }
+    // Two granite structural piers inside the glass curtain wall (002.jpeg)
+    b.addBox(-613.25, 0.9, 54.5, -612.55, 7.85, 54.82, packRGBA(142, 122, 116, 22), whiteTrim, true);
+    b.addBox(-607.45, 0.9, 54.5, -606.75, 7.85, 54.82, packRGBA(142, 122, 116, 22), whiteTrim, true);
+
+    // 3D Silver-White Triangular Space-Frame Glass Canopy + 4 angled tie-rods (002.jpeg!)
+    b.addBox(-619.8, 8.05, 54.6, -600.2, 8.20, 58.6, trussSilver, canopyGlass);
+    for (let tx = -619.4; tx <= -600.5; tx += 2.15) {
+      b.addBox(tx - 0.07, 7.72, 54.6, tx + 0.07, 8.05, 58.55, trussSilver, trussSilver);
+    }
+    for (const tz of [55.2, 56.8, 58.4]) {
+      b.addBox(-619.8, 7.72, tz - 0.07, -600.2, 7.88, tz + 0.07, trussSilver, trussSilver);
+    }
+    for (const rx of [-616.8, -612.8, -607.2, -603.2]) {
+      b.addQuad([rx - 0.06, 10.65, 54.65], [rx + 0.06, 10.65, 54.65], [rx + 0.06, 8.18, 57.6], [rx - 0.06, 8.18, 57.6], darkFrame);
+    }
+
+    // Projecting Glass Windbreak Vestibule (避风阁) + Warmly Backlit White Signboard & Red Calligraphy "新樂羣食堂" (002.jpeg)
+    b.addBox(-614.2, 0.92, 54.65, -605.8, 4.18, 57.55, darkFrame, whiteTrim, true);
+    b.addWindowRowZ(-613.9, -606.1, 1.05, 4.02, 57.59, true, 4, 0.16, 96);
+    b.addBox(-614.35, 4.18, 54.65, -605.65, 5.42, 57.68, pureWhite, pureWhite);
+    b.addBox(-614.25, 4.26, 57.66, -605.75, 5.34, 57.73, warmGlow, warmGlow);
+    const xlqChars = [GLYPHS.xin, GLYPHS.le, GLYPHS.qun, GLYPHS.shi, GLYPHS.tang];
+    for (let ci = 0; ci < 5; ci++) {
+      // Facing North (+Z): left-to-right from viewer looking South is East-to-West (-607 -> -613)!
+      const cx = -607.0 - ci * 1.50;
+      b.addCharReliefZ(cx, 4.80, 57.73, true, 0.86, signRed, xlqChars[ci]);
+    }
+
+    // Twin Granite Staircases + White Sloped Cheek Walls + Central 3-Tier Timber Flowerbed (002.jpeg!)
+    for (const [sx0, sx1] of [[-618.8, -614.3], [-605.7, -601.2]]) {
+      for (let st = 0; st < 5; st++) {
+        b.addBox(sx0, 0, 55.6 + st * 0.72, sx1, (5 - st) * 0.185, 56.35 + st * 0.72, packRGBA(198, 200, 198, 18), packRGBA(214, 216, 214, 18), true);
+      }
+      b.addBox(sx0 - 0.20, 0, 55.6, sx0 + 0.06, 1.35, 59.2, pureWhite, pureWhite, true);
+      b.addBox(sx1 - 0.06, 0, 55.6, sx1 + 0.20, 1.35, 59.2, pureWhite, pureWhite, true);
+    }
+    for (let tier = 0; tier < 3; tier++) {
+      const tz0 = 57.55 + tier * 0.65, tz1 = tz0 + 0.68, ty1 = 0.92 - tier * 0.24;
+      b.addBox(-614.2, 0, tz0, -605.8, ty1, tz1, woodBed, woodBed, true);
+      for (let px = -613.5; px <= -606.5; px += 1.15) {
+        const bushCol = (Math.round(px * 3 + tier) % 2 === 0) ? foliage : packRGBA(186, 116, 52, 240);
+        b.addBox(px - 0.28, ty1, tz0 + 0.14, px + 0.28, ty1 + 0.36, tz1 - 0.14, bushCol, bushCol, true);
+      }
+    }
+
+    // East, West & South multi-story dining windows + East Food-Street Canopy + Golden "新 樂 羣" Signage (iso_26.jpg)
+    for (const fy of [[1.3, 3.4], [4.5, 6.7], [7.8, 10.0]]) {
+      b.addWindowRowX(-10.5, 50.5, fy[0], fy[1], -594.46, true, 13, 0.55, 96);
+      b.addWindowRowX(-10.5, 36.5, fy[0], fy[1], -625.54, false, 10, 0.55, 96);
+      b.addWindowRowZ(-623.5, -596.5, fy[0], fy[1], -12.54, false, 6, 0.55, 96);
+    }
+    b.addWindowRowX(-8.0, 48.0, 11.8, 13.7, -596.96, true, 12, 0.55, 96);
+    b.addWindowRowX(-8.0, 48.0, 11.8, 13.7, -623.04, false, 12, 0.55, 96);
+    // East entrance canopy facing 学五食堂 food street + 3 large gold calligraphy reliefs "新 樂 羣"
+    b.addBox(-594.5, 3.9, 15.5, -592.4, 4.3, 25.5, trussSilver, canopyGlass);
+    b.addBox(-594.5, 0.9, 16.5, -593.5, 3.9, 24.5, darkFrame, darkFrame, true);
+    for (let gi = 0; gi < 3; gi++) {
+      const gz = 35.5 + gi * 4.2;
+      b.addBox(-594.48, 7.3, gz - 0.85, -594.34, 9.2, gz + 0.85, goldSign, goldSign);
+    }
+    return b.toPart();
+  }
+
+  // 2. 锅炉房南站 -> 中水站 (160.jpeg): compact west utility pavilion clear of X=-644 walk & N-S 新乐群食堂
+  if (nodeName === '锅炉房南站') {
+    const wall = packRGBA(206, 204, 198, 16);
+    const redBand = packRGBA(168, 72, 60, 18);
+    b.addBox(-639.5, 0, 12.0, -630.0, 5.8, 26.5, wall, lightDeck, true);
+    b.addBox(-639.7, 5.6, 11.8, -629.8, 6.15, 26.7, redBand, silverDeck);
+    b.addWindowRowX(13.5, 25.0, 1.8, 3.8, -629.96, true, 3, 0.45, 96);
+    return b.toPart();
+  }
+
+  // 3. 学五食堂 (South) + 10m Open Courtyard Walk + 清真食堂/学八食堂 (North) (iso_24.jpg, 063.jpg, 053.png & Satellite!)
+  if (nodeName === '学五学八食堂') {
+    const xue5Red = packRGBA(174, 66, 54, 16);
+    const darkGranite = packRGBA(52, 54, 60, 26);
+    const signRed = packRGBA(226, 38, 32, 252);
+    const signBlue = packRGBA(36, 72, 146, 24);
+    const menuBrown = packRGBA(92, 52, 34, 20);
+    const vestRed = packRGBA(198, 44, 38, 20);
+
+    // --- A. South Building: 学五食堂 (X in [-578.0, -522.5], Z in [-12.5, 23.5], Y = 0..12.6m) ---
+    b.addBox(-578.0, 0, -12.5, -522.5, 4.15, 23.5, darkGranite, lightDeck, true);
+    b.addBox(-578.0, 4.15, -12.5, -522.5, 12.35, 23.5, xue5Red, lightDeck, true);
+    // Crisp white horizontal ribbon-window frames on 2F & 3F (iso_24.jpg!)
+    for (const [wy0, wy1] of [[5.35, 7.95], [9.05, 11.45]]) {
+      b.addBox(-578.18, wy0 - 0.16, -12.68, -522.32, wy1 + 0.16, 23.68, pureWhite, lightDeck, true);
+      b.addWindowRowZ(-576.8, -523.7, wy0, wy1, 23.72, true, 12, 0.24, 96);
+      b.addWindowRowZ(-576.8, -523.7, wy0, wy1, -12.72, false, 12, 0.24, 96);
+      b.addWindowRowX(-11.3, 22.3, wy0, wy1, -578.22, false, 8, 0.24, 96);
+      b.addWindowRowX(-11.3, 22.3, wy0, wy1, -522.28, true, 8, 0.24, 96);
+    }
+    b.addBox(-578.3, 12.25, -12.8, -522.2, 12.75, 23.8, whiteTrim, lightDeck);
+    // Satellite rooftop clerestory & HVAC mechanical penthouse on west half of 学五食堂
+    b.addBox(-574.5, 12.75, -6.0, -562.5, 15.1, 16.5, whiteTrim, silverDeck, true);
+    b.addWindowRowX(-4.5, 15.0, 13.2, 14.6, -562.46, true, 4, 0.4, 96);
+    for (const hz of [-2.0, 4.5, 11.0]) {
+      b.addBox(-556.0, 12.75, hz, -551.5, 14.0, hz + 3.2, silverDeck, silverDeck, true);
+    }
+
+    // 1F warm glowing dining hall glass & signature red windbreak porches (iso_24.jpg) on North courtyard face
+    b.addWindowRowZ(-574.5, -525.5, 1.05, 3.65, 23.54, true, 9, 0.45, 96);
+    b.addWindowRowZ(-574.5, -525.5, 1.05, 3.65, -12.54, false, 9, 0.45, 96);
+    for (const vx of [-566.0, -542.0]) {
+      b.addBox(vx - 2.6, 0, 23.5, vx + 2.6, 3.05, 25.1, vestRed, vestRed, true);
+    }
+    // Iconic Black-Granite & Champagne-Stone Corner Pillars with 4 Vertical Red 3D Characters "学 五 食 堂" (063.jpg & iso_24.jpg!)
+    const x5Red = packRGBA(218, 30, 26, 30);
+    const x5Stone = packRGBA(206, 188, 162, 24);
+    const x5Chars = [GLYPHS.xue, GLYPHS.wu, GLYPHS.shi, GLYPHS.tang];
+    for (const [px, pz, faceN] of [[-578.0, 23.5, true], [-578.0, -12.5, false]]) {
+      b.addBox(px - 0.35, 0, pz - 0.9, px + 1.45, 4.25, pz + 0.9, darkGranite, darkGranite, true);
+      b.addBox(px - 0.38, 0.85, pz - 0.62, px - 0.32, 3.95, pz + 0.62, x5Stone, x5Stone);
+      b.addBox(px - 0.42, 3.95, pz - 0.66, px - 0.28, 4.08, pz + 0.66, warmGlow, warmGlow);
+      for (let ci = 0; ci < 4; ci++) {
+        const cy = 3.45 - ci * 0.74;
+        b.addCharReliefZ(px + 0.58, cy, pz + (faceN ? 0.91 : -0.91), faceN, 0.62, x5Red, x5Chars[ci]);
+        b.addCharReliefX(pz, cy, px - 0.38, false, 0.62, x5Red, x5Chars[ci]);
+      }
+    }
+
+    // Famous West Street-Side Snack Windows (052.png & 053.png: 炸串·铁板串·抄手·云吞 facing 新乐群!)
+    b.addBox(-579.55, 0, -3.0, -578.0, 3.55, 18.5, packRGBA(210, 214, 216, 80), silverDeck, true);
+    // Warm lit takeout food counters (tag=252) + stainless counter ledge
+    for (const [sz0, sz1] of [[-2.0, 6.2], [9.2, 17.5]]) {
+      b.addBox(-579.60, 1.05, sz0, -579.50, 2.35, sz1, warmGlow, warmGlow);
+      b.addBox(-579.80, 0.94, sz0 - 0.15, -579.52, 1.05, sz1 + 0.15, silverDeck, silverDeck);
+      b.addBox(-579.62, 2.40, sz0, -579.50, 3.35, sz1, menuBrown, menuBrown);
+    }
+    // Royal-blue "学五食堂" middle vertical signboard (053.png!) + mint-and-white striped awning
+    b.addBox(-579.64, 2.25, 6.35, -579.50, 3.42, 9.05, signBlue, signBlue);
+    b.addBox(-579.68, 2.48, 6.70, -579.54, 3.22, 8.70, pureWhite, pureWhite);
+    for (let az = -3.0; az < 18.2; az += 0.9) {
+      const stripe = (Math.round(az * 1.2) % 2 === 0) ? packRGBA(126, 186, 168, 20) : pureWhite;
+      b.addQuad([-579.55, 3.48, az], [-579.55, 3.48, az + 0.9], [-580.02, 3.12, az + 0.9], [-580.02, 3.12, az], stripe);
+    }
+
+    // --- B. North Building: 清真食堂 / 学八食堂 (X in [-562.5, -522.5], Z in [33.5, 58.5], Y = 0..11.2m) ---
+    const halalCream = packRGBA(230, 224, 210, 18);
+    const halalJade = packRGBA(26, 114, 78, 24);
+    const halalGold = packRGBA(240, 202, 88, 80);
+    b.addBox(-562.5, 0, 33.5, -522.5, 0.85, 58.5, plinth, plinth, true);
+    b.addBox(-562.5, 0.85, 33.5, -522.5, 10.8, 58.5, halalCream, lightDeck, true);
+    b.addBox(-562.75, 10.4, 33.25, -522.25, 11.2, 58.75, halalJade, silverDeck);
+    b.addBox(-562.80, 11.2, 33.20, -522.20, 11.48, 58.80, halalGold, silverDeck);
+    for (const [wy0, wy1] of [[1.3, 3.6], [4.6, 6.9], [7.8, 9.8]]) {
+      b.addWindowRowZ(-560.5, -524.5, wy0, wy1, 33.46, false, 8, 0.45, 96);
+      b.addWindowRowZ(-560.5, -524.5, wy0, wy1, 58.54, true, 8, 0.45, 96);
+      b.addWindowRowX(35.0, 57.0, wy0, wy1, -562.54, false, 5, 0.45, 96);
+      b.addWindowRowX(35.0, 57.0, wy0, wy1, -522.46, true, 5, 0.45, 96);
+    }
+    // West & South 3-arch ethnic风味 entrance canopy & jade-green "清真食堂" plaque
+    b.addBox(-564.3, 0, 41.5, -562.5, 4.6, 50.5, pureWhite, halalJade, true);
+    b.addBox(-564.45, 3.65, 42.2, -564.25, 4.45, 49.8, halalJade, halalJade);
+    for (let ci = 0; ci < 4; ci++) {
+      const cz = 43.3 + ci * 1.8;
+      b.addBox(-564.52, 3.85, cz - 0.35, -564.32, 4.28, cz + 0.35, halalGold, halalGold);
+    }
+    b.addBox(-547.5, 3.65, 32.3, -537.5, 4.45, 33.5, halalJade, halalJade);
+    for (let ci = 0; ci < 4; ci++) {
+      const cx = -545.8 + ci * 2.2;
+      b.addBox(cx - 0.42, 3.85, 32.22, cx + 0.42, 4.28, 32.34, halalGold, halalGold);
+    }
+    return b.toPart();
+  }
+
+  // 4. 学子超市 (iso_27.jpg: 2-story grey-stone & terracotta trim + wide royal-blue "北京师范大学学子超市" fascia)
+  if (nodeName === '学子超市') {
+    const stoneWall = packRGBA(206, 210, 214, 18);
+    const redTrim = packRGBA(172, 72, 58, 18);
+    const martBlue = packRGBA(34, 84, 174, 24);
+    const martGreen = packRGBA(42, 146, 86, 22);
+    b.addBox(-518.0, 0, 36.5, -492.0, 8.9, 60.0, stoneWall, lightDeck, true);
+    b.addBox(-518.25, 8.6, 36.25, -491.75, 9.25, 60.25, redTrim, silverDeck);
+    // 2F windows
+    b.addWindowRowX(38.0, 58.5, 5.2, 7.6, -518.04, false, 5, 0.45, 96);
+    b.addWindowRowZ(-516.5, -493.5, 5.2, 7.6, 60.04, true, 5, 0.45, 96);
+    b.addWindowRowZ(-516.5, -493.5, 5.2, 7.6, 36.46, false, 5, 0.45, 96);
+    // 1F glowing supermarket storefront + green trim + wide royal-blue signboard (iso_27.jpg!)
+    b.addWindowRowX(38.5, 58.0, 0.8, 3.3, -518.04, false, 4, 0.3, 96);
+    b.addWindowRowZ(-516.0, -494.0, 0.8, 3.3, 60.04, true, 4, 0.3, 96);
+    b.addBox(-518.85, 3.35, 38.0, -518.0, 3.62, 58.5, martGreen, martGreen);
+    b.addBox(-518.75, 3.62, 38.0, -518.0, 4.78, 58.5, martBlue, martBlue);
+    for (let z = 39.8; z <= 56.6; z += 2.1) {
+      b.addBox(-518.84, 3.92, z - 0.55, -518.70, 4.48, z + 0.55, pureWhite, pureWhite);
+    }
+    b.addBox(-516.0, 3.62, 60.0, -494.0, 4.78, 60.65, martBlue, martBlue);
+    for (let x = -514.2; x <= -495.8; x += 2.3) {
+      b.addBox(x - 0.6, 3.92, 60.62, x + 0.6, 4.48, 60.76, pureWhite, pureWhite);
+    }
+    return b.toPart();
+  }
+
+  // 5. 澡堂 / 大浴室: clean SW red-brick & ivory-pilaster service hall with light silver-grey roof deck
+  if (nodeName === '澡堂') {
+    const brick = packRGBA(162, 74, 62, 16);
+    b.addBox(-518.0, 0, -12.5, -492.0, 0.9, 31.0, plinth, plinth, true);
+    b.addBox(-518.0, 0.9, -12.5, -492.0, 10.2, 31.0, brick, lightDeck, true);
+    b.addBox(-518.25, 9.85, -12.75, -491.75, 10.55, 31.25, whiteTrim, silverDeck);
+    for (let z = -11.0; z <= 29.5; z += 7.8) {
+      b.addBox(-518.15, 0.9, z - 0.35, -491.85, 10.0, z + 0.35, whiteTrim, whiteTrim, true);
+    }
+    for (const [wy0, wy1] of [[1.6, 3.6], [5.4, 7.6]]) {
+      b.addWindowRowX(-10.5, 29.0, wy0, wy1, -518.04, false, 6, 0.55, 96);
+      b.addWindowRowX(-10.5, 29.0, wy0, wy1, -491.96, true, 6, 0.55, 96);
+    }
+    return b.toPart();
+  }
+
+  // 6. 职工食堂 / 教工第一食堂 / 教工之家 (019.jpeg left, 141.jpeg, iso_23.jpg & North Satellite):
+  //    Light silver-grey E-W double-pitched gable roof (NOT red!), deep crimson-red brick walls,
+  //    pure-white 4-column classical entrance portico, round-arch glass door & 4 white plaques "教 工 之 家"!
+  if (nodeName === '职工食堂') {
+    const jgRed = packRGBA(158, 36, 40, 16);
+    const signRed = packRGBA(206, 34, 34, 26);
+    const alumGrey = packRGBA(184, 190, 196, 80);
+
+    b.addBox(-174.2, 0, 520.2, -119.2, 0.65, 549.8, plinth, plinth, true);
+    b.addBox(-174.2, 0.65, 520.2, -119.2, 8.6, 549.8, jgRed, lightDeck, true);
+    b.addGableRoofEW(-174.2, -119.2, 520.2, 549.8, 8.6, 3.7, 0.72, silverDeck, pureWhite, pureWhite, jgRed);
+
+    // West Gable Iconic "教工之家" Classical 4-Column White Portico (019.jpeg left & 141.jpeg!)
+    const pcz = 535.0;
+    for (let st = 0; st < 3; st++) {
+      b.addBox(-178.4 - st * 0.36, 0, pcz - 6.6 - st * 0.25, -174.2, (3 - st) * 0.21, pcz + 6.6 + st * 0.25, lightDeck, silverDeck, true);
+    }
+    // 4 crisp white classical round/octagonal columns + white entablature roof
+    for (const cz of [pcz - 5.4, pcz - 1.9, pcz + 1.9, pcz + 5.4]) {
+      b.addBox(-178.05, 0.63, cz - 0.34, -177.35, 4.65, cz + 0.34, pureWhite, pureWhite, true);
+      b.addBox(-178.18, 4.45, cz - 0.46, -177.22, 4.72, cz + 0.46, pureWhite, pureWhite);
+      b.addBox(-174.55, 0.63, cz - 0.32, -174.15, 4.65, cz + 0.32, pureWhite, pureWhite, true);
+    }
+    b.addBox(-178.45, 4.72, pcz - 6.5, -174.15, 5.48, pcz + 6.5, pureWhite, silverDeck);
+    // 4 white square plaques with bright-red calligraphy "教 工 之 家" + downlight fixtures on crimson gable (019.jpeg left!)
+    const jgChars = [GLYPHS.jiao, GLYPHS.gong, GLYPHS.zhi, GLYPHS.jia];
+    for (let qi = 0; qi < 4; qi++) {
+      // Looking East (+X) at West gable: left-to-right is North-to-South (pcz + 4.2 -> pcz - 4.2)
+      const qz = pcz + 4.2 - qi * 2.8;
+      b.addBox(-174.55, 6.05, qz - 0.92, -174.20, 7.85, qz + 0.92, pureWhite, pureWhite);
+      b.addBox(-174.58, 6.14, qz - 0.84, -174.52, 7.76, qz + 0.84, warmGlow, warmGlow);
+      b.addCharReliefX(qz, 6.95, -174.58, false, 1.16, signRed, jgChars[qi]);
+      b.addBox(-174.75, 5.82, qz - 0.22, -174.45, 5.98, qz + 0.22, darkFrame, warmGlow);
+    }
+    // Central dark-framed arched glass entrance & flanking white-framed windows on West gable (019.jpeg left)
+    b.addBox(-174.34, 0.65, pcz - 1.72, -174.18, 4.35, pcz + 1.72, darkFrame, darkFrame, true);
+    b.addFacadeWindowX(pcz - 1.52, pcz + 1.52, 0.68, 4.18, -174.36, false, 96);
+    b.addFacadeWindowX(523.5, 526.8, 1.5, 4.1, -174.25, false, 96);
+    b.addFacadeWindowX(543.2, 546.5, 1.5, 4.1, -174.25, false, 96);
+
+    // Matching South-facing classical 4-column porch & cross-gable plaque facing the south avenue (Z = 520.2)
+    const scx = -146.7;
+    b.addBox(scx - 6.2, 4.72, 517.8, scx + 6.2, 5.42, 520.25, pureWhite, silverDeck);
+    for (const cx of [scx - 5.2, scx - 1.8, scx + 1.8, scx + 5.2]) {
+      b.addBox(cx - 0.32, 0, 518.0, cx + 0.32, 4.72, 518.65, pureWhite, pureWhite, true);
+    }
+    b.addRoundArchBayZ(scx, 520.18, false, 1.65, 3.1, 1.65, jgRed, darkFrame, glassLit);
+    for (let qi = 0; qi < 4; qi++) {
+      const qx = scx - 4.05 + qi * 2.7;
+      b.addBox(qx - 0.88, 5.75, 519.98, qx + 0.88, 7.45, 520.20, pureWhite, pureWhite);
+      b.addBox(qx - 0.48, 6.12, 519.92, qx + 0.48, 7.08, 520.04, signRed, signRed);
+    }
+
+    // East silver-grey aluminum-and-glass vestibule (iso_23.jpg!) + N/S white-trimmed dining hall windows
+    b.addBox(-119.2, 0, 530.5, -116.9, 4.6, 539.5, darkFrame, alumGrey, true);
+    b.addBox(-119.3, 4.1, 530.2, -116.7, 4.75, 539.8, alumGrey, alumGrey);
+    b.addWindowRowX(531.2, 538.8, 0.8, 4.0, -116.86, true, 3, 0.22, 96);
+    b.addWindowRowZ(-171.5, -154.5, 1.5, 4.6, 520.16, false, 4, 0.48, 96);
+    b.addWindowRowZ(-138.8, -121.8, 1.5, 4.6, 520.16, false, 4, 0.48, 96);
+    b.addWindowRowZ(-171.5, -121.8, 1.5, 4.6, 549.84, true, 10, 0.52, 96);
+    return b.toPart();
+  }
+
+  // 7. 实习餐厅 / 第二智慧食堂 (iso_25.jpg, 145.jpeg, 012.jpeg & North Satellite):
+  //    Light slate-grey pitched main roof + white vaulted skylight monitor, crimson-red South wall with
+  //    golden-yellow Chinese glazed barrel-tile eave, and traditional royal-crimson & gold Chuíhuā gatehouse ("實習餐廳")!
+  if (nodeName === '实习餐厅') {
+    const sxRed = packRGBA(152, 42, 42, 16);
+    const lacquerRed = packRGBA(98, 26, 26, 22);
+    const glazedGold = packRGBA(236, 172, 38, 34);
+    const goldRidge = packRGBA(250, 204, 76, 40);
+    const plaqueJade = packRGBA(218, 232, 230, 24);
+    const creamAnnex = packRGBA(234, 218, 176, 18);
+
+    // Main dining hall (west/center) + warm cream 3-story east annex visible behind gatehouse in iso_25.jpg!
+    b.addBox(-109.0, 0, 520.4, -77.5, 0.65, 549.4, plinth, plinth, true);
+    b.addBox(-109.0, 0.65, 520.4, -77.5, 8.2, 549.4, sxRed, lightDeck, true);
+    b.addGableRoofEW(-109.0, -77.5, 520.4, 549.4, 8.2, 3.1, 0.6, packRGBA(172, 178, 184, 22), pureWhite, whiteTrim, sxRed);
+    // East 3-story cream-apricot annex wing (iso_25.jpg right background & 141.jpeg center)
+    b.addBox(-77.5, 0, 520.4, -67.2, 11.4, 549.4, creamAnnex, lightDeck, true);
+    b.addBox(-77.7, 11.1, 520.2, -67.0, 11.6, 549.6, whiteTrim, silverDeck);
+    for (const [wy0, wy1] of [[1.4, 3.6], [4.8, 7.0], [8.0, 10.2]]) {
+      b.addWindowRowZ(-76.5, -68.2, wy0, wy1, 520.36, false, 2, 0.45, 96);
+      b.addWindowRowX(522.0, 547.8, wy0, wy1, -67.16, true, 6, 0.45, 96);
+    }
+
+    // South crimson facade white classical pilasters, white-framed windows & golden-yellow glazed overhanging eave (145.jpeg!)
+    for (let px = -107.8; px <= -89.5; px += 4.5) {
+      b.addBox(px - 0.18, 0.65, 520.18, px + 0.18, 5.3, 520.45, pureWhite, pureWhite, true);
+    }
+    b.addWindowRowZ(-107.2, -89.2, 1.45, 3.95, 520.36, false, 4, 0.45, 96);
+    b.addWindowRowZ(-107.2, -79.0, 1.45, 4.25, 549.44, true, 6, 0.5, 96);
+    b.addWindowRowX(522.2, 547.6, 1.45, 4.25, -109.04, false, 6, 0.5, 96);
+    // Golden-yellow Chinese glazed barrel-tile continuous south eave (145.jpeg!)
+    b.addQuad([-109.2, 6.05, 520.45], [-77.5, 6.05, 520.45], [-77.5, 5.35, 519.45], [-109.2, 5.35, 519.45], glazedGold);
+    b.addBox(-109.2, 5.18, 519.42, -77.5, 5.36, 520.45, lacquerRed, glazedGold);
+
+    // Traditional Royal-Crimson & Gold Chinese Chuíhuā Gatehouse ("實 習 餐 廳", iso_25.jpg!)
+    const gx0 = -87.8, gx1 = -79.8, gz0 = 517.6, gz1 = 520.45;
+    // Left & right lacquered cheek walls + warm glowing foyer double-door inside the golden-glazed gatehouse!
+    b.addBox(gx0, 0, gz0, gx0 + 2.1, 4.75, gz1, lacquerRed, lacquerRed, true);
+    b.addBox(gx1 - 2.1, 0, gz0, gx1, 4.75, gz1, lacquerRed, lacquerRed, true);
+    b.addBox(gx0 + 2.1, 0.15, 520.22, gx1 - 2.1, 3.45, 520.42, lacquerRed, lacquerRed, true);
+    b.addWindowRowZ(gx0 + 2.35, gx1 - 2.35, 0.35, 3.15, 520.18, false, 2, 0.18, 96);
+    b.addBox(gx0 + 2.4, 3.25, 519.6, gx1 - 2.4, 3.48, 520.15, warmGlow, warmGlow);
+    // Overhead carved crimson beam & gold lattice frieze (Y = 3.55..4.85m)
+    b.addBox(gx0 - 0.1, 3.55, gz0 - 0.08, gx1 + 0.1, 4.85, gz1, lacquerRed, lacquerRed);
+    b.addBox(gx0 - 0.05, 3.68, gz0 - 0.14, gx1 + 0.05, 3.82, gz0 - 0.06, goldRidge, goldRidge);
+    b.addBox(gx0 - 0.05, 4.62, gz0 - 0.14, gx1 + 0.05, 4.76, gz0 - 0.06, goldRidge, goldRidge);
+    // Hanging golden lotus-bud 垂花柱 finials at left & right corners
+    for (const fx of [gx0 + 0.25, gx1 - 0.25]) {
+      b.addBox(fx - 0.16, 3.15, gz0 - 0.16, fx + 0.16, 3.55, gz0 + 0.16, goldRidge, goldRidge);
+    }
+    // Tilted Qigong calligraphy plaque "實 習 餐 廳" above the doorway (iso_25.jpg!)
+    b.addBox(-85.3, 3.82, gz0 - 0.24, -82.3, 4.68, gz0 - 0.10, darkFrame, darkFrame);
+    b.addBox(-85.15, 3.94, gz0 - 0.28, -82.45, 4.56, gz0 - 0.20, plaqueJade, plaqueJade);
+    // Overhanging Golden-Yellow Glazed Barrel-Tile Hip-and-Gable Roof with upturned ridge finials!
+    b.addHippedRoof(gx0 - 0.15, gx1 + 0.15, gz0 - 0.15, gz1 + 0.1, 4.95, 1.75, 0.65, glazedGold, goldRidge, lacquerRed, 0, 96);
+    b.addBox(gx0 + 0.8, 6.70, 518.85, gx0 + 1.15, 7.08, 519.15, goldRidge, goldRidge);
+    b.addBox(gx1 - 1.15, 6.70, 518.85, gx1 - 0.8, 7.08, 519.15, goldRidge, goldRidge);
+    return b.toPart();
+  }
+
+  // 8. 三食堂 / 学三食堂 (019.jpeg right & North Satellite):
+  //    Pure-white neoclassical dining building with moulded cornice, silver-grey roof deck,
+  //    three tall dark-framed round-arch floor-to-ceiling glass windows/doors & curved glass arch canopy!
+  if (nodeName === '三食堂') {
+    const canopyGlass = packRGBA(146, 194, 218, 96);
+    b.addBox(-105.8, 0, 556.8, -60.5, 0.65, 587.0, lightDeck, lightDeck, true);
+    b.addBox(-105.8, 0.65, 556.8, -60.5, 11.4, 587.0, pureWhite, lightDeck, true);
+    // Moulded neoclassical double white cornice & parapet (019.jpeg right)
+    b.addBox(-106.15, 10.65, 556.45, -60.15, 11.05, 587.35, pureWhite, silverDeck);
+    b.addBox(-106.0, 11.4, 556.6, -60.3, 12.1, 587.2, pureWhite, silverDeck);
+
+    // Signature Triple Round-Arch Floor-to-Ceiling Glass Portal on South Main Entrance (019.jpeg right!)
+    const acx = -83.15;
+    b.addBox(acx - 11.2, 0, 556.2, acx + 11.2, 7.8, 556.8, pureWhite, pureWhite, true);
+    b.addBox(acx - 11.5, 7.45, 555.95, acx + 11.5, 7.95, 556.85, pureWhite, silverDeck);
+    for (const dx of [-6.8, 0.0, 6.8]) {
+      b.addRoundArchBayZ(acx + dx, 556.18, false, 2.35, 4.15, 2.35, pureWhite, darkFrame, glassLit);
+    }
+    // Curved translucent glass arch canopy over the center round-arch doorway + 3 granite steps (019.jpeg right!)
+    const cSegs = 10;
+    for (let s = 0; s < cSegs; s++) {
+      const a0 = (Math.PI * s) / cSegs, a1 = (Math.PI * (s + 1)) / cSegs;
+      const x0 = acx + Math.cos(a0) * 2.55, y0 = 4.20 + Math.sin(a0) * 2.55;
+      const x1 = acx + Math.cos(a1) * 2.55, y1 = 4.20 + Math.sin(a1) * 2.55;
+      b.addQuad([x0, y0, 556.18], [x1, y1, 556.18], [x1, y1, 554.85], [x0, y0, 554.85], canopyGlass);
+      b.addQuad([x1, y1, 554.85], [x0, y0, 554.85], [x0, y0 - 0.10, 554.85], [x1, y1 - 0.10, 554.85], darkFrame);
+    }
+    for (let st = 0; st < 3; st++) {
+      b.addBox(acx - 9.5, 0, 555.0 + st * 0.4, acx + 9.5, (3 - st) * 0.21, 555.45 + st * 0.4, lightDeck, silverDeck, true);
+    }
+    // Upper & flanking bright dining windows around all 4 facades
+    b.addWindowRowZ(-104.2, -95.2, 1.4, 4.6, 556.76, false, 2, 0.45, 96);
+    b.addWindowRowZ(-71.1, -62.1, 1.4, 4.6, 556.76, false, 2, 0.45, 96);
+    b.addWindowRowZ(-104.2, -62.1, 8.1, 10.2, 556.76, false, 9, 0.48, 96);
+    b.addWindowRowZ(-104.2, -62.1, 1.4, 4.8, 587.04, true, 9, 0.48, 96);
+    b.addWindowRowZ(-104.2, -62.1, 6.2, 9.8, 587.04, true, 9, 0.48, 96);
+    b.addWindowRowX(558.5, 585.5, 1.4, 4.8, -105.84, false, 6, 0.48, 96);
+    b.addWindowRowX(558.5, 585.5, 6.2, 9.8, -105.84, false, 6, 0.48, 96);
+    b.addWindowRowX(558.5, 585.5, 1.4, 4.8, -60.46, true, 6, 0.48, 96);
+    b.addWindowRowX(558.5, 585.5, 6.2, 9.8, -60.46, true, 6, 0.48, 96);
+    return b.toPart();
+  }
+
+  // 9. 物美超市 (North Satellite: long E-W silver-white roofed commercial center + blue/gold Wumart storefront)
+  if (nodeName === '物美超市') {
+    const creamStone = packRGBA(224, 220, 210, 18);
+    const wmBlue = packRGBA(24, 96, 188, 24);
+    const wmYellow = packRGBA(246, 196, 42, 252);
+    b.addBox(-125.3, 0, 407.0, -64.5, 9.2, 427.0, creamStone, silverDeck, true);
+    b.addBox(-125.55, 8.9, 406.75, -64.25, 9.6, 427.25, pureWhite, silverDeck);
+    // 2F commercial windows + 1F illuminated supermarket glass windows
+    b.addWindowRowZ(-123.5, -66.5, 5.2, 7.8, 427.04, true, 12, 0.45, 96);
+    b.addWindowRowZ(-123.5, -66.5, 5.2, 7.8, 406.96, false, 12, 0.45, 96);
+    b.addWindowRowZ(-123.5, -66.5, 0.85, 3.45, 427.04, true, 10, 0.35, 96);
+    // North main commercial fascia facing Z=433..445 road
+    b.addBox(-114.0, 3.55, 427.0, -75.5, 4.85, 427.75, wmBlue, wmBlue);
+    b.addBox(-114.0, 3.42, 427.0, -75.5, 3.58, 427.82, wmYellow, wmYellow);
+    for (let x = -110.5; x <= -79.0; x += 3.5) {
+      b.addBox(x - 0.85, 3.88, 427.72, x + 0.85, 4.52, 427.86, pureWhite, pureWhite);
+    }
+    return b.toPart();
+  }
+
+  // 10. 留学生食堂 (East Satellite & iso_30.jpg: warm pearl-stone 3-story dining complex + central skylight penthouse)
+  if (nodeName === '留学生食堂') {
+    const pearlStone = packRGBA(216, 212, 202, 20);
+    const bronzeFrame = packRGBA(74, 66, 58, 28);
+    b.addBox(94.5, 0, 261.0, 129.5, 0.8, 289.0, plinth, plinth, true);
+    b.addBox(94.5, 0.8, 261.0, 129.5, 12.6, 289.0, pearlStone, lightDeck, true);
+    b.addBox(94.25, 12.2, 260.75, 129.75, 12.95, 289.25, pureWhite, lightDeck);
+    // Central rooftop mechanical & skylight penthouse matching East Satellite!
+    b.addBox(105.0, 12.95, 270.0, 119.0, 15.1, 280.0, whiteTrim, silverDeck, true);
+    for (const [wy0, wy1] of [[1.3, 3.8], [4.9, 7.4], [8.5, 10.9]]) {
+      b.addWindowRowZ(96.2, 127.8, wy0, wy1, 289.04, true, 7, 0.45, 96);
+      b.addWindowRowZ(96.2, 127.8, wy0, wy1, 260.96, false, 7, 0.45, 96);
+      b.addWindowRowX(262.8, 287.2, wy0, wy1, 94.46, false, 5, 0.45, 96);
+      b.addWindowRowX(262.8, 287.2, wy0, wy1, 129.54, true, 5, 0.45, 96);
+    }
+    // Modern dark-bronze & glass overhanging portico on North entrance (iso_30.jpg style)
+    b.addBox(106.5, 4.1, 289.0, 117.5, 4.65, 291.4, bronzeFrame, silverDeck);
+    b.addBox(107.2, 0, 290.8, 107.8, 4.1, 291.3, bronzeFrame, bronzeFrame, true);
+    b.addBox(116.2, 0, 290.8, 116.8, 4.1, 291.3, bronzeFrame, bronzeFrame, true);
+    return b.toPart();
+  }
+
+  return null;
+}
 
 (async () => {
 const { MeshoptDecoder } = await import(pathToFileURL(meshoptPath).href);
@@ -473,6 +1064,19 @@ function appendNodeEnhancements(parts, layerName, nodeName, minB, maxB) {
     const rise = /^师大实验小学/.test(nodeName) ? 3.2 : 3.9;
     const dormers = isLize10 ? 6 : (isRow ? 4 : 0);
     b.addHippedRoof(minB[0], maxB[0], minB[2], maxB[2], eaveY, rise, 0.72, redTile, redRidge, creamFascia, dormers, 112);
+  }
+  // 1b. 励耘超市 (iso_28.jpg & 160.jpeg): red-brick single-story store with white trim & blue gable signboard east of 励耘1楼
+  if (nodeName === '励耘1楼') {
+    const lyBrick = packRGBA(164, 64, 54, 16);
+    const lyBlue = packRGBA(36, 86, 176, 24);
+    const lyWhite = packRGBA(238, 240, 242, 20);
+    b.addBox(-219.0, 0, 759.0, -205.0, 4.4, 770.0, lyBrick, greyTile, true);
+    b.addGableRoofEW(-219.0, -205.0, 759.0, 770.0, 4.4, 1.55, 0.45, greyTile, greyRidge, lyWhite, lyBrick);
+    b.addBox(-205.02, 3.65, 761.5, -204.65, 4.75, 767.5, lyBlue, lyBlue);
+    for (let z = 762.4; z <= 766.6; z += 1.35) {
+      b.addBox(-204.70, 3.90, z - 0.35, -204.58, 4.50, z + 0.35, lyWhite, lyWhite);
+    }
+    b.addWindowRowZ(-217.5, -206.5, 1.1, 3.2, 758.96, false, 3, 0.45, 96);
   }
 
   // 2. South Dorms 学10, 学11, 学15 (restore missing traditional slate-grey pitched hipped roofs matching 学12~14)
@@ -771,6 +1375,10 @@ for (const name of LAYERS) {
     if (max[0] < MIN_X || min[0] > MAX_X || min[2] > MAX_Z || max[2] < MIN_Z) return;
 
     const parts = [];
+    if (REPLACED_DINING_NODES.has(nodeName)) {
+      const customPart = buildReplacedDiningNode(nodeName);
+      if (customPart) parts.push(customPart);
+    } else {
     for (const p of meshDef.primitives) {
       if (p.attributes.POSITION === undefined || p.attributes.NORMAL === undefined || p.indices === undefined) continue;
       const pos = getArray(p.attributes.POSITION);
@@ -807,6 +1415,7 @@ for (const name of LAYERS) {
         inds.writeUInt32LE(o, (i + (i % 3 === 0 ? 0 : i % 3 === 1 ? 1 : -1)) * 4);
       }
       parts.push([verts.slice(0, ids.size * 28), inds]);
+    }
     }
     if (parts.length === 0) return;
 
